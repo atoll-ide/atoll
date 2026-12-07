@@ -2,8 +2,8 @@
   "id": "sftp",
   "name": "Синхронизация с сервером",
   "description": "Вкладка «Сервер»: папка проекта ↔ сервер по SFTP или FTPS. Ходят только изменённые файлы, перед передачей — предпросмотр, удаления — с подтверждением. Пароли — в «Учётных данных Windows».",
-  "version": "1.0.0",
-  "apiVersion": 3,
+  "version": "1.1.0",
+  "apiVersion": 4,
   "assembly": "SftpPlugin.dll",
   "entryType": "SftpPlugin.SyncPluginEntry"
 }

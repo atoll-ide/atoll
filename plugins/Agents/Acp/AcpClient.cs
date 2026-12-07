@@ -7,6 +7,7 @@ using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
 using Atoll.Core.Rpc;
+using Atoll.Core.Localization;
 
 namespace AgentsPlugin.Acp;
 
@@ -51,7 +52,7 @@ public sealed class AcpClient : IDisposable
         _rpc = rpc;
         _host = host;
         _fileAccess = fileAccess;
-        _rpc.StoppedMessage = "агент остановлен";
+        _rpc.StoppedMessage = L.T("agents.acp.stopped", "the agent stopped");
         _rpc.RequestHandler = OnRequest;
         _rpc.NotificationReceived += OnNotification;
         _rpc.Exited += () => Exited?.Invoke();
@@ -119,7 +120,7 @@ public sealed class AcpClient : IDisposable
         using var turn = new CancellationTokenSource();
         if (!_turns.TryAdd(sessionId, turn))
         {
-            throw new InvalidOperationException("в этой сессии уже идёт ход");
+            throw new InvalidOperationException(L.T("agents.acp.turnRunning", "a turn is already running in this session"));
         }
 
         try
@@ -182,7 +183,7 @@ public sealed class AcpClient : IDisposable
         "session/request_permission" => AnswerPermissionAsync(AcpParser.Permission(parameters)),
         "fs/read_text_file" when _fileAccess => ReadAsync(parameters),
         "fs/write_text_file" when _fileAccess => WriteAsync(parameters),
-        _ => throw new RpcException(RpcException.MethodNotFound, $"метод {method} не поддерживается"),
+        _ => throw new RpcException(RpcException.MethodNotFound, L.T("agents.acp.unsupported", "the method {0} is not supported", method)),
     };
 
     private async Task<object?> AnswerPermissionAsync(PermissionRequest request)
@@ -226,7 +227,7 @@ public sealed class AcpClient : IDisposable
     private async Task<object?> WriteAsync(JsonElement p)
     {
         var path = CheckedPath(p);
-        var content = AcpParser.Str(p, "content") ?? throw new RpcException(RpcException.InvalidParams, "нет content");
+        var content = AcpParser.Str(p, "content") ?? throw new RpcException(RpcException.InvalidParams, L.T("agents.acp.noContent", "no content"));
         try
         {
             await _host.WriteTextFileAsync(path, content, CancellationToken.None);
@@ -243,5 +244,5 @@ public sealed class AcpClient : IDisposable
     private static string CheckedPath(JsonElement p) =>
         AcpParser.Str(p, "path") is { } path && Path.IsPathFullyQualified(path)
             ? Path.GetFullPath(path)
-            : throw new RpcException(RpcException.InvalidParams, "нужен абсолютный путь");
+            : throw new RpcException(RpcException.InvalidParams, L.T("agents.acp.absolutePath", "an absolute path is needed"));
 }

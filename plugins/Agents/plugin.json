@@ -2,8 +2,8 @@
   "id": "agents",
   "name": "ИИ-агенты",
   "description": "Панель «Агенты» справа: Codex по вашей подписке ChatGPT через Agent Client Protocol. Ответ — по мере генерации, команды агента с выводом, вопросы агента — кнопками. Адаптер и Node.js ставятся только с вашего согласия; ваш Codex из VS Code подхватывается сам. Claude Code по вашей подписке Claude — официальная программа во вкладке терминала (вход — её собственный).",
-  "version": "0.2.0",
-  "apiVersion": 3,
+  "version": "0.3.0",
+  "apiVersion": 4,
   "assembly": "AgentsPlugin.dll",
   "entryType": "AgentsPlugin.AgentsPluginEntry"
 }

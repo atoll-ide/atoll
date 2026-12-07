@@ -102,7 +102,7 @@ public sealed class CodexSetupTests : IDisposable
         Assert.True(state.NeedsAdapter);
         Assert.True(state.NeedsCodex);
         Assert.False(state.IsReady);
-        Assert.Equal("Codex не найден", new CodexSetup(_installer, () => []).Launch().Problem);
+        Assert.Equal("Codex was not found", new CodexSetup(_installer, () => []).Launch().Problem);
     }
 
     [Fact]
@@ -230,7 +230,7 @@ public sealed class AgentConnectionTests : IDisposable
 
         _agents[0].Dispose();
 
-        Assert.Equal("агент завершился", await stopped.Task.WaitAsync(Wait));
+        Assert.Equal("the agent exited", await stopped.Task.WaitAsync(Wait));
         Assert.False(connection.IsRunning);
     }
 
@@ -239,7 +239,7 @@ public sealed class AgentConnectionTests : IDisposable
     {
         using var old = new AgentConnection(() => StartAgent(protocolVersion: 2), "Atoll", "1", TimeSpan.FromMinutes(10));
         var error = await Assert.ThrowsAsync<InvalidOperationException>(() => old.GetAsync().WaitAsync(Wait));
-        Assert.Contains("версии протокола", error.Message);
+        Assert.Contains("version of the ACP protocol", error.Message);
         Assert.False(old.IsRunning);
 
         using var connection = new AgentConnection(() => StartAgent(), "Atoll", "1", TimeSpan.FromMinutes(10));

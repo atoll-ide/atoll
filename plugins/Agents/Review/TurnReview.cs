@@ -5,6 +5,7 @@ using System.IO;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
+using Atoll.Core.Localization;
 
 namespace AgentsPlugin.Review;
 
@@ -123,15 +124,15 @@ public sealed class TurnReview
             LastSnapshotTime = time.Elapsed;
             _last = snapshot;
             Problem = snapshot.StoreFull
-                ? $"Хранилище снимков заполнено ({_store.MaxSize / (1024 * 1024)} МБ): часть изменённых файлов откатить будет нельзя."
+                ? L.T("agents.review.storeFull", "The snapshot store is full ({0} MB): some changed files cannot be reverted.", _store.MaxSize / (1024 * 1024))
                 : snapshot.Truncated
-                    ? $"В папке больше {SnapshotStore.MaxFiles:N0} файлов: правки агента видны не во всех."
+                    ? L.T("agents.review.tooManyFiles", "The folder has more than {0:N0} files: the agent's edits are not visible in all of them.", SnapshotStore.MaxFiles)
                     : null;
             return snapshot;
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
-            Problem = "Снимок папки не удался, правки этого хода откатить будет нельзя: " + ex.Message;
+            Problem = L.T("agents.review.snapshotFailed", "The folder snapshot failed, the edits of this turn cannot be reverted:") + ex.Message;
             return null;
         }
         finally

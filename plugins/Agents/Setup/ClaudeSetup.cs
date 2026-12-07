@@ -7,6 +7,7 @@ using System.Threading.Tasks;
 using Atoll.Core.Languages;
 using Atoll.Core.Security;
 using Atoll.Languages.Lsp;
+using Atoll.Core.Localization;
 
 namespace AgentsPlugin.Setup;
 
@@ -65,7 +66,7 @@ public sealed class ClaudeSetup : IAgentSetup, IApiKeyAgent
 
     public string Name => "Claude";
 
-    public string Description => "по ключу API Anthropic";
+    public string Description => L.T("agents.claude.description", "with an Anthropic API key");
 
     public bool HasPlanLimits => false;
 
@@ -96,34 +97,34 @@ public sealed class ClaudeSetup : IAgentSetup, IApiKeyAgent
     {
         if (_findClaudeCode() is not { } claude)
         {
-            return new AgentSetupInfo(false, "Нужен Claude Code",
-                "Чат с Claude работает через официальный Claude Code и ваш ключ API Anthropic. Claude Code ставится официальным установщиком Anthropic "
-                + "во вкладке терминала, после этого вернитесь сюда.", "Установить Claude Code");
+            return new AgentSetupInfo(false, L.T("agents.claude.needsCode.title", "Claude Code Is Needed"),
+                L.T("agents.claude.needsCode.1", "The chat with Claude works through the official Claude Code and your Anthropic API key. Claude Code is installed with Anthropic's official installer")
+                + L.T("agents.claude.needsCode.2", "in a terminal tab; after that come back here."), L.T("agents.claude.installCode", "Install Claude Code"));
         }
 
         if (VersionOf(claude) is { } version && version < MinClaudeCode)
         {
-            return new AgentSetupInfo(false, "Обновите Claude Code",
-                $"У вас Claude Code {version}, адаптеру нужна {MinClaudeCode} или новее. Обновите его командой «claude update» в терминале и откройте панель снова.");
+            return new AgentSetupInfo(false, L.T("agents.claude.update.title", "Update Claude Code"),
+                L.T("agents.claude.update.text", "You have Claude Code {0}, the adapter needs {1} or newer. Update it with “claude update” in a terminal and open the panel again.", version, MinClaudeCode));
         }
 
         var parts = new List<string>();
         if (!_installer.Node.IsInstalled)
         {
-            parts.Add("Node.js для IDE — около 30 МБ, nodejs.org");
+            parts.Add(L.T("agents.setup.node", "Node.js for the IDE — about 30 MB, nodejs.org"));
         }
 
         if (!_installer.IsInstalled(Adapter))
         {
-            parts.Add($"адаптер Claude — около {AdapterSize >> 20} МБ, npm: {AdapterPackage} (Apache-2.0) и Claude Agent SDK от Anthropic "
-                      + "(не открытая лицензия: использование по правилам Anthropic, code.claude.com/docs/en/legal-and-compliance)");
+            parts.Add(L.T("agents.claude.adapter.1", "the Claude adapter — about {0} MB, npm: {1} (Apache-2.0) and the Claude Agent SDK by Anthropic", AdapterSize >> 20, AdapterPackage)
+                      + L.T("agents.claude.adapter.2", "(not an open license: used under Anthropic's terms, code.claude.com/docs/en/legal-and-compliance)"));
         }
 
         if (parts.Count > 0)
         {
-            return new AgentSetupInfo(false, "Установить адаптер Claude",
-                "Скачается:\n• " + string.Join("\n• ", parts) + $"\n\nClaude Code уже есть: {claude} — он и будет работать. Всё ставится в папку IDE, система не меняется.",
-                "Установить");
+            return new AgentSetupInfo(false, L.T("agents.claude.installAdapter", "Install the Claude Adapter"),
+                L.T("agents.setup.downloads", "To be downloaded:\n•") + string.Join("\n• ", parts) + L.T("agents.claude.codePresent", "\n\nClaude Code is already here: {0} — it is the one that runs. Everything goes into the IDE's folder, the system does not change.", claude),
+                L.T("agents.setup.install", "Install"));
         }
 
         return HasApiKey ? AgentSetupInfo.Ready : new AgentSetupInfo(false, NeedsApiKey: true);
@@ -134,7 +135,7 @@ public sealed class ClaudeSetup : IAgentSetup, IApiKeyAgent
         if (_findClaudeCode() is null)
         {
             _installClaudeCode?.Invoke();
-            return "Claude Code ставится официальным установщиком (полоса над редактором). Когда он установится, нажмите «Повторить».";
+            return L.T("agents.claude.codeInstalling", "Claude Code is installed with the official installer (the banner above the editor). When it is installed, click “Retry”.");
         }
 
         if (await NodeSetup.EnsureAsync(_installer, progress, cancellationToken) is { } nodeError)
@@ -144,10 +145,10 @@ public sealed class ClaudeSetup : IAgentSetup, IApiKeyAgent
 
         if (!_installer.IsInstalled(Adapter))
         {
-            progress?.Report($"Устанавливаю адаптер Claude ({AdapterPackage} {AdapterVersion})…");
+            progress?.Report(L.T("agents.claude.installingAdapter", "Installing the Claude adapter ({0} {1})…", AdapterPackage, AdapterVersion));
             if (await _installer.InstallAsync(Adapter, cancellationToken) is { } error)
             {
-                return "адаптер Claude не установлен: " + error;
+                return L.T("agents.claude.adapterFailed", "the Claude adapter was not installed:") + error;
             }
         }
 
@@ -159,18 +160,18 @@ public sealed class ClaudeSetup : IAgentSetup, IApiKeyAgent
     {
         if (_findClaudeCode() is not { } claude)
         {
-            return (null, "Claude Code не найден");
+            return (null, L.T("agents.claude.codeNotFound", "Claude Code was not found"));
         }
 
         if (_secrets.Get(ApiKeySecret) is not { Length: > 0 } key)
         {
-            return (null, "нет ключа API Anthropic");
+            return (null, L.T("agents.claude.noKey", "no Anthropic API key"));
         }
 
         var (launch, problem) = _installer.FindLaunch(Adapter);
         if (launch is null)
         {
-            return (null, problem ?? "адаптер Claude не установлен");
+            return (null, problem ?? L.T("agents.claude.adapterMissing", "the Claude adapter is not installed"));
         }
 
         Directory.CreateDirectory(_configFolder);

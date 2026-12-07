@@ -10,6 +10,7 @@ using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
 using Avalonia.Layout;
 using Avalonia.Media;
+using Atoll.Core.Localization;
 
 namespace AgentsPlugin.Chat;
 
@@ -51,11 +52,11 @@ internal sealed class ChangesView : ItemView
         header.Children.Add(_verdict);
         header.Children.Add(left);
 
-        var keep = new Button { Classes = { "primary" }, Content = "Оставить", MinWidth = 96, Margin = new Thickness(0, 0, 6, 0), HorizontalContentAlignment = HorizontalAlignment.Center };
-        ToolTip.SetTip(keep, "Принять правки агента (откатить их потом можно через Git)");
+        var keep = new Button { Classes = { "primary" }, Content = L.T("agents.changes.keep", "Keep"), MinWidth = 96, Margin = new Thickness(0, 0, 6, 0), HorizontalContentAlignment = HorizontalAlignment.Center };
+        ToolTip.SetTip(keep, L.T("agents.changes.keep.tip", "Accept the agent's edits (they can be undone later with Git)"));
         keep.Click += (_, _) => _chat.Keep(_changes);
-        var revertAll = new Button { Content = "Откатить всё", MinWidth = 96, HorizontalContentAlignment = HorizontalAlignment.Center };
-        ToolTip.SetTip(revertAll, "Вернуть файлы, какими они были до этого хода агента");
+        var revertAll = new Button { Content = L.T("agents.changes.revertAll", "Revert All"), MinWidth = 96, HorizontalContentAlignment = HorizontalAlignment.Center };
+        ToolTip.SetTip(revertAll, L.T("agents.changes.revertAll.tip", "Bring the files back to what they were before this turn of the agent"));
         revertAll.Click += (_, _) => _ = RevertAsync(_changes.Files.Where(f => f.State == ChangeState.Open && f.CanRevert).ToList());
         _buttons.Children.Add(keep);
         _buttons.Children.Add(revertAll);
@@ -73,12 +74,12 @@ internal sealed class ChangesView : ItemView
     public override void Update()
     {
         var files = _changes.Files;
-        _title.Text = "Изменено: " + Ui.Plural(files.Count, "файл", "файла", "файлов");
+        _title.Text = L.Plural("agents.changes.title", files.Count, "Changed: {0} file", "Changed: {0} files");
         _added.Text = $"+{_changes.LinesAdded}";
         _removed.Text = $"−{_changes.LinesRemoved}";
         var open = files.Count(f => f.State == ChangeState.Open);
         var reverted = files.Count(f => f.State == ChangeState.Reverted);
-        _verdict.Text = open > 0 ? "" : reverted == files.Count ? "откачено" : reverted > 0 ? $"откачено {reverted} из {files.Count}" : "оставлено";
+        _verdict.Text = open > 0 ? "" : reverted == files.Count ? L.T("agents.changes.reverted", "reverted") : reverted > 0 ? L.T("agents.changes.revertedSome", "reverted {0} of {1}", reverted, files.Count) : L.T("agents.changes.kept", "kept");
         _buttons.IsVisible = open > 0 && !_busy;
 
         _rows.Children.Clear();
@@ -100,7 +101,7 @@ internal sealed class ChangesView : ItemView
             VerticalAlignment = VerticalAlignment.Center,
         };
         Ui.Bind(mark, TextBlock.ForegroundProperty, file.Kind == ChangeKind.Deleted ? "Ide.Error" : "Ide.Accent");
-        ToolTip.SetTip(mark, file.Kind switch { ChangeKind.Added => "Новый файл", ChangeKind.Deleted => "Удалён", _ => "Изменён" });
+        ToolTip.SetTip(mark, file.Kind switch { ChangeKind.Added => L.T("agents.changes.added", "New file"), ChangeKind.Deleted => L.T("agents.changes.deleted", "Deleted"), _ => L.T("agents.changes.modified", "Modified") });
         DockPanel.SetDock(mark, Dock.Left);
         row.Children.Add(mark);
 
@@ -109,23 +110,23 @@ internal sealed class ChangesView : ItemView
             if (file.CanRevert)
             {
                 var undo = new Button { Classes = { "flat" }, Content = Ui.Icon(UndoIcon, 13), Padding = new Thickness(5, 3), VerticalAlignment = VerticalAlignment.Center };
-                ToolTip.SetTip(undo, file.Kind == ChangeKind.Added ? "Откатить: удалить этот новый файл" : "Откатить файл к тому, что было до хода");
-                Avalonia.Automation.AutomationProperties.SetName(undo, "Откатить " + file.Path);
+                ToolTip.SetTip(undo, file.Kind == ChangeKind.Added ? L.T("agents.changes.undoNew", "Revert: delete this new file") : L.T("agents.changes.undo", "Revert the file to what it was before the turn"));
+                Avalonia.Automation.AutomationProperties.SetName(undo, L.T("agents.changes.undo.name", "Revert") + file.Path);
                 undo.Click += (_, _) => _ = RevertAsync([file]);
                 DockPanel.SetDock(undo, Dock.Right);
                 row.Children.Add(undo);
             }
             else
             {
-                var note = new TextBlock { Classes = { "caption" }, Text = "нет копии", VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(6, 0) };
-                ToolTip.SetTip(note, "Старое содержимое не сохранено (большой или двоичный файл) — откатить нельзя");
+                var note = new TextBlock { Classes = { "caption" }, Text = L.T("agents.changes.noCopy", "no copy"), VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(6, 0) };
+                ToolTip.SetTip(note, L.T("agents.changes.noCopy.tip", "The old content was not saved (a large or binary file) — it cannot be reverted"));
                 DockPanel.SetDock(note, Dock.Right);
                 row.Children.Add(note);
             }
         }
         else if (file.State == ChangeState.Reverted)
         {
-            var note = new TextBlock { Classes = { "caption" }, Text = "откачен", VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(6, 0) };
+            var note = new TextBlock { Classes = { "caption" }, Text = L.T("agents.changes.revertedOne", "reverted"), VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(6, 0) };
             DockPanel.SetDock(note, Dock.Right);
             row.Children.Add(note);
         }
@@ -134,8 +135,8 @@ internal sealed class ChangesView : ItemView
         if (exists)
         {
             var go = new Button { Classes = { "flat" }, Content = Ui.Icon(Icons.File, 13), Padding = new Thickness(5, 3), VerticalAlignment = VerticalAlignment.Center };
-            ToolTip.SetTip(go, file.State == ChangeState.Reverted ? "Открыть файл" : "Открыть файл на первой изменённой строке");
-            Avalonia.Automation.AutomationProperties.SetName(go, "Открыть " + file.Path);
+            ToolTip.SetTip(go, file.State == ChangeState.Reverted ? L.T("agents.changes.open", "Open the file") : L.T("agents.changes.openAtChange", "Open the file at the first changed line"));
+            Avalonia.Automation.AutomationProperties.SetName(go, L.T("agents.changes.open.name", "Open") + file.Path);
             go.Click += (_, _) => _ = _chat.OpenChangedFileAsync(_changes, file);
             DockPanel.SetDock(go, Dock.Right);
             row.Children.Add(go);
@@ -166,7 +167,7 @@ internal sealed class ChangesView : ItemView
             HorizontalContentAlignment = HorizontalAlignment.Left,
             Content = name,
         };
-        ToolTip.SetTip(open, "Показать разницу");
+        ToolTip.SetTip(open, L.T("agents.changes.diff", "Show the difference"));
         open.Click += (_, _) => _ = _chat.OpenDiffAsync(_changes, file);
         row.Children.Add(open);
         return row;
@@ -188,8 +189,8 @@ internal sealed class ChangesView : ItemView
             {
                 var names = string.Join(", ", changedSince.Take(3).Select(f => System.IO.Path.GetFileName(f.Path))) + (changedSince.Count > 3 ? "…" : "");
                 var answer = await _host.ShowBannerAsync("agents-revert",
-                    $"После хода агента {(changedSince.Count == 1 ? "файл изменился" : "файлы изменились")} ещё раз ({names}). Откатить всё равно? Эти изменения пропадут.",
-                    ["Откатить", "Не трогать"]);
+                    L.Plural("agents.changes.changedSince", changedSince.Count, "After the agent's turn the file changed again ({1}). Revert anyway? Those changes will be lost.", "After the agent's turn the files changed again ({1}). Revert anyway? Those changes will be lost.", names),
+                    [L.T("agents.changes.revert", "Revert"), L.T("agents.changes.leave", "Leave Alone")]);
                 if (answer == 0)
                 {
                     await _chat.RevertAsync(_changes, changedSince, force: true);

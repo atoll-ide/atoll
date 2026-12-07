@@ -71,11 +71,11 @@ public sealed class ClaudeSetupTests : IDisposable
     {
         var info = Setup().Inspect();
         Assert.False(info.IsReady);
-        Assert.Equal("Установить Claude Code", info.Button);
+        Assert.Equal("Install Claude Code", info.Button);
 
         var message = await Setup().InstallAsync(null, CancellationToken.None);
         Assert.Equal(1, _installOffers);
-        Assert.Contains("Повторить", message);
+        Assert.Contains("Retry", message);
         Assert.False(_installer.Node.IsInstalled);
     }
 
@@ -85,7 +85,7 @@ public sealed class ClaudeSetupTests : IDisposable
         InstallClaudeCode();
         _version = new Version(2, 1, 300);
         var info = Setup().Inspect();
-        Assert.Equal("Обновите Claude Code", info.Title);
+        Assert.Equal("Update Claude Code", info.Title);
         Assert.Null(info.Button);
         Assert.Contains("2.1.328", info.Text);
     }
@@ -105,7 +105,7 @@ public sealed class ClaudeSetupTests : IDisposable
     {
         InstallClaudeCode();
         var info = Setup().Inspect();
-        Assert.Equal("Установить", info.Button);
+        Assert.Equal("Install", info.Button);
         Assert.Contains("Claude Agent SDK", info.Text);
         Assert.Contains("legal-and-compliance", info.Text);
         Assert.True(ClaudeSetup.Adapter.Npm!.OmitOptional); // no 416 MB Claude Code copy from npm
@@ -119,7 +119,7 @@ public sealed class ClaudeSetupTests : IDisposable
         InstallNodeAndAdapter();
         var setup = Setup();
         Assert.True(setup.Inspect().NeedsApiKey);
-        Assert.Equal("нет ключа API Anthropic", setup.Launch().Problem);
+        Assert.Equal("no Anthropic API key", setup.Launch().Problem);
 
         setup.SetApiKey("  sk-ant-test  ");
         Assert.True(setup.Inspect().IsReady);

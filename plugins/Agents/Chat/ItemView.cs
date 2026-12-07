@@ -11,6 +11,7 @@ using Avalonia.Controls.Primitives;
 using Avalonia.Layout;
 using Avalonia.Media;
 using Avalonia.Threading;
+using Atoll.Core.Localization;
 using IconPath = Avalonia.Controls.Shapes.Path;
 
 namespace AgentsPlugin.Chat;
@@ -49,19 +50,11 @@ internal static class Ui
     }
 
     /// <summary>1 команда, 2 команды, 5 команд.</summary>
-    public static string Plural(int n, string one, string few, string many)
-    {
-        var tens = n % 100;
-        var units = n % 10;
-        var word = tens is >= 11 and <= 14 ? many : units == 1 ? one : units is >= 2 and <= 4 ? few : many;
-        return $"{n} {word}";
-    }
-
     /// <summary>"0,4 с", "12 с", "1 мин 5 с".</summary>
     public static string Duration(TimeSpan time) =>
-        time.TotalSeconds < 10 ? $"{time.TotalSeconds:0.0} с"
-        : time.TotalSeconds < 60 ? $"{time.TotalSeconds:0} с"
-        : $"{(int)time.TotalMinutes} мин {time.Seconds} с";
+        time.TotalSeconds < 10 ? L.T("agents.time.short", "{0:0.0} s", time.TotalSeconds)
+        : time.TotalSeconds < 60 ? L.T("agents.time.seconds", "{0:0} s", time.TotalSeconds)
+        : L.T("agents.time.minutes", "{0} min {1} s", (int)time.TotalMinutes, time.Seconds);
 
     /// <summary>A flat button over the whole width with content on the left: the header of a fold.</summary>
     public static Button FoldButton(Control content) => new()
@@ -105,7 +98,7 @@ internal sealed class UserMessageView : ItemView
             foreach (var name in item.Attachments)
             {
                 var chip = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 4, Margin = new Thickness(0, 0, 8, 0) };
-                chip.Children.Add(Ui.Icon(name == "выделение" ? Icons.Edit : Icons.File, 12));
+                chip.Children.Add(Ui.Icon(name == L.T("agents.selection", "selection") ? Icons.Edit : Icons.File, 12));
                 chip.Children.Add(new TextBlock { Classes = { "caption" }, Text = name });
                 attachments.Children.Add(chip);
             }
@@ -196,7 +189,7 @@ internal sealed class AgentMessageView : ItemView
 internal sealed class ThoughtView : ItemView
 {
     private readonly TextItem _item;
-    private readonly TextBlock _label = new() { Classes = { "caption" }, Text = "Размышления", VerticalAlignment = VerticalAlignment.Center };
+    private readonly TextBlock _label = new() { Classes = { "caption" }, Text = L.T("agents.thoughts", "Thoughts"), VerticalAlignment = VerticalAlignment.Center };
     private readonly TextBlock _text = new() { Classes = { "caption" }, TextWrapping = TextWrapping.Wrap, IsVisible = false, Margin = new Thickness(18, 0, 4, 4) };
     private readonly Control _chevron = Ui.Chevron();
 
@@ -319,18 +312,18 @@ internal sealed class ToolGroupView : ItemView
 
     private static string Describe(string kind, int count, bool running) => (kind, running) switch
     {
-        ("execute", true) => count == 1 ? "Выполняет команду" : $"Выполняет команды ({count})",
-        ("execute", false) => "Выполнил " + Ui.Plural(count, "команду", "команды", "команд"),
-        ("read", true) => "Читает файлы",
-        ("read", false) => "Прочитал " + Ui.Plural(count, "файл", "файла", "файлов"),
-        ("edit", true) => "Правит файлы",
-        ("edit", false) => "Изменил " + Ui.Plural(count, "файл", "файла", "файлов"),
-        ("search", true) => "Ищет",
-        ("search", false) => "Поиск: " + Ui.Plural(count, "запрос", "запроса", "запросов"),
-        ("fetch", true) => "Загружает из сети",
-        ("fetch", false) => "Загрузил " + Ui.Plural(count, "страницу", "страницы", "страниц"),
-        (_, true) => "Работает",
-        _ => Ui.Plural(count, "действие", "действия", "действий"),
+        ("execute", true) => L.Plural("agents.step.running.execute", count, "Running a command", "Running commands ({0})"),
+        ("execute", false) => L.Plural("agents.step.done.execute", count, "Ran {0} command", "Ran {0} commands"),
+        ("read", true) => L.T("agents.step.running.read", "Reading files"),
+        ("read", false) => L.Plural("agents.step.done.read", count, "Read {0} file", "Read {0} files"),
+        ("edit", true) => L.T("agents.step.running.edit", "Editing files"),
+        ("edit", false) => L.Plural("agents.step.done.edit", count, "Changed {0} file", "Changed {0} files"),
+        ("search", true) => L.T("agents.step.running.search", "Searching"),
+        ("search", false) => L.Plural("agents.step.done.search", count, "Search: {0} query", "Search: {0} queries"),
+        ("fetch", true) => L.T("agents.step.running.fetch", "Loading from the web"),
+        ("fetch", false) => L.Plural("agents.step.done.fetch", count, "Loaded {0} page", "Loaded {0} pages"),
+        (_, true) => L.T("agents.step.running.other", "Working"),
+        _ => L.Plural("agents.step.done.other", count, "{0} action", "{0} actions"),
     };
 }
 
@@ -400,7 +393,7 @@ internal sealed class ToolRow
         var output = Item.Output;
         foreach (var diff in Item.Diffs)
         {
-            output += (output.Length > 0 ? "\n" : "") + (diff.OldText is null ? "новый файл: " : "изменён: ") + diff.Path;
+            output += (output.Length > 0 ? "\n" : "") + (diff.OldText is null ? L.T("agents.newFile", "new file:") : L.T("agents.changed", "changed:")) + diff.Path;
         }
 
         _output.Text = (Item.OutputTruncated ? "…\n" : "") + output.TrimEnd();

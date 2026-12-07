@@ -18,6 +18,7 @@ using Avalonia.Media;
 using Avalonia.Platform.Storage;
 using Avalonia.Styling;
 using Avalonia.Threading;
+using Atoll.Core.Localization;
 using IconPath = Avalonia.Controls.Shapes.Path;
 
 namespace AgentsPlugin.Chat;
@@ -31,9 +32,9 @@ public sealed class ChatPanel : UserControl
 {
     private static readonly string[] Suggestions =
     [
-        "Объясни, как устроен этот проект",
-        "Найди ошибки в открытом файле",
-        "Напиши тесты для открытого файла",
+        L.T("agents.suggest.explain", "Explain how this project is organized"),
+        L.T("agents.suggest.bugs", "Find bugs in the open file"),
+        L.T("agents.suggest.tests", "Write tests for the open file"),
     ];
 
     private readonly IReadOnlyList<ChatController> _chats;
@@ -105,8 +106,8 @@ public sealed class ChatPanel : UserControl
         down.RenderTransform = new RotateTransform(90);
         agentContent.Children.Add(down);
         var agentButton = new Button { Classes = { "flat" }, Padding = new Thickness(6, 4), Content = agentContent };
-        ToolTip.SetTip(agentButton, "Агент");
-        AutomationProperties.SetName(agentButton, "Агент");
+        ToolTip.SetTip(agentButton, L.T("agents.agent", "Agent"));
+        AutomationProperties.SetName(agentButton, L.T("agents.agent", "Agent"));
         agentButton.Click += (_, _) => OpenAgentMenu(agentButton);
 
         _limitsText = new TextBlock { Classes = { "caption" }, VerticalAlignment = VerticalAlignment.Center };
@@ -114,7 +115,7 @@ public sealed class ChatPanel : UserControl
         limitsContent.Children.Add(Ui.Icon(Gauge, 13));
         limitsContent.Children.Add(_limitsText);
         _limitsButton = new Button { Classes = { "flat" }, Padding = new Thickness(6, 4), Content = limitsContent, IsVisible = false };
-        AutomationProperties.SetName(_limitsButton, "Лимиты");
+        AutomationProperties.SetName(_limitsButton, L.T("agents.limits", "Limits"));
         _limitsButton.Click += (_, _) =>
         {
             _limitsCard!.IsVisible = !_limitsCard.IsVisible;
@@ -124,8 +125,8 @@ public sealed class ChatPanel : UserControl
             }
         };
 
-        var newChat = IconButton(Icons.Plus, "Новый чат", () => _ = _chat.NewChatAsync());
-        var more = IconButton(Icons.More, "Ещё", () => { });
+        var newChat = IconButton(Icons.Plus, L.T("agents.newChat", "New Chat"), () => _ = _chat.NewChatAsync());
+        var more = IconButton(Icons.More, L.T("agents.more", "More"), () => { });
         more.Click += (_, _) => OpenMoreMenu(more);
         var header = new DockPanel { Margin = new Thickness(0, 0, 0, 6) };
         DockPanel.SetDock(more, Dock.Right);
@@ -137,10 +138,10 @@ public sealed class ChatPanel : UserControl
         header.Children.Add(new Border { Child = agentButton, HorizontalAlignment = HorizontalAlignment.Left });
 
         _limitsList = new StackPanel { Spacing = 10 };
-        var refresh = new Button { Classes = { "flat", "small" }, Content = "Обновить", HorizontalAlignment = HorizontalAlignment.Left };
+        var refresh = new Button { Classes = { "flat", "small" }, Content = L.T("agents.refresh", "Refresh"), HorizontalAlignment = HorizontalAlignment.Left };
         refresh.Click += (_, _) => _ = _chat.RefreshLimitsAsync(force: true);
         var limitsContentCard = new StackPanel { Spacing = 10 };
-        limitsContentCard.Children.Add(new TextBlock { Classes = { "header" }, Text = "ОСТАТОК ПО ПОДПИСКЕ" });
+        limitsContentCard.Children.Add(new TextBlock { Classes = { "header" }, Text = L.T("agents.limits.header", "SUBSCRIPTION ALLOWANCE LEFT") });
         limitsContentCard.Children.Add(_limitsList);
         limitsContentCard.Children.Add(refresh);
         _limitsCard = new Border { Classes = { "surface" }, CornerRadius = new CornerRadius(10), Padding = new Thickness(12, 10), Margin = new Thickness(0, 0, 0, 8), Child = limitsContentCard, IsVisible = false };
@@ -152,7 +153,7 @@ public sealed class ChatPanel : UserControl
         _gateButton = new Button { Classes = { "primary" }, HorizontalAlignment = HorizontalAlignment.Stretch, HorizontalContentAlignment = HorizontalAlignment.Center, Margin = new Thickness(0, 4, 0, 0) };
         _gateButton.Click += (_, _) => OnGateButton();
         _keyInput = new TextBox { PasswordChar = '•', PlaceholderText = "sk-ant-…", IsVisible = false };
-        AutomationProperties.SetName(_keyInput, "Ключ API");
+        AutomationProperties.SetName(_keyInput, L.T("agents.apiKey", "API key"));
         _keyInput.KeyDown += (_, e) =>
         {
             if (e.Key == Key.Enter)
@@ -173,7 +174,7 @@ public sealed class ChatPanel : UserControl
         _emptyFolder = new TextBlock { Classes = { "caption" }, TextAlignment = TextAlignment.Center, TextWrapping = TextWrapping.Wrap };
         _empty = new StackPanel { Spacing = 10, Margin = new Thickness(8, 40, 8, 8) };
         _empty.Children.Add(new ContentControl { Content = Ui.Icon(Icons.Agent, 34, "Ide.Accent"), HorizontalAlignment = HorizontalAlignment.Center });
-        _empty.Children.Add(new TextBlock { Text = "Чем помочь?", FontWeight = FontWeight.SemiBold, FontSize = 18, HorizontalAlignment = HorizontalAlignment.Center });
+        _empty.Children.Add(new TextBlock { Text = L.T("agents.empty.title", "How can I help?"), FontWeight = FontWeight.SemiBold, FontSize = 18, HorizontalAlignment = HorizontalAlignment.Center });
         _empty.Children.Add(_emptyFolder);
         var suggestions = new StackPanel { Spacing = 6, Margin = new Thickness(0, 10, 0, 0) };
         foreach (var suggestion in Suggestions)
@@ -237,9 +238,9 @@ public sealed class ChatPanel : UserControl
             MinHeight = 44,
             MaxHeight = 220,
             Padding = new Thickness(10, 8),
-            PlaceholderText = $"Спросите {current.Agent.Name}…",
+            PlaceholderText = L.T("agents.input.placeholder", "Ask {0}…", current.Agent.Name),
         };
-        AutomationProperties.SetName(_input, "Сообщение агенту");
+        AutomationProperties.SetName(_input, L.T("agents.input.name", "Message to the agent"));
         _input.AddHandler(KeyDownEvent, OnInputKeyDown, RoutingStrategies.Tunnel);
         _input.GotFocus += (_, _) => Ui.Bind(_composer!, Border.BorderBrushProperty, "Ide.Accent");
         _input.LostFocus += (_, _) => Ui.Bind(_composer!, Border.BorderBrushProperty, "Ide.Border");
@@ -263,13 +264,13 @@ public sealed class ChatPanel : UserControl
             HorizontalContentAlignment = HorizontalAlignment.Center,
             VerticalContentAlignment = VerticalAlignment.Center,
         };
-        AutomationProperties.SetName(_send, "Отправить");
+        AutomationProperties.SetName(_send, L.T("agents.send", "Send"));
         _send.Click += (_, _) => SendOrStop();
 
         var right = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
         right.Children.Add(_context);
         right.Children.Add(_send);
-        var attach = IconButton(Icons.Plus, "Добавить файлы", () => { });
+        var attach = IconButton(Icons.Plus, L.T("agents.attach", "Add Files"), () => { });
         attach.Click += (_, _) => OpenAttachMenu(attach);
         var toolbar = new DockPanel { Margin = new Thickness(6, 0, 6, 6) };
         DockPanel.SetDock(right, Dock.Right);
@@ -387,14 +388,14 @@ public sealed class ChatPanel : UserControl
         if (active is not null)
         {
             _attachments.Children.Add(Chip(Icons.File, System.IO.Path.GetFileName(active.FilePath), _attachFile,
-                "Открытый файл (с несохранёнными правками) уходит вместе с сообщением",
+                L.T("agents.attach.file.tip", "The open file (with unsaved edits) goes with the message"),
                 () => _attachFile = !_attachFile));
             if (active.Selection.Length > 0)
             {
                 var (start, _) = active.GetPosition(active.Selection.Start);
                 var (end, _) = active.GetPosition(active.Selection.Start + active.Selection.Length);
-                _attachments.Children.Add(Chip(Icons.Edit, start == end ? $"строка {start + 1}" : $"строки {start + 1}–{end + 1}", _attachSelection,
-                    "Выделенный текст уходит вместе с сообщением", () => _attachSelection = !_attachSelection));
+                _attachments.Children.Add(Chip(Icons.Edit, start == end ? L.T("agents.attach.line", "line {0}", start + 1) : L.T("agents.attach.lines", "lines {0}–{1}", start + 1, end + 1), _attachSelection,
+                    L.T("agents.attach.selection.tip", "The selected text goes with the message"), () => _attachSelection = !_attachSelection));
             }
         }
 
@@ -412,7 +413,7 @@ public sealed class ChatPanel : UserControl
     private void OpenAttachMenu(Control anchor)
     {
         var menu = new MenuFlyout { Placement = PlacementMode.TopEdgeAlignedLeft };
-        var pick = new MenuItem { Header = "Файл с диска…" };
+        var pick = new MenuItem { Header = L.T("agents.attach.fromDisk", "File from Disk…") };
         pick.Click += async (_, _) =>
         {
             if (TopLevel.GetTopLevel(this) is not { } top)
@@ -422,7 +423,7 @@ public sealed class ChatPanel : UserControl
 
             var picked = await top.StorageProvider.OpenFilePickerAsync(new Avalonia.Platform.Storage.FilePickerOpenOptions
             {
-                Title = "Добавить к сообщению",
+                Title = L.T("agents.attach.pick.title", "Add to the Message"),
                 AllowMultiple = true,
             });
             foreach (var file in picked)
@@ -478,7 +479,7 @@ public sealed class ChatPanel : UserControl
             Opacity = on ? 1 : 0.55,
         };
         Ui.Bind(chip, BackgroundProperty, "Ide.IslandBg");
-        ToolTip.SetTip(chip, tip + (removeOnly ? " — нажмите, чтобы убрать" : on ? " — нажмите, чтобы не отправлять" : " — нажмите, чтобы отправлять"));
+        ToolTip.SetTip(chip, tip + (removeOnly ? L.T("agents.chip.remove", " — click to remove") : on ? L.T("agents.chip.off", " — click to stop sending") : L.T("agents.chip.on", " — click to send")));
         AutomationProperties.SetName(chip, text);
         chip.Click += (_, _) =>
         {
@@ -503,12 +504,12 @@ public sealed class ChatPanel : UserControl
         _dot.Opacity = state == ChatState.Ready && !_chat.IsTurnRunning ? 0.6 : 1;
         ToolTip.SetTip(_dot, state switch
         {
-            ChatState.Ready => _chat.IsTurnRunning ? "работает" : "готов",
-            ChatState.Error => "ошибка",
-            ChatState.NeedsSignIn => "нужен вход",
-            ChatState.NeedsApiKey => "нужен ключ API",
-            ChatState.NeedsSetup => "не установлен",
-            _ => "запускается",
+            ChatState.Ready => _chat.IsTurnRunning ? L.T("agents.state.working", "working") : L.T("agents.state.ready", "ready"),
+            ChatState.Error => L.T("agents.state.error", "error"),
+            ChatState.NeedsSignIn => L.T("agents.state.signIn", "sign-in needed"),
+            ChatState.NeedsApiKey => L.T("agents.state.apiKey", "API key needed"),
+            ChatState.NeedsSetup => L.T("agents.state.notInstalled", "not installed"),
+            _ => L.T("agents.state.starting", "starting"),
         });
 
         var gate = Gate(state);
@@ -527,15 +528,15 @@ public sealed class ChatPanel : UserControl
         _composer.Opacity = ready ? 1 : 0.5;
         var running = _chat.IsTurnRunning;
         _send.Content = Ui.Icon(running ? Icons.Stop : Icons.Send, running ? 11 : 15, "Ide.WindowBg");
-        ToolTip.SetTip(_send, running ? "Остановить (Esc)" : "Отправить (Enter)");
-        AutomationProperties.SetName(_send, running ? "Стоп" : "Отправить");
+        ToolTip.SetTip(_send, running ? L.T("agents.stop.tip", "Stop (Esc)") : L.T("agents.send.tip", "Send (Enter)"));
+        AutomationProperties.SetName(_send, running ? L.T("agents.stop", "Stop") : L.T("agents.send", "Send"));
         _status.Text = ready ? _chat.Message : null;
         _status.IsVisible = _status.Text is { Length: > 0 };
         _emptyFolder.Text = _host.RootFolder is { } folder
-            ? $"{_chat.Agent.Name} работает в папке «{System.IO.Path.GetFileName(System.IO.Path.TrimEndingDirectorySeparator(folder))}»: читает файлы, запускает команды и правит код."
+            ? L.T("agents.empty.hint", "{0} works in the folder “{1}”: reads files, runs commands and edits code.", _chat.Agent.Name, System.IO.Path.GetFileName(System.IO.Path.TrimEndingDirectorySeparator(folder)))
             : null;
         _empty.IsVisible = ready && _chat.Transcript is { Items.Count: 0 };
-        _input.PlaceholderText = $"Спросите {_agentName.Text}…";
+        _input.PlaceholderText = L.T("agents.input.placeholder", "Ask {0}…", _agentName.Text);
 
         if (running && !_animation.IsEnabled)
         {
@@ -575,8 +576,8 @@ public sealed class ChatPanel : UserControl
             Ui.Bind(_limitsText, TextBlock.ForegroundProperty, "Ide.Error");
         }
 
-        ToolTip.SetTip(_limitsButton, string.Join("\n", limits.Windows.Select(w => $"{w.Label}: осталось {w.PercentLeft}%{(w.Resets is { } r ? ", сброс " + r : "")}"))
-                                      + (limits.Credits is { } c ? $"\nКредиты: {c}" : ""));
+        ToolTip.SetTip(_limitsButton, string.Join("\n", limits.Windows.Select(w => w.Resets is { } r ? L.T("agents.limits.leftReset", "{0}: {1}% left, reset {2}", w.Label, w.PercentLeft, r) : L.T("agents.limits.left", "{0}: {1}% left", w.Label, w.PercentLeft)))
+                                      + (limits.Credits is { } c ? L.T("agents.limits.credits", "\nCredits: {0}", c) : ""));
 
         _limitsList.Children.Clear();
         foreach (var window in limits.Windows)
@@ -597,7 +598,7 @@ public sealed class ChatPanel : UserControl
             row.Children.Add(bar);
             if (window.Resets is { } resets)
             {
-                row.Children.Add(new TextBlock { Classes = { "caption" }, Text = "сброс " + resets });
+                row.Children.Add(new TextBlock { Classes = { "caption" }, Text = L.T("agents.limits.reset", "reset") + resets });
             }
 
             _limitsList.Children.Add(row);
@@ -605,12 +606,12 @@ public sealed class ChatPanel : UserControl
 
         if (limits.Credits is { } credits)
         {
-            _limitsList.Children.Add(new TextBlock { Classes = { "caption" }, Text = $"Кредиты: {credits}", TextWrapping = TextWrapping.Wrap });
+            _limitsList.Children.Add(new TextBlock { Classes = { "caption" }, Text = L.T("agents.limits.creditsLine", "Credits: {0}", credits), TextWrapping = TextWrapping.Wrap });
         }
 
         if (_chat.LimitsAt != default)
         {
-            _limitsList.Children.Add(new TextBlock { Classes = { "caption" }, Text = $"Данные {_chat.Agent.Name} на {_chat.LimitsAt.ToLocalTime():HH:mm}" });
+            _limitsList.Children.Add(new TextBlock { Classes = { "caption" }, Text = L.T("agents.limits.asOf", "{0} data as of {1:HH:mm}", _chat.Agent.Name, _chat.LimitsAt.ToLocalTime()) });
         }
     }
 
@@ -619,26 +620,26 @@ public sealed class ChatPanel : UserControl
         var name = _chat.Agent.Name;
         return state switch
         {
-            ChatState.NoFolder => ("Откройте папку проекта", $"{name} работает в папке: читает её файлы, запускает команды, правит код.", null),
-            ChatState.Untrusted => ("Ограниченный режим",
-                $"{name} запускает команды в папке проекта, а этой папке вы ещё не доверяете: она могла бы подсунуть ему свои инструкции и программы. Доверяйте только своим папкам и тем, что знаете.",
-                "Доверять этой папке"),
+            ChatState.NoFolder => (L.T("agents.noFolder.title", "Open a project folder"), L.T("agents.noFolder.text", "{0} works in a folder: reads its files, runs commands, edits code.", name), null),
+            ChatState.Untrusted => (L.T("agents.untrusted.title", "Restricted Mode"),
+                L.T("agents.untrusted.text", "{0} runs commands in the project folder, and you do not trust this folder yet: it could slip it its own instructions and programs. Trust only your own folders and ones you know.", name),
+                L.T("agents.untrusted.trust", "Trust This Folder")),
             ChatState.NeedsSetup => _chat.SetupState is { IsReady: false } setup
-                ? (setup.Title ?? $"Установить {name}", setup.Text, setup.Button)
-                : ($"Установить {name}", "Проверяю, что установлено…", null),
-            ChatState.Installing => ("Устанавливаю…", _chat.Message, null),
-            ChatState.Starting => ($"Запускаю {name}…", null, null),
-            ChatState.SigningIn => ("Вход", _chat.Message, null),
-            ChatState.NeedsSignIn => ($"Войдите в {name}",
-                "Своей подпиской ChatGPT: вход откроется в браузере, IDE пароль не видит." + (_chat.Message is { } m ? "\n\n" + m : ""),
-                $"Войти через {_chat.SignInName}"),
-            ChatState.NeedsApiKey => ("Ключ API Anthropic",
-                "Чат с Claude работает по вашему ключу API (Claude Console → API keys), оплата — по тарифам API. "
-                + "Ключ хранится в «Учётных данных Windows» и передаётся только Claude на этом компьютере. "
-                + "Подписку Claude Pro/Max здесь использовать нельзя — для неё есть Claude Code во вкладке терминала (меню агента)."
+                ? (setup.Title ?? L.T("agents.install.title", "Install {0}", name), setup.Text, setup.Button)
+                : (L.T("agents.install.title", "Install {0}", name), L.T("agents.install.checking", "Checking what is installed…"), null),
+            ChatState.Installing => (L.T("agents.installing", "Installing…"), _chat.Message, null),
+            ChatState.Starting => (L.T("agents.starting", "Starting {0}…", name), null, null),
+            ChatState.SigningIn => (L.T("agents.signingIn", "Signing In"), _chat.Message, null),
+            ChatState.NeedsSignIn => (L.T("agents.signIn.title", "Sign in to {0}", name),
+                L.T("agents.signIn.text", "With your ChatGPT subscription: sign-in opens in the browser, the IDE does not see the password.") + (_chat.Message is { } m ? "\n\n" + m : ""),
+                L.T("agents.signIn.button", "Sign In with {0}", _chat.SignInName)),
+            ChatState.NeedsApiKey => (L.T("agents.apiKey.title", "Anthropic API Key"),
+                L.T("agents.apiKey.text.1", "The chat with Claude works with your API key (Claude Console → API keys), billed at API rates.")
+                + L.T("agents.apiKey.text.2", "The key is kept in Windows Credential Manager and given only to Claude on this computer.")
+                + L.T("agents.apiKey.text.3", "A Claude Pro/Max subscription cannot be used here — for it there is Claude Code in a terminal tab (the agent menu).")
                 + (_chat.Message is { } k ? "\n\n" + k : ""),
-                "Сохранить ключ"),
-            ChatState.Error => ("Что-то пошло не так", _chat.Message, "Повторить"),
+                L.T("agents.apiKey.save", "Save the Key")),
+            ChatState.Error => (L.T("agents.error.title", "Something Went Wrong"), _chat.Message, L.T("agents.error.retry", "Retry")),
             _ => (null, null, null),
         };
     }
@@ -683,8 +684,8 @@ public sealed class ChatPanel : UserControl
         }
 
         menu.Items.Add(new Separator());
-        var claude = new MenuItem { Header = "    Claude Code — во вкладке терминала" };
-        ToolTip.SetTip(claude, "Официальный Claude Code по вашей подписке Claude: вход — его собственный, в браузере");
+        var claude = new MenuItem { Header = L.T("agents.menu.claudeCode", "    Claude Code — in a terminal tab") };
+        ToolTip.SetTip(claude, L.T("agents.menu.claudeCode.tip", "The official Claude Code with your Claude subscription: it signs in by itself, in the browser"));
         claude.Click += (_, _) => _openClaudeCode();
         menu.Items.Add(claude);
         menu.ShowAt(anchor);
@@ -693,12 +694,12 @@ public sealed class ChatPanel : UserControl
     private void OpenMoreMenu(Control anchor)
     {
         var menu = new MenuFlyout { Placement = PlacementMode.BottomEdgeAlignedRight };
-        var stop = new MenuItem { Header = $"Остановить {_chat.Agent.Name}", IsEnabled = !_chat.IsTurnRunning };
+        var stop = new MenuItem { Header = L.T("agents.menu.stop", "Stop {0}", _chat.Agent.Name), IsEnabled = !_chat.IsTurnRunning };
         stop.Click += (_, _) => _chat.StopAgent();
         menu.Items.Add(stop);
         if (_chat.Agent is Setup.IApiKeyAgent { HasApiKey: true })
         {
-            var change = new MenuItem { Header = "Сменить ключ API…" };
+            var change = new MenuItem { Header = L.T("agents.menu.changeKey", "Change the API Key…") };
             change.Click += (_, _) => _chat.ForgetApiKey();
             menu.Items.Add(change);
         }
@@ -709,7 +710,7 @@ public sealed class ChatPanel : UserControl
     {
         _frame++;
         var dots = new string('.', _frame % 3 + 1);
-        _activity.Text = (_last is ToolGroupView ? "Работает" : "Думает") + dots;
+        _activity.Text = (_last is ToolGroupView ? L.T("agents.activity.working", "Working") : L.T("agents.activity.thinking", "Thinking")) + dots;
         foreach (var view in _views.Values.Distinct())
         {
             view.Tick(_frame);
@@ -732,20 +733,20 @@ public sealed class ChatPanel : UserControl
             var brain = new[] { model, effort }.OfType<ConfigOption>().ToList();
             if (brain.Count > 0)
             {
-                _options.Children.Add(OptionButton(string.Join(" · ", brain.Select(CurrentName)), "Модель и глубина рассуждений", brain));
+                _options.Children.Add(OptionButton(string.Join(" · ", brain.Select(CurrentName)), L.T("agents.options.brain.tip", "Model and reasoning depth"), brain));
             }
 
             if (mode is not null)
             {
                 var short_ = mode.CurrentValue switch
                 {
-                    "read-only" => "Только чтение",
-                    "workspace-write" => "Папка",
-                    "agent" => "Авто",
-                    "agent-full-access" => "Полный доступ",
+                    "read-only" => L.T("agents.mode.readOnly", "Read Only"),
+                    "workspace-write" => L.T("agents.mode.folder", "Folder"),
+                    "agent" => L.T("agents.mode.auto", "Auto"),
+                    "agent-full-access" => L.T("agents.mode.full", "Full Access"),
                     _ => CurrentName(mode),
                 };
-                _options.Children.Add(OptionButton(short_, $"Режим: {CurrentName(mode)} — о чём агент спрашивает разрешения", [mode]));
+                _options.Children.Add(OptionButton(short_, L.T("agents.mode.tip", "Mode: {0} — what the agent asks permission for", CurrentName(mode)), [mode]));
             }
         }
 
@@ -753,7 +754,7 @@ public sealed class ChatPanel : UserControl
         {
             var share = Math.Clamp((double)usage.Used / usage.Size, 0, 0.9999);
             _contextRing.Data = Arc(share, 7);
-            ToolTip.SetTip(_context, $"Контекст занят на {share:P0}: {usage.Used:N0} из {usage.Size:N0} токенов");
+            ToolTip.SetTip(_context, L.T("agents.context.tip", "Context used: {0:P0}: {1:N0} of {2:N0} tokens", share, usage.Used, usage.Size));
             _context.IsVisible = true;
         }
         else
@@ -784,9 +785,9 @@ public sealed class ChatPanel : UserControl
     private async System.Threading.Tasks.Task ConfirmFullAccessAsync(string optionId, string value)
     {
         var answer = await _host.ShowBannerAsync("agents-full-access",
-            $"Полный доступ: {_agentName.Text} сможет без вопросов читать и менять любые файлы компьютера и запускать любые команды — "
-            + "в том числе добраться до сохранённых паролей и ключей. Включайте только на время и только для проектов, которым доверяете.",
-            ["Включить полный доступ", "Отмена"]);
+            L.T("agents.full.warning.1", "Full access: {0} will be able to read and change any files of the computer and run any commands without asking —", _agentName.Text)
+            + L.T("agents.full.warning.2", "including getting to saved passwords and keys. Turn it on only for a while and only for projects you trust."),
+            [L.T("agents.full.enable", "Enable Full Access"), L.T("agents.full.cancel", "Cancel")]);
         if (answer == 0)
         {
             await _chat.SetOptionAsync(optionId, value);
@@ -823,7 +824,7 @@ public sealed class ChatPanel : UserControl
 
             if (options.Count > 1)
             {
-                menu.Items.Add(new MenuItem { Header = option.Category == "thought_level" ? "Глубина рассуждений" : option.Category == "model" ? "Модель" : option.Name, IsEnabled = false });
+                menu.Items.Add(new MenuItem { Header = option.Category == "thought_level" ? L.T("agents.option.depth", "Reasoning Depth") : option.Category == "model" ? L.T("agents.option.model", "Model") : option.Name, IsEnabled = false });
             }
 
             foreach (var choice in option.Choices)
@@ -959,7 +960,7 @@ public sealed class ChatPanel : UserControl
         }
 
         var done = plan.Count(e => e.Status == "completed");
-        _planTitle.Text = $"ПЛАН · {done} из {plan.Count}";
+        _planTitle.Text = L.T("agents.plan.title", "PLAN · {0} of {1}", done, plan.Count);
         _planCard.IsVisible = plan.Count > 0 && done < plan.Count;
         UpdateOptions();
     }
@@ -976,7 +977,7 @@ public sealed class ChatPanel : UserControl
         path = path.Replace('/', System.IO.Path.DirectorySeparatorChar);
         if (!File.Exists(path))
         {
-            _host.SetStatus("Файл не найден: " + path);
+            _host.SetStatus(L.T("agents.fileNotFound", "File not found:") + path);
             return true;
         }
 
@@ -1009,11 +1010,11 @@ public sealed class ChatPanel : UserControl
         var request = pending.Request;
         var title = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 6 };
         title.Children.Add(Ui.Icon(ToolRow.IconOf(request.Kind ?? "other"), 14, "Ide.Accent"));
-        title.Children.Add(new TextBlock { Text = $"{_agentName.Text} просит разрешения", FontWeight = FontWeight.SemiBold, VerticalAlignment = VerticalAlignment.Center });
+        title.Children.Add(new TextBlock { Text = L.T("agents.permission.title", "{0} asks for permission", _agentName.Text), FontWeight = FontWeight.SemiBold, VerticalAlignment = VerticalAlignment.Center });
 
         var card = new StackPanel { Spacing = 8 };
         card.Children.Add(title);
-        var what = request.Command ?? request.Title ?? request.Kind ?? "действие";
+        var what = request.Command ?? request.Title ?? request.Kind ?? L.T("agents.permission.action", "an action");
         card.Children.Add(new Border
         {
             Classes = { "surface" },
@@ -1028,7 +1029,7 @@ public sealed class ChatPanel : UserControl
         });
         foreach (var diff in request.Diffs)
         {
-            card.Children.Add(new TextBlock { Classes = { "caption" }, Text = (diff.OldText is null ? "новый файл: " : "изменит: ") + diff.Path, TextWrapping = TextWrapping.Wrap });
+            card.Children.Add(new TextBlock { Classes = { "caption" }, Text = (diff.OldText is null ? L.T("agents.permission.newFile", "new file:") : L.T("agents.permission.changes", "changes:")) + diff.Path, TextWrapping = TextWrapping.Wrap });
         }
 
         var border = new Border { Classes = { "banner" }, Margin = new Thickness(0, 0, 0, 6), Child = card };
@@ -1036,7 +1037,7 @@ public sealed class ChatPanel : UserControl
         var others = new List<PermissionOption>();
         foreach (var option in request.Options)
         {
-            var label = option.Kind switch { "allow_once" => "Разрешить", "reject_once" => "Запретить", _ => null };
+            var label = option.Kind switch { "allow_once" => L.T("agents.permission.allow", "Allow"), "reject_once" => L.T("agents.permission.reject", "Deny"), _ => null };
             if (label is null)
             {
                 others.Add(option);
@@ -1057,7 +1058,7 @@ public sealed class ChatPanel : UserControl
 
         if (others.Count > 0)
         {
-            var more = new Button { Classes = { "flat" }, Content = "Ещё…" };
+            var more = new Button { Classes = { "flat" }, Content = L.T("agents.permission.more", "More…") };
             more.Click += (_, _) =>
             {
                 var menu = new MenuFlyout { Placement = PlacementMode.TopEdgeAlignedLeft };
@@ -1067,8 +1068,8 @@ public sealed class ChatPanel : UserControl
                     {
                         Header = option.Kind switch
                         {
-                            "allow_always" => "Всегда разрешать такое",
-                            "reject_always" => "Всегда запрещать такое",
+                            "allow_always" => L.T("agents.permission.allowAlways", "Always Allow This"),
+                            "reject_always" => L.T("agents.permission.rejectAlways", "Always Deny This"),
                             _ => option.Name,
                         },
                     };

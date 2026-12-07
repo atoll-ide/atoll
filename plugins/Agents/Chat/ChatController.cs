@@ -11,6 +11,7 @@ using Atoll.Core.Editing;
 using Atoll.Core.Rpc;
 using Atoll.Sdk;
 using Avalonia.Threading;
+using Atoll.Core.Localization;
 
 namespace AgentsPlugin.Chat;
 
@@ -170,11 +171,11 @@ public sealed class ChatController : IAcpClientHost, IDisposable
             return;
         }
 
-        Set(ChatState.Installing, "Подготовка…");
+        Set(ChatState.Installing, L.T("agents.preparing", "Preparing…"));
         var progress = new Progress<string>(line =>
         {
             Message = line;
-            _host.SetStatus("Агенты: " + line);
+            _host.SetStatus(L.T("agents.statusPrefix", "Agents:") + line);
             Changed?.Invoke();
         });
         string? error;
@@ -189,12 +190,12 @@ public sealed class ChatController : IAcpClientHost, IDisposable
 
         if (error is not null)
         {
-            _host.SetStatus("Агенты: " + error);
+            _host.SetStatus(L.T("agents.statusPrefix", "Agents:") + error);
             Set(ChatState.Error, error);
             return;
         }
 
-        _host.SetStatus($"Агенты: {_setup.Name} готов");
+        _host.SetStatus(L.T("agents.ready", "Agents: {0} is ready", _setup.Name));
         State = ChatState.NeedsSetup; // lets RefreshAsync check again
         await RefreshAsync();
     }
@@ -212,11 +213,11 @@ public sealed class ChatController : IAcpClientHost, IDisposable
                      ?? AgentInfo?.AuthMethods.FirstOrDefault(m => m.Type == "agent");
         if (method is null)
         {
-            Set(ChatState.Error, "агент не предлагает способа входа");
+            Set(ChatState.Error, L.T("agents.noSignIn", "the agent offers no way to sign in"));
             return;
         }
 
-        Set(ChatState.SigningIn, $"Вход: {method.Name}. Закончите его в браузере…");
+        Set(ChatState.SigningIn, L.T("agents.signingIn.text", "Sign-in: {0}. Finish it in the browser…", method.Name));
         try
         {
             var client = await _connection.GetAsync();
@@ -224,7 +225,7 @@ public sealed class ChatController : IAcpClientHost, IDisposable
         }
         catch (Exception ex) when (ex is RpcException or InvalidOperationException or IOException)
         {
-            Set(ChatState.NeedsSignIn, "Вход не завершён: " + ex.Message);
+            Set(ChatState.NeedsSignIn, L.T("agents.signIn.unfinished", "The sign-in was not finished:") + ex.Message);
             return;
         }
 
@@ -234,7 +235,7 @@ public sealed class ChatController : IAcpClientHost, IDisposable
     /// <summary>The name of the sign-in method for the button ("ChatGPT").</summary>
     public string SignInName =>
         (AgentInfo?.AuthMethods.FirstOrDefault(m => m.Id == "chat-gpt") ?? AgentInfo?.AuthMethods.FirstOrDefault(m => m.Type == "agent"))?.Name
-        ?? "агент";
+        ?? L.T("agents.agentFallback", "the agent");
 
     /// <summary>A new, empty conversation (the old one stays with the agent).</summary>
     public async Task NewChatAsync()
@@ -324,10 +325,10 @@ public sealed class ChatController : IAcpClientHost, IDisposable
             var stop = await client.PromptAsync(transcript.SessionId, prompt, _turn.Token);
             Message = stop switch
             {
-                StopReason.Refusal => "Агент отказался отвечать на этот запрос.",
-                StopReason.MaxTokens => "Ответ оборвался: агент упёрся в предел длины.",
-                StopReason.MaxTurnRequests => "Агент остановился: слишком много шагов за один ход.",
-                StopReason.Cancelled => "Остановлено.",
+                StopReason.Refusal => L.T("agents.stop.refusal", "The agent refused to answer this request."),
+                StopReason.MaxTokens => L.T("agents.stop.maxTokens", "The answer was cut off: the agent hit the length limit."),
+                StopReason.MaxTurnRequests => L.T("agents.stop.maxTurns", "The agent stopped: too many steps in one turn."),
+                StopReason.Cancelled => L.T("agents.stop.cancelled", "Stopped."),
                 _ => null,
             };
         }
@@ -339,7 +340,7 @@ public sealed class ChatController : IAcpClientHost, IDisposable
             }
             else
             {
-                Message = "Ошибка: " + ex.Message;
+                Message = L.T("agents.errorPrefix", "Error:") + ex.Message;
             }
         }
         finally
@@ -375,7 +376,7 @@ public sealed class ChatController : IAcpClientHost, IDisposable
         }
 
         _connection.Stop();
-        Set(ChatState.NeedsApiKey, "Ключ не подошёл: Anthropic его не принял. Проверьте ключ в Claude Console и введите снова.");
+        Set(ChatState.NeedsApiKey, L.T("agents.apiKey.rejected", "The key did not work: Anthropic did not accept it. Check the key in Claude Console and enter it again."));
     }
 
     /// <summary>Saves the user's API key (OS credential store) and starts the agent with it.</summary>
@@ -423,7 +424,7 @@ public sealed class ChatController : IAcpClientHost, IDisposable
 
         var text = await _review.DiffAsync(changes, file);
         var full = Path.Combine(changes.Root, file.Path);
-        _host.OpenDiff("agents-diff:" + full, Path.GetFileName(file.Path) + " · правка агента", full, text);
+        _host.OpenDiff("agents-diff:" + full, Path.GetFileName(file.Path) + L.T("agents.diff.suffix", " · the agent's edit"), full, text);
     }
 
     /// <summary>Opens the changed file itself, at the first line the turn changed.</summary>
@@ -432,7 +433,7 @@ public sealed class ChatController : IAcpClientHost, IDisposable
         var full = Path.Combine(changes.Root, file.Path);
         if (!File.Exists(full))
         {
-            _host.SetStatus("Файла больше нет: " + file.Path);
+            _host.SetStatus(L.T("agents.fileGone", "The file is gone:") + file.Path);
             return;
         }
 
@@ -475,11 +476,11 @@ public sealed class ChatController : IAcpClientHost, IDisposable
 
         if (failed > 0)
         {
-            _host.SetStatus($"Агенты: не удалось откатить {Ui.Plural(failed, "файл", "файла", "файлов")}");
+            _host.SetStatus(L.Plural("agents.revertFailed", failed, "Agents: could not revert {0} file", "Agents: could not revert {0} files"));
         }
         else if (reverted > 0)
         {
-            _host.SetStatus("Агенты: откачено " + Ui.Plural(reverted, "файл", "файла", "файлов"));
+            _host.SetStatus(L.Plural("agents.revertedFiles", reverted, "Agents: reverted {0} file", "Agents: reverted {0} files"));
         }
 
         return changedSince;
@@ -572,7 +573,7 @@ public sealed class ChatController : IAcpClientHost, IDisposable
         }
         catch (Exception ex) when (ex is RpcException or InvalidOperationException or IOException)
         {
-            Message = "Не удалось изменить настройку: " + ex.Message;
+            Message = L.T("agents.optionFailed", "Could not change the setting:") + ex.Message;
             Changed?.Invoke();
         }
     }
@@ -609,7 +610,7 @@ public sealed class ChatController : IAcpClientHost, IDisposable
             return;
         }
 
-        Set(ChatState.Starting, $"Запускаю {_setup.Name}…");
+        Set(ChatState.Starting, L.T("agents.starting", "Starting {0}…", _setup.Name));
         try
         {
             var client = await _connection.GetAsync();
@@ -627,7 +628,7 @@ public sealed class ChatController : IAcpClientHost, IDisposable
         }
         catch (Exception ex) when (ex is RpcException or InvalidOperationException or IOException or System.ComponentModel.Win32Exception)
         {
-            Set(ChatState.Error, $"{_setup.Name} не запустился: " + ex.Message);
+            Set(ChatState.Error, L.T("agents.startFailed", "{0} did not start:", _setup.Name) + ex.Message);
         }
     }
 
@@ -643,7 +644,7 @@ public sealed class ChatController : IAcpClientHost, IDisposable
         {
             if (_connection.Info?.CanLoadSession != true)
             {
-                throw new InvalidOperationException("агент перезапустился и не умеет продолжать разговор — начните новый чат");
+                throw new InvalidOperationException(L.T("agents.cannotContinue", "the agent restarted and cannot continue the conversation — start a new chat"));
             }
 
             _loading = true;
@@ -679,7 +680,7 @@ public sealed class ChatController : IAcpClientHost, IDisposable
     {
         if (reason is not null)
         {
-            Message = $"{_setup.Name} остановился: " + reason.Split('\n').LastOrDefault();
+            Message = L.T("agents.stopped", "{0} stopped:", _setup.Name) + reason.Split('\n').LastOrDefault();
             Changed?.Invoke();
         }
     }
@@ -697,7 +698,7 @@ public sealed class ChatController : IAcpClientHost, IDisposable
             var (startLine, _) = document.GetPosition(selection.Start);
             var (endLine, _) = document.GetPosition(selection.Start + selection.Length);
             blocks.Add(new PromptText(
-                $"Выделение в {document.FilePath}, строки {startLine + 1}–{endLine + 1}:\n```\n{document.GetText(selection.Start, selection.Length)}\n```"));
+                L.T("agents.selectionText", "Selection in {0}, lines {1}–{2}:\n```\n{3}\n```", document.FilePath, startLine + 1, endLine + 1, document.GetText(selection.Start, selection.Length))));
         }
 
         if (attachFile)
@@ -784,7 +785,7 @@ public sealed class ChatController : IAcpClientHost, IDisposable
 
         if (attachSelection && document.Selection.Length > 0)
         {
-            notes.Add("выделение");
+            notes.Add(L.T("agents.selection", "selection"));
         }
 
         return notes;
@@ -849,7 +850,7 @@ public sealed class ChatController : IAcpClientHost, IDisposable
         var root = _sessionFolder ?? _host.RootFolder;
         if (root is null || !IsInsideFolder(root, path, write))
         {
-            throw new UnauthorizedAccessException($"IDE даёт агенту только файлы папки проекта: {path}");
+            throw new UnauthorizedAccessException(L.T("agents.projectOnly", "The IDE gives the agent only the files of the project folder: {0}", path));
         }
     }
 

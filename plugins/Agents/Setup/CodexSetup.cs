@@ -6,6 +6,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using Atoll.Core.Languages;
 using Atoll.Languages.Lsp;
+using Atoll.Core.Localization;
 
 namespace AgentsPlugin.Setup;
 
@@ -30,7 +31,7 @@ public sealed class CodexSetup : IAgentSetup
 
     public string Name => "Codex";
 
-    public string Description => "по подписке ChatGPT";
+    public string Description => L.T("agents.codex.description", "with a ChatGPT subscription");
 
     public bool HasPlanLimits => true;
 
@@ -100,22 +101,22 @@ public sealed class CodexSetup : IAgentSetup
         var parts = new List<string>();
         if (state.NeedsNode)
         {
-            parts.Add("Node.js для IDE — около 30 МБ, nodejs.org");
+            parts.Add(L.T("agents.setup.node", "Node.js for the IDE — about 30 MB, nodejs.org"));
         }
 
         if (state.NeedsAdapter)
         {
-            parts.Add($"адаптер Codex — около {AdapterSize >> 20} МБ, npm, Apache-2.0");
+            parts.Add(L.T("agents.codex.adapter", "the Codex adapter — about {0} MB, npm, Apache-2.0", AdapterSize >> 20));
         }
 
         if (state.NeedsCodex)
         {
-            parts.Add($"сам Codex — около {CodexSize >> 20} МБ, npm, Apache-2.0 (своего не нашлось)");
+            parts.Add(L.T("agents.codex.codex", "Codex itself — about {0} MB, npm, Apache-2.0 (no own copy was found)", CodexSize >> 20));
         }
 
-        var found = state.Codex is { } codex ? $"\n\nCodex уже есть: {codex.Source}{(codex.Version is { } v ? " " + v : "")} — он и будет работать." : "";
-        return new AgentSetupInfo(false, "Установить Codex",
-            "Скачается:\n• " + string.Join("\n• ", parts) + found + "\n\nВсё ставится в папку IDE, система не меняется.", "Установить");
+        var found = state.Codex is { } codex ? L.T("agents.codex.present", "\n\nCodex is already here: {0}{1} — it is the one that runs.", codex.Source, (codex.Version is { } v ? " " + v : "")) : "";
+        return new AgentSetupInfo(false, L.T("agents.codex.install", "Install Codex"),
+            L.T("agents.setup.downloads", "To be downloaded:\n•") + string.Join("\n• ", parts) + found + L.T("agents.setup.intoIde", "\n\nEverything goes into the IDE's folder, the system does not change."), L.T("agents.setup.install", "Install"));
     }
 
     public Task<string?> InstallAsync(IProgress<string>? progress, CancellationToken cancellationToken) =>
@@ -166,24 +167,24 @@ public sealed class CodexSetup : IAgentSetup
 
         if (state.NeedsAdapter)
         {
-            progress?.Report($"Устанавливаю адаптер Codex ({AdapterPackage} {AdapterVersion})…");
+            progress?.Report(L.T("agents.codex.installingAdapter", "Installing the Codex adapter ({0} {1})…", AdapterPackage, AdapterVersion));
             if (await _installer.InstallAsync(Adapter, cancellationToken) is { } adapterError)
             {
-                return "адаптер Codex не установлен: " + adapterError;
+                return L.T("agents.codex.adapterFailed", "the Codex adapter was not installed:") + adapterError;
             }
         }
 
         if (state.NeedsCodex)
         {
-            progress?.Report($"Скачиваю Codex {CodexVersion} (около {CodexSize >> 20} МБ)…");
+            progress?.Report(L.T("agents.codex.downloading", "Downloading Codex {0} (about {1} MB)…", CodexVersion, CodexSize >> 20));
             if (await _installer.InstallAsync(Codex, cancellationToken) is { } codexError)
             {
-                return "Codex не установлен: " + codexError;
+                return L.T("agents.codex.failed", "Codex was not installed:") + codexError;
             }
 
             if (FindProgramIn(_installer.FolderOf(Codex)) is null)
             {
-                return "Codex установлен, но codex.exe в пакете не найден";
+                return L.T("agents.codex.noExe", "Codex is installed, but codex.exe was not found in the package");
             }
         }
 
@@ -196,13 +197,13 @@ public sealed class CodexSetup : IAgentSetup
         var state = Check();
         if (state.Codex is not { } codex)
         {
-            return (null, "Codex не найден");
+            return (null, L.T("agents.codex.notFound", "Codex was not found"));
         }
 
         var (launch, problem) = _installer.FindLaunch(Adapter);
         if (launch is null)
         {
-            return (null, problem ?? "адаптер Codex не установлен");
+            return (null, problem ?? L.T("agents.codex.adapterMissing", "the Codex adapter is not installed"));
         }
 
         return (new AgentLaunch(launch.FileName, launch.Arguments, new Dictionary<string, string> { ["CODEX_PATH"] = codex.Path }), null);

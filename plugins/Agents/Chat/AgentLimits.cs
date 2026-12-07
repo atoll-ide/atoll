@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using System.Text.RegularExpressions;
+using Atoll.Core.Localization;
 
 namespace AgentsPlugin.Chat;
 
@@ -49,7 +50,7 @@ public sealed partial record AgentLimits(IReadOnlyList<LimitWindow> Windows, str
 
                 var time = window.Groups["time"].Value;
                 var date = window.Groups["date"].Value.Trim();
-                var resets = time.Length == 0 ? null : date.Length == 0 ? $"в {time}" : $"{date} в {time}";
+                var resets = time.Length == 0 ? null : date.Length == 0 ? L.T("agents.limits.at", "at {0}", time) : L.T("agents.limits.onAt", "{0} at {1}", date, time);
                 windows.Add(new LimitWindow(label, int.Parse(window.Groups["left"].Value), resets));
             }
             else if (CreditsLine().Match(line) is { Success: true } found)
@@ -61,12 +62,12 @@ public sealed partial record AgentLimits(IReadOnlyList<LimitWindow> Windows, str
         return windows.Count == 0 && credits is null ? null : new AgentLimits(windows, credits);
     }
 
-    /// <summary>"5h limit" → "5 часов", "Weekly limit" → "Неделя", "3d limit" → "3 дня", "30m limit" → "30 минут".</summary>
+    /// <summary>"5h limit" → "5 hours", "Weekly limit" → "Week", "3d limit" → "3 days", "30m limit" → "30 minutes" (in the UI language).</summary>
     private static string LabelOf(string label)
     {
         if (label.StartsWith("Weekly", System.StringComparison.Ordinal))
         {
-            return "Неделя";
+            return L.T("agents.limits.week", "Week");
         }
 
         if (Amount().Match(label) is { Success: true } amount)
@@ -74,13 +75,13 @@ public sealed partial record AgentLimits(IReadOnlyList<LimitWindow> Windows, str
             var n = int.Parse(amount.Groups["n"].Value);
             return amount.Groups["unit"].Value switch
             {
-                "h" => Ui.Plural(n, "час", "часа", "часов"),
-                "d" => Ui.Plural(n, "день", "дня", "дней"),
-                _ => Ui.Plural(n, "минута", "минуты", "минут"),
+                "h" => L.Plural("agents.limits.hours", n, "{0} hour", "{0} hours"),
+                "d" => L.Plural("agents.limits.days", n, "{0} day", "{0} days"),
+                _ => L.Plural("agents.limits.minutes", n, "{0} minute", "{0} minutes"),
             };
         }
 
-        return "Лимит";
+        return L.T("agents.limits.limit", "Limit");
     }
 
     [GeneratedRegex(@"^\*\*(?<name>.*?)\s*(?<label>\d+[hmd] limit|Weekly limit|Limit):\*\*\s*(?<left>\d{1,3})% left(?:\s*\(resets (?<time>\d{1,2}:\d{2})(?: on (?<date>[^)]+))?\))?")]

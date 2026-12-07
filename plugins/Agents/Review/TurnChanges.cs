@@ -5,6 +5,7 @@ using System.Linq;
 using System.Text;
 using AgentsPlugin.Acp;
 using Atoll.Core.Editing;
+using Atoll.Core.Localization;
 
 namespace AgentsPlugin.Review;
 
@@ -190,13 +191,13 @@ public sealed class TurnChanges : TranscriptItem
     {
         if (Texts(file) is not var (old, now))
         {
-            return "Содержимое файла не сохранено в снимке (большой или двоичный файл) — разницу показать нельзя.";
+            return L.T("agents.changes.noSnapshot", "The file's content was not saved in the snapshot (a large or binary file) — the difference cannot be shown.");
         }
 
         var name = file.Path.Replace('\\', '/');
         var lines = LineDiff.Compare(LineDiff.SplitLines(old), LineDiff.SplitLines(now));
         return lines is null
-            ? "Изменений слишком много, чтобы показать разницу."
+            ? L.T("agents.changes.tooMany", "Too many changes to show the difference.")
             : LineDiff.Unified(lines, file.Kind == ChangeKind.Added ? "/dev/null" : "a/" + name, file.Kind == ChangeKind.Deleted ? "/dev/null" : "b/" + name);
     }
 

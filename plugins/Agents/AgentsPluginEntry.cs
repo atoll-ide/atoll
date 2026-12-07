@@ -10,6 +10,7 @@ using Atoll.Core.Settings;
 using Atoll.Languages.Lsp;
 using Atoll.Sdk;
 using Atoll.Sdk.UI;
+using Atoll.Core.Localization;
 
 namespace AgentsPlugin;
 
@@ -48,8 +49,8 @@ public sealed class AgentsPluginEntry : IIdePlugin
         _side = host.AddSidePanel(new SidePanelOptions
         {
             Id = "agents",
-            Title = "Агенты",
-            ToolTip = "ИИ-агенты: Codex по подписке ChatGPT, Claude Code во вкладке терминала",
+            Title = L.T("agents.panel.title", "Agents"),
+            ToolTip = L.T("agents.panel.tip", "AI agents: Codex with a ChatGPT subscription, Claude Code in a terminal tab"),
             Icon = Icons.Agent,
             DefaultSide = SidePanelSide.Right,
             ShowTitle = false, // the chat has its own header with the agent
@@ -57,14 +58,14 @@ public sealed class AgentsPluginEntry : IIdePlugin
             Shown = () => EnsurePanel().OnShown(),
         });
         _registrations.Add(_side);
-        _registrations.Add(host.AddCommand("Агенты: новый чат", null, () =>
+        _registrations.Add(host.AddCommand("agents.newChat", L.T("agents.command.newChat", "Agents: New Chat"), null, () =>
         {
             _side?.Show();
             _ = EnsurePanel().Current.NewChatAsync();
         }));
-        _registrations.Add(host.AddCommand("Агенты: остановить агента", null, () => _panel?.Current.StopAgent()));
-        _registrations.Add(host.AddCommand("Агенты: Claude Code в терминале", null, OpenClaudeCode));
-        _registrations.Add(host.AddTerminalLauncher("Claude Code", "Официальный Claude Code по вашей подписке Claude в папке проекта", OpenClaudeCode));
+        _registrations.Add(host.AddCommand("agents.stop", L.T("agents.command.stop", "Agents: Stop the Agent"), null, () => _panel?.Current.StopAgent()));
+        _registrations.Add(host.AddCommand("agents.claudeCode", L.T("agents.command.claudeCode", "Agents: Claude Code in a Terminal"), null, OpenClaudeCode));
+        _registrations.Add(host.AddTerminalLauncher("Claude Code", L.T("agents.launcher.tip", "The official Claude Code with your Claude subscription in the project folder"), OpenClaudeCode));
 
         host.RootFolderChanged += OnRootFolderChanged;
         host.TrustChanged += OnTrustChanged;

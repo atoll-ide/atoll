@@ -139,7 +139,7 @@ public sealed class TodoExtensionProcessTests : IDisposable
         Assert.Equal("b.cs", Assert.Single(Tree(filtered.GetProperty("content")).Rows).Label);
 
         await _session.ExecuteCommandAsync("todo.refresh").WaitAsync(Wait);
-        await WaitFor(() => _host.Status?.StartsWith("TODO: найдено 2") == true);
+        await WaitFor(() => _host.Status?.StartsWith("TODO: found 2") == true);
 
         Assert.True(firstOpenMs < 5000, $"первое открытие вкладки заняло {firstOpenMs} мс");
     }

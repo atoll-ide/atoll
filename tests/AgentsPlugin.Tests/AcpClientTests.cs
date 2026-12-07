@@ -282,7 +282,7 @@ public sealed class AcpClientTests : IDisposable
 
         await exited.Task.WaitAsync(Wait);
         var error = await Assert.ThrowsAsync<RpcException>(() => turn.WaitAsync(Wait));
-        Assert.Equal("агент остановлен", error.Message);
+        Assert.Equal("the agent stopped", error.Message);
     }
 
     private static async Task WaitUntil(Func<bool> condition)

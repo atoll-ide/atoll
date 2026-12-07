@@ -80,7 +80,7 @@ public static class Program
                 return OnViewEvent(Str(p, "element"), Str(p, "kind"), p.TryGetProperty("value", out var value) ? value : default);
 
             default:
-                throw new RpcException(RpcException.MethodNotFound, $"TODO не знает метод «{method}»");
+                throw new RpcException(RpcException.MethodNotFound, $"TODO does not know the method “{method}”");
         }
     }
 
@@ -181,7 +181,7 @@ public static class Program
         _scanned = true;
     }
 
-    private static void Status() => _ide.Notify("window/status", new { text = $"TODO: найдено {Scanner.Count} за {_scanMs} мс" });
+    private static void Status() => _ide.Notify("window/status", new { text = $"TODO: found {Scanner.Count} in {_scanMs} ms" });
 
     /// <summary>Sends the tab again if it is open (after a save or a new folder).</summary>
     private static void PushView()
@@ -205,12 +205,12 @@ public static class Program
     {
         var header = new List<object>
         {
-            new { type = "input", id = "filter", placeholder = "Фильтр: текст или TODO / FIXME / HACK, Enter", value = _filter },
+            new { type = "input", id = "filter", placeholder = "Filter: text or TODO / FIXME / HACK, Enter", value = _filter },
         };
 
         if (_root is null)
         {
-            header.Add(new { type = "text", style = "caption", text = "Откройте папку проекта — здесь появятся TODO, FIXME и HACK из её файлов." });
+            header.Add(new { type = "text", style = "caption", text = "Open a project folder — TODO, FIXME and HACK from its files appear here." });
             return new { type = "stack", children = header };
         }
 
@@ -222,7 +222,7 @@ public static class Program
             direction = "horizontal",
             children = new object[]
             {
-                new { type = "button", id = "refresh", label = "Обновить" },
+                new { type = "button", id = "refresh", label = "Refresh" },
                 new { type = "text", style = "caption", text = Summary(items.Count, files.Count) },
             },
         });
@@ -238,8 +238,8 @@ public static class Program
             {
                 id = $"{i.Path}|{i.Line}|{i.Character}",
                 badge = i.Kind,
-                label = i.Text.Length > 0 ? i.Text : "(без текста)",
-                description = $"строка {i.Line + 1}",
+                label = i.Text.Length > 0 ? i.Text : "(no text)",
+                description = $"line {i.Line + 1}",
                 tooltip = $"{Relative(i.Path)}:{i.Line + 1}",
             }).ToList(),
         }).ToList();
@@ -262,11 +262,8 @@ public static class Program
 
     private static string Summary(int items, int files) =>
         items == 0
-            ? (_filter.Length > 0 ? "ничего не найдено по фильтру" : "ничего не найдено")
-            : $"{items} в {files} {Plural(files, "файле", "файлах", "файлах")} · {_scanMs} мс";
-
-    private static string Plural(int n, string one, string few, string many) =>
-        (n % 10 == 1 && n % 100 != 11) ? one : (n % 10 is >= 2 and <= 4 && n % 100 is < 12 or > 14) ? few : many;
+            ? (_filter.Length > 0 ? "nothing matches the filter" : "nothing found")
+            : $"{items} in {files} {(files == 1 ? "file" : "files")} · {_scanMs} ms";
 
     private static string Relative(string path) =>
         _root is null ? path : Path.GetRelativePath(_root, path) is "." ? "" : Path.GetRelativePath(_root, path);

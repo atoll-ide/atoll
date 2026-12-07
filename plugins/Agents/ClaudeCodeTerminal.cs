@@ -4,6 +4,7 @@ using System.IO;
 using System.Threading.Tasks;
 using AgentsPlugin.Setup;
 using Atoll.Sdk;
+using Atoll.Core.Localization;
 
 namespace AgentsPlugin;
 
@@ -37,15 +38,15 @@ internal sealed class ClaudeCodeTerminal
 
         if (_host.RootFolder is not { } folder)
         {
-            _host.SetStatus("Claude Code: откройте папку проекта — он работает в ней");
+            _host.SetStatus(L.T("agents.claudeCode.openFolder", "Claude Code: open a project folder — it works in it"));
             return;
         }
 
         if (!_host.IsTrusted(folder))
         {
             var trust = await _host.ShowBannerAsync("agents-claude-trust",
-                "Claude Code читает файлы и запускает команды в папке проекта. Эта папка не отмечена как доверенная.",
-                ["Доверять папке и запустить", "Отмена"]);
+                L.T("agents.claudeCode.untrusted", "Claude Code reads files and runs commands in the project folder. This folder is not marked as trusted."),
+                [L.T("agents.claudeCode.trustAndRun", "Trust the Folder and Run"), L.T("agents.claudeCode.cancel", "Cancel")]);
             if (trust != 0)
             {
                 return;
@@ -80,18 +81,18 @@ internal sealed class ClaudeCodeTerminal
         }
 
         var answer = await _host.ShowBannerAsync("agents-claude-install",
-            "Claude Code не установлен. Установить официальным установщиком Anthropic? Он откроется во вкладке терминала "
+            L.T("agents.claudeCode.notInstalled", "Claude Code is not installed. Install it with Anthropic's official installer? It opens in a terminal tab")
             + $"(PowerShell: {ClaudeCodeLocator.InstallCommand}). "
             + (forChat
-                ? "Для чата по ключу API подписка Claude не нужна."
-                : "Нужна подписка Claude Pro, Max, Team или Enterprise либо аккаунт Console."),
-            ["Установить", "Инструкция Anthropic", "Не сейчас"]);
+                ? L.T("agents.claudeCode.noSubscription", "A Claude subscription is not needed for the chat with an API key.")
+                : L.T("agents.claudeCode.subscription", "A Claude Pro, Max, Team or Enterprise subscription or a Console account is needed.")),
+            [L.T("agents.claudeCode.install", "Install"), L.T("agents.claudeCode.instructions", "Anthropic's Instructions"), L.T("agents.claudeCode.notNow", "Not Now")]);
         switch (answer)
         {
             case 0:
                 _install = _host.OpenTerminal(new TerminalRequest
                 {
-                    Title = "Установка Claude Code",
+                    Title = L.T("agents.claudeCode.installTitle", "Installing Claude Code"),
                     Program = Path.Combine(Environment.SystemDirectory, "WindowsPowerShell", "v1.0", "powershell.exe"),
                     Arguments = ["-NoProfile", "-Command", ClaudeCodeLocator.InstallCommand],
                 });
@@ -101,11 +102,11 @@ internal sealed class ClaudeCodeTerminal
                     {
                         if (forChat)
                         {
-                            _host.SetStatus("Claude Code установлен — нажмите «Повторить» на панели «Агенты»");
+                            _host.SetStatus(L.T("agents.claudeCode.installedRetry", "Claude Code is installed — click “Retry” on the Agents panel"));
                         }
                         else
                         {
-                            _host.SetStatus("Claude Code установлен");
+                            _host.SetStatus(L.T("agents.claudeCode.installed", "Claude Code is installed"));
                             _ = OpenAsync();
                         }
                     }
@@ -118,7 +119,7 @@ internal sealed class ClaudeCodeTerminal
                 }
                 catch (Exception ex) when (ex is System.ComponentModel.Win32Exception or InvalidOperationException)
                 {
-                    _host.SetStatus("Не удалось открыть браузер: " + ClaudeCodeLocator.SetupUrl);
+                    _host.SetStatus(L.T("agents.claudeCode.browserFailed", "Could not open the browser:") + ClaudeCodeLocator.SetupUrl);
                 }
 
                 break;

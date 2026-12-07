@@ -127,7 +127,7 @@ public sealed class ReviewTests : IDisposable
         Assert.Equal(2, changes.Files.Count);
         Assert.All(changes.Files, f => Assert.False(f.CanRevert));
         Assert.Equal(RevertResult.NotKept, changes.Revert(changes.Files[0]));
-        Assert.Contains("не сохранено", changes.Diff(changes.Files[0]));
+        Assert.Contains("was not saved", changes.Diff(changes.Files[0]));
     }
 
     [Fact]

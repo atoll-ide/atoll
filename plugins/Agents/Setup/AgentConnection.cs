@@ -3,6 +3,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using AgentsPlugin.Acp;
 using Atoll.Core.Rpc;
+using Atoll.Core.Localization;
 
 namespace AgentsPlugin.Setup;
 
@@ -84,7 +85,7 @@ public sealed class AgentConnection : IDisposable
             {
                 _client = null;
                 client.Dispose();
-                throw new InvalidOperationException($"агент говорит на другой версии протокола ACP ({Info.ProtocolVersion}), IDE — на {AcpClient.ProtocolVersion}");
+                throw new InvalidOperationException(L.T("agents.protocolMismatch", "the agent speaks another version of the ACP protocol ({0}), the IDE — {1}", Info.ProtocolVersion, AcpClient.ProtocolVersion));
             }
 
             ArmIdle();
@@ -183,7 +184,7 @@ public sealed class AgentConnection : IDisposable
         {
             var tail = client.StderrTail;
             client.Dispose();
-            Stopped?.Invoke(tail.Length > 0 ? tail : "агент завершился");
+            Stopped?.Invoke(tail.Length > 0 ? tail : L.T("agents.exited", "the agent exited"));
         }
     }
 

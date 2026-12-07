@@ -50,7 +50,7 @@ public class AgentLimitsTests
         var limits = AgentsPlugin.Chat.AgentLimits.ParseStatus(status)!;
 
         Assert.Equal(
-            [("5 часов", 100, "в 19:24"), ("Неделя", 91, "3 дек. в 22:58"), ("3 дня (other)", 40, (string?)null)],
+            [("5 hours", 100, "at 19:24"), ("Week", 91, "3 дек. at 22:58"), ("3 days (other)", 40, (string?)null)],
             limits.Windows.Select(w => (w.Label, w.PercentLeft, w.Resets)));
         Assert.Equal("0", limits.Credits);
         Assert.Equal(40, limits.LeastLeft);

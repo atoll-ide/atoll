@@ -2,6 +2,7 @@ using System;
 using System.Threading;
 using System.Threading.Tasks;
 using Atoll.Languages.Lsp;
+using Atoll.Core.Localization;
 
 namespace AgentsPlugin.Setup;
 
@@ -66,7 +67,7 @@ internal static class NodeSetup
             return null;
         }
 
-        progress?.Report("Узнаю последнюю версию Node.js…");
+        progress?.Report(L.T("agents.node.findingLatest", "Finding the latest Node.js version…"));
         NodeRelease release;
         try
         {
@@ -74,12 +75,12 @@ internal static class NodeSetup
         }
         catch (Exception ex) when (ex is System.Net.Http.HttpRequestException or System.IO.InvalidDataException or PlatformNotSupportedException)
         {
-            return "не удалось узнать версию Node.js: " + ex.Message;
+            return L.T("agents.node.versionFailed", "could not find out the Node.js version:") + ex.Message;
         }
 
-        progress?.Report($"Скачиваю Node.js {release.Version}…");
+        progress?.Report(L.T("agents.node.downloading", "Downloading Node.js {0}…", release.Version));
         return await installer.Node.InstallAsync(VerifiedDownload.Http, release, cancellationToken) is { } error
-            ? "Node.js не установлена: " + error
+            ? L.T("agents.node.failed", "Node.js was not installed:") + error
             : null;
     }
 }
