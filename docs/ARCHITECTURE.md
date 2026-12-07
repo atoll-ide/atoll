@@ -1,180 +1,180 @@
-# Как устроена Atoll IDE
+# How Atoll IDE works
 
-Карта проекта: из чего состоит IDE, на чём сделана и почему, и как основные действия проходят через код.
-Читать сверху вниз; в конце — словарь терминов. Пути к файлам — от корня репозитория.
+A map of the project: what the IDE is made of, what it is built on and why, and how the main actions travel through the code.
+Read it top to bottom; a glossary is at the end. Paths are relative to the repository root.
 
-## 1. В двух словах
+## 1. In short
 
-Atoll — настольное приложение на **C#** (.NET 10) с интерфейсом на **Avalonia**. В нём:
+Atoll is a desktop application in **C#** (.NET 10) with a UI built on **Avalonia**. It has:
 
-- **маленькое ядро** — окно, редактор, файлы, поиск, палитра, темы, терминал;
-- **плагины** — всё остальное: Git, языки, синхронизация с сервером, ИИ-агенты. Выключенный плагин не загружается вовсе;
-- **внешние программы** — тяжёлое (языковые серверы, агенты) работает отдельными процессами, IDE общается с ними сообщениями.
+- **a small core** — the window, editor, files, search, command palette, themes, terminal;
+- **plugins** — everything else: Git, languages, server sync, AI agents. A disabled plugin is not loaded at all;
+- **external programs** — heavy work (language servers, agents) runs in separate processes; the IDE talks to them with messages.
 
 ```
-┌──────────────────────────── Atoll.exe (один процесс) ────────────────────────────┐
+┌──────────────────────────── Atoll.exe (one process) ──────────────────────────────┐
 │                                                                                   │
-│  Atoll.App  — окно, редактор, вкладки, дерево, терминал, тема, загрузка плагинов  │
-│      │ реализует                                                                  │
+│  Atoll.App  — window, editor, tabs, file tree, terminal, theme, plugin loading    │
+│      │ implements                                                                 │
 │      ▼                                                                            │
-│  Atoll.Sdk  — что IDE обещает плагинам (IIdeHost, IEditorService, plugin.json)    │
-│      ▲ пользуются                                                                 │
-│  плагины с кодом: Git, MarkdownPreview, Sftp, Agents (.dll в той же памяти)       │
+│  Atoll.Sdk  — what the IDE promises plugins (IIdeHost, IEditorService, plugin.json)│
+│      ▲ used by                                                                    │
+│  plugins with code: Git, MarkdownPreview, Sftp, Agents (.dll in the same process) │
 │                                                                                   │
-│  Atoll.Languages — общий движок языков (LSP-клиент, установка серверов)           │
-│  Atoll.Core      — всё без окна: файлы, поиск, настройки, JSON-RPC, правила       │
+│  Atoll.Languages — shared language engine (LSP client, server installation)       │
+│  Atoll.Core      — everything without a window: files, search, settings, JSON-RPC │
 └───────────────┬──────────────────────────┬────────────────────────────────────────┘
                 │ stdio, JSON-RPC          │ ConPTY
    ┌────────────┴───────────┐   ┌──────────┴──────────┐
-   │ языковые серверы (LSP) │   │ PowerShell, cmd,    │
-   │ агенты (ACP: Codex)    │   │ Git Bash, Claude    │
-   │ расширения (Todo)      │   │ Code (терминал)     │
+   │ language servers (LSP) │   │ PowerShell, cmd,    │
+   │ agents (ACP: Codex)    │   │ Git Bash, Claude    │
+   │ extensions (Todo)      │   │ Code (terminal)     │
    └────────────────────────┘   └─────────────────────┘
 ```
 
-## 2. Технологии и почему именно они
+## 2. Technologies and why
 
-| Что | Чем | Почему так |
+| What | With | Why |
 |---|---|---|
-| Язык и платформа | C#, .NET 10 (LTS) | Быстрый, со сборкой мусора, хороший инструментарий; одна программа под Windows, позже Linux/macOS. |
-| Интерфейс | Avalonia 12 | Свои элементы рисует сама (а не берёт у Windows) — можно сделать «острова» как хочется; работает на всех системах. Подтверждено прототипом 12.11.2026. |
-| Текстовый редактор | AvaloniaEdit | Готовый редактор кода для Avalonia (потомок редактора из SharpDevelop). Файл 50 МБ открывается и прокручивается — это проверялось первым. |
-| Подсветка | TextMate-грамматики (TextMateSharp) | Тот же формат, что у VS Code: грамматики языков можно брать готовые. |
-| «Ум» языков | LSP — Language Server Protocol | Стандарт: один сервер (TypeScript, Python, C#…) работает в любом редакторе. Нам не нужно писать анализ языков самим. |
-| ИИ-агенты | ACP — Agent Client Protocol | Такой же стандарт, но для агентов: Codex подключается через адаптер `codex-acp`. |
-| Общение с процессами | JSON-RPC 2.0 по stdin/stdout | На нём построены и LSP, и ACP, и наши расширения — одна реализация на всё (`src/Atoll.Core/Rpc`). |
-| Терминал | ConPTY (Porta.Pty) + элемент терминала (SvcSystems.UI.Terminal) | ConPTY — механизм Windows для «настоящего» терминала: цвета, курсор, полноэкранные программы. |
-| Цвета темы | OKLCH | Цветовое пространство, где «светлота» совпадает с тем, как видит глаз: из трёх цветов можно вывести всю палитру одинаково хорошо для любого оттенка. |
-| Markdown | Markdig | Разбор Markdown для предпросмотра. |
-| SFTP / FTPS | SSH.NET, FluentFTP | Готовые проверенные библиотеки протоколов. |
-| Тесты | xUnit | Стандарт для .NET. Около 950 тестов: `dotnet test Atoll.slnx`. |
+| Language and platform | C#, .NET 10 (LTS) | Fast, garbage-collected, good tooling; one program for Windows now, Linux/macOS later. |
+| UI | Avalonia 12 | Draws its own controls (instead of using the OS ones), so the "islands" look can be exactly what we want; runs on every OS. Confirmed by a prototype in November 2026. |
+| Text editor | AvaloniaEdit | A ready code editor for Avalonia (a descendant of SharpDevelop's editor). A 50 MB file opens and scrolls — this was checked first. |
+| Highlighting | TextMate grammars (TextMateSharp) | The same format as VS Code: language grammars can be taken as they are. |
+| Language smarts | LSP — Language Server Protocol | A standard: one server (TypeScript, Python, C#…) works in any editor, so we don't write language analysis ourselves. |
+| AI agents | ACP — Agent Client Protocol | The same idea for agents: Codex connects through the `codex-acp` adapter. |
+| Talking to processes | JSON-RPC 2.0 over stdin/stdout | LSP, ACP and our own extensions are all built on it — one implementation for everything (`src/Atoll.Core/Rpc`). |
+| Terminal | ConPTY (Porta.Pty) + a terminal control (SvcSystems.UI.Terminal) | ConPTY is the Windows mechanism for a "real" terminal: colors, cursor, full-screen programs. |
+| Theme colors | OKLCH | A color space where lightness matches what the eye sees: the whole palette can be derived from three colors equally well for any hue. |
+| Markdown | Markdig | Markdown parsing for the preview. |
+| SFTP / FTPS | SSH.NET, FluentFTP | Proven protocol libraries. |
+| Tests | xUnit | The .NET standard. About 950 tests: `dotnet test Atoll.slnx`. |
 
-Почему не Electron (как VS Code): он тянет целый браузер — больше памяти и медленнее старт, а скорость и лёгкость у нас — приоритет №2 (см. `CLAUDE.md`).
+Why not Electron (like VS Code): it brings a whole browser — more memory and a slower start, while speed and lightness are priority #2 for this project.
 
-## 3. Проекты и правило зависимостей
+## 3. Projects and the dependency rule
 
 ```
 Atoll.Core  ←  Atoll.Sdk  ←  Atoll.Languages  ←  Atoll.App
      ↑             ↑                                  │
-     └─────────────┴──── плагины (plugins/*) ─────────┘ (App их только загружает)
+     └─────────────┴──── plugins (plugins/*) ─────────┘ (App only loads them)
 ```
 
-Стрелка «←» значит «зависит от». Главное правило: **чем ниже слой, тем меньше он знает.**
+"←" means "depends on". The main rule: **the lower the layer, the less it knows.**
 
-- **`src/Atoll.Core`** — без окна и без Avalonia. Файлы и кодировки (`Files/`), поиск (`Search/`), настройки и сессия (`Settings/`), правила редактирования (`Editing/`), JSON-RPC (`Rpc/`), реестр языков (`Languages/`), поиск компиляторов (`Toolchain/`), каталог плагинов (`Plugins/`), хранилище секретов (`Security/`). Всё здесь можно проверить тестами без запуска окна — поэтому логику стараемся класть сюда.
-- **`src/Atoll.Sdk`** — договор между IDE и плагинами: `IIdePlugin` (что плагин умеет: `Activate`, `Deactivate`), `IIdeHost` (что IDE даёт плагину: панели, команды, полосы, вкладки, терминал, доверие к папке), `IEditorService` (открытые документы, изменения, автодополнение, ошибки), `PluginManifest` (формат `plugin.json`). Плагины видят только это — поэтому окно можно перестраивать, не ломая их.
-- **`src/Atoll.Languages`** — общий движок для всех языковых плагинов: LSP-клиент, запуск и установка серверов, сниппеты, дополнение по словам.
-- **`src/Atoll.App`** — само приложение: окно и всё, что на экране.
-- **`plugins/`** — плагины. С кодом: `Git`, `MarkdownPreview`, `Sftp`, `Agents`, `Todo` (пример расширения отдельным процессом). Только данные: `lang-*` (языки).
-- **`tests/`** — тесты по проектам. Хороший способ понять класс — открыть его тест: там видно, как им пользоваться.
+- **`src/Atoll.Core`** — no window, no Avalonia. Files and encodings (`Files/`), search (`Search/`), settings and session (`Settings/`), editing rules (`Editing/`), JSON-RPC (`Rpc/`), language registry (`Languages/`), compiler discovery (`Toolchain/`), plugin catalog (`Plugins/`), secret storage (`Security/`). Everything here can be tested without opening a window, so logic goes here whenever possible.
+- **`src/Atoll.Sdk`** — the contract between the IDE and plugins: `IIdePlugin` (what a plugin does: `Activate`, `Deactivate`), `IIdeHost` (what the IDE gives a plugin: panels, commands, banners, tabs, terminal, folder trust), `IEditorService` (open documents, changes, completion, diagnostics), `PluginManifest` (the `plugin.json` format). Plugins see only this, so the window can be rebuilt without breaking them.
+- **`src/Atoll.Languages`** — the engine shared by all language plugins: the LSP client, starting and installing servers, snippets, word completion.
+- **`src/Atoll.App`** — the application itself: the window and everything on screen.
+- **`plugins/`** — plugins. With code: `Git`, `MarkdownPreview`, `Sftp`, `Agents`, `Todo` (an example of an extension in a separate process). Data only: `lang-*` (languages).
+- **`tests/`** — tests per project. A good way to understand a class is to open its test: it shows how the class is meant to be used.
 
-## 4. Как запускается IDE
+## 4. How the IDE starts
 
-1. **`src/Atoll.App/Program.cs` → `Main`.** Ставит текущую папку процесса в папку IDE (безопасность: иначе Windows запустила бы `git.exe` из папки чужого проекта), добавляет программы IDE в `PATH` своего процесса и запускает Avalonia.
-2. **`App.axaml(.cs)`** — приложение Avalonia: общие стили, создаёт главное окно.
-3. **`MainWindow.axaml.cs`, конструктор** — по очереди `InitFind()`, `InitTerminal()`, `InitPlugins()`, `InitBackups()`… Каждый `Init…` живёт в своём файле `MainWindow.<Область>.cs`.
-4. **Событие `Opened`** (окно показано) → `RestoreSessionAsync()` (папка и вкладки прошлого раза) → `RestoreBackupsAsync()` (несохранённое после падения) → строка «Готово · старт N мс».
+1. **`src/Atoll.App/Program.cs` → `Main`.** Makes the IDE's own folder the process's current folder (security: otherwise Windows would run `git.exe` from a foreign project's folder), puts the IDE's programs on its own process's `PATH` and starts Avalonia.
+2. **`App.axaml(.cs)`** — the Avalonia application: shared styles, creates the main window.
+3. **`MainWindow.axaml.cs`, constructor** — calls `InitFind()`, `InitTerminal()`, `InitPlugins()`, `InitBackups()`… in turn. Each `Init…` lives in its own `MainWindow.<Area>.cs` file.
+4. **The `Opened` event** (the window is shown) → `RestoreSessionAsync()` (last time's folder and tabs) → `RestoreBackupsAsync()` (unsaved edits after a crash) → the status line "Ready · started in N ms".
 
-**Почему `MainWindow` разбит на 35 файлов.** Это один класс (`partial class` — C# разрешает писать класс в нескольких файлах), просто очень большой. Каждый файл — одна область: `MainWindow.Files.cs` — вкладки и сохранение, `MainWindow.Terminal.cs` — терминал, `MainWindow.Plugins.cs` — плагины и реализация `IIdeHost`, `MainWindow.Theme.cs` — тема и т. д. Ищете, где что-то делается в окне, — сначала смотрите имя файла.
+**Why `MainWindow` is split into 35 files.** It is one class (`partial class` — C# lets a class span several files), just a very large one. Each file is one area: `MainWindow.Files.cs` — tabs and saving, `MainWindow.Terminal.cs` — the terminal, `MainWindow.Plugins.cs` — plugins and the `IIdeHost` implementation, `MainWindow.Theme.cs` — the theme, and so on. Looking for where the window does something? Start with the file names.
 
-**Поток интерфейса.** Всё, что трогает экран, должно выполняться в одном потоке — потоке интерфейса (так устроены почти все UI-библиотеки). Долгую работу (чтение файла, поиск, снимок папки) делаем в фоне через `Task.Run`, а результат возвращаем в поток интерфейса через `await` или `Dispatcher.UIThread.Post`. Если окно «подвисает», почти всегда кто-то делает долгую работу в потоке интерфейса.
+**The UI thread.** Everything that touches the screen must run on one thread — the UI thread (almost every UI library works this way). Long work (reading a file, searching, snapshotting a folder) runs in the background with `Task.Run`, and the result comes back to the UI thread with `await` or `Dispatcher.UIThread.Post`. If the window freezes, almost always something does long work on the UI thread.
 
-## 5. Путь основных действий
+## 5. How the main actions travel
 
-### Открыть файл
+### Opening a file
 
-1. Щелчок в дереве (`Workspace/FileTree.cs`) или Ctrl+P → `MainWindow.Files.cs: OpenFileAsync(path)`.
-2. В фоне `Core/Files/TextFile.Read` — определяет кодировку (UTF-8/UTF-16, BOM) и окончания строк, чтобы сохранить файл потом **в том же виде**.
-3. В потоке интерфейса — `TextDocument` (документ AvaloniaEdit), вкладка `Editor/EditorTab.cs` (`EditorTab.ForFile`), обёртка для плагинов `Editor/EditorDocument.cs`.
-4. `SyntaxHighlighter.Detect` выбирает грамматику по расширению; файлы больше 10 МБ — без подсветки.
-5. `AddTab` → `Activate` (документ ставится в редактор) → `_editorService.NotifyOpened` — плагины и языковой движок узнают о файле.
+1. A click in the tree (`Workspace/FileTree.cs`) or Ctrl+P → `MainWindow.Files.cs: OpenFileAsync(path)`.
+2. In the background, `Core/Files/TextFile.Read` detects the encoding (UTF-8/UTF-16, BOM) and line endings, so the file can later be saved **exactly as it was**.
+3. On the UI thread: a `TextDocument` (AvaloniaEdit's document), a tab `Editor/EditorTab.cs` (`EditorTab.ForFile`), and a wrapper for plugins `Editor/EditorDocument.cs`.
+4. `SyntaxHighlighter.Detect` picks a grammar by extension; files over 10 MB get no highlighting.
+5. `AddTab` → `Activate` (the document goes into the editor) → `_editorService.NotifyOpened` — plugins and the language engine learn about the file.
 
-### Набрать текст
+### Typing
 
-1. AvaloniaEdit меняет `TextDocument` → событие `TextChanged`.
-2. `SetDirty` (`MainWindow.EditorGroups.cs`) — точка «не сохранено» на вкладке; заодно `OnDirtyChanged` (`MainWindow.Backups.cs`) планирует фоновую копию правок.
-3. `EditorService` сообщает об изменении → `LanguageHost` → языковой сервер получает `textDocument/didChange` и вскоре присылает ошибки (подчёркивания, `Editor/DiagnosticsView.cs`).
-4. Подсветка TextMate перекрашивает только изменённые строки.
-5. Подсказки при наборе — `Editor/CodeCompletionController.cs`: собирает варианты от сервера, сниппетов и слов файла, сортирует (`Core/Editing/CodeCompletion.cs`).
+1. AvaloniaEdit changes the `TextDocument` → `TextChanged` event.
+2. `SetDirty` (`MainWindow.EditorGroups.cs`) — the "unsaved" dot on the tab; `OnDirtyChanged` (`MainWindow.Backups.cs`) also schedules a background copy of the edits.
+3. `EditorService` reports the change → `LanguageHost` → the language server gets `textDocument/didChange` and soon sends diagnostics (squiggles, `Editor/DiagnosticsView.cs`).
+4. TextMate highlighting recolors only the changed lines.
+5. Completion while typing — `Editor/CodeCompletionController.cs`: collects items from the server, snippets and the file's words, and ranks them (`Core/Editing/CodeCompletion.cs`).
 
-### Сохранить (Ctrl+S)
+### Saving (Ctrl+S)
 
-`MainWindow.Files.cs: SaveAsync` → форматирование, если включено → в фоне `TextFile.Save` в исходной кодировке → `UndoStack.MarkAsOriginalFile()` (точка «не сохранено» гаснет) → событие `FileSaved` → плагины реагируют (Git обновляет метки изменённых строк).
+`MainWindow.Files.cs: SaveAsync` → formatting, if enabled → in the background `TextFile.Save` in the original encoding → `UndoStack.MarkAsOriginalFile()` (the "unsaved" dot goes out) → the `FileSaved` event → plugins react (Git updates the changed-line marks).
 
-### Загрузить плагин
+### Loading a plugin
 
-1. `Plugins/PluginManager.cs` при старте читает `plugin.json` в каждой папке `plugins\*` рядом с IDE и в `%APPDATA%\Atoll\plugins\` (скачанные важнее встроенных).
-2. Плагин с кодом: сборка `.dll` загружается в процесс (`AssemblyLoadContext`), создаётся класс из `entryType` и вызывается `Activate(IIdeHost host)`.
-3. В `Activate` плагин регистрирует, что умеет: `host.AddSidePanel(...)` (значок и панель), `host.AddCommand(...)` (команда в палитре), подписывается на события. Всё, что вернуло `IDisposable`, плагин закрывает в `Deactivate`.
-4. Плагин из одних данных (`lang-*`) ничего не запускает: его `contributes` (языки, грамматики, сниппеты, серверы) читает `Core/Languages/LanguageRegistry`.
-5. `apiVersion` в `plugin.json` защищает от старой IDE: плагин, написанный под API 3, в IDE с API 2 не загрузится, а покажет «нужна новая IDE».
+1. At startup `Plugins/PluginManager.cs` reads `plugin.json` in every `plugins\*` folder next to the IDE and in `%APPDATA%\Atoll\plugins\` (downloaded plugins win over built-in ones).
+2. A plugin with code: its `.dll` is loaded into the process (`AssemblyLoadContext`), the class from `entryType` is created and `Activate(IIdeHost host)` is called.
+3. In `Activate` the plugin registers what it does: `host.AddSidePanel(...)` (an icon and a panel), `host.AddCommand(...)` (a palette command), event subscriptions. Everything that returned an `IDisposable` is disposed in `Deactivate`.
+4. A data-only plugin (`lang-*`) runs nothing: `Core/Languages/LanguageRegistry` reads its `contributes` (languages, grammars, snippets, servers).
+5. `apiVersion` in `plugin.json` protects against an older IDE: a plugin written for API 3 is not loaded by an IDE with API 2; it shows "needs a newer IDE" instead.
 
-Пример попроще всего — `plugins/MarkdownPreview`. Пример «отдельным процессом» — `plugins/Todo` (обычный .exe, общается с IDE по JSON-RPC, описание протокола — `docs/extensions.md`).
+The simplest example is `plugins/MarkdownPreview`. The "separate process" example is `plugins/Todo` (a plain .exe that talks to the IDE over JSON-RPC; the protocol is in `docs/extensions.md`).
 
-### Языковой сервер (LSP)
+### Language server (LSP)
 
-1. Языковой плагин объявляет сервер в `plugin.json` (например, `typescript-language-server` из npm).
-2. При первом файле языка `Languages/Lsp/ServerInstaller.cs` ставит его — только с согласия пользователя — в `%APPDATA%\Atoll\packages` своей Node.js (`NodeRuntime.cs`).
-3. `LanguageServerManager` запускает процесс, `LspClient` разговаривает с ним через `Core/Rpc/RpcConnection` (сообщения с заголовком `Content-Length`).
-4. Простаивающий сервер гасится. Пока папка не доверенная, серверы не запускаются (`MainWindow.Trust.cs`).
+1. A language plugin declares a server in `plugin.json` (for example, `typescript-language-server` from npm).
+2. On the first file of the language, `Languages/Lsp/ServerInstaller.cs` installs it — only with the user's consent — into `%APPDATA%\Atoll\packages`, using the IDE's own Node.js (`NodeRuntime.cs`).
+3. `LanguageServerManager` starts the process; `LspClient` talks to it through `Core/Rpc/RpcConnection` (messages with a `Content-Length` header).
+4. An idle server is stopped. While a folder is not trusted, servers do not start (`MainWindow.Trust.cs`).
 
-### ИИ-агент (Codex)
+### AI agent (Codex)
 
-1. Панель «Агенты» (`plugins/Agents/Chat/ChatPanel.cs`) → `ChatController` → `Setup/AgentConnection` запускает адаптер `codex-acp` (через Node.js IDE) с найденным у вас `codex.exe` (`Setup/CodexLocator.cs`).
-2. `Acp/AcpClient.cs` — протокол ACP поверх того же `RpcConnection`, но сообщение на строку.
-3. Агент присылает поток обновлений (текст, команды, план) → `Acp/Transcript.cs` собирает разговор → панель его рисует.
-4. До и после хода `Review/TurnReview.cs` снимает папку (`SnapshotStore`: размеры, время, копии текстовых файлов в «пачках») → карточка «Изменено N файлов» с откатом.
-5. Claude Code — не через чат, а официальной программой во вкладке терминала (`ClaudeCodeTerminal.cs`). Почему: правила Anthropic, см. `CLAUDE.md`, «ИИ-чат».
+1. The "Agents" panel (`plugins/Agents/Chat/ChatPanel.cs`) → `ChatController` → `Setup/AgentConnection` starts the `codex-acp` adapter (with the IDE's Node.js) and the user's own `codex.exe` (`Setup/CodexLocator.cs`).
+2. `Acp/AcpClient.cs` — the ACP protocol on top of the same `RpcConnection`, one message per line.
+3. The agent streams updates (text, commands, a plan) → `Acp/Transcript.cs` builds the conversation → the panel draws it.
+4. Before and after each turn `Review/TurnReview.cs` snapshots the folder (`SnapshotStore`: sizes, times, copies of text files in "packs") → a "N files changed" card with undo.
+5. Claude Code is not used through the chat but as the official program in a terminal tab (`ClaudeCodeTerminal.cs`): Anthropic's terms do not allow third-party products to use a Claude subscription sign-in.
 
-### Терминал
+### Terminal
 
-`MainWindow.Terminal.cs` → `Core/Terminal/ShellDetector` находит PowerShell, cmd, Git Bash, WSL → `Terminals/TerminalSession.cs` запускает оболочку через ConPTY (Porta.Pty) и показывает в элементе терминала. `Core/Terminal/ShellIntegration` встраивает в оболочку пометки (коды OSC 133/633): IDE знает, где приглашение и текущая папка, — на этом работает дополнение имён в терминале.
+`MainWindow.Terminal.cs` → `Core/Terminal/ShellDetector` finds PowerShell, cmd, Git Bash, WSL → `Terminals/TerminalSession.cs` starts the shell through ConPTY (Porta.Pty) and shows it in the terminal control. `Core/Terminal/ShellIntegration` adds marks to the shell (OSC 133/633 codes), so the IDE knows where the prompt and the current folder are — terminal completion is built on this.
 
-### Тема
+### Theme
 
-`Theme/ThemeColors.cs` — три базовых цвета (фон, текст, акцент), цвета подсветки кода и форма (скругление, зазор, плотность) → `Theme/ThemeEngine.cs` выводит в OKLCH всю палитру → кладёт цвета в ресурсы окна под именами `Ide.*` (`Ide.Accent`, `Ide.Border`…) → элементы берут их как `DynamicResource` и перекрашиваются сами при смене темы. Хотите поменять цвет чего-то — ищите его ресурс `Ide.…`.
+`Theme/ThemeColors.cs` — three base colors (background, text, accent), syntax colors and shape (corner radius, gap, density) → `Theme/ThemeEngine.cs` derives the whole palette in OKLCH → puts the colors into the window's resources named `Ide.*` (`Ide.Accent`, `Ide.Border`…) → controls use them as `DynamicResource` and recolor themselves when the theme changes. Want to change the color of something? Look for its `Ide.…` resource.
 
-## 6. Где лежат данные пользователя
+## 6. Where user data lives
 
-`%APPDATA%\Atoll\` (для проверок его подменяют переменной `ATOLL_DATA_DIR` — так устроены тестовые профили в `artifacts/`):
+`%APPDATA%\Atoll\` (for testing it is replaced with the `ATOLL_DATA_DIR` environment variable — a separate test profile):
 
-- `settings.json` — настройки и сессия (папка, вкладки), `theme.json`, `keybindings.json`;
-- `plugins\` — скачанные плагины, `packages\` и `runtime\node\` — языковые серверы и Node.js;
-- `extensions\<id>\` — данные плагинов (снимки агентов, их выбор);
-- `backups\` — копии несохранённых правок;
-- `logs\errors.log` — внутренние ошибки (IDE их записывает и работает дальше).
+- `settings.json` — settings and session (folder, tabs), `theme.json`, `keybindings.json`;
+- `plugins\` — downloaded plugins, `packages\` and `runtime\node\` — language servers and Node.js;
+- `extensions\<id>\` — plugin data (agent snapshots, agent choice);
+- `backups\` — copies of unsaved edits;
+- `logs\errors.log` — internal errors (the IDE logs them and keeps going).
 
-## 7. Как искать в коде
+## 7. Finding your way in the code
 
-- **По тексту на экране.** Видите в IDE надпись — ищите её по всему проекту (Ctrl+Shift+F): интерфейс по-русски, код по-английски, поэтому русская строка почти всегда ведёт прямо в нужное место.
-- **По имени файла.** `MainWindow.<Область>.cs`, папки `Editor/`, `Terminals/`, `Theme/` — названия говорящие.
-- **Через тесты.** `tests/<Проект>.Tests/<Класс>Tests.cs` — как класс задуман работать, на коротких примерах.
-- **Через комментарии.** Над классами и важными методами — `/// <summary>`: зачем это и почему так. Грабли, на которые уже наступали, — в `docs/PROGRESS.md`, раздел «Важно знать».
-- **Перейти к определению** (F12 в VS Code / Visual Studio / Rider) и «Найти все ссылки» (Shift+F12) — главный способ ходить по чужому коду.
+- **By file name.** `MainWindow.<Area>.cs`, the `Editor/`, `Terminals/`, `Theme/` folders — the names say what is inside.
+- **By on-screen text.** See a label in the IDE — search for it across the project (Ctrl+Shift+F); it leads straight to the place that shows it.
+- **Through tests.** `tests/<Project>.Tests/<Class>Tests.cs` — how a class is meant to work, on short examples.
+- **Through comments.** Classes and important methods have `/// <summary>`: what it is for and why it is done this way.
+- **Go to definition** (F12 in VS Code / Visual Studio / Rider) and **Find all references** (Shift+F12) — the main way to walk through unfamiliar code.
 
-## 8. Словарь
+## 8. Glossary
 
-| Термин | Что это |
+| Term | Meaning |
 |---|---|
-| **partial class** | Класс C#, записанный в нескольких файлах (так сделан `MainWindow`). |
-| **async / await, Task** | Способ ждать долгую работу, не замораживая окно. `Task.Run` — сделать в фоне. |
-| **Поток интерфейса, Dispatcher** | Единственный поток, которому можно трогать элементы окна; `Dispatcher.UIThread.Post` — «выполни там». |
-| **XAML / .axaml** | Разметка интерфейса Avalonia (как HTML для окна); `.axaml.cs` — код к ней. Часть интерфейса строится прямо в C# (панели плагинов). |
-| **Ресурс, DynamicResource** | Именованное значение (цвет, размер) в окне; элементы следят за ним и меняются вместе с темой. |
-| **Событие (event)** | «Подпишись и тебе сообщат»: `document.TextChanged += ...`. |
-| **IDisposable** | Что-то, что надо закрыть: файл, процесс, регистрацию команды. `using` закрывает само. |
-| **Сборка (.dll), AssemblyLoadContext** | Скомпилированный код; плагин с кодом — это .dll, которую IDE подгружает. |
-| **JSON-RPC** | Сообщения вида «вызови метод X с параметрами Y» / «вот ответ» в формате JSON. |
-| **stdio** | Стандартные ввод и вывод процесса — по ним IDE «разговаривает» с серверами и агентами. |
-| **LSP** | Протокол «редактор ↔ языковой сервер»: дополнение, ошибки, переход к определению. |
-| **ACP** | Протокол «редактор ↔ ИИ-агент». |
-| **TextMate-грамматика** | Правила подсветки на регулярных выражениях (формат из редактора TextMate, его использует VS Code). |
-| **ConPTY** | Механизм Windows, через который программа видит «настоящий» терминал. |
-| **OKLCH** | Цветовое пространство: светлота (L), насыщенность (C), оттенок (H) — как их видит глаз. |
-| **npm, Node.js** | Менеджер пакетов JavaScript и среда его запуска — многие языковые серверы и адаптеры написаны на JS. |
+| **partial class** | A C# class written across several files (this is how `MainWindow` is made). |
+| **async / await, Task** | A way to wait for long work without freezing the window. `Task.Run` — do it in the background. |
+| **UI thread, Dispatcher** | The only thread allowed to touch the window's controls; `Dispatcher.UIThread.Post` — "run this there". |
+| **XAML / .axaml** | Avalonia's UI markup (like HTML for a window); `.axaml.cs` is the code behind it. Part of the UI is built directly in C# (plugin panels). |
+| **Resource, DynamicResource** | A named value (a color, a size) in the window; controls follow it and change with the theme. |
+| **Event** | "Subscribe and you'll be told": `document.TextChanged += ...`. |
+| **IDisposable** | Something that must be closed: a file, a process, a command registration. `using` closes it automatically. |
+| **Assembly (.dll), AssemblyLoadContext** | Compiled code; a plugin with code is a .dll the IDE loads. |
+| **JSON-RPC** | Messages like "call method X with parameters Y" / "here is the answer", in JSON. |
+| **stdio** | A process's standard input and output — the IDE "talks" to servers and agents through them. |
+| **LSP** | The editor ↔ language server protocol: completion, diagnostics, go to definition. |
+| **ACP** | The editor ↔ AI agent protocol. |
+| **TextMate grammar** | Highlighting rules made of regular expressions (a format from the TextMate editor, used by VS Code). |
+| **ConPTY** | The Windows mechanism through which a program sees a "real" terminal. |
+| **OKLCH** | A color space: lightness (L), chroma (C), hue (H) — the way the eye sees them. |
+| **npm, Node.js** | The JavaScript package manager and runtime — many language servers and adapters are written in JS. |
 
-## 9. Что дальше
+## 9. Where to go next
 
-- Пройти под отладчиком один путь из раздела 5 (лучше «Открыть файл»): точка останова в `OpenFileAsync`, шаг за шагом.
-- Прочитать маленький плагин целиком: `plugins/MarkdownPreview`.
-- Задания по нарастающей — в ветке `learning`, см. `docs/PROGRESS.md`, «Как работаем».
+- Step through one path from section 5 in a debugger (opening a file is a good start): a breakpoint in `OpenFileAsync`, then step by step.
+- Read a small plugin end to end: `plugins/MarkdownPreview`.
+- Writing a plugin or an extension: `docs/extensions.md`.

@@ -1,82 +1,60 @@
-# Безопасность Atoll IDE
+# Atoll IDE security
 
-Разбор от 29.11.2026 по коду (коммит `fc4fba0`). Что может пойти не так, насколько это опасно и как закрыть. Отмеченное `[x]` исправлено.
+A review of the code (November 2026): what can go wrong, how dangerous it is and how it is closed. Items marked `[x]` are fixed.
 
-## От чего защищаемся
+To report a vulnerability, please open a private security advisory on GitHub (Security → Report a vulnerability) instead of a public issue.
 
-1. **Чужая папка проекта.** Пользователь открывает скачанный архив или чужой репозиторий. Открытие папки и файлов не должно само запускать код из этой папки.
-2. **Подмена того, что IDE скачивает:** каталог плагинов, плагины, языковые серверы, Node.js, программы.
-3. **Кража секретов:** пароли и ключи SFTP, вход ИИ-агентов, файлы пользователя (`~/.ssh`, `~/.codex/auth.json`).
-4. **ИИ-агент, которого обманул текст из проекта** (prompt injection): он может попытаться читать или писать за пределами проекта.
+## What we protect against
 
-Плагины с кодом работают в процессе IDE с правами пользователя. Это принятое решение (`CLAUDE.md`), поэтому защита от вредного плагина — только в том, откуда он берётся: подпись и предупреждение.
+1. **A foreign project folder.** The user opens a downloaded archive or someone else's repository. Opening a folder and its files must not run code from that folder by itself.
+2. **Tampering with what the IDE downloads:** the plugin catalog, plugins, language servers, Node.js, programs.
+3. **Theft of secrets:** SFTP passwords and keys, AI agent sign-ins, the user's files (`~/.ssh`, `~/.codex/auth.json`).
+4. **An AI agent misled by text in the project** (prompt injection): it may try to read or write outside the project.
 
-## Что уже сделано хорошо
+Plugins with code run inside the IDE process with the user's rights. This is a deliberate design decision, so the protection against a harmful plugin lies in where it comes from: a signed catalog and a warning.
 
-- Распаковка архивов не выпускает файлы за свою папку: `PluginPackage`, `VerifiedDownload.Inside`. У плагинов ограничен и размер распакованного.
-- Программы и серверы-архивы скачиваются по `https` и проверяются по SHA-256 из `plugin.json`; Node.js — по `SHASUMS256.txt` с nodejs.org.
-- Ссылки в систему уходят только `http`, `https` и `mailto`, локальные пути оболочке не передаются: `MarkdownView`, предпросмотр Markdown, страница «Инструменты».
-- SFTP: отпечаток ключа сервера подтверждается до отправки пароля, FTPS принимает чужой сертификат только после подтверждения. Пароли — в «Учётных данных Windows», в `profiles.json` их нет.
-- ИИ-агент: разрешения спрашиваются у пользователя, при остановке хода ответ — «отказ». Запись файла через IDE идёт во вкладку без сохранения на диск. Вход Codex IDE не видит и не хранит.
-- Установка плагина из `.zip` предупреждает о программном коде.
-- clangd запускается без `--query-driver`, то есть компиляторы из `compile_commands.json` не выполняет.
+## What is already done well
 
-## Находки
+- Unpacking archives never lets files escape their folder: `PluginPackage`, `VerifiedDownload.Inside`. The unpacked size of plugins is limited too.
+- Programs and archived servers are downloaded over `https` and checked against the SHA-256 in `plugin.json`; Node.js against `SHASUMS256.txt` from nodejs.org.
+- Only `http`, `https` and `mailto` links are passed to the system; local paths are never handed to the shell: `MarkdownView`, the Markdown preview, the Tools page.
+- SFTP: the server key fingerprint is confirmed before the password is sent; FTPS accepts an untrusted certificate only after confirmation. Passwords live in Windows Credential Manager, never in `profiles.json`.
+- AI agent: permissions are asked from the user; stopping a turn answers "denied". A file written through the IDE goes into a tab without being saved to disk. The IDE neither sees nor stores the Codex sign-in.
+- Installing a plugin from a `.zip` warns about program code.
+- clangd runs without `--query-driver`, so it does not execute compilers named in `compile_commands.json`.
 
-### Высокая опасность: код из чужой папки выполняется при её открытии
+## Findings
 
-- [x] **S1. Git выполняет настройки чужого репозитория.** *Исправлено 29.11 (`265639d`): `-c core.fsmonitor=false` у каждого запуска, `--no-ext-diff --no-textconv` у diff/show/log; тест воспроизводит атаку с файлом-меткой. Хуки и фильтры — за доверием к папке (S3).* `plugins/Git/Core/GitClient.cs` запускает `git` в папке проекта без ограничений, и `git status` срабатывает сразу при открытии папки. `.git/config` из скачанного архива может задать `core.fsmonitor = <программа>`, и Git её запустит. Есть и другие такие настройки: `diff.external`, фильтры, `core.sshCommand` при fetch/push. Это известный класс уязвимостей, у VS Code были такие CVE.
-  *Исправить:* всегда передавать `-c core.fsmonitor=false`; в папке без доверия (S3) Git не запускать вовсе.
+### High: code from a foreign folder runs when the folder is opened
 
-- [x] **S2. TypeScript-сервер берёт TypeScript из `node_modules` проекта.** *Исправлено 29.11 (`2d166f8`): наш TypeScript в `path` (порядок проверен по коду typescript-language-server 6.1.0); тест не пускает `fallbackPath` ни в один языковой плагин.* В `plugins/lang-typescript/plugin.json` наш TypeScript указан как `fallbackPath`, то есть как запасной вариант: сначала сервер ищет TypeScript в проекте. Подложенный `node_modules/typescript/lib/tsserver.js` выполнится при открытии любого `.ts`-файла.
-  *Исправить:* указать свой TypeScript в `path` (всегда наш). TypeScript проекта — только по явному выбору пользователя в папке с доверием.
+- [x] **S1. Git runs a foreign repository's settings.** *Fixed: `-c core.fsmonitor=false` on every run, `--no-ext-diff --no-textconv` for diff/show/log; a test reproduces the attack with a marker file. Hooks and filters are behind folder trust (S3).* `plugins/Git/Core/GitClient.cs` ran `git` in the project folder without limits, and `git status` runs as soon as a folder is opened. A `.git/config` from a downloaded archive can set `core.fsmonitor = <program>`, and Git runs it. There are other such settings: `diff.external`, filters, `core.sshCommand` on fetch/push. This is a known class of vulnerabilities; VS Code had CVEs of this kind.
 
-- [x] **S3. Нет доверия к папке (ограниченного режима).** *Исправлено 29.11: `AppSettings.TrustedFolders` (папка и подпапки; недавние папки перенесены один раз), `IIdeHost.IsTrusted/TrustChanged/TrustRootFolder`, полоса и метка «Ограниченный режим», команды палитры. Без доверия не запускаются Git (и имена веток в терминале), языковые серверы (даже предложение установить), ▶/F5, ИИ-агент; отзыв доверия останавливает их сразу. Проверено в окне.* Кроме S1–S2, при открытии папки или файла автоматически стартуют языковые серверы. Некоторые из них выполняют код проекта:
-  - C#: Roslyn вычисляет MSBuild-проект;
-  - Python: сервер может запустить интерпретатор из `.venv` проекта (проверить);
-  - PHP, PowerShell — проверить.
+- [x] **S2. The TypeScript server took TypeScript from the project's `node_modules`.** *Fixed: our TypeScript is in `path` (the order was checked in typescript-language-server 6.1.0's code); a test keeps `fallbackPath` out of every language plugin.* `plugins/lang-typescript/plugin.json` listed our TypeScript as `fallbackPath`, i.e. as a fallback: the server looked in the project first. A planted `node_modules/typescript/lib/tsserver.js` would run when any `.ts` file is opened.
 
-  *Исправить* как в VS Code. При первом открытии папки показывать полосу «Доверять этой папке?». Без доверия не работают Git, языковые серверы, запуск (▶), задачи и ИИ-агент; подсветка, правка и поиск работают. Доверенные папки (и их подпапки) запоминаются в `settings.json`. Свои папки доверенные сразу: созданные в IDE и уже открытые раньше этого изменения.
+- [x] **S3. No folder trust (restricted mode).** *Fixed: `AppSettings.TrustedFolders` (a folder and its subfolders), `IIdeHost.IsTrusted/TrustChanged/TrustRootFolder`, a banner and a "Restricted mode" label, palette commands. Without trust, Git (and branch names in the terminal), language servers (even the offer to install one), Run/F5 and the AI agent do not start; revoking trust stops them at once.* Besides S1–S2, language servers started automatically when a folder or file was opened, and some of them run project code (Roslyn evaluates MSBuild projects; a Python server may start the interpreter from the project's `.venv`). Now it works as in VS Code: on first opening a folder, a banner asks "Trust this folder?"; without trust, Git, language servers, Run, tasks and the AI agent are off, while highlighting, editing and search work.
 
-### Высокая опасность: подмена плагинов
+### High: tampering with plugins
 
-- [x] **S4. Каталог плагинов не подписан и разрешает `http`.** *Исправлено: 29.11 — только https, удалённый каталог не указывает на локальные файлы, замена встроенного плагина — с предупреждением; 07.12 — подпись каталога (`index.json.sig`, `Core/Plugins/CatalogSignature`): удалённый каталог без верной подписи доверенным ключом отвергается, папка на диске может быть без подписи (для разработки), но неверная подпись отвергается и там. Алгоритм — ECDSA P-256 / SHA-256, а не Ed25519: в .NET 10 Ed25519 нет, сторонняя криптография не нужна. Ключ — `tools/CatalogSigner` (закрытый в «Учётных данных Windows» владельца, копия — паролем).* `src/Atoll.Core/Plugins/PluginCatalog.cs`: SHA-256 пакета берётся из того же `index.json`, что и ссылки на пакеты. Тот, кто подменит каталог (взломанный репозиторий, `http`-адрес по дороге), подсунет любой плагин с кодом. Скачанный плагин к тому же важнее встроенного с тем же id: так можно подменить Git.
-  *Исправить:*
-  - каталог и пакеты — только по `https` (и `file` для локального каталога);
-  - `index.json` подписывается ключом Ed25519, открытый ключ зашит в IDE, неподписанный каталог отвергается;
-  - замена встроенного плагина скачанным — только с отдельным предупреждением.
+- [x] **S4. The plugin catalog was unsigned and allowed `http`.** *Fixed: https only, a remote catalog cannot point at local files, replacing a built-in plugin comes with a warning; the catalog is signed (`index.json.sig`, `Core/Plugins/CatalogSignature`): a remote catalog without a valid signature by a trusted key is rejected; a folder on disk may be unsigned (for development), but a wrong signature is rejected there too. The algorithm is ECDSA P-256 / SHA-256 rather than Ed25519: .NET 10 has no Ed25519, and third-party cryptography is not needed. The key tool is `tools/CatalogSigner`.* `src/Atoll.Core/Plugins/PluginCatalog.cs` took a package's SHA-256 from the same `index.json` as the package links. Whoever replaced the catalog (a hacked repository, an `http` address on the way) could slip in any plugin with code. A downloaded plugin also wins over a built-in one with the same id, so Git itself could be replaced.
 
-### Средняя опасность
+### Medium
 
-- [x] **S5. ИИ-агент читает и пишет через IDE любой файл.** *Исправлено 29.11 (`e7b03cf`): только папка проекта, запись в `.git` запрещена, ссылки и junction наружу не считаются; проверено на настоящем junction.* В `plugins/Agents/Chat/ChatController.cs` у `fs/read_text_file` и `fs/write_text_file` проверяется только, что путь полный. Обманутый агент может прочитать `~/.ssh/id_ed25519` или записать файл вне проекта.
-  *Исправить:* без вопросов — только внутри папки проекта; за её пределами спрашивать или отказывать. Сам Codex в режиме «Полный доступ» читает что угодно и без IDE, см. S10.
+- [x] **S5. The AI agent could read and write any file through the IDE.** *Fixed: only the project folder, writing into `.git` is refused, links and junctions pointing outside do not count; checked on a real junction.* `fs/read_text_file` and `fs/write_text_file` in `plugins/Agents/Chat/ChatController.cs` only checked that the path was absolute. A misled agent could read `~/.ssh/id_ed25519` or write outside the project. (Codex in "Full access" mode reads anything without the IDE anyway, see S10.)
 
-- [ ] **S6. npm-пакеты языковых серверов не закреплены полностью** *(почти 29.11: верхние пакеты — точные версии; `--ignore-scripts` по умолчанию (`8889d01`, проверено по lock-файлам, какие пакеты со скриптами); осталось — свой `package-lock.json` на сервер)*, а их скрипты выполняются при установке.** `typescript-language-server` идёт без версии, `typescript@6` — диапазоном, зависимости второго уровня не закреплены. `npm install` выполняет `postinstall` скрипты.
-  *Исправить:* точные версии везде; где сервер работает без скриптов — `--ignore-scripts`; со временем — свой `package-lock.json` на каждый сервер и `npm ci`.
+- [ ] **S6. Language server npm packages are not fully pinned.** *Mostly done: top-level packages use exact versions; `--ignore-scripts` is the default (which packages have scripts was checked in their lock files). Left: our own `package-lock.json` per server and `npm ci`.* Second-level dependencies are not pinned.
 
-- [x] **S7. Экспорт Markdown в HTML пропускает сырой HTML.** *Исправлено 29.11 (`91ff329`): Content-Security-Policy без скриптов, форм и фреймов до содержимого файла.* `plugins/MarkdownPreview/Core/HtmlExport.cs`: `<script>` из чужого `.md` попадёт в страницу и выполнится в браузере.
-  *Исправить:* в экспортируемую страницу `Content-Security-Policy` (`default-src 'none'; style-src 'unsafe-inline'; img-src * data:`), скрипты не выполняются.
+- [x] **S7. Markdown export to HTML let raw HTML through.** *Fixed: a Content-Security-Policy with no scripts, forms or frames comes before the file's content.* `plugins/MarkdownPreview/Core/HtmlExport.cs`: a `<script>` from someone else's `.md` would end up in the page and run in the browser.
 
-- [x] **S8. «Плагин только из данных» назван безвредным, хотя может объявить программы.** `src/Atoll.App/MainWindow.PluginInstall.cs` пишет «без программного кода». Но `plugin.json` может объявить языковой сервер или программу, и IDE потом скачает и запустит их, пусть и с согласия.
-  *Исправить:* в предупреждении перечислять, какие серверы и программы плагин объявляет и откуда их скачает.
+- [x] **S8. A "data-only" plugin was called harmless although it can declare programs.** *Fixed: the install warning lists the servers and programs a plugin declares and where they are downloaded from.* `plugin.json` can declare a language server or a program, and the IDE later downloads and runs it, albeit with consent.
 
-- [x] **S9. Программы запускаются по имени** *Исправлено 29.11 (`5805120`): текущая папка IDE — её собственная папка установки; поиск Codex пропускает относительные пути PATH. Терминалы не тронуты.* (`git`, `python` и другие). Windows ищет такую программу сначала в папке IDE и в текущей папке процесса, а потом в PATH. Если IDE запущена из папки проекта, `git.exe` из проекта запустится вместо настоящего. Поиск Codex в PATH (`CodexLocator`) принимает и относительные пути из PATH.
-  *Исправить:* искать программы в PATH самим и запускать по полному пути; относительные пути в PATH пропускать.
+- [x] **S9. Programs were started by name** (`git`, `python` and others). *Fixed: the IDE's current folder is its own install folder; the Codex lookup skips relative PATH entries. Terminals are not affected.* Windows looks for such a program in the IDE's folder and the process's current folder before PATH. If the IDE was started from a project folder, the project's `git.exe` would run instead of the real one.
 
-- [x] **S10. Режим агента «Полный доступ».** *Исправлено 29.11: выбор — только через полосу с предупреждением.* В этом режиме Codex выполняет команды без вопросов где угодно. Так он может прочитать «Учётные данные Windows» и ключи.
-  *Исправить:* при выборе этого режима — предупреждение с подтверждением; по умолчанию — не он.
+- [x] **S10. The agent's "Full access" mode.** *Fixed: it can only be chosen through a banner with a warning.* In this mode Codex runs commands anywhere without asking, so it can read Windows Credential Manager and keys.
 
-### Низкая опасность
+### Low
 
-- [x] **S11. `IDE_LSP_LOG` пишет весь обмен с серверами и агентами** (тексты файлов) в открытый файл. Включается только вручную переменной окружения. *Исправить:* написать об этом в документации, в журнале — предупреждение первой строкой.
-- [ ] **S12. Нет обновлений и подписи сборок.** Исправления безопасности не дойдут до пользователей, а неподписанный `Atoll.exe` легко подменить при раздаче. *Исправить:* подписанные выпуски и проверка обновлений (в `docs/ROADMAP.md`, P0).
-- [x] **S13. Пароли SFTP может прочитать любая программа пользователя.** *Подсказка у галочки «Запомнить» (29.11).* Так устроены «Учётные данные Windows», для пользовательской программы это нормально. *Исправить:* упомянуть в окне пароля, что можно не запоминать (галочка уже есть).
+- [x] **S11. `IDE_LSP_LOG` writes all traffic with servers and agents** (file contents included) to a plain file. It is only enabled by hand with an environment variable; the log starts with a warning line.
+- [ ] **S12. No updates and no signed builds.** Security fixes would not reach users, and an unsigned `Atoll.exe` is easy to replace when redistributed. *To fix:* signed releases and an update check (see `docs/ROADMAP.md`, P0).
+- [x] **S13. Any program of the user can read SFTP passwords.** This is how Windows Credential Manager works, and it is normal for a user program. *Fixed:* the password window's "Remember" checkbox says so in its tooltip; the password can be kept for the session only.
 
-## Порядок исправлений (предложение)
-
-1. **S1, S2, S5, S7, S9** — небольшие правки без смены поведения для своих проектов.
-2. **S3** — доверие к папке: отдельный блок с планом (полоса, настройки, что выключается).
-3. **S4, S6, S8** — каталог и установки; подпись каталога — вместе с созданием репозитория каталога.
-4. **S10–S13** — по ходу.
-
-После каждого — тесты на сам случай, например Git с `core.fsmonitor` в `.git/config` чужой папки не запускает программу.
+Each fix comes with a test of the case itself, for example: Git with `core.fsmonitor` in a foreign folder's `.git/config` does not run the program.

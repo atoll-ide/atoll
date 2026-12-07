@@ -1,31 +1,35 @@
 # Atoll IDE
 
-Быстрая и лёгкая IDE для Windows с дизайном в стиле JetBrains Fleet («islands»): панели-острова со скруглением и зазорами, тема настраивается слайдерами.
+A fast, light IDE for Windows in the "islands" style inspired by JetBrains Fleet: panels are rounded islands with gaps between them, and the theme is tuned with sliders.
 
-Статус: **в разработке**, до первого релиза. Что сделано и что осталось: [docs/ROADMAP.md](docs/ROADMAP.md).
+Status: **in development**, before the first release. What is done and what is left: [docs/ROADMAP.md](docs/ROADMAP.md).
 
-## Цели
+## Goals
 
-1. Дизайн и простая настройка внешнего вида.
-2. Малая нагрузка на компьютер, быстрый старт и открытие файлов.
-3. Стандартный набор функций полноценной IDE.
+1. Design and easy customization of the look.
+2. Low load on the computer, fast start and fast file opening.
+3. The standard feature set of a full IDE.
 
-## Планируется
+## The idea
 
-- Языки: C++, C#, Python, TypeScript, JavaScript, PHP, HTML, CSS (через LSP/DAP), плагины для React, WordPress, Unity, Unreal.
-- Расширения: данные из экосистемы VS Code (темы, сниппеты, грамматики) и собственные процессные расширения.
-- Синхронизация с сервером по SFTP/FTPS: только изменённые файлы в обе стороны.
-- ИИ-чат с правкой файлов через diff.
-- Тулчейн Microsoft (MSVC, MSBuild, .NET SDK) без установки Visual Studio.
+A small, fast core — editor, files, search, command palette, themes, terminal — and everything specific comes as plugins: languages, Git, SFTP/FTPS sync, AI agents. You install only what your work needs; a disabled plugin is not loaded at all. Plugins are downloaded from the signed catalog [atoll-ide/plugins](https://github.com/atoll-ide/plugins).
 
-Как устроен проект: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), расширения для авторов: [docs/extensions.md](docs/extensions.md), безопасность: [docs/SECURITY.md](docs/SECURITY.md).
+- Languages through standards: LSP for code intelligence, TextMate grammars for highlighting; data from the VS Code ecosystem (themes, snippets, grammars) is read directly.
+- Extensions in any language as separate processes over JSON-RPC.
+- Server sync over SFTP/FTPS: only changed files, both ways, with a preview.
+- AI agents over ACP (Codex), Claude Code in a terminal tab.
+- C/C++ with a free compiler (llvm-mingw) or MSVC without installing Visual Studio.
 
-## Стек
+How the project is built: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md). Writing extensions: [docs/extensions.md](docs/extensions.md). Security: [docs/SECURITY.md](docs/SECURITY.md).
 
-C# + Avalonia, .NET LTS (подтверждён прототипом).
+## Building
 
-Запуск: `dotnet run --project src/Atoll.App -c Release`, тесты: `dotnet test Atoll.slnx`.
+C# + Avalonia, .NET 10.
 
-## Лицензия
+- Run: `dotnet run --project src/Atoll.App -c Release` (a development build with all plugins).
+- Tests: `dotnet test Atoll.slnx`.
+- The user build (core + Git + Markdown preview, everything else from the catalog): `dotnet publish src/Atoll.App -c Release -p:IdeUserBuild=true -o <folder>`.
+
+## License
 
 [MIT](LICENSE).

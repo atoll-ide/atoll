@@ -1,45 +1,45 @@
-# Тестовые файлы
+# Test files
 
-Файлы для ручной проверки IDE. Откройте папку `samples` через «Открыть папку» (Ctrl+O).
+Files for checking the IDE by hand. Open the `samples` folder with "Open Folder" (Ctrl+O).
 
-Не правьте эти файлы другими редакторами: у части из них специально особая кодировка или окончания строк. Git их не трогает (`samples/** -text` в `.gitattributes`).
+Do not edit these files in other editors: some of them deliberately have an unusual encoding or line endings. Git does not touch them (`samples/** -text` in `.gitattributes`). The Cyrillic text in them is intentional — it is what the encoding checks need.
 
-## languages/ — подсветка синтаксиса
+## languages/ — syntax highlighting
 
-Откройте каждый файл. В строке состояния справа должно быть название языка, в коде видны отдельные цвета для:
+Open each file. The status bar on the right should show the language name, and the code should have separate colors for:
 
-- ключевых слов (`class`, `public`, `return`, `if`, теги HTML);
-- строк (`"..."`, `'...'`, шаблонные строки);
-- комментариев (курсивом);
-- чисел и констант (`42`, `0x1F`, `true`, `null`);
-- функций и методов (`IncrementAsync`, `render`, `useState`);
-- типов (`Counter`, `List`, `Promise`, атрибуты HTML).
+- keywords (`class`, `public`, `return`, `if`, HTML tags);
+- strings (`"..."`, `'...'`, template strings);
+- comments (italic);
+- numbers and constants (`42`, `0x1F`, `true`, `null`);
+- functions and methods (`IncrementAsync`, `render`, `useState`);
+- types (`Counter`, `List`, `Promise`, HTML attributes).
 
-Операторы и скобки — цветом обычного текста.
+Operators and brackets use the plain text color.
 
-| Файл | Что проверить |
+| File | What to check |
 |---|---|
-| `Sample.cs` | C#: дженерики, атрибут, record, enum, интерполяция строк |
-| `sample.ts`, `App.tsx` | TypeScript и TSX: интерфейсы, JSX-теги и атрибуты |
-| `sample.js` | регулярное выражение, приватное поле `#items` |
-| `sample.php` | PHP вперемешку с HTML, как в темах WordPress |
-| `sample.py` | декоратор, f-строка, docstring, async |
-| `sample.cpp`, `sample.h` | препроцессор `#include`, `#define`, шаблоны, лямбда |
-| `index.html` | HTML со встроенными CSS и JavaScript |
-| `styles.css`, `styles.scss` | селекторы, свойства, единицы, переменные |
-| `sample.json`, `sample.yaml`, `sample.xml` | данные и конфиги |
-| `sample.md` | заголовки, жирный, курсив, код, ссылка |
-| `sample.sql`, `sample.ps1` | SQL-запрос, скрипт PowerShell |
-| `shader.hlsl`, `Island.shader`, `sample.vert`, `sample.wgsl` | шейдеры: HLSL, Unity ShaderLab, GLSL, WGSL |
-| `plain.txt` | без подсветки, язык «Текст» |
+| `Sample.cs` | C#: generics, an attribute, record, enum, string interpolation |
+| `sample.ts`, `App.tsx` | TypeScript and TSX: interfaces, JSX tags and attributes |
+| `sample.js` | a regular expression, the private field `#items` |
+| `sample.php` | PHP mixed with HTML, as in WordPress themes |
+| `sample.py` | a decorator, an f-string, a docstring, async |
+| `sample.cpp`, `sample.h` | the `#include` and `#define` preprocessor, templates, a lambda |
+| `index.html` | HTML with embedded CSS and JavaScript |
+| `styles.css`, `styles.scss` | selectors, properties, units, variables |
+| `sample.json`, `sample.yaml`, `sample.xml` | data and configs |
+| `sample.md` | headings, bold, italic, code, a link |
+| `sample.sql`, `sample.ps1` | an SQL query, a PowerShell script |
+| `shader.hlsl`, `Island.shader`, `sample.vert`, `sample.wgsl` | shaders: HLSL, Unity ShaderLab, GLSL, WGSL |
+| `plain.txt` | no highlighting, language "Plain Text" |
 
-Дополнительно: во «Внешнем виде» поменяйте цвета подсветки и готовые темы — код должен перекрашиваться сразу.
+Also: in Appearance, change the syntax colors and the themes — the code should recolor at once.
 
-## encodings/ — кодировки
+## encodings/ — encodings
 
-Текст должен читаться нормально (русские буквы, «кавычки», ё, №), в строке состояния — кодировка:
+The text should read normally (Cyrillic letters, «quotes», ё, №), and the status bar should show the encoding:
 
-| Файл | Ожидается в строке состояния |
+| File | Expected in the status bar |
 |---|---|
 | `utf8.txt` | UTF-8 |
 | `utf8-bom.txt` | UTF-8 BOM |
@@ -47,18 +47,18 @@
 | `utf16-be.txt` | UTF-16 BE, CRLF |
 | `windows-1251.php` | Windows-1251, CRLF |
 
-Проверка сохранения: допишите строку, Ctrl+S, закройте и откройте файл снова — кодировка в строке состояния та же, текст не испорчен. После проверки верните файл через `git checkout -- samples`.
+Saving: add a line, Ctrl+S, close and reopen the file — the encoding in the status bar is the same and the text is intact. Afterwards, restore the files with `git checkout -- samples`.
 
-## line-endings/ — окончания строк
+## line-endings/ — line endings
 
-| Файл | Ожидается |
+| File | Expected |
 |---|---|
 | `crlf.txt` | CRLF |
 | `lf.txt` | LF |
 | `cr.txt` | CR |
-| `mixed.txt` | Смешанные |
+| `mixed.txt` | Mixed |
 | `no-newline.txt` | — |
 
-## Большой файл
+## A large file
 
-Файл на 50 МБ не храним в репозитории: создайте его сами, например повторив любой исходник до нужного размера (`$t = Get-Content src\Atoll.App\MainWindow.Files.cs -Raw; Set-Content $env:TEMP\big-50mb.cs ($t * [math]::Ceiling(50MB / $t.Length))`). Откройте его в IDE через «Открыть файл»: подсветка должна быть выключена, в строке состояния — сообщение о большом файле.
+A 50 MB file is not kept in the repository; make one yourself, for example by repeating any source file up to the size (`$t = Get-Content src\Atoll.App\MainWindow.Files.cs -Raw; Set-Content $env:TEMP\big-50mb.cs ($t * [math]::Ceiling(50MB / $t.Length))`). Open it in the IDE with "Open File": highlighting should be off, and the status bar should show a message about a large file.

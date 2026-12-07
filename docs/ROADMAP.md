@@ -1,63 +1,61 @@
-# Дорожная карта Atoll IDE
+# Atoll IDE roadmap
 
-Обзор от 29.11.2026: что сделано, что осталось по плану из `CLAUDE.md` и чего не хватает, чтобы в IDE можно было спокойно работать каждый день и развивать её дальше. Журнал шагов — `docs/PROGRESS.md`, безопасность — `docs/SECURITY.md`.
+What is done, what is left, and what is missing before the IDE can be used comfortably every day and developed further by others. Security: `docs/SECURITY.md`.
 
-## Где мы
+## Where we are
 
-Этапы 1–5 из «Порядка работ» сделаны, идёт этап 6 (ИИ-агенты): шаги 1–3 и новый вид панели готовы, дальше — обзор правок. Тестов 883, сборка без предупреждений. В `docs/CHECKS.md` 405 пунктов ручной проверки, из них **163 не проверены** (в основном 5а–5д и панель агентов).
+Stages 1–6 of the plan are done (editor and languages, Git, terminal, SFTP/FTPS, themes, extensions, toolchain and run, AI agents). About 950 tests, the build has no warnings. Before the first release: the speed budget, English UI with localization plugins, release builds.
 
-### Что уже есть
+### What is already there
 
-- **Оболочка:** острова, верхняя панель (проект и недавние, поиск/палитра, ▶, ⚙), боковые панели слева и справа, экран «Чем занимаетесь?».
-- **Редактор (AvaloniaEdit):** файлы до 50 МБ, кодировки и окончания строк, вкладки (вернуть закрытую, перетаскивание), две половины, мультикурсор, сворачивание, хлебные крошки, поиск и замена в файле и по проекту, переход к файлу и символу, редактируемые горячие клавиши, автосохранение (выключено по умолчанию).
-- **Языки (плагины `lang-*`):** подсветка TextMate, сниппеты, LSP — автодополнение, подсказки, F12, использования, переименование, форматирование, быстрые исправления, диагностика. TS/JS, HTML/CSS, JSON, YAML, XML, PHP, Python, C#, C/C++, PowerShell, шейдеры, Markdown.
-- **Тулчейн и запуск:** поиск VS/Build Tools/SDK, установка программ из плагинов (с SHA-256), C++ двумя путями, `.ide/run.json`, ▶ и F5.
-- **Git (плагин):** статус, индекс, коммит, diff, ветки, push/pull, история с графом, blame, конфликты, метки в дереве.
-- **Терминал:** ConPTY, вкладки, PowerShell/cmd/Git Bash/WSL, автодополнение путей и веток.
-- **SFTP/FTPS (плагин):** трёхсторонняя синхронизация, предпросмотр, отпечатки серверов, пароли в «Учётных данных Windows».
-- **Темы:** генерация палитры, миниатюры, свои темы, импорт тем VS Code, плотность.
-- **Плагины:** страница «Плагины», каталог (формат и упаковка), установка из `.zip`, расширения отдельными процессами (протокол v1).
-- **ИИ-агенты (плагин):** Codex по подписке через ACP — чат, Markdown, шаги агента, разрешения, вложения, остаток лимитов.
+- **Shell:** islands, a top bar (project and recent folders, search/palette, Run, Settings), side panels on the left and right, a first-run screen with plugin bundles.
+- **Editor (AvaloniaEdit):** files up to 50 MB, encodings and line endings, tabs (reopen closed, drag and drop), two editor halves, multiple cursors, folding, breadcrumbs, find and replace in a file and across the project, go to file and symbol, editable key bindings, auto save (off by default), recovery of unsaved edits after a crash.
+- **Languages (`lang-*` plugins):** TextMate highlighting, snippets, LSP — completion, hover, go to definition, references, rename, formatting, quick fixes, diagnostics. TS/JS, HTML/CSS, JSON, YAML, XML, PHP, Python, C#, C/C++, PowerShell, shaders, Markdown.
+- **Toolchain and run:** discovery of Visual Studio / Build Tools / SDKs, installing programs declared by plugins (with SHA-256), C++ with a free compiler (llvm-mingw) or MSVC, `.ide/run.json`, Run and F5, CMake.
+- **Git (plugin):** status, staging, commit, diff, branches, push/pull, history graph, blame, merge conflicts, marks in the file tree.
+- **Terminal:** ConPTY, tabs, PowerShell/cmd/Git Bash/WSL, completion of paths and branches.
+- **SFTP/FTPS (plugin):** three-way sync, preview, server fingerprints, passwords in Windows Credential Manager, ssh-agent, upload on save.
+- **Themes:** palette generation, thumbnails, custom themes, VS Code theme import, density.
+- **Plugins:** the Plugins page, a signed catalog on GitHub (`atoll-ide/plugins`), install from `.zip`, extensions as separate processes (protocol v1).
+- **AI agents (plugin):** Codex through ACP — chat, Markdown, agent steps, permissions, attachments, remaining limits, review of each turn's changes with undo; Claude Code in a terminal tab.
+- **Security:** folder trust (restricted mode), signed plugin catalog, see `docs/SECURITY.md`.
 
-## Осталось по плану (`CLAUDE.md`)
+## Left from the plan
 
-### Этап 6 — ИИ-агенты (идёт)
-- [x] Шаг 4: обзор правок после хода (снимок в начале хода, diff по файлам, «оставить / откатить»), подтверждение команд.
-- [x] Шаг 5: Claude Code во вкладке терминала (API `IIdeHost` — открыть терминал с командой); после ответа Anthropic — чат по подписке.
-- [x] Шаг 6: замеры (память и время с агентом), пункты `CHECKS.md`, упаковка в каталог.
-- [ ] Перетаскивание файлов из Проводника в поле ввода (сверить API Avalonia 12 по документации).
-- [ ] MCP-серверы для агента; история сессий (Codex умеет `session/list`).
+### AI agents
+- [ ] Drag and drop of files from Explorer into the chat input.
+- [ ] MCP servers for the agent; session history.
 
-### Этап 7 — WordPress-плагин
-- [ ] PHP-сервер со стабами WordPress, сниппеты, PHPCS со стандартами WordPress, WP-CLI.
+### WordPress plugin
+- [ ] PHP server with WordPress stubs, snippets, PHPCS with WordPress standards, WP-CLI.
 
-### Этап 8 — отладка, Unity, Unreal
-- [ ] Отладка через DAP (общий клиент + плагины: netcoredbg, lldb-dap, debugpy, Xdebug). Открытый вопрос `CLAUDE.md`: нужна ли в первой версии.
-- [ ] Unity и Unreal — отдельными плагинами.
+### Debugging, Unity, Unreal
+- [ ] Debugging through DAP (a shared client + plugins: netcoredbg, lldb-dap, debugpy, Xdebug). Open question: whether it is needed in the first version.
+- [ ] Unity and Unreal as separate plugins.
 
-## Чего не хватает до «можно спокойно работать»
+## Missing before "comfortable to use"
 
-### P0 — без этого нельзя раздавать людям
-- [ ] **Безопасность** — всё из `docs/SECURITY.md`, в первую очередь доверие к папке проекта (ограниченный режим для чужих папок), Git без настроек чужого репозитория, TypeScript-сервер только свой, подпись каталога плагинов.
-- [ ] **Каталог плагинов на GitHub** (`atoll-ide/…`) — без него сборка для пользователей не получает ни одного языка. Только по команде владельца.
-- [ ] **Выпуск и обновления:** установщик или переносной архив, подписанные сборки (Authenticode или хотя бы подпись + SHA-256 на странице выпуска), проверка обновлений в IDE — иначе исправления безопасности не дойдут до людей.
-- [x] **Не терять несохранённое:** копии несохранённых правок в фоне и восстановление после падения или выключения (06.12.2026).
-- [ ] **Бюджет скорости:** окно ≤ 0,8 с (сейчас 0,9–1,2 с), без проекта ≤ 150 МБ (сейчас ~210–220 МБ) — найти, что грузится при старте зря.
-- [ ] **Пройти 163 непроверенных пункта** `docs/CHECKS.md` и исправить найденное.
+### P0 — needed before handing it to people
+- [ ] **English UI and localization plugins** (the UI strings are Russian for now): English by default, other languages as language-pack plugins.
+- [ ] **Releases and updates:** a portable archive or an installer, signed builds (Authenticode, or at least SHA-256 on the release page), an update check in the IDE — otherwise security fixes do not reach people.
+- [ ] **Speed budget:** window in ≤ 0.8 s and ≤ 150 MB working set without a project. ReadyToRun brings the window to ~0.46 s; memory is ~207 MB, most of it the graphics driver.
+- [ ] **Security leftovers:** pinned npm dependencies (S6), signed builds (S12).
+- [x] **Signed plugin catalog on GitHub** (`atoll-ide/plugins`).
+- [x] **Folder trust, safe Git, own TypeScript server** (`docs/SECURITY.md`, S1–S3).
+- [x] **Never lose unsaved edits:** background copies and recovery after a crash.
 
-### P1 — стандартный набор из `CLAUDE.md`, которого ещё нет
-- [ ] Миникарта.
-- [ ] Просмотр CSV/TSV таблицей, просмотр картинок (сейчас открываются как текст), TOML (подсветка и проверка).
-- [ ] Упрощённая подсветка для очень больших файлов — проверить, что включается сама.
-- [ ] tree-sitter (подсветка и структура быстрее TextMate) — отложено, решить, нужен ли.
-- [ ] Список всех проблем проекта (панель «Проблемы»), а не только счётчик и F8.
-- [ ] Git: stash, cherry-pick, rebase с конфликтами, сравнение веток.
-- [ ] Перетаскивание файлов из Проводника в дерево и редактор.
+### P1 — standard IDE features not there yet
+- [ ] Minimap.
+- [ ] CSV/TSV as a table, image viewer (now opened as text), TOML (highlighting and validation).
+- [ ] Simplified highlighting for very large files — check that it switches on by itself.
+- [ ] tree-sitter (faster highlighting and structure than TextMate) — postponed, decide whether it is needed.
+- [ ] A list of all project problems (a "Problems" panel), not just a counter and F8.
+- [ ] Git: stash, cherry-pick, rebase with conflicts, branch comparison.
+- [ ] Drag and drop of files from Explorer into the tree and the editor.
 
-### P2 — чтобы проект могли развивать другие
-- [ ] Удалённый репозиторий и CI (GitHub Actions: сборка, тесты, упаковка плагинов, проверка лицензий зависимостей).
-- [ ] `README` для участников: как собрать, как устроены плагины, как писать языковой плагин и расширение (`docs/extensions.md` уже есть), правила кода и коммитов.
-- [ ] Стабильный API плагинов: версия `Atoll.Sdk`, список того, что можно менять без поломки плагинов, тесты совместимости.
-- [ ] Английский интерфейс (сейчас строки зашиты по-русски) — нужен для открытого проекта.
-- [ ] Доступность: имена у всех кнопок-значков для экранных дикторов, навигация с клавиатуры по панелям.
-- [ ] Linux и macOS — позже, по решению `CLAUDE.md`.
+### P2 — so that others can develop it
+- [ ] CI (GitHub Actions: build, tests, plugin packaging, dependency license check).
+- [ ] A contributor guide: how to build, how plugins work, how to write a language plugin and an extension (`docs/extensions.md` exists), code and commit rules.
+- [ ] A stable plugin API: an `Atoll.Sdk` version, a list of what can change without breaking plugins, compatibility tests.
+- [ ] Accessibility: names for all icon buttons for screen readers, keyboard navigation between panels.
+- [ ] Linux and macOS — later.

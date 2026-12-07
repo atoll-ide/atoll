@@ -1,18 +1,18 @@
-# Расширения отдельными программами
+# Extensions as separate programs
 
-Расширение — обычная программа на любом языке. IDE запускает её, когда она понадобилась, и разговаривает с ней через stdin/stdout по JSON-RPC 2.0. Вкладки расширение описывает данными, а рисует их сама IDE своими элементами: стиль и тема у всех одинаковые, веб-страниц нет.
+An extension is an ordinary program in any language. The IDE starts it when it is needed and talks to it over stdin/stdout with JSON-RPC 2.0. An extension describes its tabs as data, and the IDE draws them with its own controls: the style and theme are the same everywhere, there are no web pages.
 
-Пример: [`plugins/Todo`](../plugins/Todo) — вкладка «TODO» на C# (~300 строк).
+Example: [`plugins/Todo`](../plugins/Todo) — a "TODO" tab in C# (~300 lines).
 
-## Пакет
+## Package
 
-Папка (или `.zip` с ней) с `plugin.json` в корне и программой рядом:
+A folder (or a `.zip` of it) with `plugin.json` at the root and the program next to it:
 
 ```json
 {
   "id": "todo",
   "name": "TODO",
-  "description": "Что делает — одной-двумя фразами, видно на странице «Плагины».",
+  "description": "What it does, in a sentence or two; shown on the Plugins page.",
   "version": "1.0.0",
   "apiVersion": 2,
   "process": {
@@ -22,25 +22,25 @@
   },
   "activation": [],
   "contributes": {
-    "commands": [ { "id": "todo.refresh", "title": "TODO: обновить список", "key": "Ctrl+Alt+T" } ],
+    "commands": [ { "id": "todo.refresh", "title": "TODO: Refresh", "key": "Ctrl+Alt+T" } ],
     "views": [ { "id": "todo.list", "title": "TODO", "toolTip": "…", "location": "side", "icon": "M 4 6.5 L 20 6.5 …" } ]
   }
 }
 ```
 
-- `id` — строчные латинские буквы, цифры, точка, дефис.
-- `apiVersion` — 2 (с ним старая IDE скажет «нужна новая IDE», а не проигнорирует расширение).
-- `process.command` — файл в папке плагина (`bin/tool.exe`), а если такого нет — команда из PATH (`node`, `python`). `args` — аргументы; рабочая папка — папка плагина, так что `"command": "node", "args": ["main.js"]` работает.
-- `process.keepAlive` — не останавливать при простое (расширение следит за чем-то само).
-- `activation` — когда запускать без обращения: `onStartup` (сразу после старта IDE), `onLanguage:<id>` (открыт файл этого языка, id как в VS Code: `python`, `typescript`). Команды и вкладки запускают процесс и без этого.
-- `contributes.commands` — команды в палитре (Ctrl+Shift+P); `key` — необязательное сочетание клавиш.
-- `contributes.views` — вкладки: `location` `side` (панель боковых островов, по умолчанию: значок в колонке у края окна, пользователь может перенести её в правый остров) или `editor` (вкладка рядом с файлами, открывается командой с её названием). `icon` — значок панели: данные пути SVG в рамке 24×24, рисуется линией цвета темы (без значка — первая буква названия).
+- `id` — lowercase Latin letters, digits, dot, hyphen.
+- `apiVersion` — 2 (with it an older IDE says "needs a newer IDE" instead of ignoring the extension).
+- `process.command` — a file in the plugin folder (`bin/tool.exe`), or, if there is no such file, a command from PATH (`node`, `python`). `args` — arguments; the working folder is the plugin folder, so `"command": "node", "args": ["main.js"]` works.
+- `process.keepAlive` — do not stop when idle (the extension watches something by itself).
+- `activation` — when to start without being called: `onStartup` (right after the IDE starts), `onLanguage:<id>` (a file of this language is opened; ids as in VS Code: `python`, `typescript`). Commands and tabs start the process without this.
+- `contributes.commands` — commands in the palette (Ctrl+Shift+P); `key` — an optional key binding.
+- `contributes.views` — tabs: `location` `side` (a side island panel, the default: an icon in the column at the window edge; the user can move it to the right island) or `editor` (a tab next to the files, opened by a command with its title). `icon` — the panel icon: SVG path data in a 24×24 box, drawn as a line in the theme color (without an icon — the first letter of the title).
 
-Команды и вкладки видны сразу после включения, процесс при этом не запускается.
+Commands and tabs are visible as soon as the plugin is enabled; the process does not start then.
 
-### Запуск файла (`contributes.runners`)
+### Running a file (`contributes.runners`)
 
-Как ▶ (F5) запускает файл языка плагина. Команда выполняется в отдельной вкладке терминала (ввод с клавиатуры работает), с тем же окружением, что у терминала IDE.
+How Run (F5) runs a file of the plugin's language. The command runs in its own terminal tab (keyboard input works), with the same environment as the IDE's terminal.
 
 ```json
 "contributes": {
@@ -52,19 +52,19 @@
 }
 ```
 
-- `language` — id языка из `contributes.languages`. Если два плагина описывают один язык, используется первый.
-- `compilers` — вместо `build`, когда сборка зависит от компилятора C/C++: `{ "llvm-mingw": { "command": "clang++", "args": [ … ] }, "msvc": { "command": "cl", "args": [ … ] } }`. IDE берёт шаг для компилятора по умолчанию («Настройки» → «Инструменты» → C++), а для MSVC сначала поднимает его окружение (`vcvarsall.bat`).
-- `build` — шаг перед запуском (компиляция): запуск начинается, только если он завершился успешно.
-- `cwd` — рабочая папка (по умолчанию папка файла).
-- Подстановки: `${file}`, `${fileDirname}`, `${fileBasename}`, `${fileBasenameNoExtension}`, `${fileExtname}`, `${relativeFile}`, `${workspaceFolder}`, `${env:ИМЯ}`. Неизвестная подстановка — ошибка, а не пустая строка.
+- `language` — a language id from `contributes.languages`. If two plugins describe one language, the first one is used.
+- `compilers` — instead of `build`, when building depends on the C/C++ compiler: `{ "llvm-mingw": { "command": "clang++", "args": [ … ] }, "msvc": { "command": "cl", "args": [ … ] } }`. The IDE takes the step for the default compiler (Settings → Tools → C++), and for MSVC first sets up its environment (`vcvarsall.bat`).
+- `build` — a step before running (compiling): the run starts only if it succeeded.
+- `cwd` — the working folder (the file's folder by default).
+- Variables: `${file}`, `${fileDirname}`, `${fileBasename}`, `${fileBasenameNoExtension}`, `${fileExtname}`, `${relativeFile}`, `${workspaceFolder}`, `${env:NAME}`. An unknown variable is an error, not an empty string.
 
-Некоторые конфигурации IDE находит в проекте сама: `CMakeLists.txt` → «CMake: настроить» и «CMake: собрать» (Ninja, Debug, `compile_commands.json`, компилятор по умолчанию, папка `build`), пресеты из `CMakePresets.json` → «CMake (имя): настроить / собрать», `.sln`/`.slnx` с проектами C++ → «MSBuild: собрать …» в окружении MSVC, без них → «dotnet: собрать …». После неудачного запуска F8 / Shift+F8 переходят по местам ошибок из вывода (clang/gcc, MSVC, компилятор C#, Python, PHP, Node).
+Some configurations the IDE finds in the project by itself: `CMakeLists.txt` → "CMake: configure" and "CMake: build" (Ninja, Debug, `compile_commands.json`, the default compiler, the `build` folder); presets from `CMakePresets.json` → "CMake (name): configure / build"; `.sln`/`.slnx` with C++ projects → "MSBuild: build …" in the MSVC environment, without them → "dotnet: build …". After a failed run, F8 / Shift+F8 go through the error locations in the output (clang/gcc, MSVC, the C# compiler, Python, PHP, Node).
 
-Свои конфигурации проекта пользователь пишет в `.ide/run.json`: `name`, `command`, `args`, `cwd` (по умолчанию папка проекта), `env`, `before` (имя конфигурации, которая выполняется раньше: сборка). Комментарии и запятые в конце разрешены.
+The user writes the project's own configurations in `.ide/run.json`: `name`, `command`, `args`, `cwd` (the project folder by default), `env`, `before` (the name of a configuration that runs first: a build). Comments and trailing commas are allowed.
 
-### Программы, которые нужны языку (`contributes.tools`)
+### Programs a language needs (`contributes.tools`)
 
-Любой плагин (обычно языковой) может объявить программы, без которых язык не запустить: PHP, Python, CMake… IDE сначала ищет программу на компьютере (PATH и копии внутри Visual Studio). Если её нет или она старее `minVersion`, IDE предлагает скачать переносной архив. Без согласия пользователя ничего не скачивается.
+Any plugin (usually a language plugin) can declare programs without which the language cannot run: PHP, Python, CMake… The IDE first looks for the program on the computer (PATH and copies inside Visual Studio). If it is not there or older than `minVersion`, the IDE offers to download a portable archive. Nothing is downloaded without the user's consent.
 
 ```json
 "contributes": {
@@ -76,101 +76,101 @@
       "path": [ "." ],
       "env": { "PHPRC": "${toolDir}" },
       "license": "https://www.php.net/license/",
-      "notice": "Нужна библиотека Visual C++ Redistributable.",
+      "notice": "Needs the Visual C++ Redistributable.",
       "downloads": { "win-x64": { "url": "https://…/php-8.4.14-Win32-vs17-x64.zip", "sha256": "…", "size": 32000000 } }
     }
   ]
 }
 ```
 
-- `id` и `version` становятся именем папки `%APPDATA%\Atoll\tools\<id>@<version>\`: допустимы латинские буквы, цифры, `-`, `_`, `.`, `+`.
-- `executable` — главная программа внутри распакованного архива (`bin/cmake.exe`). По ней проверяется, что установка удалась, и ищется копия на компьютере (другие имена можно задать в `systemNames`). Версию IDE узнаёт запуском с `versionArgs` (по умолчанию `--version`).
-- `downloads` — архив для каждой системы (`win-x64`, `win-arm64`…): `.zip`, `.tar.gz` или сама программа. Если в архиве одна общая верхняя папка, она снимается. `exclude` — пути внутри архива, которые не распаковываются.
-- `path` — папки, которые попадут в PATH (по умолчанию папка `executable`). `env` — переменные окружения, `${toolDir}` заменяется папкой программы.
-- `files` — файлы, которых нет в архиве: `{ "path": "php.ini", "lines": [ "extension_dir = \"${toolDir}\\ext\"", … ] }`. Пишутся после распаковки и только если такого файла ещё нет, так что правки пользователя сохраняются.
-- `launchers` — короткие команды: `{ "name": "composer", "command": "php", "args": [ "${toolDir}/composer.phar" ] }` превращается в `composer.cmd` (для cmd и PowerShell) и `composer` (для Git Bash) в папке программы.
-- `requires` — id программ, без которых эта не работает (Composer → PHP). Они объявляются в том же плагине и ставятся первыми, на одно согласие.
-- `releases` — вместо `downloads`, когда программа выходит часто: `{ "kind": "dotnet-sdk", "channel": "10.0", "size": 303618098 }`. Последний выпуск канала IDE находит в момент установки по официальным метаданным (для .NET — `builds.dotnet.microsoft.com/dotnet/release-metadata/<канал>/releases.json`: ссылка и SHA-512 архива). `version` тогда — название канала, `size` — примерный размер для вопроса. Поддерживаются `dotnet-sdk` и `python` (индекс, которым пользуется Python install manager: `www.python.org/ftp/python/index-windows.json`; берётся последний стабильный выпуск ветки `channel`, полная сборка `.zip`, SHA-256).
-- `beforeRemove` — аргументы, с которыми программа запускается перед удалением своей папки, чтобы остановить то, что держит её файлы. Для .NET это `[ "build-server", "shutdown" ]`.
-- После установки `.exe` запускается с `versionArgs`. Если программа не запускается (например, не хватает Visual C++ Redistributable), пользователь видит это сразу вместе с текстом `notice`.
-- Программы IDE видны только процессам самой IDE: терминалам, языковым серверам, расширениям, запуску. Системный PATH не меняется.
-- Если программу объявляют два плагина, используется описание первого. Установленная программа остаётся, даже когда плагин выключен; удаляют её на странице «Инструменты».
+- `id` and `version` become the folder name `%APPDATA%\Atoll\tools\<id>@<version>\`: Latin letters, digits, `-`, `_`, `.`, `+` are allowed.
+- `executable` — the main program inside the unpacked archive (`bin/cmake.exe`). It is used to check that the installation succeeded and to look for a copy on the computer (other names can be given in `systemNames`). The IDE learns the version by running it with `versionArgs` (`--version` by default).
+- `downloads` — an archive for each platform (`win-x64`, `win-arm64`…): `.zip`, `.tar.gz` or the program itself. If the archive has one common top folder, it is stripped. `exclude` — paths inside the archive that are not unpacked.
+- `path` — folders that go on PATH (by default the folder of `executable`). `env` — environment variables; `${toolDir}` is replaced with the program's folder.
+- `files` — files that are not in the archive: `{ "path": "php.ini", "lines": [ "extension_dir = \"${toolDir}\\ext\"", … ] }`. They are written after unpacking and only if the file does not exist yet, so the user's edits survive.
+- `launchers` — short commands: `{ "name": "composer", "command": "php", "args": [ "${toolDir}/composer.phar" ] }` becomes `composer.cmd` (for cmd and PowerShell) and `composer` (for Git Bash) in the program's folder.
+- `requires` — ids of programs this one cannot work without (Composer → PHP). They are declared in the same plugin and installed first, on one consent.
+- `releases` — instead of `downloads`, when the program is released often: `{ "kind": "dotnet-sdk", "channel": "10.0", "size": 303618098 }`. The IDE finds the channel's latest release at install time from the official metadata (for .NET — `builds.dotnet.microsoft.com/dotnet/release-metadata/<channel>/releases.json`: the link and the archive's SHA-512). `version` is then the channel name, `size` — an approximate size for the consent prompt. Supported: `dotnet-sdk` and `python` (the index used by the Python install manager: `www.python.org/ftp/python/index-windows.json`; the latest stable release of the `channel` branch, the full `.zip` build, SHA-256).
+- `beforeRemove` — arguments the program is run with before its folder is removed, to stop whatever holds its files. For .NET it is `[ "build-server", "shutdown" ]`.
+- After installation the `.exe` is run with `versionArgs`. If the program does not start (for example, the Visual C++ Redistributable is missing), the user sees this at once, together with the `notice` text.
+- The IDE's programs are visible only to the IDE's own processes: terminals, language servers, extensions, runs. The system PATH is not changed.
+- If two plugins declare the same program, the first description is used. An installed program stays when its plugin is disabled; it is removed on the Tools page.
 
-## Жизнь процесса
+## Process lifetime
 
-- Запускается при первой команде, открытии вкладки или по `activation`.
-- Останавливается, если 10 минут нет открытых вкладок и обращений (`shutdown`, затем `exit`), — кроме `keepAlive`.
-- Выключили плагин, удалили или обновили — процесс завершается сразу.
-- Упал — на странице «Плагины» «Остановлено: ошибка» и последние строки stderr; при следующем обращении запускается снова. Три падения подряд в первую минуту работы — больше не запускается, пока плагин не выключат и не включат.
-- Процесс умирает вместе с IDE, даже если IDE упала (job-объект Windows).
-- stdout — только сообщения протокола. Отладочный вывод — в stderr или методом `log`.
-- Своё место для файлов — `dataFolder` из `initialize` (`%APPDATA%\Atoll\extensions\<id>`).
+- Starts on the first command, on opening a tab, or by `activation`.
+- Stops after 10 minutes without open tabs and calls (`shutdown`, then `exit`) — unless `keepAlive`.
+- Disabled, removed or updated plugin — the process ends at once.
+- Crashed — the Plugins page shows "Stopped: error" and the last lines of stderr; on the next call it starts again. Three crashes in a row within the first minute of work — it is not started again until the plugin is disabled and enabled.
+- The process dies with the IDE, even if the IDE crashed (a Windows job object).
+- stdout carries only protocol messages. Debug output goes to stderr or through the `log` method.
+- The extension's own place for files is `dataFolder` from `initialize` (`%APPDATA%\Atoll\extensions\<id>`).
 
-Переменная окружения `IDE_LSP_LOG=<файл>` пишет в файл все сообщения между IDE и расширениями (и языковыми серверами).
+The `IDE_LSP_LOG=<file>` environment variable writes every message between the IDE and extensions (and language servers) to a file. The file includes the text of open files — use it only for debugging.
 
-## Транспорт
+## Transport
 
-Как у LSP: каждое сообщение — заголовок `Content-Length: <байт>\r\n\r\n`, затем JSON в UTF-8. Запросы с `id` ждут ответа (`result` или `error`), уведомления — без `id`. Отменённый IDE запрос приходит как `$/cancelRequest` (можно игнорировать).
+As in LSP: each message is a `Content-Length: <bytes>\r\n\r\n` header followed by JSON in UTF-8. Requests with an `id` wait for an answer (`result` or `error`); notifications have no `id`. A request cancelled by the IDE arrives as `$/cancelRequest` (it can be ignored).
 
-## IDE → расширение
+## IDE → extension
 
-| Метод | Вид | Параметры | Ответ |
+| Method | Kind | Parameters | Answer |
 |---|---|---|---|
-| `initialize` | запрос | `apiVersion`, `ide {name, version}`, `extension {id, version}`, `rootFolder` (или null), `dataFolder`, `theme` (`dark`/`light`) | `{ "subscriptions": [...] }` — на какие события подписаться (необязательно) |
-| `initialized` | уведомление | — | — |
-| `shutdown` | запрос | — | null; после него придёт `exit` |
-| `exit` | уведомление | — | завершиться |
-| `command/execute` | запрос | `command` (id из манифеста) | любой (не используется) |
-| `view/open` | запрос | `view` | описание вкладки |
-| `view/close` | уведомление | `view` | — (вкладку закрыли или скрыли) |
-| `view/event` | запрос | `view`, `element`, `kind`, `value` | null или `{ "content": <описание> }` — новая вкладка сразу |
+| `initialize` | request | `apiVersion`, `ide {name, version}`, `extension {id, version}`, `rootFolder` (or null), `dataFolder`, `theme` (`dark`/`light`) | `{ "subscriptions": [...] }` — events to subscribe to (optional) |
+| `initialized` | notification | — | — |
+| `shutdown` | request | — | null; `exit` follows |
+| `exit` | notification | — | exit |
+| `command/execute` | request | `command` (an id from the manifest) | anything (not used) |
+| `view/open` | request | `view` | the tab description |
+| `view/close` | notification | `view` | — (the tab was closed or hidden) |
+| `view/event` | request | `view`, `element`, `kind`, `value` | null or `{ "content": <description> }` — the new tab at once |
 
-События (только подписанным и только запущенным — они не запускают процесс):
+Events (only to subscribers and only while running — they do not start the process):
 
-| Событие | Параметры |
+| Event | Parameters |
 |---|---|
 | `file/saved` | `path` |
 | `workspace/folderChanged` | `rootFolder` |
-| `editor/activeFileChanged` | `path` (или null) |
+| `editor/activeFileChanged` | `path` (or null) |
 | `window/themeChanged` | `theme` |
 
-## Расширение → IDE
+## Extension → IDE
 
-| Метод | Вид | Параметры | Ответ |
+| Method | Kind | Parameters | Answer |
 |---|---|---|---|
-| `view/update` | уведомление | `view`, `content` | — |
-| `window/status` | уведомление | `text` — в строку состояния | — |
-| `window/message` | запрос | `kind` (`info`, `warning`, `error`, `question`), `text`, `buttons` (необязательно) | `{ "button": "<текст нажатой>" }` или null. Без кнопок `info` уходит в строку состояния, остальное — окном |
-| `window/input` | запрос | `title`, `prompt`, `value` | `{ "value": "<текст>" }` или null (отмена) |
-| `editor/openFile` | запрос | `path`, `line`, `character` (с нуля) | null |
-| `editor/openDiff` | уведомление | `title`, `path`, `diff` (unified diff) | — |
-| `editor/activeFile` | запрос | — | `{ "path": … }` |
-| `log` | уведомление | `text` — в `%APPDATA%\Atoll\logs\extensions.log` | — |
+| `view/update` | notification | `view`, `content` | — |
+| `window/status` | notification | `text` — to the status bar | — |
+| `window/message` | request | `kind` (`info`, `warning`, `error`, `question`), `text`, `buttons` (optional) | `{ "button": "<label of the pressed one>" }` or null. Without buttons, `info` goes to the status bar, the rest — to a window |
+| `window/input` | request | `title`, `prompt`, `value` | `{ "value": "<text>" }` or null (cancelled) |
+| `editor/openFile` | request | `path`, `line`, `character` (zero-based) | null |
+| `editor/openDiff` | notification | `title`, `path`, `diff` (unified diff) | — |
+| `editor/activeFile` | request | — | `{ "path": … }` |
+| `log` | notification | `text` — to `%APPDATA%\Atoll\logs\extensions.log` | — |
 
-Неизвестный метод — ошибка `-32601`, нет обязательного параметра — `-32602`.
+An unknown method is error `-32601`, a missing required parameter is `-32602`.
 
-## Вкладка
+## Tab
 
-Описание — JSON-элемент с `type` (строка — это `text`, массив — `stack`). Ошибка в описании не роняет IDE: вместо элемента появляется красный текст.
+A description is a JSON element with a `type` (a string is a `text`, an array is a `stack`). An error in a description does not crash the IDE: red text appears instead of the element.
 
-| `type` | Поля | События (`kind`, `value`) |
+| `type` | Fields | Events (`kind`, `value`) |
 |---|---|---|
-| `stack` | `children`, `direction` (`vertical` по умолчанию / `horizontal`) | — |
+| `stack` | `children`, `direction` (`vertical` by default / `horizontal`) | — |
 | `text` | `text`, `style` (`normal`, `title`, `caption`, `error`, `code`) | — |
 | `button` | `id`, `label`, `primary`, `enabled` | `click` |
-| `input` | `id`, `placeholder`, `value`, `submitLabel` (кнопка рядом) | `submit`, текст |
+| `input` | `id`, `placeholder`, `value`, `submitLabel` (a button next to it) | `submit`, the text |
 | `checkbox` | `id`, `label`, `checked` | `toggle`, true/false |
-| `list` | `id`, `items` | `select` (id строки), `action` ({ `row`, `action` }) |
-| `tree` | `id`, `nodes` (строки с `children`) | `select`, `action`, `expand` (id строки) |
+| `list` | `id`, `items` | `select` (row id), `action` ({ `row`, `action` }) |
+| `tree` | `id`, `nodes` (rows with `children`) | `select`, `action`, `expand` (row id) |
 | `separator` | — | — |
-| `progress` | `value` (0..1 или нет — «занято»), `label` | — |
+| `progress` | `value` (0..1, or none — "busy"), `label` | — |
 
-Строка списка/дерева: `id`, `label`, `description` (приглушённый текст после), `badge` (короткая метка перед, например `TODO`), `tooltip`, `actions` ([{ `id`, `label` }] — кнопки справа), в дереве `children`, `expanded` (раскрыть при первом показе), `hasChildren` (раскрывается, а детей ещё нет — придёт `expand`, ответьте новым описанием).
+A list/tree row: `id`, `label`, `description` (dimmed text after it), `badge` (a short mark before it, for example `TODO`), `tooltip`, `actions` ([{ `id`, `label` }] — buttons on the right); in a tree also `children`, `expanded` (expand on first show), `hasChildren` (expandable, but the children are not there yet — an `expand` event comes; answer with a new description).
 
-- Список или дерево последним в вертикальном `stack` (или вся вкладка) занимает остаток и прокручивается сам — так быстро и на тысячах строк. Не больше 5000 строк на вкладку, вложенность — до 32.
-- После `view/update` IDE сохраняет раскрытые узлы, выделение, прокрутку и набранный, но не отправленный текст. Чтобы заменить текст поля, пришлите другое `value`.
+- A list or tree that is last in a vertical `stack` (or the whole tab) takes the remaining space and scrolls by itself — fast even with thousands of rows. At most 5000 rows per tab, nesting up to 32.
+- After `view/update` the IDE keeps expanded nodes, the selection, the scroll position and text typed but not submitted. To replace a field's text, send a different `value`.
 
-## Проверка
+## Testing
 
-- `tests/TodoExtension.Tests` запускает настоящую программу через `ExtensionSession` IDE — так можно проверять и своё расширение.
-- Упаковка в каталог: `python -I tools/pack_plugins.py --out <папка>` берёт расширение из сборки IDE (плагины с `process` или `assembly`).
+- `tests/TodoExtension.Tests` runs the real program through the IDE's `ExtensionSession` — your own extension can be tested the same way.
+- Packing into a catalog: `python -I tools/pack_plugins.py --out <folder>` takes the extension from the IDE build (plugins with `process` or `assembly`).
