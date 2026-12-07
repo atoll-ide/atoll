@@ -4,7 +4,7 @@ A fast, light IDE for Windows in the "islands" style inspired by JetBrains Fleet
 
 Status: **preview**. What is done and what is left: [docs/ROADMAP.md](docs/ROADMAP.md).
 
-**Download:** [Releases](https://github.com/atoll-ide/atoll/releases) — a portable `.zip` for Windows x64 or ARM64: unpack and run `Atoll.exe`, nothing else to install. Plugins (languages, sync, AI agents, the Russian UI) come from the [plugin catalog](https://github.com/atoll-ide/plugins) inside the IDE.
+**Download:** [Releases](https://github.com/atoll-ide/atoll/releases) — the installer `Atoll-<version>-Setup-x64.exe` (or `-arm64`; "Open in Atoll" in Explorer, the `atoll` command) or a portable `.zip`. .NET is inside, nothing else to install. Plugins (languages, sync, AI agents, the Russian UI) come from the [plugin catalog](https://github.com/atoll-ide/plugins) inside the IDE.
 
 ## Goals
 

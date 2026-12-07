@@ -1,16 +1,26 @@
-The first preview of Atoll IDE: a fast, light IDE for Windows in the "islands" style. A small core — editor, files, search, command palette, themes, terminal — and everything else as plugins from the [plugin catalog](https://github.com/atoll-ide/plugins).
+A preview of Atoll IDE: a fast, light IDE for Windows in the "islands" style. A small core — editor, files, search, command palette, themes, terminal — and everything else as plugins from the [plugin catalog](https://github.com/atoll-ide/plugins).
 
-**This is a preview**: things change and break between versions. Please report problems in [Issues](https://github.com/atoll-ide/atoll/issues), and security problems privately (Security → Report a vulnerability).
+**This is a preview**: things change and break between versions. Please report problems with Settings → About → "Report a Problem…" (or in [Issues](https://github.com/atoll-ide/atoll/issues)); security problems privately (Security → Report a vulnerability).
 
 ## Install
 
-1. Download `Atoll-0.1.0-win-x64.zip` (or `-win-arm64` for ARM laptops).
-2. Unpack it anywhere and run `Atoll.exe`. Nothing else is needed: .NET is inside, no administrator rights.
-3. On the first start, "What do you work on?" offers plugin bundles (web, PHP/WordPress, C#, C/C++, Python, Unity, Unreal) — pick yours, or skip and enable plugins later in Settings → Plugins.
+- **Installer (recommended):** `Atoll-0.2.0-Setup-x64.exe` (`-arm64` for ARM laptops). For you only — no administrator rights — or for all users. Options: a desktop shortcut, "Open in Atoll" in the Explorer context menu for files and folders, Atoll in "Open with" for code files, and the `atoll` command in terminals (`atoll .` opens the current folder).
+- **Portable:** `Atoll-0.2.0-win-x64.zip` — unpack anywhere and run `Atoll.exe`.
 
-Windows SmartScreen may warn about an unrecognized app (the build is not signed yet): "More info" → "Run anyway". Check the download against `SHA256SUMS.txt` if you like.
+.NET is inside; nothing else is needed. Windows SmartScreen may warn about an unrecognized app (the build is not signed yet): "More info" → "Run anyway". Check downloads against `SHA256SUMS.txt` if you like. On Windows 11 the Explorer items are under "Show more options" (Shift+right click).
+
+On the first start, "What do you work on?" offers plugin bundles (web, PHP/WordPress, C#, C/C++, Python, Unity, Unreal) — pick yours, or skip and enable plugins later in Settings → Plugins.
 
 **Language:** English by default. Russian: Settings → Plugins → install "Russian Language Pack", then Settings → Appearance → Language → Русский, restart. On a Russian Windows the IDE offers the pack by itself.
+
+## New in 0.2.0
+
+- The installer, "Open in Atoll" in Explorer, the `atoll` command; one window — a file opened from Explorer or a terminal goes to the running Atoll.
+- Update check: once a day Atoll looks for a newer release on GitHub and offers it (Settings → About to turn it off).
+- Settings → About: version, "Report a Problem…" (a GitHub issue with the version and Windows filled in), the logs folder.
+- Pictures open in a viewer instead of as text; files and folders dragged from Explorer open.
+- The Problems panel: errors and warnings of the open files (Ctrl+Shift+M, or click the counter in the status bar).
+- A Terminal button in the status bar.
 
 ## What is inside
 
