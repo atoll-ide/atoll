@@ -9,7 +9,8 @@ namespace AgentsPlugin.Tests;
 /// <summary>An agent played by the test over a real connection (one message per line), and the client under test.</summary>
 public sealed class AcpClientTests : IDisposable
 {
-    private static readonly TimeSpan Wait = TimeSpan.FromSeconds(5);
+    // A ceiling, not a delay: a busy CI machine needs seconds to start the fake agent the first time.
+    private static readonly TimeSpan Wait = TimeSpan.FromSeconds(30);
 
     private readonly RpcConnection _agent;
     private readonly FakeHost _host = new();

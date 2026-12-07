@@ -149,7 +149,8 @@ public sealed class CodexSetupTests : IDisposable
 
 public sealed class AgentConnectionTests : IDisposable
 {
-    private static readonly TimeSpan Wait = TimeSpan.FromSeconds(5);
+    // A ceiling, not a delay: a busy CI machine needs seconds to start the fake agent the first time.
+    private static readonly TimeSpan Wait = TimeSpan.FromSeconds(30);
     private readonly List<RpcConnection> _agents = new();
     private int _starts;
 
