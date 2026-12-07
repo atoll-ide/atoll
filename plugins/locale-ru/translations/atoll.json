@@ -154,6 +154,7 @@
   "command.tree.refresh": "Обновить дерево файлов",
   "command.trust.folder": "Доверять открытой папке",
   "command.trust.revoke": "Отозвать доверие к открытой папке",
+  "command.view.problems": "Показать проблемы",
   "command.window.maximize": "Развернуть / восстановить окно",
   "commandLine.notFound": "Не найдено: {0}",
   "completion.from": "из ",
@@ -476,6 +477,7 @@
   "panels.files": "Файлы",
   "panels.moveLeft": "Переместить в левый остров",
   "panels.moveRight": "Переместить в правый остров",
+  "panels.problems": "Проблемы",
   "panels.search": "Поиск",
   "panes.code": "Код",
   "panes.code.tip": "Только код",
@@ -527,6 +529,27 @@
   "pluginsPage.title": "Плагины",
   "pluginsPage.uiLanguages.hint": "Язык выбирается в «Настройки» → «Внешний вид» и применяется после перезапуска.",
   "pluginsPage.userInstalled": " · установлен вами",
+  "problems.errors": {
+    "one": "{0} ошибка",
+    "few": "{0} ошибки",
+    "many": "{0} ошибок",
+    "other": "{0} ошибки"
+  },
+  "problems.more": "… и ещё: сначала исправьте эти",
+  "problems.none": "В открытых файлах проблем нет.",
+  "problems.other": {
+    "one": "{0} подсказка",
+    "few": "{0} подсказки",
+    "many": "{0} подсказок",
+    "other": "{0} подсказки"
+  },
+  "problems.warnings": {
+    "one": "{0} предупреждение",
+    "few": "{0} предупреждения",
+    "many": "{0} предупреждений",
+    "other": "{0} предупреждения"
+  },
+  "problems.where": "строка {0}, столбец {1}",
   "project.button.tip": "Недавние проекты, открыть папку или файл",
   "project.open": "Открыть проект",
   "project.openFile": "Открыть файл…",

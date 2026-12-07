@@ -30,6 +30,13 @@ public sealed class EditorDocument : IEditorDocument
         Diagnostics = new TextSegmentCollection<DiagnosticSegment>(document);
     }
 
+    /// <summary>Line and column (from 1) of an offset in the text, for the Problems panel.</summary>
+    public (int Line, int Column) LocationOf(int offset)
+    {
+        var location = _document.GetLocation(Math.Clamp(offset, 0, _document.TextLength));
+        return (location.Line, location.Column);
+    }
+
     /// <summary>Problems reported by plugins; the collection keeps their offsets in step with edits.</summary>
     public TextSegmentCollection<DiagnosticSegment> Diagnostics { get; }
 

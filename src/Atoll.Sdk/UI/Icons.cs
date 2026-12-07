@@ -23,6 +23,10 @@ public static class Icons
         "M 5 13.5 L 19 13.5 A 1.5 1.5 0 0 1 20.5 15 L 20.5 18.5 A 1.5 1.5 0 0 1 19 20 L 5 20 A 1.5 1.5 0 0 1 3.5 18.5 L 3.5 15 A 1.5 1.5 0 0 1 5 13.5 Z " +
         "M 7 7.25 L 7.01 7.25 M 7 16.75 L 7.01 16.75";
 
+    /// <summary>A warning triangle: the Problems panel.</summary>
+    public const string Problems =
+        "M 12 4 L 21 19.5 L 3 19.5 Z M 12 10 L 12 14 M 12 16.8 L 12.01 16.8";
+
     /// <summary>"i" in a circle: About.</summary>
     public const string Info =
         "M 21 12 A 9 9 0 1 1 3 12 A 9 9 0 1 1 21 12 Z M 12 11 L 12 16.5 M 12 7.5 L 12.01 7.5";
