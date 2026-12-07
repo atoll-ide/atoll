@@ -1,0 +1,30 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- AI agents over the Agent Client Protocol (Codex and others): chat panel, review of their edits. -->
+  <PropertyGroup>
+    <RootNamespace>AgentsPlugin</RootNamespace>
+    <AssemblyName>AgentsPlugin</AssemblyName>
+  </PropertyGroup>
+
+  <!--
+    Avalonia, Atoll.Sdk and Atoll.Core are already loaded by the IDE: compile against them,
+    but do not copy them into the plugin folder.
+  -->
+  <ItemGroup>
+    <PackageReference Include="Avalonia" Version="12.1.6" ExcludeAssets="runtime" PrivateAssets="all" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Atoll.Sdk\Atoll.Sdk.csproj" Private="false" />
+    <ProjectReference Include="..\..\src\Atoll.Core\Atoll.Core.csproj" Private="false" />
+    <!-- The installer of npm packages and the IDE's Node.js, shared with the language servers. -->
+    <ProjectReference Include="..\..\src\Atoll.Languages\Atoll.Languages.csproj" Private="false" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <None Update="plugin.json" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="AgentsPlugin.Tests" />
+  </ItemGroup>
+</Project>

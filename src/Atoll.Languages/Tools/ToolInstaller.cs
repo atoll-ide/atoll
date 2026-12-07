@@ -1,0 +1,176 @@
+using System;
+using System.IO;
+using System.Linq;
+using System.Net.Http;
+using System.Text.Json;
+using System.Threading;
+using System.Threading.Tasks;
+using Atoll.Core.Toolchain;
+using Atoll.Languages.Lsp;
+
+namespace Atoll.Languages.Tools;
+
+/// <summary>
+/// Installs a plugin's tool (<see cref="ToolDefinition"/>) into the IDE's store: downloads the archive for
+/// this machine, checks its SHA-256, unpacks it into tools\&lt;id&gt;@&lt;version&gt; and writes the stamp last,
+/// so a broken download never counts as installed. Afterwards <see cref="ToolEnvironment.Apply"/> is
+/// called with the store's tools, and processes started from then on see the tool.
+/// Installing is started only by the user.
+/// </summary>
+public sealed class ToolInstaller
+{
+    private readonly ToolStore _store;
+    private readonly HttpClient _http;
+
+    public ToolInstaller(ToolStore store, HttpClient? http = null)
+    {
+        _store = store;
+        _http = http ?? VerifiedDownload.Http;
+    }
+
+    public ToolStore Store => _store;
+
+    /// <summary>
+    /// For a tool with a release channel (<see cref="ToolDefinition.Releases"/>): the description of the
+    /// newest release, with its version and the checked file for this machine. A fixed tool comes back as it is.
+    /// </summary>
+    public async Task<(ToolDefinition? Definition, string? Error)> ResolveAsync(ToolDefinition definition, CancellationToken cancellationToken)
+    {
+        if (definition.Releases is not { IsValid: true } releases || definition.ForThisMachine() is not null)
+        {
+            return (definition, null);
+        }
+
+        try
+        {
+            if (releases.Kind == "python")
+            {
+                var (python, pythonSize) = await PythonReleases.FindLatestAsync(_http, releases.Channel, cancellationToken);
+                return (definition.WithRelease(python.Version, new Atoll.Core.Languages.ArchiveDownload { Url = python.Url, Sha256 = python.Sha256, Size = pythonSize }), null);
+            }
+
+            var (release, size) = await DotnetReleases.FindLatestAsync(_http, releases.Channel, cancellationToken);
+            return (definition.WithRelease(release.Version, new Atoll.Core.Languages.ArchiveDownload { Url = release.Url, Sha256 = release.Sha512, Size = size }), null);
+        }
+        catch (OperationCanceledException)
+        {
+            throw;
+        }
+        catch (Exception ex) when (ex is HttpRequestException or JsonException or InvalidOperationException or PlatformNotSupportedException)
+        {
+            return (null, $"не удалось узнать последнюю версию {definition.Name}: {ex.Message}");
+        }
+    }
+
+    /// <summary>Installs the tool; returns null on success, or the error text.</summary>
+    /// <param name="progress">Bytes downloaded so far.</param>
+    public async Task<string?> InstallAsync(ToolDefinition definition, IProgress<long>? progress, CancellationToken cancellationToken)
+    {
+        if (!definition.IsValid)
+        {
+            return "в описании программы ошибка";
+        }
+
+        if (_store.IsInstalled(definition))
+        {
+            return null;
+        }
+
+        if (definition.ForThisMachine() is not { } download)
+        {
+            return $"{definition.Name} не выпускается для этой системы";
+        }
+
+        var folder = _store.FolderOf(definition);
+        var file = folder + ".download";
+        var existedBefore = Directory.Exists(folder);
+        var done = false;
+        try
+        {
+            Directory.CreateDirectory(_store.Folder);
+            if (await VerifiedDownload.DownloadAsync(_http, download.Url, download.Sha256, file, cancellationToken, progress) is { } error)
+            {
+                return error;
+            }
+
+            var kind = VerifiedDownload.KindOf(download.Url);
+            var programName = Path.GetFileName(definition.Executable.Replace('/', Path.DirectorySeparatorChar));
+            await Task.Run(() => VerifiedDownload.Unpack(file, kind, folder, programName, definition.Exclude), cancellationToken);
+
+            if (!File.Exists(Path.Combine(folder, definition.Executable)))
+            {
+                return $"в архиве нет {definition.Executable}";
+            }
+
+            WriteExtras(definition, folder);
+            _store.WriteStamp(definition);
+            done = true;
+            return null;
+        }
+        catch (OperationCanceledException)
+        {
+            throw;
+        }
+        catch (Exception ex) when (ex is HttpRequestException or IOException or InvalidDataException or UnauthorizedAccessException)
+        {
+            return ex.Message;
+        }
+        finally
+        {
+            try { File.Delete(file); } catch (IOException) { }
+
+            // A half-unpacked folder (no stamp: never complete) must not stay behind taking hundreds of MB.
+            if (!done && !existedBefore && Directory.Exists(folder) && !File.Exists(Path.Combine(folder, ToolStore.StampFile)))
+            {
+                try { Directory.Delete(folder, recursive: true); }
+                catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
+            }
+        }
+    }
+
+    /// <summary>The plugin's files (only when missing: the user may have changed php.ini) and the start scripts.</summary>
+    private static void WriteExtras(ToolDefinition definition, string folder)
+    {
+        var root = Path.GetFullPath(folder);
+        foreach (var extra in definition.Files)
+        {
+            var path = Path.GetFullPath(Path.Combine(root, extra.Path));
+            if (!path.StartsWith(root + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase) || File.Exists(path))
+            {
+                continue;
+            }
+
+            Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+            File.WriteAllText(path, string.Join(Environment.NewLine, extra.Lines.Select(l => ToolDefinition.Expand(l, root))) + Environment.NewLine);
+        }
+
+        foreach (var launcher in definition.Launchers)
+        {
+            File.WriteAllText(Path.Combine(root, launcher.Name + ".cmd"), ToolDefinition.CmdLauncher(launcher, root));
+            File.WriteAllText(Path.Combine(root, launcher.Name), ToolDefinition.ShLauncher(launcher, root));
+        }
+    }
+
+    /// <summary>
+    /// Starts the installed program with its version arguments (only a real .exe: a .phar runs through
+    /// its launcher). Returns null when it answers, else what to tell the user — usually a missing
+    /// runtime library, which the plugin's notice names.
+    /// </summary>
+    public async Task<string?> VerifyAsync(ToolDefinition definition, CancellationToken cancellationToken)
+    {
+        var program = Path.Combine(_store.FolderOf(definition), definition.Executable.Replace('/', Path.DirectorySeparatorChar));
+        if (!program.EndsWith(".exe", StringComparison.OrdinalIgnoreCase))
+        {
+            return null;
+        }
+
+        var output = await ToolchainLookup.System.Run(program, definition.VersionArgs, TimeSpan.FromSeconds(10), cancellationToken);
+        if (output is { ExitCode: 0 })
+        {
+            return null;
+        }
+
+        var reason = output is null ? "не запустился" : $"завершился с кодом 0x{output.ExitCode:X8}";
+        return $"{definition.Name} установлен, но {reason}" + (definition.Notice is { Length: > 0 } notice ? ". " + notice : "");
+    }
+}

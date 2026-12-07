@@ -1,0 +1,436 @@
+using System;
+using System.Collections.Generic;
+using System.ComponentModel;
+using System.Diagnostics;
+using System.IO;
+using System.Linq;
+using System.Text;
+using System.Threading;
+using System.Threading.Tasks;
+
+namespace GitPlugin.Core;
+
+public sealed record GitResult(int ExitCode, string Output, string Error)
+{
+    public bool Success => ExitCode == 0;
+
+    /// <summary>Error text for the user: stderr, or stdout if stderr is empty.</summary>
+    public string Message => (string.IsNullOrWhiteSpace(Error) ? Output : Error).Trim();
+}
+
+/// <summary>
+/// Runs the installed git command line. Using the real git keeps behaviour identical to the terminal
+/// and uses the user's own git configuration (name, e-mail, credentials, hooks).
+/// </summary>
+public sealed class GitClient
+{
+    private static readonly TimeSpan Timeout = TimeSpan.FromSeconds(60);
+
+    /// <summary>
+    /// Options for every git the IDE starts by itself. A repository's own .git/config (from a downloaded
+    /// archive, a shared folder) must not run programs when the IDE merely looks at the folder:
+    /// core.fsmonitor runs on every "status". See docs/SECURITY.md, S1. Hooks and filters of untrusted
+    /// folders are the job of folder trust (S3).
+    /// </summary>
+    internal static readonly string[] SafeOptions = ["-c", "core.fsmonitor=false"];
+
+    /// <summary>Commands that show diffs: an external diff tool or text conversion of the repository's config is not run.</summary>
+    private static readonly HashSet<string> DiffCommands = new(StringComparer.Ordinal) { "diff", "show", "log" };
+
+    /// <summary>The arguments of a git command with the safety options: before the command, and after it for diffs.</summary>
+    internal static IEnumerable<string> WithSafeOptions(IReadOnlyList<string> args)
+    {
+        foreach (var option in SafeOptions)
+        {
+            yield return option;
+        }
+
+        for (var i = 0; i < args.Count; i++)
+        {
+            yield return args[i];
+            if (i == 0 && DiffCommands.Contains(args[0]))
+            {
+                yield return "--no-ext-diff";
+                yield return "--no-textconv";
+            }
+        }
+    }
+
+    /// <summary>Fetch, pull and push talk to a server and may be slow on big repositories.</summary>
+    private static readonly TimeSpan NetworkTimeout = TimeSpan.FromMinutes(10);
+
+    /// <summary>How many commits the history view loads.</summary>
+    public const int DefaultLogLimit = 2000;
+    private static readonly Encoding Utf8 = new UTF8Encoding(encoderShouldEmitUTF8Identifier: false);
+
+    public GitClient(string repositoryRoot)
+    {
+        RepositoryRoot = repositoryRoot;
+    }
+
+    public string RepositoryRoot { get; }
+
+    /// <summary>Returns the repository root containing the folder, or null (not a repository, or git is not installed).</summary>
+    public static async Task<string?> FindRepositoryRootAsync(string folder, CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            var result = await RunAsync(folder, new[] { "rev-parse", "--show-toplevel" }, null, cancellationToken);
+            if (!result.Success)
+            {
+                return null;
+            }
+
+            var root = result.Output.Trim();
+            return root.Length == 0 ? null : Path.GetFullPath(root);
+        }
+        catch (Win32Exception)
+        {
+            return null; // git is not installed or not on PATH
+        }
+    }
+
+    public async Task<GitStatus> GetStatusAsync(CancellationToken cancellationToken = default)
+    {
+        var result = await RunAsync(new[] { "status", "--porcelain=v2", "--branch", "-z", "--untracked-files=all" }, cancellationToken);
+        if (!result.Success)
+        {
+            throw new InvalidOperationException(result.Message);
+        }
+
+        return GitStatusParser.Parse(result.Output);
+    }
+
+    public Task<GitResult> StageAsync(IEnumerable<string> paths, CancellationToken cancellationToken = default) =>
+        RunAsync(new[] { "add", "--" }.Concat(paths).ToArray(), cancellationToken);
+
+    public Task<GitResult> StageAllAsync(CancellationToken cancellationToken = default) =>
+        RunAsync(new[] { "add", "-A" }, cancellationToken);
+
+    /// <summary>Removes files from the index, keeping the working tree. Works before the first commit too.</summary>
+    public Task<GitResult> UnstageAsync(IEnumerable<string> paths, bool isInitial, CancellationToken cancellationToken = default)
+    {
+        var args = isInitial
+            ? new[] { "rm", "--cached", "-r", "-q", "--" }
+            : new[] { "restore", "--staged", "--" };
+        return RunAsync(args.Concat(paths).ToArray(), cancellationToken);
+    }
+
+    /// <summary>Commits the index. The message is passed through stdin, so any text (quotes, new lines) is safe.</summary>
+    public Task<GitResult> CommitAsync(string message, CancellationToken cancellationToken = default) =>
+        RunAsync(RepositoryRoot, new[] { "commit", "-F", "-" }, message, cancellationToken);
+
+    /// <summary>Unified diff of one file: staged (index vs HEAD), unstaged (working tree vs index) or a new untracked file.</summary>
+    public async Task<string> GetDiffAsync(GitChange change, bool staged, CancellationToken cancellationToken = default)
+    {
+        GitResult result;
+        if (change.IsUntracked)
+        {
+            // --no-index exits with 1 when the files differ, which is the normal case here.
+            result = await RunAsync(new[] { "diff", "--no-index", "--", "/dev/null", change.Path }, cancellationToken);
+            if (result.ExitCode is 0 or 1)
+            {
+                return result.Output;
+            }
+        }
+        else
+        {
+            var args = staged
+                ? new[] { "diff", "--cached", "--", change.Path }
+                : new[] { "diff", "--", change.Path };
+            result = await RunAsync(args, cancellationToken);
+            if (result.Success)
+            {
+                return result.Output;
+            }
+        }
+
+        throw new InvalidOperationException(result.Message);
+    }
+
+    // ---------- Branches ----------
+
+    public async Task<List<GitBranch>> GetBranchesAsync(CancellationToken cancellationToken = default)
+    {
+        var result = await RunAsync(new[]
+        {
+            "for-each-ref", $"--format={GitHistoryParser.BranchFormat}", "--sort=-committerdate", "refs/heads", "refs/remotes"
+        }, cancellationToken);
+        if (!result.Success)
+        {
+            throw new InvalidOperationException(result.Message);
+        }
+
+        return GitHistoryParser.ParseBranches(result.Output);
+    }
+
+    /// <summary>Switches to a local branch. Git refuses if uncommitted changes would be overwritten.</summary>
+    public Task<GitResult> SwitchAsync(string branch, CancellationToken cancellationToken = default) =>
+        RunAsync(new[] { "switch", branch }, cancellationToken);
+
+    /// <summary>Creates a local branch that tracks a remote one (e.g. "origin/feature") and switches to it.</summary>
+    public Task<GitResult> SwitchToRemoteAsync(string remoteBranch, CancellationToken cancellationToken = default) =>
+        RunAsync(new[] { "switch", "--track", remoteBranch }, cancellationToken);
+
+    /// <summary>Creates a new branch from the current commit and switches to it.</summary>
+    public Task<GitResult> CreateBranchAsync(string name, CancellationToken cancellationToken = default) =>
+        RunAsync(new[] { "switch", "-c", name }, cancellationToken);
+
+    public Task<GitResult> RenameBranchAsync(string oldName, string newName, CancellationToken cancellationToken = default) =>
+        RunAsync(new[] { "branch", "-m", oldName, newName }, cancellationToken);
+
+    /// <summary>Deletes a local branch. Without force git refuses to delete unmerged work.</summary>
+    public Task<GitResult> DeleteBranchAsync(string name, bool force, CancellationToken cancellationToken = default) =>
+        RunAsync(new[] { "branch", force ? "-D" : "-d", name }, cancellationToken);
+
+    // ---------- Sync with the server ----------
+
+    public Task<GitResult> FetchAsync(CancellationToken cancellationToken = default) =>
+        RunAsync(RepositoryRoot, new[] { "fetch", "--all", "--prune" }, null, cancellationToken, NetworkTimeout);
+
+    /// <summary>Pull with the user's own settings (merge or rebase, as configured in git).</summary>
+    public Task<GitResult> PullAsync(CancellationToken cancellationToken = default) =>
+        RunAsync(RepositoryRoot, new[] { "pull", "--no-edit" }, null, cancellationToken, NetworkTimeout);
+
+    /// <summary>
+    /// Pushes the current branch. A branch without an upstream is pushed with -u to the first remote
+    /// ("origin" if it exists), so later push/pull work without arguments.
+    /// </summary>
+    public async Task<GitResult> PushAsync(string? currentBranch, bool hasUpstream, CancellationToken cancellationToken = default)
+    {
+        if (hasUpstream || currentBranch is null)
+        {
+            return await RunAsync(RepositoryRoot, new[] { "push" }, null, cancellationToken, NetworkTimeout);
+        }
+
+        var remotes = await RunAsync(new[] { "remote" }, cancellationToken);
+        var names = remotes.Output.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+        if (names.Length == 0)
+        {
+            return new GitResult(1, "", "У репозитория нет удалённого сервера (git remote пуст)");
+        }
+
+        var remote = names.Contains("origin") ? "origin" : names[0];
+        return await RunAsync(RepositoryRoot, new[] { "push", "-u", remote, currentBranch }, null, cancellationToken, NetworkTimeout);
+    }
+
+    // ---------- History ----------
+
+    /// <param name="allBranches">All local and remote branches and tags, or only the current branch.</param>
+    public async Task<List<GitCommit>> GetLogAsync(bool allBranches, int limit = DefaultLogLimit, CancellationToken cancellationToken = default)
+    {
+        var args = new List<string> { "log", "--topo-order", "--decorate=full", $"--format={GitHistoryParser.LogFormat}", $"-n{limit}" };
+        if (allBranches)
+        {
+            args.Add("--all");
+        }
+
+        var result = await RunAsync(args.ToArray(), cancellationToken);
+        if (!result.Success)
+        {
+            // A repository without commits has no history yet: not an error for the user.
+            if (result.Message.Contains("does not have any commits"))
+            {
+                return new List<GitCommit>();
+            }
+            throw new InvalidOperationException(result.Message);
+        }
+
+        return GitHistoryParser.ParseLog(result.Output);
+    }
+
+    /// <summary>Full message, author e-mail and changed files (compared with the first parent).</summary>
+    public async Task<GitCommitDetails> GetCommitDetailsAsync(string hash, CancellationToken cancellationToken = default)
+    {
+        var show = await RunAsync(new[] { "show", "-s", "--format=%H%x1f%an%x1f%ae%x1f%at%x1f%P%x1f%B", hash }, cancellationToken);
+        if (!show.Success)
+        {
+            throw new InvalidOperationException(show.Message);
+        }
+
+        var f = show.Output.Split(GitHistoryParser.Field, 6);
+        if (f.Length < 6)
+        {
+            throw new InvalidOperationException("Не удалось разобрать коммит");
+        }
+
+        var parents = f[4].Split(' ', StringSplitOptions.RemoveEmptyEntries);
+        var time = long.TryParse(f[3], out var unix) ? DateTimeOffset.FromUnixTimeSeconds(unix) : DateTimeOffset.MinValue;
+
+        var diffArgs = parents.Length == 0
+            ? new[] { "diff-tree", "-r", "--root", "--no-commit-id", "--name-status", "-z", "-M", hash }
+            : new[] { "diff-tree", "-r", "--name-status", "-z", "-M", parents[0], hash };
+        var files = await RunAsync(diffArgs, cancellationToken);
+        if (!files.Success)
+        {
+            throw new InvalidOperationException(files.Message);
+        }
+
+        return new GitCommitDetails(f[0], f[1], f[2], time, parents, f[5].Trim(), GitHistoryParser.ParseNameStatus(files.Output));
+    }
+
+    /// <summary>Diff of one file in a commit, compared with its first parent.</summary>
+    public async Task<string> GetCommitFileDiffAsync(GitCommitDetails commit, GitCommitFile file, CancellationToken cancellationToken = default)
+    {
+        var paths = file.OldPath is null ? new[] { file.Path } : new[] { file.OldPath, file.Path };
+        var args = commit.Parents.Count == 0
+            ? new[] { "show", "--format=", "-M", commit.Hash, "--" }.Concat(paths).ToArray()
+            : new[] { "diff", "-M", commit.Parents[0], commit.Hash, "--" }.Concat(paths).ToArray();
+
+        var result = await RunAsync(args, cancellationToken);
+        if (!result.Success)
+        {
+            throw new InvalidOperationException(result.Message);
+        }
+
+        return result.Output;
+    }
+
+    /// <summary>Path of a file inside the repository, with forward slashes; null if it is outside.</summary>
+    public string? RelativePath(string fullPath)
+    {
+        var relative = Path.GetRelativePath(RepositoryRoot, fullPath);
+        return relative.StartsWith("..", StringComparison.Ordinal) || Path.IsPathRooted(relative)
+            ? null
+            : relative.Replace(Path.DirectorySeparatorChar, '/');
+    }
+
+    /// <summary>The file as it is in the last commit, or null (not in git, new, a binary that cannot be shown).</summary>
+    public async Task<string?> GetCommittedTextAsync(string fullPath, CancellationToken cancellationToken = default)
+    {
+        if (RelativePath(fullPath) is not { } relative)
+        {
+            return null;
+        }
+
+        // As bytes: the file may be UTF-16 or have a BOM; decoded the way the editor opens files.
+        var info = new ProcessStartInfo("git")
+        {
+            WorkingDirectory = RepositoryRoot,
+            RedirectStandardOutput = true,
+            RedirectStandardError = true,
+            UseShellExecute = false,
+            CreateNoWindow = true,
+        };
+        foreach (var arg in WithSafeOptions(["-c", "core.quotepath=false", "--no-pager", "show", $"HEAD:{relative}"]))
+        {
+            info.ArgumentList.Add(arg);
+        }
+
+        info.Environment["GIT_TERMINAL_PROMPT"] = "0";
+        using var process = new Process { StartInfo = info };
+        process.Start();
+        using var bytes = new MemoryStream();
+        var copy = process.StandardOutput.BaseStream.CopyToAsync(bytes, cancellationToken);
+        var errors = process.StandardError.ReadToEndAsync(cancellationToken);
+        await copy;
+        await errors;
+        await process.WaitForExitAsync(cancellationToken);
+        if (process.ExitCode != 0)
+        {
+            return null;
+        }
+
+        var content = bytes.ToArray();
+        return Array.IndexOf(content, (byte)0, 0, Math.Min(content.Length, 8000)) >= 0 && !LooksUtf16(content)
+            ? null // binary
+            : Atoll.Core.Files.TextFile.Decode(content).Text;
+    }
+
+    private static bool LooksUtf16(byte[] bytes) =>
+        bytes.Length >= 2 && (bytes[0] == 0xFF && bytes[1] == 0xFE || bytes[0] == 0xFE && bytes[1] == 0xFF);
+
+    /// <summary>
+    /// Who last changed each line of <paramref name="contents"/> (the text in the editor, saved or not):
+    /// <c>git blame --porcelain --contents -</c>. Lines not committed yet come with an all-zero hash.
+    /// </summary>
+    public async Task<List<BlameLine>> GetBlameAsync(string fullPath, string contents, CancellationToken cancellationToken = default)
+    {
+        if (RelativePath(fullPath) is not { } relative)
+        {
+            throw new InvalidOperationException("файл вне репозитория");
+        }
+
+        var result = await RunAsync(RepositoryRoot, new[] { "blame", "--porcelain", "--contents", "-", "--", relative }, contents, cancellationToken);
+        if (!result.Success)
+        {
+            throw new InvalidOperationException(result.Message);
+        }
+
+        return BlameParser.Parse(result.Output);
+    }
+
+    /// <summary>Ignored files and folders that are not in git ("bin/" for a whole ignored folder).</summary>
+    public async Task<List<string>> GetIgnoredAsync(CancellationToken cancellationToken = default)
+    {
+        var result = await RunAsync(new[] { "ls-files", "--others", "--ignored", "--exclude-standard", "--directory", "-z" }, cancellationToken);
+        return result.Success ? GitTreeMarks.ParseIgnored(result.Output) : new List<string>();
+    }
+
+    /// <summary>Full path of a path reported by git (relative to the repository root, with forward slashes).</summary>
+    public string FullPath(string gitPath) =>
+        Path.GetFullPath(Path.Combine(RepositoryRoot, gitPath.Replace('/', Path.DirectorySeparatorChar)));
+
+    public Task<GitResult> RunAsync(string[] args, CancellationToken cancellationToken = default) =>
+        RunAsync(RepositoryRoot, args, null, cancellationToken);
+
+    private static async Task<GitResult> RunAsync(string workingDirectory, string[] args, string? input,
+        CancellationToken cancellationToken, TimeSpan? timeoutOverride = null)
+    {
+        var info = new ProcessStartInfo("git")
+        {
+            WorkingDirectory = workingDirectory,
+            RedirectStandardOutput = true,
+            RedirectStandardError = true,
+            RedirectStandardInput = input is not null,
+            StandardOutputEncoding = Utf8,
+            StandardErrorEncoding = Utf8,
+            UseShellExecute = false,
+            CreateNoWindow = true,
+        };
+
+        if (input is not null)
+        {
+            info.StandardInputEncoding = Utf8;
+        }
+
+        // Plain, machine-readable output: no colors, no pager, no escaping of non-ASCII file names,
+        // and never wait for a password prompt in the background.
+        foreach (var option in new[] { "-c", "core.quotepath=false", "-c", "color.ui=false", "--no-pager" })
+        {
+            info.ArgumentList.Add(option);
+        }
+        foreach (var arg in WithSafeOptions(args))
+        {
+            info.ArgumentList.Add(arg);
+        }
+        info.Environment["GIT_TERMINAL_PROMPT"] = "0";
+        info.Environment["LC_ALL"] = "C.UTF-8";
+
+        using var process = new Process { StartInfo = info };
+        process.Start();
+
+        var stdout = process.StandardOutput.ReadToEndAsync(cancellationToken);
+        var stderr = process.StandardError.ReadToEndAsync(cancellationToken);
+
+        if (input is not null)
+        {
+            await process.StandardInput.WriteAsync(input);
+            process.StandardInput.Close();
+        }
+
+        using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        timeout.CancelAfter(timeoutOverride ?? Timeout);
+        try
+        {
+            await process.WaitForExitAsync(timeout.Token);
+        }
+        catch (OperationCanceledException)
+        {
+            try { process.Kill(entireProcessTree: true); } catch (InvalidOperationException) { }
+            throw;
+        }
+
+        return new GitResult(process.ExitCode, await stdout, await stderr);
+    }
+}

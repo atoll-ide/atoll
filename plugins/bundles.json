@@ -1,0 +1,52 @@
+// Sets of plugins for the first-run screen («Чем занимаетесь?»). tools/pack_plugins.py puts them into
+// the catalog's index.json; the IDE drops plugins the catalog does not have and programs none of the
+// bundle's plugins offers. "tools" are offered with their own check boxes, unchecked by default.
+[
+  {
+    "id": "web",
+    "name": "Веб",
+    "description": "Сайты и веб-приложения: HTML, CSS/SCSS, JavaScript и TypeScript, JSON.",
+    "plugins": [ "lang-html", "lang-css", "lang-typescript", "lang-json" ]
+  },
+  {
+    "id": "php",
+    "name": "PHP и WordPress",
+    "description": "PHP вместе с вебом и синхронизация с сервером по SFTP/FTPS — для сайтов на хостинге.",
+    "plugins": [ "lang-php", "lang-html", "lang-css", "lang-typescript", "lang-json", "sftp" ],
+    "tools": [ "php", "composer" ]
+  },
+  {
+    "id": "csharp",
+    "name": "C# и .NET",
+    "description": "C#, файлы проектов (XML) и JSON. Для сборки и подсказок нужен .NET SDK.",
+    "plugins": [ "lang-csharp", "lang-xml", "lang-json" ],
+    "tools": [ "dotnet" ]
+  },
+  {
+    "id": "cpp",
+    "name": "C и C++",
+    "description": "C/C++ с clangd, сборка свободным компилятором (LLVM/Clang + MinGW) или MSVC, проекты CMake.",
+    "plugins": [ "lang-cpp" ],
+    "tools": [ "llvm-mingw", "cmake", "ninja" ]
+  },
+  {
+    "id": "python",
+    "name": "Python",
+    "description": "Python с проверкой типов, YAML и JSON для настроек.",
+    "plugins": [ "lang-python", "lang-yaml", "lang-json" ],
+    "tools": [ "python" ]
+  },
+  {
+    "id": "unity",
+    "name": "Unity",
+    "description": "Скрипты C#, шейдеры, YAML сцен и JSON. Отдельный плагин Unity (отладка, запуск) появится позже.",
+    "plugins": [ "lang-csharp", "lang-hlsl", "lang-yaml", "lang-json" ],
+    "tools": [ "dotnet" ]
+  },
+  {
+    "id": "unreal",
+    "name": "Unreal Engine",
+    "description": "C++ и шейдеры. Unreal собирается компилятором Microsoft (MSVC) — его можно поставить в «Настройки» → «Инструменты». Отдельный плагин Unreal появится позже.",
+    "plugins": [ "lang-cpp", "lang-hlsl" ]
+  }
+]

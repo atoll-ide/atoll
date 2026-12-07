@@ -1,0 +1,21 @@
+* text=auto
+
+*.cs      text eol=lf
+*.axaml   text eol=lf
+*.csproj  text eol=lf
+*.sln     text eol=crlf
+*.md      text eol=lf
+*.json    text eol=lf
+*.yml     text eol=lf
+*.ps1     text eol=crlf
+*.bat     text eol=crlf
+*.cmd     text eol=crlf
+
+*.png     binary
+*.ico     binary
+*.ttf     binary
+*.otf     binary
+*.woff2   binary
+
+# Test files keep their exact bytes (encodings, line endings)
+samples/** -text

@@ -1,0 +1,69 @@
+{
+  "id": "lang-powershell",
+  "name": "PowerShell",
+  "description": "Автодополнение команд, параметров и переменных, подсказки по справке, переход к определению и использования, проверка кода PSScriptAnalyzer, форматирование, структура скрипта — сервер PowerShell Editor Services от Microsoft (MIT; модуль PowerShell, ставится в папку плагина по первому файлу .ps1, с вашего согласия). Запускается в PowerShell 7, если он установлен, иначе в Windows PowerShell 5.1. Правила набора и сниппеты. Подсветка встроенная базовая.",
+  "version": "1.1.0",
+  "contributes": {
+    "runners": [
+      { "language": "powershell", "name": "PowerShell", "command": "powershell", "args": [ "-NoProfile", "-File", "${file}" ] }
+    ],
+    "languages": [
+      {
+        "id": "powershell",
+        "aliases": [ "PowerShell", "pwsh" ],
+        "extensions": [ ".ps1", ".psm1", ".psd1", ".pssc", ".psrc" ],
+        "configuration": "language-configuration.json"
+      }
+    ],
+    "snippets": [
+      { "language": "powershell", "path": "snippets/powershell.json" }
+    ],
+    "languageServers": [
+      {
+        "id": "powershell",
+        "name": "PowerShell",
+        "languages": [ "powershell" ],
+        "archive": {
+          "package": "PowerShellEditorServices",
+          "version": "4.7.0",
+          "downloads": {
+            "win-x64": {
+              "url": "https://github.com/PowerShell/PowerShellEditorServices/releases/download/v4.7.0/PowerShellEditorServices.zip",
+              "sha256": "5084f0326cc88539e9d880b08f6c52ce5be4672bb8ecee8921e35f8895a6b9d7",
+              "size": 20484361
+            },
+            "win-arm64": {
+              "url": "https://github.com/PowerShell/PowerShellEditorServices/releases/download/v4.7.0/PowerShellEditorServices.zip",
+              "sha256": "5084f0326cc88539e9d880b08f6c52ce5be4672bb8ecee8921e35f8895a6b9d7",
+              "size": 20484361
+            }
+          },
+          "command": "PowerShellEditorServices/Start-EditorServices.ps1",
+          // PowerShell 7 first (the version PSES is made for), Windows PowerShell 5.1 otherwise.
+          "host": [ "pwsh.exe", "%ProgramFiles%\\PowerShell\\7\\pwsh.exe", "powershell.exe" ],
+          "args": [
+            "-NoLogo", "-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass",
+            "-File", "${serverDir}/PowerShellEditorServices/Start-EditorServices.ps1",
+            "-BundledModulesPath", "${serverDir}",
+            "-LogPath", "${pluginDir}/logs",
+            // Without it the script writes PowerShellEditorServices.json into the working folder — the open project.
+            "-SessionDetailsPath", "${pluginDir}/session.json",
+            "-LogLevel", "Warning",
+            "-HostName", "Atoll", "-HostProfileId", "atoll", "-HostVersion", "0.1.0",
+            "-LanguageServiceOnly",
+            "-Stdio"
+          ],
+          // 279 MB of PSScriptAnalyzer data for the optional "compatible commands/types" rules, which are off.
+          "exclude": [ "PSScriptAnalyzer/*/compatibility_profiles" ]
+        },
+        "settings": {
+          "powershell": {
+            "scriptAnalysis": { "enable": true },
+            "codeFormatting": { "preset": "OTBS", "autoCorrectAliases": false }
+          }
+        },
+        "notice": "Сервер запускается через PowerShell 7 (pwsh), если он установлен, иначе через встроенный Windows PowerShell 5.1 (его поддержка у сервера — «по возможности»). Только для этого процесса задаётся -ExecutionPolicy Bypass, системные настройки не меняются. Необязательные данные PSScriptAnalyzer для правил совместимости (279 МБ) не распаковываются: сервер занимает около 20 МБ."
+      }
+    ]
+  }
+}

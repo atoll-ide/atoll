@@ -1,0 +1,7 @@
+{
+  "def": { "prefix": "def", "body": ["def ${1:name}(${2}):", "\t${0:pass}"], "description": "Функция" },
+  "class": { "prefix": "class", "body": ["class ${1:Name}:", "\tdef __init__(self${2}):", "\t\t${0:pass}"], "description": "Класс" },
+  "if main": { "prefix": "ifmain", "body": ["if __name__ == \"__main__\":", "\t${0:main()}"], "description": "if __name__ == \"__main__\"" },
+  "for": { "prefix": "for", "body": ["for ${1:item} in ${2:items}:", "\t${0:pass}"], "description": "Цикл for" },
+  "try": { "prefix": "try", "body": ["try:", "\t${1:pass}", "except ${2:Exception} as ${3:e}:", "\t${0:raise}"], "description": "try … except" }
+}

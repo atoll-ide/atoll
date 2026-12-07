@@ -1,0 +1,1146 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using AgentsPlugin.Acp;
+using AgentsPlugin.Setup;
+using Atoll.Sdk;
+using Atoll.Sdk.UI;
+using Avalonia;
+using Avalonia.Automation;
+using Avalonia.Controls;
+using Avalonia.Controls.Primitives;
+using Avalonia.Controls.Shapes;
+using Avalonia.Input;
+using Avalonia.Interactivity;
+using Avalonia.Layout;
+using Avalonia.Media;
+using Avalonia.Platform.Storage;
+using Avalonia.Styling;
+using Avalonia.Threading;
+using IconPath = Avalonia.Controls.Shapes.Path;
+
+namespace AgentsPlugin.Chat;
+
+/// <summary>
+/// The "Агенты" panel: a one-line header (agent, state, new chat), the conversation as it streams in
+/// (markdown answers, folded reasoning, the agent's steps grouped), the agent's questions, and the
+/// composer — one rounded box with the text, what goes along, the session's settings and the send button.
+/// </summary>
+public sealed class ChatPanel : UserControl
+{
+    private static readonly string[] Suggestions =
+    [
+        "Объясни, как устроен этот проект",
+        "Найди ошибки в открытом файле",
+        "Напиши тесты для открытого файла",
+    ];
+
+    private readonly IReadOnlyList<ChatController> _chats;
+    private readonly Action<ChatController> _chosen;
+    private ChatController _chat;
+    private readonly IIdeHost _host;
+    private readonly Action _openClaudeCode;
+
+    private readonly Ellipse _dot;
+    private readonly TextBlock _agentName;
+    private readonly Border _gate;
+    private readonly ContentControl _gateIcon;
+    private readonly TextBlock _gateTitle;
+    private readonly TextBlock _gateText;
+    private readonly Button _gateButton;
+    private readonly TextBox _keyInput;
+    private readonly StackPanel _empty;
+    private readonly TextBlock _emptyFolder;
+    private readonly ScrollViewer _scroll;
+    private readonly StackPanel _items;
+    private readonly TextBlock _activity;
+    private readonly StackPanel _permissions;
+    private readonly Border _planCard;
+    private readonly TextBlock _planTitle;
+    private readonly StackPanel _planList;
+    private readonly Control _planChevron;
+    private readonly TextBlock _status;
+    private readonly Border _composer;
+    private readonly WrapPanel _attachments;
+    private readonly TextBox _input;
+    private readonly WrapPanel _options;
+    private readonly IconPath _contextRing;
+    private readonly Ellipse _contextBack;
+    private readonly Panel _context;
+    private readonly Button _send;
+    private readonly DispatcherTimer _animation;
+    private readonly Button _limitsButton;
+    private readonly TextBlock _limitsText;
+    private readonly Border _limitsCard;
+    private readonly StackPanel _limitsList;
+    private readonly List<string> _files = new();
+
+    private readonly Dictionary<TranscriptItem, ItemView> _views = new();
+    private ItemView? _last;
+    private Transcript? _shown;
+    private bool _attachFile = true;
+    private bool _attachSelection = true;
+    private bool _planOpen = true;
+    private int _frame;
+
+    /// <param name="chats">One chat per agent (Codex, Claude); <paramref name="current"/> is shown.</param>
+    /// <param name="chosen">The user picked another agent (to remember it).</param>
+    /// <param name="openClaudeCode">Opens Claude Code in a terminal tab (the agent menu offers it).</param>
+    internal ChatPanel(IReadOnlyList<ChatController> chats, ChatController current, IIdeHost host, Action<ChatController> chosen, Action openClaudeCode)
+    {
+        _openClaudeCode = openClaudeCode;
+        _chats = chats;
+        _chat = current;
+        _chosen = chosen;
+        _host = host;
+
+        // ---------- header ----------
+        _dot = new Ellipse { Width = 8, Height = 8, VerticalAlignment = VerticalAlignment.Center };
+        _agentName = new TextBlock { Text = current.Agent.Name, FontWeight = FontWeight.SemiBold, VerticalAlignment = VerticalAlignment.Center };
+        var agentContent = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 7 };
+        agentContent.Children.Add(_dot);
+        agentContent.Children.Add(_agentName);
+        var down = Ui.Icon(Icons.Chevron, 9);
+        down.RenderTransform = new RotateTransform(90);
+        agentContent.Children.Add(down);
+        var agentButton = new Button { Classes = { "flat" }, Padding = new Thickness(6, 4), Content = agentContent };
+        ToolTip.SetTip(agentButton, "Агент");
+        AutomationProperties.SetName(agentButton, "Агент");
+        agentButton.Click += (_, _) => OpenAgentMenu(agentButton);
+
+        _limitsText = new TextBlock { Classes = { "caption" }, VerticalAlignment = VerticalAlignment.Center };
+        var limitsContent = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 5 };
+        limitsContent.Children.Add(Ui.Icon(Gauge, 13));
+        limitsContent.Children.Add(_limitsText);
+        _limitsButton = new Button { Classes = { "flat" }, Padding = new Thickness(6, 4), Content = limitsContent, IsVisible = false };
+        AutomationProperties.SetName(_limitsButton, "Лимиты");
+        _limitsButton.Click += (_, _) =>
+        {
+            _limitsCard!.IsVisible = !_limitsCard.IsVisible;
+            if (_limitsCard.IsVisible)
+            {
+                _ = _chat.RefreshLimitsAsync();
+            }
+        };
+
+        var newChat = IconButton(Icons.Plus, "Новый чат", () => _ = _chat.NewChatAsync());
+        var more = IconButton(Icons.More, "Ещё", () => { });
+        more.Click += (_, _) => OpenMoreMenu(more);
+        var header = new DockPanel { Margin = new Thickness(0, 0, 0, 6) };
+        DockPanel.SetDock(more, Dock.Right);
+        DockPanel.SetDock(newChat, Dock.Right);
+        DockPanel.SetDock(_limitsButton, Dock.Right);
+        header.Children.Add(more);
+        header.Children.Add(newChat);
+        header.Children.Add(_limitsButton);
+        header.Children.Add(new Border { Child = agentButton, HorizontalAlignment = HorizontalAlignment.Left });
+
+        _limitsList = new StackPanel { Spacing = 10 };
+        var refresh = new Button { Classes = { "flat", "small" }, Content = "Обновить", HorizontalAlignment = HorizontalAlignment.Left };
+        refresh.Click += (_, _) => _ = _chat.RefreshLimitsAsync(force: true);
+        var limitsContentCard = new StackPanel { Spacing = 10 };
+        limitsContentCard.Children.Add(new TextBlock { Classes = { "header" }, Text = "ОСТАТОК ПО ПОДПИСКЕ" });
+        limitsContentCard.Children.Add(_limitsList);
+        limitsContentCard.Children.Add(refresh);
+        _limitsCard = new Border { Classes = { "surface" }, CornerRadius = new CornerRadius(10), Padding = new Thickness(12, 10), Margin = new Thickness(0, 0, 0, 8), Child = limitsContentCard, IsVisible = false };
+
+        // ---------- gate: install, sign in, errors ----------
+        _gateIcon = new ContentControl { HorizontalAlignment = HorizontalAlignment.Center };
+        _gateTitle = new TextBlock { FontWeight = FontWeight.SemiBold, HorizontalAlignment = HorizontalAlignment.Center, TextAlignment = TextAlignment.Center, TextWrapping = TextWrapping.Wrap };
+        _gateText = new TextBlock { Classes = { "caption" }, TextWrapping = TextWrapping.Wrap, LineHeight = 18 };
+        _gateButton = new Button { Classes = { "primary" }, HorizontalAlignment = HorizontalAlignment.Stretch, HorizontalContentAlignment = HorizontalAlignment.Center, Margin = new Thickness(0, 4, 0, 0) };
+        _gateButton.Click += (_, _) => OnGateButton();
+        _keyInput = new TextBox { PasswordChar = '•', PlaceholderText = "sk-ant-…", IsVisible = false };
+        AutomationProperties.SetName(_keyInput, "Ключ API");
+        _keyInput.KeyDown += (_, e) =>
+        {
+            if (e.Key == Key.Enter)
+            {
+                OnGateButton();
+                e.Handled = true;
+            }
+        };
+        var gateContent = new StackPanel { Spacing = 10 };
+        gateContent.Children.Add(_gateIcon);
+        gateContent.Children.Add(_gateTitle);
+        gateContent.Children.Add(_gateText);
+        gateContent.Children.Add(_keyInput);
+        gateContent.Children.Add(_gateButton);
+        _gate = new Border { Classes = { "surface" }, Padding = new Thickness(16, 18), Margin = new Thickness(0, 8), CornerRadius = new CornerRadius(10), Child = gateContent };
+
+        // ---------- conversation ----------
+        _emptyFolder = new TextBlock { Classes = { "caption" }, TextAlignment = TextAlignment.Center, TextWrapping = TextWrapping.Wrap };
+        _empty = new StackPanel { Spacing = 10, Margin = new Thickness(8, 40, 8, 8) };
+        _empty.Children.Add(new ContentControl { Content = Ui.Icon(Icons.Agent, 34, "Ide.Accent"), HorizontalAlignment = HorizontalAlignment.Center });
+        _empty.Children.Add(new TextBlock { Text = "Чем помочь?", FontWeight = FontWeight.SemiBold, FontSize = 18, HorizontalAlignment = HorizontalAlignment.Center });
+        _empty.Children.Add(_emptyFolder);
+        var suggestions = new StackPanel { Spacing = 6, Margin = new Thickness(0, 10, 0, 0) };
+        foreach (var suggestion in Suggestions)
+        {
+            var button = new Button
+            {
+                Classes = { "flat" },
+                HorizontalAlignment = HorizontalAlignment.Stretch,
+                HorizontalContentAlignment = HorizontalAlignment.Left,
+                Padding = new Thickness(12, 8),
+                CornerRadius = new CornerRadius(8),
+                Content = new TextBlock { Text = suggestion, TextWrapping = TextWrapping.Wrap },
+            };
+            Ui.Bind(button, BackgroundProperty, "Ide.Surface2");
+            var text = suggestion;
+            button.Click += (_, _) => Send(text);
+            suggestions.Children.Add(button);
+        }
+
+        _empty.Children.Add(suggestions);
+
+        _activity = new TextBlock { Classes = { "caption" }, Margin = new Thickness(4, 2), IsVisible = false };
+        _items = new StackPanel { Spacing = 8, Margin = new Thickness(0, 0, 8, 8) };
+        _items.Children.Add(_empty);
+        _items.Children.Add(_activity);
+        _scroll = new ScrollViewer { Content = _items, HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled };
+
+        // ---------- above the composer: questions, plan, status ----------
+        _permissions = new StackPanel { Spacing = 6 };
+
+        _planChevron = Ui.Chevron();
+        Ui.Turn(_planChevron, true);
+        _planTitle = new TextBlock { Classes = { "header" }, VerticalAlignment = VerticalAlignment.Center };
+        var planHeader = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 6 };
+        planHeader.Children.Add(_planChevron);
+        planHeader.Children.Add(_planTitle);
+        var planButton = Ui.FoldButton(planHeader);
+        _planList = new StackPanel { Spacing = 3, Margin = new Thickness(20, 0, 4, 6) };
+        planButton.Click += (_, _) =>
+        {
+            _planOpen = !_planOpen;
+            _planList.IsVisible = _planOpen;
+            Ui.Turn(_planChevron, _planOpen);
+        };
+        var planContent = new StackPanel();
+        planContent.Children.Add(planButton);
+        planContent.Children.Add(_planList);
+        _planCard = new Border { Classes = { "surface" }, CornerRadius = new CornerRadius(8), Margin = new Thickness(0, 0, 0, 6), Child = planContent, IsVisible = false };
+
+        _status = new TextBlock { Classes = { "caption" }, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(4, 0, 4, 6) };
+
+        // ---------- composer ----------
+        _attachments = new WrapPanel { Margin = new Thickness(8, 8, 8, 0) };
+        _input = new TextBox
+        {
+            Classes = { "composerInput" },
+            Background = Brushes.Transparent,
+            BorderThickness = new Thickness(0),
+            AcceptsReturn = true,
+            TextWrapping = TextWrapping.Wrap,
+            MinHeight = 44,
+            MaxHeight = 220,
+            Padding = new Thickness(10, 8),
+            PlaceholderText = $"Спросите {current.Agent.Name}…",
+        };
+        AutomationProperties.SetName(_input, "Сообщение агенту");
+        _input.AddHandler(KeyDownEvent, OnInputKeyDown, RoutingStrategies.Tunnel);
+        _input.GotFocus += (_, _) => Ui.Bind(_composer!, Border.BorderBrushProperty, "Ide.Accent");
+        _input.LostFocus += (_, _) => Ui.Bind(_composer!, Border.BorderBrushProperty, "Ide.Border");
+
+        _options = new WrapPanel { VerticalAlignment = VerticalAlignment.Center };
+        _contextBack = new Ellipse { Width = 16, Height = 16, StrokeThickness = 2 };
+        Ui.Bind(_contextBack, Shape.StrokeProperty, "Ide.Border");
+        _contextRing = new IconPath { Width = 16, Height = 16, StrokeThickness = 2, StrokeLineCap = PenLineCap.Round };
+        Ui.Bind(_contextRing, Shape.StrokeProperty, "Ide.TextMuted");
+        _context = new Panel { Width = 16, Height = 16, Margin = new Thickness(0, 0, 8, 0), VerticalAlignment = VerticalAlignment.Center, Background = Brushes.Transparent, IsVisible = false };
+        _context.Children.Add(_contextBack);
+        _context.Children.Add(_contextRing);
+
+        _send = new Button
+        {
+            Classes = { "primary" },
+            Width = 30,
+            Height = 30,
+            Padding = new Thickness(0),
+            CornerRadius = new CornerRadius(15),
+            HorizontalContentAlignment = HorizontalAlignment.Center,
+            VerticalContentAlignment = VerticalAlignment.Center,
+        };
+        AutomationProperties.SetName(_send, "Отправить");
+        _send.Click += (_, _) => SendOrStop();
+
+        var right = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
+        right.Children.Add(_context);
+        right.Children.Add(_send);
+        var attach = IconButton(Icons.Plus, "Добавить файлы", () => { });
+        attach.Click += (_, _) => OpenAttachMenu(attach);
+        var toolbar = new DockPanel { Margin = new Thickness(6, 0, 6, 6) };
+        DockPanel.SetDock(right, Dock.Right);
+        DockPanel.SetDock(attach, Dock.Left);
+        toolbar.Children.Add(right);
+        toolbar.Children.Add(attach);
+        toolbar.Children.Add(_options);
+
+        var composerContent = new StackPanel();
+        composerContent.Children.Add(_attachments);
+        composerContent.Children.Add(_input);
+        composerContent.Children.Add(toolbar);
+        _composer = new Border { CornerRadius = new CornerRadius(12), BorderThickness = new Thickness(1), Child = composerContent };
+        Ui.Bind(_composer, Border.BackgroundProperty, "Ide.Surface2");
+        Ui.Bind(_composer, Border.BorderBrushProperty, "Ide.Border");
+
+        var bottom = new StackPanel();
+        bottom.Children.Add(_permissions);
+        bottom.Children.Add(_planCard);
+        bottom.Children.Add(_status);
+        bottom.Children.Add(_composer);
+
+        var root = new DockPanel { Margin = new Thickness(6, 2, 6, 6) };
+        DockPanel.SetDock(header, Dock.Top);
+        DockPanel.SetDock(_limitsCard, Dock.Top);
+        DockPanel.SetDock(_gate, Dock.Top);
+        DockPanel.SetDock(bottom, Dock.Bottom);
+        root.Children.Add(header);
+        root.Children.Add(_limitsCard);
+        root.Children.Add(_gate);
+        root.Children.Add(bottom);
+        root.Children.Add(_scroll);
+        Content = root;
+
+        // Fluent paints a focused text box dark with its own border: here the composer is the frame.
+        foreach (var state in new Func<Avalonia.Styling.Selector?, Avalonia.Styling.Selector>[]
+                 {
+                     s => s.OfType<TextBox>().Class("composerInput"),
+                     s => s.OfType<TextBox>().Class("composerInput").Class(":focus"),
+                     s => s.OfType<TextBox>().Class("composerInput").Class(":pointerover"),
+                 })
+        {
+            Styles.Add(new Avalonia.Styling.Style(s => state(s).Template().OfType<Border>().Name("PART_BorderElement"))
+            {
+                Setters =
+                {
+                    new Avalonia.Styling.Setter(Border.BackgroundProperty, Brushes.Transparent),
+                    new Avalonia.Styling.Setter(Border.BorderThicknessProperty, new Thickness(0)),
+                },
+            });
+        }
+
+        _animation = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(420) };
+        _animation.Tick += (_, _) => Animate();
+
+        Listen(_chat);
+        _host.ThemeChanged += OnThemeChanged;
+        Update();
+    }
+
+    /// <summary>The chat shown now.</summary>
+    internal ChatController Current => _chat;
+
+    private void Listen(ChatController chat)
+    {
+        chat.Changed += Update;
+        chat.TranscriptReplaced += ShowTranscript;
+        chat.PermissionAsked += ShowPermission;
+    }
+
+    private void Unlisten(ChatController chat)
+    {
+        chat.Changed -= Update;
+        chat.TranscriptReplaced -= ShowTranscript;
+        chat.PermissionAsked -= ShowPermission;
+    }
+
+    /// <summary>Shows another agent's chat (each keeps its own conversation and process).</summary>
+    internal void SwitchTo(ChatController chat)
+    {
+        if (chat == _chat)
+        {
+            return;
+        }
+
+        Unlisten(_chat);
+        _chat = chat;
+        Listen(chat);
+        _limitsCard.IsVisible = false;
+        _keyInput.Text = null;
+        _chosen(chat);
+        ShowTranscript();
+        _ = chat.RefreshAsync();
+    }
+
+    /// <summary>The panel was opened: check the agent and the active file.</summary>
+    public void OnShown()
+    {
+        _ = _chat.RefreshAsync();
+        UpdateAttachments();
+    }
+
+    /// <summary>The plugin is switched off: stop listening to the IDE.</summary>
+    public void Detach()
+    {
+        _host.ThemeChanged -= OnThemeChanged;
+        _animation.Stop();
+    }
+
+    /// <summary>The active file or its selection changed: the chips of what goes along.</summary>
+    public void UpdateAttachments()
+    {
+        _attachments.Children.Clear();
+        var active = _host.Editor.Active;
+        if (active is not null)
+        {
+            _attachments.Children.Add(Chip(Icons.File, System.IO.Path.GetFileName(active.FilePath), _attachFile,
+                "Открытый файл (с несохранёнными правками) уходит вместе с сообщением",
+                () => _attachFile = !_attachFile));
+            if (active.Selection.Length > 0)
+            {
+                var (start, _) = active.GetPosition(active.Selection.Start);
+                var (end, _) = active.GetPosition(active.Selection.Start + active.Selection.Length);
+                _attachments.Children.Add(Chip(Icons.Edit, start == end ? $"строка {start + 1}" : $"строки {start + 1}–{end + 1}", _attachSelection,
+                    "Выделенный текст уходит вместе с сообщением", () => _attachSelection = !_attachSelection));
+            }
+        }
+
+        foreach (var file in _files)
+        {
+            var path = file;
+            _attachments.Children.Add(Chip(ChatController.ImageType(path) is null ? Icons.File : Icons.Globe, System.IO.Path.GetFileName(path), true,
+                path, () => _files.Remove(path), removeOnly: true));
+        }
+
+        _attachments.IsVisible = _attachments.Children.Count > 0;
+    }
+
+    /// <summary>"+": a file from the disk, or one of the files open in tabs.</summary>
+    private void OpenAttachMenu(Control anchor)
+    {
+        var menu = new MenuFlyout { Placement = PlacementMode.TopEdgeAlignedLeft };
+        var pick = new MenuItem { Header = "Файл с диска…" };
+        pick.Click += async (_, _) =>
+        {
+            if (TopLevel.GetTopLevel(this) is not { } top)
+            {
+                return;
+            }
+
+            var picked = await top.StorageProvider.OpenFilePickerAsync(new Avalonia.Platform.Storage.FilePickerOpenOptions
+            {
+                Title = "Добавить к сообщению",
+                AllowMultiple = true,
+            });
+            foreach (var file in picked)
+            {
+                if (file.TryGetLocalPath() is { } path && !_files.Contains(path, StringComparer.OrdinalIgnoreCase))
+                {
+                    _files.Add(path);
+                }
+            }
+
+            UpdateAttachments();
+            _input.Focus();
+        };
+        menu.Items.Add(pick);
+
+        var active = _host.Editor.Active?.FilePath;
+        var open = _host.Editor.OpenDocuments.Select(d => d.FilePath)
+            .Where(p => !string.Equals(p, active, StringComparison.OrdinalIgnoreCase) && !_files.Contains(p, StringComparer.OrdinalIgnoreCase))
+            .Take(12).ToList();
+        if (open.Count > 0)
+        {
+            menu.Items.Add(new Separator());
+            foreach (var path in open)
+            {
+                var item = new MenuItem { Header = System.IO.Path.GetFileName(path) };
+                ToolTip.SetTip(item, path);
+                item.Click += (_, _) =>
+                {
+                    _files.Add(path);
+                    UpdateAttachments();
+                };
+                menu.Items.Add(item);
+            }
+        }
+
+        menu.ShowAt(anchor);
+    }
+
+    /// <summary>What goes along: a small rounded chip; pressing it leaves it out (dimmed) or puts it back.</summary>
+    private Button Chip(string icon, string text, bool on, string tip, Action toggle, bool removeOnly = false)
+    {
+        var content = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 5 };
+        content.Children.Add(Ui.Icon(icon, 12));
+        content.Children.Add(new TextBlock { Text = text, FontSize = 12, VerticalAlignment = VerticalAlignment.Center, TextDecorations = on ? null : TextDecorations.Strikethrough });
+        content.Children.Add(new TextBlock { Text = on ? "×" : "+", Classes = { "caption" }, VerticalAlignment = VerticalAlignment.Center });
+        var chip = new Button
+        {
+            Classes = { "flat" },
+            Padding = new Thickness(8, 3),
+            Margin = new Thickness(0, 0, 4, 0),
+            CornerRadius = new CornerRadius(6),
+            Content = content,
+            Opacity = on ? 1 : 0.55,
+        };
+        Ui.Bind(chip, BackgroundProperty, "Ide.IslandBg");
+        ToolTip.SetTip(chip, tip + (removeOnly ? " — нажмите, чтобы убрать" : on ? " — нажмите, чтобы не отправлять" : " — нажмите, чтобы отправлять"));
+        AutomationProperties.SetName(chip, text);
+        chip.Click += (_, _) =>
+        {
+            toggle();
+            UpdateAttachments();
+        };
+        return chip;
+    }
+
+    // ---------- state ----------
+
+    private void Update()
+    {
+        var state = _chat.State;
+        _agentName.Text = _chat.Agent.Name;
+        Ui.Bind(_dot, Shape.FillProperty, state switch
+        {
+            ChatState.Error => "Ide.Error",
+            ChatState.Ready => "Ide.Accent",
+            _ => "Ide.TextMuted",
+        });
+        _dot.Opacity = state == ChatState.Ready && !_chat.IsTurnRunning ? 0.6 : 1;
+        ToolTip.SetTip(_dot, state switch
+        {
+            ChatState.Ready => _chat.IsTurnRunning ? "работает" : "готов",
+            ChatState.Error => "ошибка",
+            ChatState.NeedsSignIn => "нужен вход",
+            ChatState.NeedsApiKey => "нужен ключ API",
+            ChatState.NeedsSetup => "не установлен",
+            _ => "запускается",
+        });
+
+        var gate = Gate(state);
+        _gate.IsVisible = gate.Title is not null;
+        _gateIcon.Content = gate.Title is null ? null : Ui.Icon(Icons.Agent, 28, state == ChatState.Error ? "Ide.Error" : "Ide.Accent");
+        _gateTitle.Text = gate.Title;
+        _gateText.Text = gate.Text;
+        _gateText.IsVisible = gate.Text is { Length: > 0 };
+        _gateButton.IsVisible = gate.Button is not null;
+        _gateButton.Content = gate.Button;
+        _keyInput.IsVisible = state == ChatState.NeedsApiKey;
+
+        var ready = state == ChatState.Ready;
+        _scroll.IsVisible = ready || _chat.Transcript is not null;
+        _composer.IsEnabled = ready;
+        _composer.Opacity = ready ? 1 : 0.5;
+        var running = _chat.IsTurnRunning;
+        _send.Content = Ui.Icon(running ? Icons.Stop : Icons.Send, running ? 11 : 15, "Ide.WindowBg");
+        ToolTip.SetTip(_send, running ? "Остановить (Esc)" : "Отправить (Enter)");
+        AutomationProperties.SetName(_send, running ? "Стоп" : "Отправить");
+        _status.Text = ready ? _chat.Message : null;
+        _status.IsVisible = _status.Text is { Length: > 0 };
+        _emptyFolder.Text = _host.RootFolder is { } folder
+            ? $"{_chat.Agent.Name} работает в папке «{System.IO.Path.GetFileName(System.IO.Path.TrimEndingDirectorySeparator(folder))}»: читает файлы, запускает команды и правит код."
+            : null;
+        _empty.IsVisible = ready && _chat.Transcript is { Items.Count: 0 };
+        _input.PlaceholderText = $"Спросите {_agentName.Text}…";
+
+        if (running && !_animation.IsEnabled)
+        {
+            _animation.Start();
+        }
+        else if (!running && _animation.IsEnabled)
+        {
+            _animation.Stop();
+            Animate();
+        }
+
+        _activity.IsVisible = running;
+        UpdateLimits();
+        UpdateOptions();
+        UpdateAttachments();
+    }
+
+    /// <summary>A gauge: what is left of the plan.</summary>
+    private const string Gauge = "M 4 16 A 8 8 0 1 1 20 16 M 12 16 L 15.5 10.5";
+
+    /// <summary>The header shows what runs out first; the card shows each window with a bar and when it resets.</summary>
+    private void UpdateLimits()
+    {
+        var limits = _chat.Limits;
+        _limitsButton.IsVisible = limits is not null;
+        if (limits is null)
+        {
+            _limitsCard.IsVisible = false;
+            return;
+        }
+
+        var least = limits.LeastLeft;
+        _limitsText.Text = least is { } l ? $"{l}%" : limits.Credits ?? "";
+        _limitsText.ClearValue(TextBlock.ForegroundProperty);
+        if (least is < 15)
+        {
+            Ui.Bind(_limitsText, TextBlock.ForegroundProperty, "Ide.Error");
+        }
+
+        ToolTip.SetTip(_limitsButton, string.Join("\n", limits.Windows.Select(w => $"{w.Label}: осталось {w.PercentLeft}%{(w.Resets is { } r ? ", сброс " + r : "")}"))
+                                      + (limits.Credits is { } c ? $"\nКредиты: {c}" : ""));
+
+        _limitsList.Children.Clear();
+        foreach (var window in limits.Windows)
+        {
+            var row = new StackPanel { Spacing = 4 };
+            var line = new DockPanel();
+            var left = new TextBlock { Text = $"{window.PercentLeft}%", FontWeight = FontWeight.SemiBold };
+            DockPanel.SetDock(left, Dock.Right);
+            line.Children.Add(left);
+            line.Children.Add(new TextBlock { Text = window.Label });
+            row.Children.Add(line);
+            var bar = new ProgressBar { Minimum = 0, Maximum = 100, Value = window.PercentLeft, Height = 5, MinHeight = 5, CornerRadius = new CornerRadius(3) };
+            if (window.PercentLeft < 15)
+            {
+                Ui.Bind(bar, ProgressBar.ForegroundProperty, "Ide.Error");
+            }
+
+            row.Children.Add(bar);
+            if (window.Resets is { } resets)
+            {
+                row.Children.Add(new TextBlock { Classes = { "caption" }, Text = "сброс " + resets });
+            }
+
+            _limitsList.Children.Add(row);
+        }
+
+        if (limits.Credits is { } credits)
+        {
+            _limitsList.Children.Add(new TextBlock { Classes = { "caption" }, Text = $"Кредиты: {credits}", TextWrapping = TextWrapping.Wrap });
+        }
+
+        if (_chat.LimitsAt != default)
+        {
+            _limitsList.Children.Add(new TextBlock { Classes = { "caption" }, Text = $"Данные {_chat.Agent.Name} на {_chat.LimitsAt.ToLocalTime():HH:mm}" });
+        }
+    }
+
+    private (string? Title, string? Text, string? Button) Gate(ChatState state)
+    {
+        var name = _chat.Agent.Name;
+        return state switch
+        {
+            ChatState.NoFolder => ("Откройте папку проекта", $"{name} работает в папке: читает её файлы, запускает команды, правит код.", null),
+            ChatState.Untrusted => ("Ограниченный режим",
+                $"{name} запускает команды в папке проекта, а этой папке вы ещё не доверяете: она могла бы подсунуть ему свои инструкции и программы. Доверяйте только своим папкам и тем, что знаете.",
+                "Доверять этой папке"),
+            ChatState.NeedsSetup => _chat.SetupState is { IsReady: false } setup
+                ? (setup.Title ?? $"Установить {name}", setup.Text, setup.Button)
+                : ($"Установить {name}", "Проверяю, что установлено…", null),
+            ChatState.Installing => ("Устанавливаю…", _chat.Message, null),
+            ChatState.Starting => ($"Запускаю {name}…", null, null),
+            ChatState.SigningIn => ("Вход", _chat.Message, null),
+            ChatState.NeedsSignIn => ($"Войдите в {name}",
+                "Своей подпиской ChatGPT: вход откроется в браузере, IDE пароль не видит." + (_chat.Message is { } m ? "\n\n" + m : ""),
+                $"Войти через {_chat.SignInName}"),
+            ChatState.NeedsApiKey => ("Ключ API Anthropic",
+                "Чат с Claude работает по вашему ключу API (Claude Console → API keys), оплата — по тарифам API. "
+                + "Ключ хранится в «Учётных данных Windows» и передаётся только Claude на этом компьютере. "
+                + "Подписку Claude Pro/Max здесь использовать нельзя — для неё есть Claude Code во вкладке терминала (меню агента)."
+                + (_chat.Message is { } k ? "\n\n" + k : ""),
+                "Сохранить ключ"),
+            ChatState.Error => ("Что-то пошло не так", _chat.Message, "Повторить"),
+            _ => (null, null, null),
+        };
+    }
+
+    private void OnGateButton()
+    {
+        switch (_chat.State)
+        {
+            case ChatState.NeedsSetup:
+                _ = _chat.InstallAsync();
+                break;
+            case ChatState.Untrusted:
+                _chat.TrustFolder();
+                break;
+            case ChatState.NeedsSignIn:
+                _ = _chat.SignInAsync();
+                break;
+            case ChatState.NeedsApiKey:
+                if (_keyInput.Text is { Length: > 0 } key)
+                {
+                    _keyInput.Text = null;
+                    _ = _chat.SaveApiKeyAsync(key);
+                }
+
+                break;
+            case ChatState.Error:
+                _ = _chat.NewChatAsync();
+                break;
+        }
+    }
+
+    private void OpenAgentMenu(Control anchor)
+    {
+        var menu = new MenuFlyout { Placement = PlacementMode.BottomEdgeAlignedLeft };
+        foreach (var chat in _chats)
+        {
+            var item = new MenuItem { Header = $"{(chat == _chat ? "✓" : "   ")}  {chat.Agent.Name} — {chat.Agent.Description}" };
+            AutomationProperties.SetName(item, chat.Agent.Name + " — " + chat.Agent.Description);
+            var target = chat;
+            item.Click += (_, _) => SwitchTo(target);
+            menu.Items.Add(item);
+        }
+
+        menu.Items.Add(new Separator());
+        var claude = new MenuItem { Header = "    Claude Code — во вкладке терминала" };
+        ToolTip.SetTip(claude, "Официальный Claude Code по вашей подписке Claude: вход — его собственный, в браузере");
+        claude.Click += (_, _) => _openClaudeCode();
+        menu.Items.Add(claude);
+        menu.ShowAt(anchor);
+    }
+
+    private void OpenMoreMenu(Control anchor)
+    {
+        var menu = new MenuFlyout { Placement = PlacementMode.BottomEdgeAlignedRight };
+        var stop = new MenuItem { Header = $"Остановить {_chat.Agent.Name}", IsEnabled = !_chat.IsTurnRunning };
+        stop.Click += (_, _) => _chat.StopAgent();
+        menu.Items.Add(stop);
+        if (_chat.Agent is Setup.IApiKeyAgent { HasApiKey: true })
+        {
+            var change = new MenuItem { Header = "Сменить ключ API…" };
+            change.Click += (_, _) => _chat.ForgetApiKey();
+            menu.Items.Add(change);
+        }
+        menu.ShowAt(anchor);
+    }
+
+    private void Animate()
+    {
+        _frame++;
+        var dots = new string('.', _frame % 3 + 1);
+        _activity.Text = (_last is ToolGroupView ? "Работает" : "Думает") + dots;
+        foreach (var view in _views.Values.Distinct())
+        {
+            view.Tick(_frame);
+        }
+    }
+
+    // ---------- settings of the session ----------
+
+    /// <summary>Model, reasoning effort and mode as small muted buttons with a menu; the ring shows the context used.</summary>
+    private void UpdateOptions()
+    {
+        _options.Children.Clear();
+        var transcript = _chat.Transcript;
+        if (transcript is not null)
+        {
+            // Model and reasoning effort share one button ("6.1 Terra · Medium"), the mode has its own: one row fits.
+            var model = transcript.ConfigOptions.FirstOrDefault(o => o.Category == "model");
+            var effort = transcript.ConfigOptions.FirstOrDefault(o => o.Category == "thought_level");
+            var mode = transcript.ConfigOptions.FirstOrDefault(o => o.Category == "mode");
+            var brain = new[] { model, effort }.OfType<ConfigOption>().ToList();
+            if (brain.Count > 0)
+            {
+                _options.Children.Add(OptionButton(string.Join(" · ", brain.Select(CurrentName)), "Модель и глубина рассуждений", brain));
+            }
+
+            if (mode is not null)
+            {
+                var short_ = mode.CurrentValue switch
+                {
+                    "read-only" => "Только чтение",
+                    "workspace-write" => "Папка",
+                    "agent" => "Авто",
+                    "agent-full-access" => "Полный доступ",
+                    _ => CurrentName(mode),
+                };
+                _options.Children.Add(OptionButton(short_, $"Режим: {CurrentName(mode)} — о чём агент спрашивает разрешения", [mode]));
+            }
+        }
+
+        if (transcript?.Usage is { Size: > 0 } usage)
+        {
+            var share = Math.Clamp((double)usage.Used / usage.Size, 0, 0.9999);
+            _contextRing.Data = Arc(share, 7);
+            ToolTip.SetTip(_context, $"Контекст занят на {share:P0}: {usage.Used:N0} из {usage.Size:N0} токенов");
+            _context.IsVisible = true;
+        }
+        else
+        {
+            _context.IsVisible = false;
+        }
+    }
+
+    /// <summary>A circle arc from the top, clockwise, for a share of the whole (in a 16×16 box).</summary>
+    private static Geometry Arc(double share, double radius)
+    {
+        const double center = 8;
+        var angle = share * 2 * Math.PI;
+        var x = center + radius * Math.Sin(angle);
+        var y = center - radius * Math.Cos(angle);
+        var large = share > 0.5 ? 1 : 0;
+        return Geometry.Parse(FormattableString.Invariant($"M {center} {center - radius} A {radius} {radius} 0 {large} 1 {x:0.##} {y:0.##}"));
+    }
+
+    /// <summary>A mode in which the agent runs anything anywhere without asking (Codex: "agent-full-access").</summary>
+    internal static bool IsFullAccess(string modeValue) =>
+        modeValue.Contains("full-access", StringComparison.OrdinalIgnoreCase) || modeValue.Contains("full_access", StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>
+    /// Full access asks first (docs/SECURITY.md, S10): in it the agent reads and changes any file and runs any
+    /// command on the computer without asking — saved passwords and keys included.
+    /// </summary>
+    private async System.Threading.Tasks.Task ConfirmFullAccessAsync(string optionId, string value)
+    {
+        var answer = await _host.ShowBannerAsync("agents-full-access",
+            $"Полный доступ: {_agentName.Text} сможет без вопросов читать и менять любые файлы компьютера и запускать любые команды — "
+            + "в том числе добраться до сохранённых паролей и ключей. Включайте только на время и только для проектов, которым доверяете.",
+            ["Включить полный доступ", "Отмена"]);
+        if (answer == 0)
+        {
+            await _chat.SetOptionAsync(optionId, value);
+        }
+    }
+
+    private static string CurrentName(ConfigOption option) =>
+        option.Choices.FirstOrDefault(c => c.Value == option.CurrentValue)?.Name ?? option.CurrentValue;
+
+    private Button OptionButton(string text, string tip, IReadOnlyList<ConfigOption> options)
+    {
+        var content = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 4 };
+        content.Children.Add(new TextBlock { Text = text, Classes = { "caption" }, VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis, MaxWidth = 170 });
+        var chevron = Ui.Icon(Icons.Chevron, 7);
+        chevron.RenderTransform = new RotateTransform(90);
+        content.Children.Add(chevron);
+        var button = new Button { Classes = { "flat" }, Padding = new Thickness(6, 3), Content = content };
+        ToolTip.SetTip(button, tip);
+        AutomationProperties.SetName(button, tip);
+        button.Click += (_, _) => OpenOptionMenu(button, options);
+        return button;
+    }
+
+    /// <summary>The values of one or more settings, each under its own heading when there are several.</summary>
+    private void OpenOptionMenu(Control anchor, IReadOnlyList<ConfigOption> options)
+    {
+        var menu = new MenuFlyout { Placement = PlacementMode.TopEdgeAlignedLeft };
+        foreach (var option in options)
+        {
+            if (menu.Items.Count > 0)
+            {
+                menu.Items.Add(new Separator());
+            }
+
+            if (options.Count > 1)
+            {
+                menu.Items.Add(new MenuItem { Header = option.Category == "thought_level" ? "Глубина рассуждений" : option.Category == "model" ? "Модель" : option.Name, IsEnabled = false });
+            }
+
+            foreach (var choice in option.Choices)
+            {
+                var item = new MenuItem { Header = (choice.Value == option.CurrentValue ? "✓  " : "    ") + choice.Name };
+                if (choice.Description is { Length: > 0 } description)
+                {
+                    ToolTip.SetTip(item, description);
+                }
+
+                var id = option.Id;
+                var value = choice.Value;
+                var risky = option.Category == "mode" && IsFullAccess(value);
+                item.Click += (_, _) => _ = risky ? ConfirmFullAccessAsync(id, value) : _chat.SetOptionAsync(id, value);
+                menu.Items.Add(item);
+            }
+        }
+
+        menu.ShowAt(anchor);
+    }
+
+    // ---------- the conversation ----------
+
+    private void ShowTranscript()
+    {
+        if (_shown is { } old)
+        {
+            old.ItemAdded -= OnItemAdded;
+            old.ItemChanged -= OnItemChanged;
+            old.StateChanged -= OnTranscriptState;
+        }
+
+        _items.Children.Clear();
+        _items.Children.Add(_empty);
+        _items.Children.Add(_activity);
+        _views.Clear();
+        _last = null;
+        _permissions.Children.Clear();
+        _shown = _chat.Transcript;
+        if (_shown is { } transcript)
+        {
+            foreach (var item in transcript.Items)
+            {
+                OnItemAdded(item);
+            }
+
+            transcript.ItemAdded += OnItemAdded;
+            transcript.ItemChanged += OnItemChanged;
+            transcript.StateChanged += OnTranscriptState;
+        }
+
+        OnTranscriptState();
+        Update();
+    }
+
+    private void OnItemAdded(TranscriptItem item)
+    {
+        _empty.IsVisible = false;
+        var atEnd = IsScrolledToEnd();
+
+        // Steps one after another make one group.
+        if (item is ToolCallItem call && _last is ToolGroupView group)
+        {
+            group.Add(call);
+            _views[item] = group;
+        }
+        else
+        {
+            ItemView view = item switch
+            {
+                TextItem { Role: MessageRole.User } user => new UserMessageView(user),
+                TextItem { Role: MessageRole.Thought } thought => new ThoughtView(thought),
+                TextItem text => new AgentMessageView(text, this, OpenLink),
+                ToolCallItem first => NewGroup(first),
+                Review.TurnChanges changes => new ChangesView(changes, _chat, _host),
+                _ => throw new ArgumentOutOfRangeException(nameof(item)),
+            };
+            _views[item] = view;
+            _last = view;
+            _items.Children.Insert(_items.Children.Count - 1, view.Control); // before the activity line
+        }
+
+        if (atEnd || item is TextItem { Role: MessageRole.User })
+        {
+            ScrollToEndLater();
+        }
+    }
+
+    private static ToolGroupView NewGroup(ToolCallItem first)
+    {
+        var group = new ToolGroupView();
+        group.Add(first);
+        return group;
+    }
+
+    private void OnItemChanged(TranscriptItem item)
+    {
+        var atEnd = IsScrolledToEnd();
+        if (_views.TryGetValue(item, out var view))
+        {
+            view.Update();
+        }
+
+        if (atEnd)
+        {
+            ScrollToEndLater();
+        }
+    }
+
+    private void OnTranscriptState()
+    {
+        _planList.Children.Clear();
+        var plan = _shown?.Plan ?? [];
+        foreach (var entry in plan)
+        {
+            var row = new DockPanel();
+            var mark = new TextBlock
+            {
+                Text = entry.Status switch { "completed" => "✓", "in_progress" => "▸", _ => "○" },
+                Width = 16,
+                Classes = { "caption" },
+            };
+            DockPanel.SetDock(mark, Dock.Left);
+            row.Children.Add(mark);
+            row.Children.Add(new TextBlock
+            {
+                Text = entry.Content,
+                TextWrapping = TextWrapping.Wrap,
+                Opacity = entry.Status == "completed" ? 0.55 : 1,
+                TextDecorations = entry.Status == "completed" ? TextDecorations.Strikethrough : null,
+            });
+            _planList.Children.Add(row);
+        }
+
+        var done = plan.Count(e => e.Status == "completed");
+        _planTitle.Text = $"ПЛАН · {done} из {plan.Count}";
+        _planCard.IsVisible = plan.Count > 0 && done < plan.Count;
+        UpdateOptions();
+    }
+
+    /// <summary>A link in an answer: a file opens in the editor (at its line); web addresses go to the browser.</summary>
+    private bool OpenLink(string link)
+    {
+        if (link.StartsWith("http://", StringComparison.OrdinalIgnoreCase) || link.StartsWith("https://", StringComparison.OrdinalIgnoreCase))
+        {
+            return false;
+        }
+
+        var (path, line) = ChatLinks.Parse(link);
+        path = path.Replace('/', System.IO.Path.DirectorySeparatorChar);
+        if (!File.Exists(path))
+        {
+            _host.SetStatus("Файл не найден: " + path);
+            return true;
+        }
+
+        _ = line is { } l ? _host.OpenFileAtAsync(path, Math.Max(0, l - 1), 0) : _host.OpenFileAsync(path);
+        return true;
+    }
+
+    private void OnThemeChanged()
+    {
+        foreach (var view in _views.Values.OfType<AgentMessageView>())
+        {
+            view.Redraw();
+        }
+    }
+
+    /// <summary>Follows the stream only while the user is at the bottom (reading above is not disturbed).</summary>
+    private bool IsScrolledToEnd() => _scroll.Offset.Y + _scroll.Viewport.Height >= _scroll.Extent.Height - 32;
+
+    private void ScrollToEndLater() => Dispatcher.UIThread.Post(() => _scroll.ScrollToEnd(), DispatcherPriority.Background);
+
+    // ---------- the agent's questions ----------
+
+    private void ShowPermission(PendingPermission pending)
+    {
+        if (pending.IsAnswered)
+        {
+            return;
+        }
+
+        var request = pending.Request;
+        var title = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 6 };
+        title.Children.Add(Ui.Icon(ToolRow.IconOf(request.Kind ?? "other"), 14, "Ide.Accent"));
+        title.Children.Add(new TextBlock { Text = $"{_agentName.Text} просит разрешения", FontWeight = FontWeight.SemiBold, VerticalAlignment = VerticalAlignment.Center });
+
+        var card = new StackPanel { Spacing = 8 };
+        card.Children.Add(title);
+        var what = request.Command ?? request.Title ?? request.Kind ?? "действие";
+        card.Children.Add(new Border
+        {
+            Classes = { "surface" },
+            Padding = new Thickness(8, 6),
+            CornerRadius = new CornerRadius(6),
+            Child = new ScrollViewer
+            {
+                MaxHeight = 160,
+                HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled,
+                Content = new SelectableTextBlock { Text = what, TextWrapping = TextWrapping.Wrap, FontFamily = Ui.CodeFont, FontSize = 12 },
+            },
+        });
+        foreach (var diff in request.Diffs)
+        {
+            card.Children.Add(new TextBlock { Classes = { "caption" }, Text = (diff.OldText is null ? "новый файл: " : "изменит: ") + diff.Path, TextWrapping = TextWrapping.Wrap });
+        }
+
+        var border = new Border { Classes = { "banner" }, Margin = new Thickness(0, 0, 0, 6), Child = card };
+        var buttons = new WrapPanel();
+        var others = new List<PermissionOption>();
+        foreach (var option in request.Options)
+        {
+            var label = option.Kind switch { "allow_once" => "Разрешить", "reject_once" => "Запретить", _ => null };
+            if (label is null)
+            {
+                others.Add(option);
+                continue;
+            }
+
+            var button = new Button { Content = label, Margin = new Thickness(0, 0, 6, 0), MinWidth = 96, HorizontalContentAlignment = HorizontalAlignment.Center };
+            if (option.Kind == "allow_once")
+            {
+                button.Classes.Add("primary");
+            }
+
+            ToolTip.SetTip(button, option.Name);
+            var id = option.OptionId;
+            button.Click += (_, _) => Answer(pending, id, border);
+            buttons.Children.Add(button);
+        }
+
+        if (others.Count > 0)
+        {
+            var more = new Button { Classes = { "flat" }, Content = "Ещё…" };
+            more.Click += (_, _) =>
+            {
+                var menu = new MenuFlyout { Placement = PlacementMode.TopEdgeAlignedLeft };
+                foreach (var option in others)
+                {
+                    var item = new MenuItem
+                    {
+                        Header = option.Kind switch
+                        {
+                            "allow_always" => "Всегда разрешать такое",
+                            "reject_always" => "Всегда запрещать такое",
+                            _ => option.Name,
+                        },
+                    };
+                    ToolTip.SetTip(item, option.Name);
+                    var id = option.OptionId;
+                    item.Click += (_, _) => Answer(pending, id, border);
+                    menu.Items.Add(item);
+                }
+
+                menu.ShowAt(more);
+            };
+            buttons.Children.Add(more);
+        }
+
+        card.Children.Add(buttons);
+        _permissions.Children.Add(border);
+        _ = pending.Answer.ContinueWith(_ => Dispatcher.UIThread.Post(() => _permissions.Children.Remove(border)));
+    }
+
+    private void Answer(PendingPermission pending, string optionId, Control card)
+    {
+        pending.Choose(optionId);
+        _permissions.Children.Remove(card);
+    }
+
+    // ---------- input ----------
+
+    private void OnInputKeyDown(object? sender, KeyEventArgs e)
+    {
+        if (e.Key == Key.Enter && !e.KeyModifiers.HasFlag(KeyModifiers.Shift))
+        {
+            e.Handled = true;
+            SendOrStop();
+        }
+        else if (e.Key == Key.Escape && _chat.IsTurnRunning)
+        {
+            e.Handled = true;
+            _chat.StopTurn();
+        }
+    }
+
+    private void SendOrStop()
+    {
+        if (_chat.IsTurnRunning)
+        {
+            _chat.StopTurn();
+            return;
+        }
+
+        var text = _input.Text ?? "";
+        if (!string.IsNullOrWhiteSpace(text))
+        {
+            _input.Text = "";
+            Send(text);
+        }
+    }
+
+    private void Send(string text)
+    {
+        var active = _host.Editor.Active;
+        var files = _files.ToList();
+        _files.Clear();
+        _ = _chat.SendAsync(text, _attachFile && active is not null, _attachSelection && active is { Selection.Length: > 0 }, files);
+        _input.Focus();
+    }
+
+    private static Button IconButton(string icon, string tip, Action click)
+    {
+        var button = new Button { Classes = { "flat" }, Padding = new Thickness(6), Content = Ui.Icon(icon, 14) };
+        ToolTip.SetTip(button, tip);
+        AutomationProperties.SetName(button, tip);
+        button.Click += (_, _) => click();
+        return button;
+    }
+}

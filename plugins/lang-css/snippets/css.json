@@ -1,0 +1,5 @@
+{
+  "media": { "prefix": "media", "body": ["@media (max-width: ${1:768px}) {", "\t$0", "}"], "description": "Медиа-запрос" },
+  "flex center": { "prefix": "flexc", "body": ["display: flex;", "align-items: center;", "justify-content: center;$0"], "description": "Flex по центру" },
+  "grid": { "prefix": "gridc", "body": ["display: grid;", "grid-template-columns: ${1:repeat(3, 1fr)};", "gap: ${2:16px};$0"], "description": "Сетка" }
+}

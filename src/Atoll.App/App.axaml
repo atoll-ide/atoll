@@ -1,0 +1,578 @@
+<Application xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:terminal="using:SvcSystems.UI.Terminal"
+             x:Class="Atoll.App.App"
+             RequestedThemeVariant="Dark">
+
+    <!-- Default values. ThemeEngine overwrites them at runtime. -->
+    <Application.Resources>
+        <SolidColorBrush x:Key="Ide.WindowBg" Color="#16171D" />
+        <SolidColorBrush x:Key="Ide.IslandBg" Color="#1F2028" />
+        <SolidColorBrush x:Key="Ide.Surface2" Color="#272832" />
+        <SolidColorBrush x:Key="Ide.Border" Color="#2C2E38" />
+        <SolidColorBrush x:Key="Ide.Text" Color="#DADCE5" />
+        <SolidColorBrush x:Key="Ide.TextMuted" Color="#8E92A3" />
+        <SolidColorBrush x:Key="Ide.Accent" Color="#7B93FF" />
+        <SolidColorBrush x:Key="Ide.MatchBg" Color="#557B93FF" />
+        <SolidColorBrush x:Key="Ide.AccentSoft" Color="#307B93FF" />
+        <CornerRadius x:Key="Ide.IslandRadius">10</CornerRadius>
+        <CornerRadius x:Key="Ide.InnerRadius">6</CornerRadius>
+        <Thickness x:Key="Ide.IslandMargin">3</Thickness>
+
+        <!-- ===== Thin scrollbars like in Fleet: no arrows, transparent track, rounded thumb.
+             Keyed by type, so every ScrollViewer (editor, tree, panels) uses them. Scrollbars get
+             their own strip next to the content (AllowAutoHide=False in the styles below), so they
+             never cover text or take clicks meant for it. The thumb has a minimum length, so it
+             stays easy to grab in a very long file. ===== -->
+        <ControlTheme x:Key="IdeScrollPageButton" TargetType="RepeatButton">
+            <Setter Property="Focusable" Value="False" />
+            <Setter Property="Template">
+                <ControlTemplate>
+                    <Border Background="Transparent" />
+                </ControlTemplate>
+            </Setter>
+        </ControlTheme>
+
+        <!-- The visible bar is inset by Padding inside the thumb, never by the thumb's Margin: the Track
+             positions the thumb by its layout slot, and a Margin (changing on hover) broke dragging in
+             one direction. The transparent part of the thumb is grabbable too. -->
+        <ControlTheme x:Key="IdeScrollThumb" TargetType="Thumb">
+            <Setter Property="Background" Value="{DynamicResource Ide.TextMuted}" />
+            <Setter Property="Opacity" Value="0.35" />
+            <Setter Property="Template">
+                <ControlTemplate>
+                    <Border Background="Transparent">
+                        <Border Background="{TemplateBinding Background}" CornerRadius="4" Margin="{TemplateBinding Padding}" />
+                    </Border>
+                </ControlTemplate>
+            </Setter>
+            <Style Selector="^:pointerover">
+                <Setter Property="Opacity" Value="0.6" />
+            </Style>
+            <Style Selector="^:pressed">
+                <Setter Property="Opacity" Value="0.8" />
+            </Style>
+        </ControlTheme>
+
+        <ControlTheme x:Key="{x:Type ScrollBar}" TargetType="ScrollBar">
+            <Setter Property="MinWidth" Value="0" />
+            <Setter Property="MinHeight" Value="0" />
+
+            <Style Selector="^:vertical">
+                <Setter Property="Width" Value="12" />
+                <Setter Property="Template">
+                    <ControlTemplate>
+                        <Border Background="Transparent">
+                            <Track Name="PART_Track"
+                                   Orientation="Vertical"
+                                   IsDirectionReversed="True"
+                                   Minimum="{TemplateBinding Minimum}"
+                                   Maximum="{TemplateBinding Maximum}"
+                                   Value="{TemplateBinding Value, Mode=TwoWay}"
+                                   ViewportSize="{TemplateBinding ViewportSize}">
+                                <Track.DecreaseButton>
+                                    <RepeatButton Name="PART_PageUpButton" Theme="{StaticResource IdeScrollPageButton}" />
+                                </Track.DecreaseButton>
+                                <Track.IncreaseButton>
+                                    <RepeatButton Name="PART_PageDownButton" Theme="{StaticResource IdeScrollPageButton}" />
+                                </Track.IncreaseButton>
+                                <Track.Thumb>
+                                    <Thumb Name="thumb" Theme="{StaticResource IdeScrollThumb}" Padding="3.5,2" MinHeight="32" />
+                                </Track.Thumb>
+                            </Track>
+                        </Border>
+                    </ControlTemplate>
+                </Setter>
+            </Style>
+
+            <Style Selector="^:horizontal">
+                <Setter Property="Height" Value="12" />
+                <Setter Property="Template">
+                    <ControlTemplate>
+                        <Border Background="Transparent">
+                            <Track Name="PART_Track"
+                                   Orientation="Horizontal"
+                                   Minimum="{TemplateBinding Minimum}"
+                                   Maximum="{TemplateBinding Maximum}"
+                                   Value="{TemplateBinding Value, Mode=TwoWay}"
+                                   ViewportSize="{TemplateBinding ViewportSize}">
+                                <Track.DecreaseButton>
+                                    <RepeatButton Name="PART_PageUpButton" Theme="{StaticResource IdeScrollPageButton}" />
+                                </Track.DecreaseButton>
+                                <Track.IncreaseButton>
+                                    <RepeatButton Name="PART_PageDownButton" Theme="{StaticResource IdeScrollPageButton}" />
+                                </Track.IncreaseButton>
+                                <Track.Thumb>
+                                    <Thumb Name="thumb" Theme="{StaticResource IdeScrollThumb}" Padding="2,3.5" MinWidth="32" />
+                                </Track.Thumb>
+                            </Track>
+                        </Border>
+                    </ControlTemplate>
+                </Setter>
+            </Style>
+
+            <!-- Wider thumb while the pointer is over the scrollbar. -->
+            <Style Selector="^:vertical:pointerover /template/ Thumb#thumb">
+                <Setter Property="Padding" Value="2,2" />
+            </Style>
+            <Style Selector="^:horizontal:pointerover /template/ Thumb#thumb">
+                <Setter Property="Padding" Value="2,2" />
+            </Style>
+        </ControlTheme>
+    </Application.Resources>
+
+    <Application.Styles>
+        <FluentTheme />
+        <terminal:TerminalTheme />
+        <StyleInclude Source="avares://AvaloniaEdit/Themes/Fluent/AvaloniaEdit.xaml" />
+
+        <!-- Fluent lays the content under the scrollbars (for auto-hiding ones); ours always show,
+             so they get their own row and column instead. -->
+        <Style Selector="ScrollViewer">
+            <Setter Property="AllowAutoHide" Value="False" />
+        </Style>
+
+        <!-- Tab strips: a thinner bar right under the tabs. -->
+        <Style Selector="ScrollViewer.tabScroll /template/ ScrollBar:horizontal">
+            <Setter Property="Height" Value="8" />
+        </Style>
+        <Style Selector="ScrollViewer.tabScroll /template/ ScrollBar:horizontal /template/ Thumb#thumb">
+            <Setter Property="Padding" Value="2,2" />
+        </Style>
+
+        <!-- ===== Islands and text ===== -->
+        <Style Selector="Border.island">
+            <Setter Property="Background" Value="{DynamicResource Ide.IslandBg}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource Ide.Border}" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="CornerRadius" Value="{DynamicResource Ide.IslandRadius}" />
+            <Setter Property="Margin" Value="{DynamicResource Ide.IslandMargin}" />
+            <Setter Property="Padding" Value="12" />
+            <Setter Property="ClipToBounds" Value="True" />
+        </Style>
+        <Style Selector="Border.banner">
+            <Setter Property="Background" Value="{DynamicResource Ide.Surface2}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource Ide.Accent}" />
+            <Setter Property="BorderThickness" Value="3,0,0,0" />
+            <Setter Property="CornerRadius" Value="{DynamicResource Ide.InnerRadius}" />
+            <Setter Property="Padding" Value="12,6,6,6" />
+        </Style>
+        <Style Selector="Border.surface">
+            <Setter Property="Background" Value="{DynamicResource Ide.Surface2}" />
+            <Setter Property="CornerRadius" Value="{DynamicResource Ide.InnerRadius}" />
+        </Style>
+        <Style Selector="TextBlock.error">
+            <Setter Property="Foreground" Value="{DynamicResource Ide.Error}" />
+        </Style>
+        <Style Selector="TextBlock.caption">
+            <Setter Property="Foreground" Value="{DynamicResource Ide.TextMuted}" />
+            <Setter Property="FontSize" Value="{DynamicResource Ide.FontSizeSmall}" />
+        </Style>
+        <Style Selector="TextBlock.header">
+            <Setter Property="Foreground" Value="{DynamicResource Ide.TextMuted}" />
+            <Setter Property="FontSize" Value="{DynamicResource Ide.FontSizeSmall}" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+        </Style>
+        <Style Selector="Button">
+            <Setter Property="CornerRadius" Value="{DynamicResource Ide.InnerRadius}" />
+        </Style>
+
+        <!-- ===== Theme panel controls ===== -->
+        <Style Selector="Button.segment">
+            <Setter Property="Background" Value="{DynamicResource Ide.Surface2}" />
+            <Setter Property="Foreground" Value="{DynamicResource Ide.Text}" />
+            <Setter Property="BorderThickness" Value="0" />
+        </Style>
+        <Style Selector="Button.segment.selected">
+            <Setter Property="Background" Value="{DynamicResource Ide.Accent}" />
+            <Setter Property="Foreground" Value="{DynamicResource Ide.WindowBg}" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+        </Style>
+        <Style Selector="Border.sectionHeader:pointerover">
+            <Setter Property="Background" Value="{DynamicResource Ide.Border}" />
+        </Style>
+        <Style Selector="Path.chevron">
+            <Setter Property="Stroke" Value="{DynamicResource Ide.TextMuted}" />
+        </Style>
+
+        <!-- ===== Flat buttons in the top bar ===== -->
+        <Style Selector="Button.flat">
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="Padding" Value="{DynamicResource Ide.Pad.Flat}" />
+        </Style>
+        <Style Selector="Button.flat:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="{DynamicResource Ide.Surface2}" />
+        </Style>
+
+        <!-- ===== Left island: tabs, search inputs, option toggles, highlighted matches ===== -->
+        <!-- Icon bars at the window's edges (MainWindow.SidePanels.cs) -->
+        <Style Selector="StackPanel.activityBar">
+            <Setter Property="Spacing" Value="2" />
+            <Setter Property="Margin" Value="2,4,2,0" />
+        </Style>
+        <Style Selector="Button.activity">
+            <Setter Property="Width" Value="36" />
+            <Setter Property="Height" Value="36" />
+            <Setter Property="Padding" Value="9" />
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="CornerRadius" Value="{DynamicResource Ide.InnerRadius}" />
+            <Setter Property="Foreground" Value="{DynamicResource Ide.TextMuted}" />
+            <Setter Property="HorizontalContentAlignment" Value="Center" />
+            <Setter Property="VerticalContentAlignment" Value="Center" />
+        </Style>
+        <Style Selector="Button.activity:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="{DynamicResource Ide.Surface2}" />
+        </Style>
+        <Style Selector="Button.activity.selected">
+            <Setter Property="Background" Value="{DynamicResource Ide.Surface2}" />
+            <Setter Property="Foreground" Value="{DynamicResource Ide.Accent}" />
+        </Style>
+        <Style Selector="Button.activity Path">
+            <Setter Property="Stroke" Value="{DynamicResource Ide.TextMuted}" />
+            <Setter Property="StrokeThickness" Value="2" />
+            <Setter Property="StrokeLineCap" Value="Round" />
+            <Setter Property="StrokeJoin" Value="Round" />
+        </Style>
+        <Style Selector="Button.activity:pointerover Path">
+            <Setter Property="Stroke" Value="{DynamicResource Ide.Text}" />
+        </Style>
+        <Style Selector="Button.activity.selected Path">
+            <Setter Property="Stroke" Value="{DynamicResource Ide.Accent}" />
+        </Style>
+        <Style Selector="Button.sideTab">
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="Foreground" Value="{DynamicResource Ide.TextMuted}" />
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="Padding" Value="{DynamicResource Ide.Pad.SideTab}" />
+            <Setter Property="FontSize" Value="{DynamicResource Ide.FontSizeMedium}" />
+        </Style>
+        <Style Selector="Button.sideTab:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="{DynamicResource Ide.Surface2}" />
+        </Style>
+        <Style Selector="Button.sideTab.selected">
+            <Setter Property="Background" Value="{DynamicResource Ide.Surface2}" />
+            <Setter Property="Foreground" Value="{DynamicResource Ide.Text}" />
+        </Style>
+        <Style Selector="TextBox.sideInput">
+            <Setter Property="Background" Value="{DynamicResource Ide.Surface2}" />
+            <Setter Property="Foreground" Value="{DynamicResource Ide.Text}" />
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="CornerRadius" Value="{DynamicResource Ide.InnerRadius}" />
+            <Setter Property="Padding" Value="{DynamicResource Ide.Pad.Input}" />
+            <Setter Property="MinHeight" Value="{DynamicResource Ide.InputMinHeight}" />
+        </Style>
+        <Style Selector="ToggleButton.option">
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="Foreground" Value="{DynamicResource Ide.TextMuted}" />
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="Padding" Value="{DynamicResource Ide.Pad.Option}" />
+            <Setter Property="MinWidth" Value="28" />
+            <Setter Property="Margin" Value="2,0,0,0" />
+            <Setter Property="FontFamily" Value="Cascadia Code,Consolas,Courier New" />
+            <Setter Property="FontSize" Value="{DynamicResource Ide.FontSizeMedium}" />
+            <Setter Property="CornerRadius" Value="{DynamicResource Ide.InnerRadius}" />
+            <Setter Property="HorizontalContentAlignment" Value="Center" />
+        </Style>
+        <Style Selector="ToggleButton.option:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="{DynamicResource Ide.Surface2}" />
+        </Style>
+        <Style Selector="ToggleButton.option:checked /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="{DynamicResource Ide.Accent}" />
+            <Setter Property="Foreground" Value="{DynamicResource Ide.WindowBg}" />
+        </Style>
+        <!-- Compact variant of a flat button (Pull / Push / Fetch) -->
+        <Style Selector="Button.small">
+            <Setter Property="Padding" Value="{DynamicResource Ide.Pad.Small}" />
+            <Setter Property="FontSize" Value="{DynamicResource Ide.FontSizeMedium}" />
+        </Style>
+
+        <!-- On/off chip (e.g. "Все ветки") -->
+        <Style Selector="ToggleButton.chip">
+            <Setter Property="Background" Value="{DynamicResource Ide.Surface2}" />
+            <Setter Property="Foreground" Value="{DynamicResource Ide.Text}" />
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="Padding" Value="{DynamicResource Ide.Pad.Chip}" />
+            <Setter Property="FontSize" Value="{DynamicResource Ide.FontSizeMedium}" />
+            <Setter Property="CornerRadius" Value="{DynamicResource Ide.InnerRadius}" />
+        </Style>
+        <Style Selector="ToggleButton.chip:checked /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="{DynamicResource Ide.Accent}" />
+            <Setter Property="Foreground" Value="{DynamicResource Ide.WindowBg}" />
+        </Style>
+
+        <!-- A bundle card on the first-run screen: a toggle that keeps its text readable when chosen -->
+        <Style Selector="ToggleButton.bundle">
+            <Setter Property="Background" Value="{DynamicResource Ide.Surface2}" />
+            <Setter Property="Foreground" Value="{DynamicResource Ide.Text}" />
+            <Setter Property="BorderBrush" Value="Transparent" />
+            <Setter Property="BorderThickness" Value="2" />
+            <Setter Property="CornerRadius" Value="{DynamicResource Ide.InnerRadius}" />
+            <Setter Property="Padding" Value="14,12" />
+            <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+            <Setter Property="VerticalContentAlignment" Value="Top" />
+            <Setter Property="VerticalAlignment" Value="Stretch" />
+        </Style>
+        <Style Selector="ToggleButton.bundle:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="{DynamicResource Ide.Surface2}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource Ide.Border}" />
+            <Setter Property="Foreground" Value="{DynamicResource Ide.Text}" />
+        </Style>
+        <Style Selector="ToggleButton.bundle:checked /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="{DynamicResource Ide.Surface2}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource Ide.Accent}" />
+            <Setter Property="Foreground" Value="{DynamicResource Ide.Text}" />
+        </Style>
+        <Style Selector="ToggleButton.bundle:checked:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="BorderBrush" Value="{DynamicResource Ide.Accent}" />
+        </Style>
+
+        <!-- Buttons of the small dialogs (IdeDialog); the main one also has "primary" -->
+        <Style Selector="Button.dialog">
+            <Setter Property="Background" Value="{DynamicResource Ide.Surface2}" />
+            <Setter Property="Foreground" Value="{DynamicResource Ide.Text}" />
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="Padding" Value="14,6" />
+            <Setter Property="MinWidth" Value="84" />
+            <Setter Property="HorizontalContentAlignment" Value="Center" />
+        </Style>
+        <Style Selector="Button.dialog:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="{DynamicResource Ide.Border}" />
+            <Setter Property="Foreground" Value="{DynamicResource Ide.Text}" />
+        </Style>
+
+        <!-- Main action button (e.g. "Коммит") -->
+        <Style Selector="Button.primary">
+            <Setter Property="Background" Value="{DynamicResource Ide.Accent}" />
+            <Setter Property="Foreground" Value="{DynamicResource Ide.WindowBg}" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="Padding" Value="10,6" />
+        </Style>
+        <Style Selector="Button.primary:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="{DynamicResource Ide.Accent}" />
+            <Setter Property="Foreground" Value="{DynamicResource Ide.WindowBg}" />
+            <Setter Property="Opacity" Value="0.9" />
+        </Style>
+
+        <!-- Buttons of a strip above the editor: one size; the main one differs only by color (after
+             Button.primary on purpose: the later style wins) -->
+        <Style Selector="Border.banner Button">
+            <Setter Property="Padding" Value="{DynamicResource Ide.Pad.Small}" />
+            <Setter Property="FontSize" Value="{DynamicResource Ide.FontSizeMedium}" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+        </Style>
+
+        <!-- Find bar in the editor and small icon buttons -->
+        <Style Selector="Border.findBar">
+            <Setter Property="Background" Value="{DynamicResource Ide.IslandBg}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource Ide.Border}" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="CornerRadius" Value="{DynamicResource Ide.IslandRadius}" />
+            <Setter Property="Padding" Value="6" />
+            <Setter Property="BoxShadow" Value="0 6 20 0 #40000000" />
+        </Style>
+        <Style Selector="Button.icon">
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="Width" Value="28" />
+            <Setter Property="Height" Value="28" />
+            <Setter Property="Padding" Value="0" />
+            <Setter Property="Margin" Value="1,0,0,0" />
+            <Setter Property="HorizontalContentAlignment" Value="Center" />
+            <Setter Property="VerticalContentAlignment" Value="Center" />
+        </Style>
+        <Style Selector="Button.icon:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="{DynamicResource Ide.Surface2}" />
+        </Style>
+        <Style Selector="Button.icon Path">
+            <Setter Property="Stroke" Value="{DynamicResource Ide.Text}" />
+            <Setter Property="StrokeThickness" Value="1.3" />
+            <Setter Property="StrokeLineCap" Value="Round" />
+            <Setter Property="StrokeJoin" Value="Round" />
+        </Style>
+
+        <Style Selector="Border.match">
+            <Setter Property="Background" Value="{DynamicResource Ide.MatchBg}" />
+            <Setter Property="CornerRadius" Value="3" />
+            <Setter Property="Padding" Value="1,0" />
+        </Style>
+
+        <!-- ===== Search field in the top bar and the palette ===== -->
+        <Style Selector="Button.searchBox">
+            <Setter Property="Background" Value="{DynamicResource Ide.Surface2}" />
+            <Setter Property="Foreground" Value="{DynamicResource Ide.TextMuted}" />
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="MinWidth" Value="340" />
+            <Setter Property="Padding" Value="{DynamicResource Ide.Pad.SearchBox}" />
+            <Setter Property="HorizontalContentAlignment" Value="Center" />
+        </Style>
+        <Style Selector="Button.searchBox:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="{DynamicResource Ide.Border}" />
+        </Style>
+        <Style Selector="Path.searchIcon">
+            <Setter Property="Stroke" Value="{DynamicResource Ide.TextMuted}" />
+            <Setter Property="StrokeThickness" Value="1.3" />
+        </Style>
+        <Style Selector="TextBox.paletteInput">
+            <Setter Property="FontSize" Value="{DynamicResource Ide.FontSizeLarge}" />
+            <Setter Property="Padding" Value="{DynamicResource Ide.Pad.Palette}" />
+            <Setter Property="Background" Value="{DynamicResource Ide.Surface2}" />
+            <Setter Property="Foreground" Value="{DynamicResource Ide.Text}" />
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="CornerRadius" Value="{DynamicResource Ide.InnerRadius}" />
+        </Style>
+
+        <!-- ===== Window buttons (minimize / maximize / close) ===== -->
+        <Style Selector="Button.windowButton">
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="Width" Value="38" />
+            <Setter Property="Height" Value="{DynamicResource Ide.WindowButtonHeight}" />
+            <Setter Property="Padding" Value="0" />
+            <Setter Property="HorizontalContentAlignment" Value="Center" />
+            <Setter Property="VerticalContentAlignment" Value="Center" />
+        </Style>
+        <Style Selector="Button.windowButton:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="{DynamicResource Ide.Surface2}" />
+        </Style>
+        <Style Selector="Button.windowButton.close:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="#E5484D" />
+        </Style>
+        <Style Selector="Button.windowButton Path">
+            <Setter Property="Stroke" Value="{DynamicResource Ide.Text}" />
+            <Setter Property="StrokeThickness" Value="1.2" />
+        </Style>
+        <Style Selector="Button.windowButton.close:pointerover Path">
+            <Setter Property="Stroke" Value="White" />
+        </Style>
+
+        <!-- Line icons (Atoll.Sdk.UI.Icons) outside the side bars: settings sections, the top bar -->
+        <Style Selector="Path.icon">
+            <Setter Property="Stroke" Value="{DynamicResource Ide.TextMuted}" />
+            <Setter Property="StrokeThickness" Value="2" />
+            <Setter Property="StrokeLineCap" Value="Round" />
+            <Setter Property="StrokeJoin" Value="Round" />
+        </Style>
+        <Style Selector="Button:pointerover Path.icon">
+            <Setter Property="Stroke" Value="{DynamicResource Ide.Text}" />
+        </Style>
+        <Style Selector="Button.selected Path.icon">
+            <Setter Property="Stroke" Value="{DynamicResource Ide.Accent}" />
+        </Style>
+        <Style Selector="Button.topIcon">
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="Width" Value="34" />
+            <Setter Property="Height" Value="{DynamicResource Ide.WindowButtonHeight}" />
+            <Setter Property="Padding" Value="0" />
+            <Setter Property="CornerRadius" Value="{DynamicResource Ide.InnerRadius}" />
+            <Setter Property="HorizontalContentAlignment" Value="Center" />
+            <Setter Property="VerticalContentAlignment" Value="Center" />
+        </Style>
+        <Style Selector="Button.topIcon:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="{DynamicResource Ide.Surface2}" />
+        </Style>
+        <Style Selector="Button.settingsNav">
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="Foreground" Value="{DynamicResource Ide.TextMuted}" />
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="Padding" Value="10,7" />
+            <Setter Property="CornerRadius" Value="{DynamicResource Ide.InnerRadius}" />
+        </Style>
+        <Style Selector="Button.settingsNav:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="{DynamicResource Ide.Surface2}" />
+        </Style>
+        <Style Selector="Button.settingsNav.selected">
+            <Setter Property="Background" Value="{DynamicResource Ide.Surface2}" />
+            <Setter Property="Foreground" Value="{DynamicResource Ide.Text}" />
+        </Style>
+
+        <!-- ===== Editor tabs ===== -->
+        <Style Selector="Border.tab">
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="BorderBrush" Value="Transparent" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="CornerRadius" Value="{DynamicResource Ide.InnerRadius}" />
+            <Setter Property="Padding" Value="{DynamicResource Ide.Pad.Tab}" />
+            <Setter Property="Margin" Value="2,0" />
+            <Setter Property="Cursor" Value="Hand" />
+        </Style>
+        <Style Selector="Border.tab:pointerover">
+            <Setter Property="Background" Value="{DynamicResource Ide.Surface2}" />
+        </Style>
+        <Style Selector="Border.tab.active">
+            <Setter Property="Background" Value="{DynamicResource Ide.Surface2}" />
+        </Style>
+        <Style Selector="Border.tab TextBlock">
+            <Setter Property="Foreground" Value="{DynamicResource Ide.TextMuted}" />
+        </Style>
+        <Style Selector="Border.tab.active TextBlock">
+            <Setter Property="Foreground" Value="{DynamicResource Ide.Text}" />
+        </Style>
+        <!-- Dragging a tab or a file: the copy under the mouse and the place it goes to -->
+        <Style Selector="Border.tab.dragGhost">
+            <Setter Property="Background" Value="{DynamicResource Ide.Surface2}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource Ide.Accent}" />
+            <Setter Property="BoxShadow" Value="0 6 18 0 #55000000" />
+        </Style>
+        <Style Selector="Border.dropTarget">
+            <Setter Property="Background" Value="{DynamicResource Ide.AccentSoft}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource Ide.Accent}" />
+            <Setter Property="BorderThickness" Value="2" />
+            <Setter Property="CornerRadius" Value="{DynamicResource Ide.IslandRadius}" />
+        </Style>
+        <Style Selector="Border.dropTarget.bar">
+            <Setter Property="Background" Value="{DynamicResource Ide.Accent}" />
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="CornerRadius" Value="2" />
+        </Style>
+        <!-- Two halves: the tab shown in the half without the focus is outlined, not filled -->
+        <Style Selector=":is(UserControl).otherGroup Border.tab.active">
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="BorderBrush" Value="{DynamicResource Ide.Border}" />
+        </Style>
+        <Style Selector=":is(UserControl).otherGroup Border.tab.active:pointerover">
+            <Setter Property="Background" Value="{DynamicResource Ide.Surface2}" />
+        </Style>
+        <Style Selector="Ellipse.dirty">
+            <Setter Property="Fill" Value="{DynamicResource Ide.Accent}" />
+        </Style>
+        <Style Selector="Button.tabClose">
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="Width" Value="20" />
+            <Setter Property="Height" Value="20" />
+            <Setter Property="Padding" Value="0" />
+            <Setter Property="HorizontalContentAlignment" Value="Center" />
+            <Setter Property="VerticalContentAlignment" Value="Center" />
+        </Style>
+        <Style Selector="Button.tabClose:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="{DynamicResource Ide.Border}" />
+        </Style>
+        <Style Selector="Button.tabClose Path">
+            <Setter Property="Stroke" Value="{DynamicResource Ide.TextMuted}" />
+            <Setter Property="StrokeThickness" Value="1.2" />
+        </Style>
+
+        <!-- ===== File tree ===== -->
+        <Style Selector="ListBox.tree">
+            <Setter Property="Background" Value="Transparent" />
+        </Style>
+        <Style Selector="ListBox.tree ListBoxItem">
+            <Setter Property="Padding" Value="6,0" />
+            <Setter Property="MinHeight" Value="{DynamicResource Ide.RowHeight}" />
+            <Setter Property="CornerRadius" Value="{DynamicResource Ide.InnerRadius}" />
+        </Style>
+        <Style Selector="ListBox.tree ListBoxItem:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="{DynamicResource Ide.Surface2}" />
+        </Style>
+        <Style Selector="ListBox.tree ListBoxItem:selected /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="{DynamicResource Ide.Surface2}" />
+        </Style>
+        <Style Selector="ListBox.tree ListBoxItem:selected:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="{DynamicResource Ide.Border}" />
+        </Style>
+    </Application.Styles>
+</Application>

@@ -1,0 +1,561 @@
+using System;
+using System.Collections.Generic;
+using System.Collections.ObjectModel;
+using System.Linq;
+using System.Threading.Tasks;
+using Avalonia;
+using Avalonia.Controls;
+using Avalonia.Input;
+using Avalonia.Interactivity;
+using Avalonia.VisualTree;
+using GitPlugin.Core;
+using GitPlugin.Rows;
+using Atoll.Sdk.UI;
+
+namespace GitPlugin.Views;
+
+/// <summary>
+/// The "Git" tab of the left island: current branch with the branch list, fetch / pull / push,
+/// changes with staging, diff on click, commit.
+/// </summary>
+public partial class GitPanel : UserControl
+{
+    private readonly ObservableCollection<GitChangeRow> _rows = new();
+    private readonly ObservableCollection<BranchRow> _branchRows = new();
+    private List<GitBranch> _branches = new();
+    private bool _busy;
+
+    public GitPanel()
+    {
+        InitializeComponent();
+
+        GitChanges.ItemsSource = _rows;
+        BranchList.ItemsSource = _branchRows;
+
+        CommitMessage.AddHandler(KeyDownEvent, (_, e) =>
+        {
+            if (e.Key == Key.Enter && e.KeyModifiers.HasFlag(KeyModifiers.Control))
+            {
+                _ = CommitAsync();
+                e.Handled = true;
+            }
+        }, RoutingStrategies.Tunnel);
+
+        BranchFilter.TextChanged += (_, _) => FillBranchRows();
+        BranchFlyout.Opened += async (_, _) =>
+        {
+            BranchFilter.Text = "";
+            BranchFilter.Focus();
+            await LoadBranchesAsync();
+        };
+        NewBranchName.KeyDown += (_, e) =>
+        {
+            if (e.Key == Key.Enter)
+            {
+                _ = CreateBranchAsync();
+                e.Handled = true;
+            }
+        };
+    }
+
+    internal GitPluginEntry Owner { get; init; } = null!;
+
+    private GitClient? Git => Owner.Git;
+
+    /// <summary>The drop-down of the branch button.</summary>
+    private Flyout BranchFlyout => (Flyout)BranchButton.Flyout!;
+
+    internal void SetMessage(string text) => GitMessage.Text = text;
+
+    internal void FocusCommitMessage() => CommitMessage.Focus();
+
+    internal void OpenBranches() => BranchFlyout.ShowAt(BranchButton);
+
+    /// <summary>Another folder is being opened.</summary>
+    internal void Clear()
+    {
+        _rows.Clear();
+        GitBranch.Text = "";
+        CommitArea.IsVisible = false;
+        ShowRepositoryControls(false);
+    }
+
+    /// <summary>Branch and Pull/Push rows only make sense in a repository; without one only the message stays.</summary>
+    private void ShowRepositoryControls(bool show)
+    {
+        BranchBar.IsVisible = show;
+        SyncRow.IsVisible = show;
+    }
+
+    // ---------- Status ----------
+
+    private void OnGitRefreshClick(object? sender, RoutedEventArgs e) => _ = RefreshAsync();
+
+    private void OnTrustFolderClick(object? sender, RoutedEventArgs e) => Owner.TrustFolder();
+
+    internal async Task RefreshAsync()
+    {
+        TrustFolderButton.IsVisible = Git is null && Owner.IsUntrusted;
+        if (Git is not { } git)
+        {
+            _rows.Clear();
+            GitBranch.Text = "";
+            GitMessage.Text = Owner.RootFolder is null
+                ? "Откройте папку с проектом (Ctrl+O), и здесь появятся её ветка и изменения."
+                : Owner.IsUntrusted
+                    ? "Ограниченный режим: Git не запускается в папке, которой вы ещё не доверяете — через свои настройки она могла бы выполнить программы."
+                    : "Эта папка — не git-репозиторий (или git не установлен).";
+            CommitArea.IsVisible = false;
+            ShowRepositoryControls(false);
+            return;
+        }
+
+        if (_busy)
+        {
+            return;
+        }
+
+        _busy = true;
+        try
+        {
+            var status = await git.GetStatusAsync();
+            Owner.Status = status;
+            CommitArea.IsVisible = true;
+            ShowRepositoryControls(true);
+            GitMessage.Text = "";
+
+            var branch = status.IsDetached ? "отсоединённый HEAD" : status.Branch ?? "?";
+            var sync = status.Upstream is null ? "" : $"  ↑{status.Ahead} ↓{status.Behind}";
+            GitBranch.Text = $"⎇ {branch}{sync}";
+
+            _rows.Clear();
+            var conflicts = status.Changes.Where(c => c.IsConflict).ToList();
+            var staged = status.Changes.Where(c => c.HasStagedChange).ToList();
+            var unstaged = status.Changes.Where(c => c.HasUnstagedChange && !c.IsConflict).ToList();
+
+            // Conflicts first: nothing can be committed until they are resolved.
+            if (conflicts.Count > 0)
+            {
+                _rows.Add(GitChangeRow.Header($"КОНФЛИКТЫ · {conflicts.Count}"));
+                foreach (var change in conflicts)
+                {
+                    _rows.Add(GitChangeRow.ForChange(change, staged: false));
+                }
+            }
+
+            if (staged.Count > 0)
+            {
+                _rows.Add(GitChangeRow.Header($"ИНДЕКС · {staged.Count}"));
+                foreach (var change in staged)
+                {
+                    _rows.Add(GitChangeRow.ForChange(change, staged: true));
+                }
+            }
+
+            if (unstaged.Count > 0)
+            {
+                _rows.Add(GitChangeRow.Header($"ИЗМЕНЕНИЯ · {unstaged.Count}"));
+                foreach (var change in unstaged)
+                {
+                    _rows.Add(GitChangeRow.ForChange(change, staged: false));
+                }
+            }
+
+            if (status.Changes.Count == 0)
+            {
+                GitMessage.Text = "Изменений нет";
+            }
+        }
+        catch (Exception ex)
+        {
+            GitMessage.Text = $"Ошибка git: {ex.Message}";
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+
+    // ---------- Staging ----------
+
+    private async void OnGitRowActionClick(object? sender, RoutedEventArgs e)
+    {
+        if (Git is not { } git || (sender as Control)?.DataContext is not GitChangeRow { Change: { } change } row)
+        {
+            return;
+        }
+
+        if (change.IsConflict && !await ConfirmResolvedAsync(git, change))
+        {
+            return;
+        }
+
+        var result = row.IsStagedRow
+            ? await git.UnstageAsync(new[] { change.Path }, Owner.Status?.IsInitial == true)
+            : await git.StageAsync(new[] { change.Path });
+        if (!result.Success)
+        {
+            GitMessage.Text = result.Message;
+        }
+
+        await RefreshAsync();
+    }
+
+    /// <summary>
+    /// "✓" on a conflicted file: git add marks it resolved. Saved first; if conflict markers are still in
+    /// it, they would go into the commit — ask.
+    /// </summary>
+    private async Task<bool> ConfirmResolvedAsync(GitClient git, GitChange change)
+    {
+        var host = Owner.Host;
+        if (host.HasUnsavedFiles)
+        {
+            await host.SaveAllAsync();
+        }
+
+        var path = git.FullPath(change.Path);
+        string text;
+        try
+        {
+            text = System.IO.File.Exists(path) ? Atoll.Core.Files.TextFile.Read(path).Text : "";
+        }
+        catch (Exception)
+        {
+            text = "";
+        }
+
+        if (!Atoll.Core.Editing.MergeConflicts.HasMarkers(text))
+        {
+            return true;
+        }
+
+        var answer = await new ConfirmDialog("В файле остались конфликты",
+                $"В «{System.IO.Path.GetFileName(path)}» ещё есть метки <<<<<<< / >>>>>>>. Если отметить файл решённым, они попадут в коммит.",
+                saveText: "Всё равно отметить", discardText: null)
+            .ShowDialog<ConfirmResult>(host.Window);
+        return answer == ConfirmResult.Save;
+    }
+
+    private void OnGitStageAllClick(object? sender, RoutedEventArgs e) => _ = StageAllAsync();
+
+    internal async Task StageAllAsync()
+    {
+        if (Git is not { } git)
+        {
+            return;
+        }
+
+        foreach (var conflict in Owner.Status?.Changes.Where(c => c.IsConflict).ToList() ?? [])
+        {
+            if (!await ConfirmResolvedAsync(git, conflict))
+            {
+                return;
+            }
+        }
+
+        var result = await git.StageAllAsync();
+        if (!result.Success)
+        {
+            GitMessage.Text = result.Message;
+        }
+
+        await RefreshAsync();
+    }
+
+    // ---------- Diff ----------
+
+    private async void OnGitRowTapped(object? sender, TappedEventArgs e)
+    {
+        // A tap on the +/− button is not a request to open the diff.
+        if (e.Source is Visual source && (source is Button || source.FindAncestorOfType<Button>() is not null))
+        {
+            return;
+        }
+
+        if (Git is not { } git || (sender as Control)?.DataContext is not GitChangeRow { Change: { } change } row)
+        {
+            return;
+        }
+
+        try
+        {
+            var diff = await git.GetDiffAsync(change, row.IsStagedRow);
+            if (string.IsNullOrWhiteSpace(diff))
+            {
+                GitMessage.Text = "Нет текстовых отличий (например, изменились только права доступа)";
+                return;
+            }
+
+            var key = $"{(row.IsStagedRow ? "staged" : "work")}:{change.Path}";
+            var title = $"{row.FileName} ({(row.IsStagedRow ? "индекс" : "изменения")})";
+            Owner.OpenDiff(key, title, change.Path, diff);
+        }
+        catch (Exception ex)
+        {
+            GitMessage.Text = $"Не удалось получить изменения: {ex.Message}";
+        }
+    }
+
+    // ---------- Commit ----------
+
+    private void OnCommitClick(object? sender, RoutedEventArgs e) => _ = CommitAsync();
+
+    private async Task CommitAsync()
+    {
+        if (Git is not { } git)
+        {
+            return;
+        }
+
+        var host = Owner.Host;
+        if (Owner.Status?.Changes.Count(c => c.IsConflict) is > 0 and var conflicts)
+        {
+            GitMessage.Text = $"Сначала решите конфликты ({conflicts}) и отметьте файлы решёнными (✓)";
+            return;
+        }
+
+        var message = (CommitMessage.Text ?? "").Trim();
+        if (message.Length == 0)
+        {
+            GitMessage.Text = "Напишите сообщение коммита";
+            CommitMessage.Focus();
+            return;
+        }
+
+        // Unsaved files would not get into the commit: offer to save them first.
+        if (host.HasUnsavedFiles)
+        {
+            var save = await new ConfirmDialog("Есть несохранённые файлы",
+                    "Несохранённые изменения не попадут в коммит. Сохранить их сейчас?",
+                    saveText: "Сохранить все", discardText: "Коммит без них")
+                .ShowDialog<ConfirmResult>(host.Window);
+            if (save == ConfirmResult.Cancel)
+            {
+                return;
+            }
+
+            if (save == ConfirmResult.Save)
+            {
+                await host.SaveAllAsync();
+            }
+        }
+
+        await RefreshAsync();
+        if (Owner.Status is not { } status || status.Changes.Count == 0)
+        {
+            GitMessage.Text = "Нечего коммитить: изменений нет";
+            return;
+        }
+
+        if (!status.Changes.Any(c => c.HasStagedChange))
+        {
+            var all = await new ConfirmDialog("Индекс пуст",
+                    "В индексе нет файлов. Добавить все изменения и закоммитить?",
+                    saveText: "Добавить все и закоммитить", discardText: null)
+                .ShowDialog<ConfirmResult>(host.Window);
+            if (all != ConfirmResult.Save)
+            {
+                return;
+            }
+
+            var add = await git.StageAllAsync();
+            if (!add.Success)
+            {
+                GitMessage.Text = add.Message;
+                return;
+            }
+        }
+
+        var result = await git.CommitAsync(message);
+        if (!result.Success)
+        {
+            // Typical: user.name / user.email not configured, or a hook rejected the commit.
+            GitMessage.Text = result.Message;
+            await RefreshAsync();
+            return;
+        }
+
+        CommitMessage.Text = "";
+        await RefreshAsync();
+        var firstLine = message.Split('\n')[0];
+        host.SetStatus($"Коммит создан: {firstLine}");
+        GitMessage.Text = "Коммит создан. Чтобы отправить его на сервер, нажмите «↑ Push».";
+        await Owner.RefreshHistoryIfOpenAsync();
+    }
+
+    // ---------- Sync and history buttons ----------
+
+    private void OnFetchClick(object? sender, RoutedEventArgs e) => _ = Owner.SyncAsync("fetch");
+    private void OnPullClick(object? sender, RoutedEventArgs e) => _ = Owner.SyncAsync("pull");
+    private void OnPushClick(object? sender, RoutedEventArgs e) => _ = Owner.SyncAsync("push");
+    private void OnShowHistoryClick(object? sender, RoutedEventArgs e) => _ = Owner.OpenHistoryAsync();
+
+    // ---------- Branches ----------
+
+    private async Task LoadBranchesAsync()
+    {
+        if (Git is not { } git)
+        {
+            return;
+        }
+
+        try
+        {
+            _branches = await git.GetBranchesAsync();
+            FillBranchRows();
+        }
+        catch (Exception ex)
+        {
+            GitMessage.Text = $"Ошибка git: {ex.Message}";
+        }
+    }
+
+    private void FillBranchRows()
+    {
+        var filter = (BranchFilter.Text ?? "").Trim();
+        bool Match(GitBranch b) => filter.Length == 0 || b.Name.Contains(filter, StringComparison.OrdinalIgnoreCase);
+
+        _branchRows.Clear();
+        var local = _branches.Where(b => !b.IsRemote && Match(b))
+            .OrderByDescending(b => b.IsCurrent).ToList();
+        var remote = _branches.Where(b => b.IsRemote && Match(b)).ToList();
+
+        if (local.Count > 0)
+        {
+            _branchRows.Add(BranchRow.Header("ЛОКАЛЬНЫЕ"));
+            foreach (var b in local) _branchRows.Add(BranchRow.For(b));
+        }
+
+        if (remote.Count > 0)
+        {
+            _branchRows.Add(BranchRow.Header("НА СЕРВЕРЕ"));
+            foreach (var b in remote) _branchRows.Add(BranchRow.For(b));
+        }
+    }
+
+    private void OnBranchRowTapped(object? sender, TappedEventArgs e)
+    {
+        if ((sender as Control)?.DataContext is BranchRow { Branch: { } branch })
+        {
+            _ = SwitchBranchAsync(branch);
+        }
+    }
+
+    private void OnBranchSwitchClick(object? sender, RoutedEventArgs e)
+    {
+        if ((sender as Control)?.DataContext is BranchRow { Branch: { } branch })
+        {
+            _ = SwitchBranchAsync(branch);
+        }
+    }
+
+    private async Task SwitchBranchAsync(GitBranch branch)
+    {
+        BranchFlyout.Hide();
+        if (Git is not { } git || branch.IsCurrent)
+        {
+            return;
+        }
+
+        // A remote branch: switch to the local branch with the same name, or create one that tracks it.
+        GitResult result;
+        if (branch.IsRemote)
+        {
+            var localName = branch.Name[(branch.Name.IndexOf('/') + 1)..];
+            result = _branches.Any(b => !b.IsRemote && b.Name == localName)
+                ? await git.SwitchAsync(localName)
+                : await git.SwitchToRemoteAsync(branch.Name);
+        }
+        else
+        {
+            result = await git.SwitchAsync(branch.Name);
+        }
+
+        await Owner.AfterGitChangeAsync(result, $"Переключено на ветку {branch.Name}");
+        if (result.Success)
+        {
+            await Owner.Host.ReloadOpenFilesFromDiskAsync();
+        }
+    }
+
+    private void OnCreateBranchClick(object? sender, RoutedEventArgs e) => _ = CreateBranchAsync();
+
+    private async Task CreateBranchAsync()
+    {
+        var name = (NewBranchName.Text ?? "").Trim();
+        if (Git is not { } git || name.Length == 0)
+        {
+            NewBranchName.Focus();
+            return;
+        }
+
+        BranchFlyout.Hide();
+        var result = await git.CreateBranchAsync(name);
+        if (result.Success)
+        {
+            NewBranchName.Text = "";
+        }
+
+        await Owner.AfterGitChangeAsync(result, $"Создана ветка {name}");
+    }
+
+    private async void OnBranchRenameClick(object? sender, RoutedEventArgs e)
+    {
+        if (Git is not { } git || (sender as Control)?.DataContext is not BranchRow { Branch: { IsRemote: false } branch })
+        {
+            return;
+        }
+
+        BranchFlyout.Hide();
+        var newName = await new InputDialog("Переименовать ветку", $"Новое имя для «{branch.Name}»:", branch.Name, "Переименовать")
+            .ShowDialog<string?>(Owner.Host.Window);
+        if (string.IsNullOrWhiteSpace(newName) || newName == branch.Name)
+        {
+            return;
+        }
+
+        await Owner.AfterGitChangeAsync(await git.RenameBranchAsync(branch.Name, newName), $"Ветка переименована: {newName}");
+    }
+
+    private async void OnBranchDeleteClick(object? sender, RoutedEventArgs e)
+    {
+        if (Git is not { } git || (sender as Control)?.DataContext is not BranchRow { Branch: { IsRemote: false } branch })
+        {
+            return;
+        }
+
+        BranchFlyout.Hide();
+        if (branch.IsCurrent)
+        {
+            GitMessage.Text = "Нельзя удалить текущую ветку: сначала переключитесь на другую";
+            return;
+        }
+
+        var window = Owner.Host.Window;
+        var confirm = await new ConfirmDialog("Удалить ветку?",
+                $"Удалить локальную ветку «{branch.Name}»? Ветка на сервере (если есть) останется.",
+                saveText: "Удалить", discardText: null)
+            .ShowDialog<ConfirmResult>(window);
+        if (confirm != ConfirmResult.Save)
+        {
+            return;
+        }
+
+        var result = await git.DeleteBranchAsync(branch.Name, force: false);
+        if (!result.Success && result.Message.Contains("not fully merged"))
+        {
+            var force = await new ConfirmDialog("Ветка не слита",
+                    $"В ветке «{branch.Name}» есть коммиты, которых нет в других ветках. Они будут потеряны. Удалить всё равно?",
+                    saveText: "Удалить с коммитами", discardText: null)
+                .ShowDialog<ConfirmResult>(window);
+            if (force != ConfirmResult.Save)
+            {
+                return;
+            }
+
+            result = await git.DeleteBranchAsync(branch.Name, force: true);
+        }
+
+        await Owner.AfterGitChangeAsync(result, $"Ветка удалена: {branch.Name}");
+    }
+}

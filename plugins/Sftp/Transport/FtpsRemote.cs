@@ -1,0 +1,433 @@
+using Atoll.Core.Security;
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Net;
+using System.Net.Security;
+using System.Security.Cryptography;
+using System.Security.Cryptography.X509Certificates;
+using System.Threading;
+using System.Threading.Tasks;
+using FluentFTP;
+using FluentFTP.Exceptions;
+using Atoll.Core.Files;
+using SftpPlugin.Core;
+
+namespace SftpPlugin.Transport;
+
+/// <summary>
+/// FTPS through FluentFTP; always TLS, plain FTP is not offered (the password would travel in clear text).
+/// A certificate the system trusts is accepted; a self-signed one (common on cheap hosting) only if the
+/// user trusted its fingerprint.
+/// </summary>
+public sealed class FtpsConnector : IRemoteConnector
+{
+    private readonly SyncProfile _profile;
+    private readonly KnownHosts _knownHosts;
+    private readonly ISecretStore _secrets;
+
+    public FtpsConnector(SyncProfile profile, KnownHosts knownHosts, ISecretStore secrets)
+    {
+        _profile = profile;
+        _knownHosts = knownHosts;
+        _secrets = secrets;
+    }
+
+    public async Task<IRemoteFiles> ConnectAsync(CancellationToken cancellation)
+    {
+        var config = new FtpConfig
+        {
+            EncryptionMode = _profile.Protocol == SyncProtocol.FtpsImplicit ? FtpEncryptionMode.Implicit : FtpEncryptionMode.Explicit,
+            DataConnectionType = FtpDataConnectionType.AutoPassive,
+            ConnectTimeout = 20_000,
+            ReadTimeout = 60_000,
+            DataConnectionConnectTimeout = 20_000,
+            DataConnectionReadTimeout = 60_000,
+            SocketKeepAlive = true,
+            RetryAttempts = 1,
+        };
+
+        var client = new AsyncFtpClient(_profile.Host.Trim(), new NetworkCredential(_profile.User.Trim(), _secrets.Get(_profile.SecretKey) ?? ""), _profile.EffectivePort, config);
+
+        UntrustedServerException? untrusted = null;
+        client.ValidateCertificate += (_, e) =>
+        {
+            if (e.PolicyErrors == SslPolicyErrors.None)
+            {
+                e.Accept = true;
+                return;
+            }
+
+            var certificate = X509CertificateLoader.LoadCertificate(e.Certificate.GetRawCertData());
+            var fingerprint = "SHA256:" + Convert.ToHexString(SHA256.HashData(certificate.RawData));
+            var trust = _knownHosts.Check(_profile.ServerKey, fingerprint);
+            e.Accept = trust == HostTrust.Trusted;
+            if (!e.Accept)
+            {
+                untrusted ??= new UntrustedServerException(_profile.ServerKey, fingerprint, trust,
+                    $"сертификат: {certificate.Subject}\nвыдан: {certificate.Issuer}\nдействует: {certificate.NotBefore:dd.MM.yyyy} — {certificate.NotAfter:dd.MM.yyyy}\n{CertificateProblems.Describe(e.PolicyErrors)}");
+            }
+        };
+
+        try
+        {
+            await client.Connect(cancellation).ConfigureAwait(false);
+        }
+        catch (Exception ex)
+        {
+            await client.DisposeAsync().ConfigureAwait(false);
+            if (untrusted is not null)
+            {
+                throw untrusted;
+            }
+
+            if (ex is FtpAuthenticationException)
+            {
+                throw new LoginFailedException("сервер не принял пользователя или пароль", ex);
+            }
+
+            throw new IOException(ex switch
+            {
+                FtpAuthenticationException => "сервер не принял пользователя или пароль",
+                FtpSecurityNotAvailableException => "сервер не поддерживает FTPS (TLS) — без шифрования подключаться не будем",
+                System.Net.Sockets.SocketException s => $"не удалось подключиться: {s.Message}",
+                TimeoutException or OperationCanceledException => "сервер не отвечает",
+                _ => ex.Message,
+            }, ex);
+        }
+
+        var root = _profile.RemoteRoot.Trim();
+        if (!root.StartsWith('/'))
+        {
+            root = SyncPaths.ToRemote(await client.GetWorkingDirectory(cancellation).ConfigureAwait(false), root.Trim('/'));
+        }
+
+        return new FtpsRemote(client, root.TrimEnd('/'));
+    }
+}
+
+/// <summary>Why the system did not accept a server certificate, in words a site owner understands.</summary>
+internal static class CertificateProblems
+{
+    public static string Describe(SslPolicyErrors errors)
+    {
+        var lines = new List<string>();
+        if (errors.HasFlag(SslPolicyErrors.RemoteCertificateNotAvailable))
+        {
+            lines.Add("сервер не прислал сертификат");
+        }
+
+        if (errors.HasFlag(SslPolicyErrors.RemoteCertificateNameMismatch))
+        {
+            lines.Add("имя в сертификате не совпадает с адресом сервера");
+        }
+
+        if (errors.HasFlag(SslPolicyErrors.RemoteCertificateChainErrors))
+        {
+            lines.Add("сертификат не подписан известным центром (самоподписанный) или просрочен");
+        }
+
+        return lines.Count == 0 ? "" : "почему спрашиваем: " + string.Join("; ", lines);
+    }
+}
+
+internal sealed class FtpsRemote : IRemoteFiles, IRemoteBrowser
+{
+    private readonly AsyncFtpClient _client;
+    private readonly string _root;
+
+    public FtpsRemote(AsyncFtpClient client, string root)
+    {
+        _client = client;
+        _root = root;
+    }
+
+    /// <summary>
+    /// MLSD gives seconds in UTC. Without it, LIST shows minutes in the server's own time zone —
+    /// fine here, since server times are only ever compared with earlier server times.
+    /// </summary>
+    public TimeSpan TimePrecision => _client.HasFeature(FtpCapability.MLST) ? TimeSpan.FromSeconds(1) : TimeSpan.FromMinutes(1);
+
+    private string Full(string path) => SyncPaths.ToRemote(_root, path);
+
+    public string Root => _root.Length == 0 ? "/" : _root;
+
+    public Task<IReadOnlyList<RemoteEntry>> ListFolderAsync(string absolutePath, CancellationToken cancellation) =>
+        Explained(async () =>
+        {
+            var entries = new List<RemoteEntry>();
+            foreach (var entry in await _client.GetListing(absolutePath, cancellation).ConfigureAwait(false))
+            {
+                if (entry.Name is "." or ".." || entry.Name.EndsWith(SyncPaths.TempSuffix, StringComparison.Ordinal))
+                {
+                    continue;
+                }
+
+                var isDirectory = entry.Type == FtpObjectType.Directory
+                                  || entry.Type == FtpObjectType.Link && entry.LinkObject?.Type == FtpObjectType.Directory;
+                if (entry.Type == FtpObjectType.Link && entry.LinkObject is null)
+                {
+                    isDirectory = await _client.DirectoryExists(SyncPaths.ToRemote(absolutePath, entry.Name), cancellation).ConfigureAwait(false);
+                }
+
+                if (isDirectory || entry.Type == FtpObjectType.File)
+                {
+                    entries.Add(new RemoteEntry(entry.Name, isDirectory, isDirectory ? 0 : entry.Size));
+                }
+            }
+
+            // Many FTP servers answer a missing folder with an empty listing.
+            if (entries.Count == 0 && absolutePath != "/" && !await _client.DirectoryExists(absolutePath, cancellation).ConfigureAwait(false))
+            {
+                throw new IOException($"нет такой папки: {absolutePath}");
+            }
+
+            return RemoteBrowsing.Sorted(entries);
+        });
+
+    public Task<Dictionary<string, FileState>> ListAsync(IgnoreRules rules, CancellationToken cancellation) =>
+        Explained(() => ListCoreAsync(rules, cancellation));
+
+    public Task<FileState?> StatAsync(string path, CancellationToken cancellation) =>
+        Explained(() => StatCoreAsync(path, cancellation));
+
+    public Task<FileState> UploadAsync(string path, Stream content, CancellationToken cancellation) =>
+        Explained(() => UploadCoreAsync(path, content, cancellation));
+
+    public Task DownloadAsync(string path, Stream destination, CancellationToken cancellation) =>
+        Explained(async () => { await DownloadCoreAsync(path, destination, cancellation).ConfigureAwait(false); return true; });
+
+    public Task DeleteAsync(string path, CancellationToken cancellation) =>
+        Explained(async () => { await DeleteCoreAsync(path, cancellation).ConfigureAwait(false); return true; });
+
+    /// <summary>FluentFTP wraps the server's answer ("553 Permission denied") in "see InnerException": show the answer.</summary>
+    private static async Task<T> Explained<T>(Func<Task<T>> operation)
+    {
+        try
+        {
+            return await operation().ConfigureAwait(false);
+        }
+        catch (FtpException ex)
+        {
+            Exception reason = ex;
+            while (reason.InnerException is { } next)
+            {
+                reason = next;
+            }
+
+            throw new IOException(reason is FtpCommandException { CompletionCode: "550" or "553" } || reason.Message.Contains("denied", StringComparison.OrdinalIgnoreCase)
+                ? $"нет прав на сервере ({reason.Message.Trim()})"
+                : reason.Message.Trim(), ex);
+        }
+    }
+
+    private async Task<Dictionary<string, FileState>> ListCoreAsync(IgnoreRules rules, CancellationToken cancellation)
+    {
+        var result = new Dictionary<string, FileState>(StringComparer.Ordinal);
+        var pending = new Stack<string>();
+        pending.Push("");
+        while (pending.Count > 0)
+        {
+            var folder = pending.Pop();
+            foreach (var entry in await _client.GetListing(Full(folder), cancellation).ConfigureAwait(false))
+            {
+                if (entry.Name is "." or ".." || entry.Name.EndsWith(SyncPaths.TempSuffix, StringComparison.Ordinal))
+                {
+                    continue;
+                }
+
+                var relative = folder.Length == 0 ? entry.Name : folder + "/" + entry.Name;
+                if (entry.Type == FtpObjectType.Directory)
+                {
+                    if (!rules.IsIgnored(relative, isDirectory: true))
+                    {
+                        pending.Push(relative);
+                    }
+                }
+                else if (entry.Type == FtpObjectType.File && !rules.IsIgnored(relative, isDirectory: false))
+                {
+                    result[relative] = new FileState(entry.Size, AsUtc(entry.Modified));
+                }
+            }
+        }
+
+        return result;
+    }
+
+    private async Task<FileState?> StatCoreAsync(string path, CancellationToken cancellation)
+    {
+        var info = await _client.GetObjectInfo(Full(path), true, cancellation).ConfigureAwait(false);
+        return info is null || info.Type != FtpObjectType.File ? null : new FileState(info.Size, AsUtc(info.Modified));
+    }
+
+    /// <summary>
+    /// Through a temporary name and a rename, like SFTP: the site never serves a half-written file.
+    /// Not through <c>UploadStream</c>: it pauses 100 ms after every file "to let the socket drain"
+    /// (FluentFTP 55.1.0) — 300 small files took 10 s instead of 2. The server's "226" after the data
+    /// connection closes is what says the file arrived, and the size is checked afterwards.
+    /// </summary>
+    private async Task<FileState> UploadCoreAsync(string path, Stream content, CancellationToken cancellation)
+    {
+        var target = Full(path);
+        var temp = target + SyncPaths.TempSuffix;
+        await EnsureFolderAsync(path, cancellation).ConfigureAwait(false);
+        var exists = await _client.FileExists(target, cancellation).ConfigureAwait(false);
+        var mode = exists ? await TryGetChmodAsync(target, cancellation).ConfigureAwait(false) : 0;
+
+        long sent;
+        var stream = await _client.OpenWrite(temp, FtpDataType.Binary, -1, cancellation).ConfigureAwait(false);
+        try
+        {
+            await content.CopyToAsync(stream, 81920, cancellation).ConfigureAwait(false);
+            sent = stream.Position;
+        }
+        finally
+        {
+            await stream.DisposeAsync().ConfigureAwait(false);
+        }
+
+        // Closing the data connection does not read the answer (it would be dropped as stale data
+        // before the next command, together with a refusal like "552 quota exceeded").
+        var reply = await _client.GetReply(cancellation).ConfigureAwait(false);
+        if (!reply.Success)
+        {
+            throw new IOException(reply.Code is "550" or "553" ? $"нет прав на сервере ({reply.Message.Trim()})" : $"сервер не принял файл ({reply.Code} {reply.Message.Trim()})");
+        }
+
+        try
+        {
+            var written = await _client.GetFileSize(temp, -1, cancellation).ConfigureAwait(false);
+            if (written >= 0 && written != sent)
+            {
+                throw new IOException($"сервер получил {written} байт из {sent}");
+            }
+
+            if (mode > 0)
+            {
+                try { await _client.Chmod(temp, mode, cancellation).ConfigureAwait(false); } catch (FtpException) { }
+            }
+
+            try
+            {
+                // Most servers (vsftpd, ProFTPD, Pure-FTPd, FileZilla Server) replace the target on rename.
+                await _client.Rename(temp, target, cancellation).ConfigureAwait(false);
+            }
+            catch (FtpCommandException) when (exists)
+            {
+                await _client.DeleteFile(target, cancellation).ConfigureAwait(false);
+                await _client.Rename(temp, target, cancellation).ConfigureAwait(false);
+            }
+        }
+        catch
+        {
+            try { await _client.DeleteFile(temp, CancellationToken.None).ConfigureAwait(false); } catch (Exception) { }
+            throw;
+        }
+
+        return await StatCoreAsync(path, cancellation).ConfigureAwait(false)
+               ?? throw new IOException("файл не появился на сервере после отправки");
+    }
+
+    private readonly HashSet<string> _madeFolders = new(StringComparer.Ordinal);
+
+    /// <summary>Creates the file's folders on the server, asking about each one once per connection.</summary>
+    private async Task EnsureFolderAsync(string path, CancellationToken cancellation)
+    {
+        var slash = path.LastIndexOf('/');
+        if (slash < 0)
+        {
+            return;
+        }
+
+        var folder = "";
+        foreach (var part in path[..slash].Split('/'))
+        {
+            folder = folder.Length == 0 ? part : folder + "/" + part;
+            if (_madeFolders.Contains(folder))
+            {
+                continue;
+            }
+
+            if (!await _client.DirectoryExists(Full(folder), cancellation).ConfigureAwait(false))
+            {
+                try
+                {
+                    await _client.CreateDirectory(Full(folder), false, cancellation).ConfigureAwait(false);
+                }
+                catch (FtpException)
+                {
+                    // Another connection may have made it at the same moment.
+                    if (!await _client.DirectoryExists(Full(folder), cancellation).ConfigureAwait(false))
+                    {
+                        throw;
+                    }
+                }
+            }
+
+            _madeFolders.Add(folder);
+        }
+    }
+
+    /// <summary>Permissions as "644" read as a number; 0 when the server does not tell (SITE CHMOD is optional).</summary>
+    private async Task<int> TryGetChmodAsync(string target, CancellationToken cancellation)
+    {
+        try
+        {
+            return await _client.GetChmod(target, cancellation).ConfigureAwait(false);
+        }
+        catch (FtpException)
+        {
+            return 0;
+        }
+    }
+
+    private async Task DownloadCoreAsync(string path, Stream destination, CancellationToken cancellation)
+    {
+        if (!await _client.DownloadStream(destination, Full(path), 0, null, cancellation).ConfigureAwait(false))
+        {
+            throw new IOException("не удалось скачать файл");
+        }
+    }
+
+    private async Task DeleteCoreAsync(string path, CancellationToken cancellation)
+    {
+        try
+        {
+            await _client.DeleteFile(Full(path), cancellation).ConfigureAwait(false);
+        }
+        catch (FtpCommandException)
+        {
+            if (await _client.FileExists(Full(path), cancellation).ConfigureAwait(false))
+            {
+                throw;
+            }
+        }
+    }
+
+    /// <summary>The time as the server reports it; marked UTC so that it is stored without local conversion.</summary>
+    private static DateTimeOffset AsUtc(DateTime time) =>
+        new(DateTime.SpecifyKind(time, DateTimeKind.Utc), TimeSpan.Zero);
+
+    public async ValueTask DisposeAsync()
+    {
+        try
+        {
+            await _client.Disconnect(CancellationToken.None).ConfigureAwait(false);
+        }
+        catch (Exception)
+        {
+            // already gone
+        }
+
+        await _client.DisposeAsync().ConfigureAwait(false);
+    }
+}
+
+/// <summary>The right connector for a profile.</summary>
+public static class RemoteConnectors
+{
+    public static IRemoteConnector For(SyncProfile profile, KnownHosts knownHosts, ISecretStore secrets) =>
+        profile.Protocol == SyncProtocol.Sftp
+            ? new SftpConnector(profile, knownHosts, secrets)
+            : new FtpsConnector(profile, knownHosts, secrets);
+}

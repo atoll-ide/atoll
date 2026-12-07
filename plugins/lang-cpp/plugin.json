@@ -1,0 +1,180 @@
+{
+  "id": "lang-cpp",
+  "name": "C/C++",
+  "description": "Подсказки при наведении, параметры, переход к определению, автодополнение и проверка ошибок — сервер clangd (Apache 2.0 с исключением LLVM; готовая сборка с GitHub, ставится в папку плагина по первому файлу C/C++, с вашего согласия; со свободным компилятором берётся его собственный clangd). Заголовки — у компилятора по умолчанию. Для проекта со сборкой нужен compile_commands.json (для CMake IDE включает его сама, clangd находит его и в папке build) или compile_flags.txt в корне. Сниппеты и правила набора. Подсветка встроенная базовая.",
+  "version": "1.4.0",
+  "contributes": {
+    "runners": [
+      {
+        "language": "cpp", "name": "C++ (компилятор по умолчанию)",
+        "command": "${fileDirname}\\${fileBasenameNoExtension}.exe",
+        "compilers": {
+          "llvm-mingw": { "command": "clang++", "args": [ "-std=c++20", "-g", "-Wall", "-fmessage-length=0", "${file}", "-o", "${fileDirname}\\${fileBasenameNoExtension}.exe" ] },
+          "msvc": { "command": "cl", "args": [ "/nologo", "/EHsc", "/std:c++20", "/W3", "/utf-8", "${file}", "/Fe:${fileDirname}\\${fileBasenameNoExtension}.exe", "/Fo:${fileDirname}\\${fileBasenameNoExtension}.obj" ] }
+        }
+      },
+      {
+        "language": "c", "name": "C (компилятор по умолчанию)",
+        "command": "${fileDirname}\\${fileBasenameNoExtension}.exe",
+        "compilers": {
+          "llvm-mingw": { "command": "clang", "args": [ "-std=c17", "-g", "-Wall", "-fmessage-length=0", "${file}", "-o", "${fileDirname}\\${fileBasenameNoExtension}.exe" ] },
+          "msvc": { "command": "cl", "args": [ "/nologo", "/std:c17", "/W3", "/utf-8", "/TC", "${file}", "/Fe:${fileDirname}\\${fileBasenameNoExtension}.exe", "/Fo:${fileDirname}\\${fileBasenameNoExtension}.obj" ] }
+        }
+      }
+    ],
+    "languages": [
+      {
+        "id": "c",
+        "aliases": [
+          "C"
+        ],
+        "extensions": [
+          ".c",
+          ".i"
+        ],
+        "configuration": "language-configuration.json"
+      },
+      {
+        "id": "cpp",
+        "aliases": [
+          "C++",
+          "Cpp"
+        ],
+        "extensions": [
+          ".cpp",
+          ".cppm",
+          ".cc",
+          ".ccm",
+          ".cxx",
+          ".cxxm",
+          ".c++",
+          ".hpp",
+          ".hh",
+          ".hxx",
+          ".h++",
+          ".h",
+          ".ii",
+          ".ino",
+          ".inl",
+          ".ipp",
+          ".ixx",
+          ".tpp",
+          ".txx"
+        ],
+        "configuration": "language-configuration.json"
+      }
+    ],
+    "snippets": [
+      {
+        "language": "c",
+        "path": "snippets/c.json"
+      },
+      {
+        "language": "cpp",
+        "path": "snippets/cpp.json"
+      }
+    ],
+    "languageServers": [
+      {
+        "id": "cpp",
+        "name": "C/C++",
+        "languages": [
+          "c",
+          "cpp"
+        ],
+        "notice": "clangd берёт заголовки стандартной библиотеки (<iostream>, <vector>, windows.h) у компилятора по умолчанию («Настройки» → «Инструменты» → C++). Со свободным компилятором IDE запускает его собственный clangd — скачивать отдельно не нужно; с MSVC — скачанный clangd в окружении Build Tools (как Developer Command Prompt). Без компилятора подсказки работают только для вашего кода, а #include стандартных файлов помечается ошибкой.",
+        "compilers": {
+          "llvm-mingw": { "command": "bin/clangd.exe" },
+          "msvc": {}
+        },
+        "archive": {
+          "package": "clangd",
+          "version": "23.1.0",
+          "downloads": {
+            "win-x64": {
+              "url": "https://github.com/clangd/clangd/releases/download/23.1.0/clangd-windows-23.1.0.zip",
+              "sha256": "23412a240756a162e7b98a282f36aa2a23a88db5ce16a0cbc4fef7253768c810",
+              "size": 29690805
+            }
+          },
+          "command": "bin/clangd.exe",
+          "args": [
+            "--background-index",
+            "--clang-tidy",
+            "--header-insertion-decorators=false",
+            "--log=error"
+          ]
+        }
+      }
+    ],
+    "tools": [
+      {
+        "id": "cmake",
+        "name": "CMake",
+        "version": "4.5.1",
+        "executable": "bin/cmake.exe",
+        "minVersion": "3.21",
+        "systemNames": [ "cmake.exe" ],
+        "path": [ "bin" ],
+        "license": "https://github.com/Kitware/CMake/blob/master/LICENSE.rst",
+        "notice": "Нужен для проектов CMake (CMakeLists.txt): IDE сама предлагает «CMake: собрать» в списке рядом с ▶.",
+        "downloads": {
+          "win-x64": {
+            "url": "https://github.com/Kitware/CMake/releases/download/v4.5.1/cmake-4.5.1-windows-x86_64.zip",
+            "sha256": "bfe6eadb245dc8213e0d3feea316b520cb2aae92f5667ffd76059ba6b05c430c",
+            "size": 56581138
+          },
+          "win-arm64": {
+            "url": "https://github.com/Kitware/CMake/releases/download/v4.5.1/cmake-4.5.1-windows-arm64.zip",
+            "sha256": "6782f11382941bb85c406eb3bd32a702222d8956535ae9cec5ee77395be2cc78",
+            "size": 54265031
+          }
+        }
+      },
+      {
+        "id": "ninja",
+        "name": "Ninja",
+        "version": "1.13.2",
+        "executable": "ninja.exe",
+        "systemNames": [ "ninja.exe" ],
+        "path": [ "." ],
+        "license": "https://github.com/ninja-build/ninja/blob/master/COPYING",
+        "notice": "Быстрая сборка для CMake: проекты CMake IDE собирает генератором Ninja.",
+        "downloads": {
+          "win-x64": {
+            "url": "https://github.com/ninja-build/ninja/releases/download/v1.13.2/ninja-win.zip",
+            "sha256": "07fc8261b42b20e71d1720b39068c2e14ffcee6396b76fb7a795fb460b78dc65",
+            "size": 291570
+          },
+          "win-arm64": {
+            "url": "https://github.com/ninja-build/ninja/releases/download/v1.13.2/ninja-winarm64.zip",
+            "sha256": "e52f0bdef9dfb1003229dbd6508a508c4073fd017247002adc66e5e806cb0391",
+            "size": 270354
+          }
+        }
+      },
+      {
+        "id": "llvm-mingw",
+        "name": "Свободный компилятор C/C++ (LLVM/Clang + MinGW)",
+        "version": "20261117",
+        "executable": "bin/clang++.exe",
+        "systemNames": [ "x86_64-w64-mingw32-clang++.exe", "aarch64-w64-mingw32-clang++.exe" ],
+        "path": [ "bin" ],
+        "license": "https://github.com/mstorsjo/llvm-mingw/blob/master/LICENSE.txt",
+        "notice": "Clang 23 и библиотеки MinGW-w64 (llvm-mingw): clang, clang++, gcc/g++ (те же clang), make, lldb. Без прав администратора. Программы, собранные им, по двоичному формату не совместимы с библиотеками MSVC: для проектов Visual Studio и Unreal нужен компилятор Microsoft. Распространяя собранную программу, приложите уведомление рантайма MinGW-w64 (share/mingw32/COPYING.MinGW-w64-runtime.txt в папке компилятора); с ключом -static программа не требует его DLL.",
+        "downloads": {
+          "win-x64": {
+            "url": "https://github.com/mstorsjo/llvm-mingw/releases/download/20261117/llvm-mingw-20261117-ucrt-x86_64.zip",
+            "sha256": "4d002e330a0f703625aa5ccbc37e96f8f824413e163bfc7336774aabd2c3a412",
+            "size": 191082415
+          },
+          "win-arm64": {
+            "url": "https://github.com/mstorsjo/llvm-mingw/releases/download/20261117/llvm-mingw-20261117-ucrt-aarch64.zip",
+            "sha256": "c7f56de1d7aca15196c19083a799205390397b8b87a825aec3485e1e4f3c2cdd",
+            "size": 186213427
+          }
+        }
+      }
+    ]
+  }
+}

@@ -1,0 +1,376 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Text.Json;
+using System.Text.Json.Nodes;
+using System.Text.Json.Serialization;
+
+namespace Atoll.Core.Languages;
+
+/// <summary>A language server from npm, run with the IDE's own Node.js.</summary>
+public sealed class NpmServer
+{
+    /// <summary>Packages for "npm install", e.g. ["typescript-language-server", "typescript@6"].</summary>
+    public List<string> Packages { get; set; } = new();
+
+    /// <summary>The package whose "bin" script is the server.</summary>
+    public string BinPackage { get; set; } = "";
+
+    /// <summary>Name of the bin entry when the package has several; default: the one named like the package, else the first.</summary>
+    public string? Bin { get; set; }
+
+    public List<string> Args { get; set; } = new();
+
+    /// <summary>
+    /// Install without optional dependencies ("npm install --omit=optional"): for a package that bundles a
+    /// big program as an optional dependency the user may already have (an agent adapter and its agent).
+    /// </summary>
+    public bool OmitOptional { get; set; }
+
+    /// <summary>
+    /// Let npm run the packages' install scripts. Off: a script runs with the user's rights at install time,
+    /// and none of our servers needs one (checked 29.11.2026: the only ones in their trees are fsevents —
+    /// macOS only — and banners of protobufjs and core-js). See docs/SECURITY.md, S6.
+    /// </summary>
+    public bool AllowInstallScripts { get; set; }
+}
+
+/// <summary>
+/// A fix-up after installing, for packages whose files are not where their own code looks for them:
+/// files matching <see cref="Pattern"/> in <see cref="Copy"/> are copied to <see cref="To"/> (both
+/// relative to the server folder). The package's files themselves are not changed.
+/// </summary>
+public sealed class AfterInstallStep
+{
+    public string Copy { get; set; } = "";
+    public string To { get; set; } = "";
+    public string Pattern { get; set; } = "*";
+}
+
+/// <summary>A language server that is a .NET tool (NuGet), run with the installed .NET.</summary>
+public sealed class DotnetToolServer
+{
+    /// <summary>NuGet package id, e.g. "roslyn-language-server".</summary>
+    public string Package { get; set; } = "";
+
+    /// <summary>Exact version, or null for the latest.</summary>
+    public string? Version { get; set; }
+
+    /// <summary>Allow prerelease versions (some servers only publish those).</summary>
+    public bool Prerelease { get; set; }
+
+    /// <summary>The tool's command, e.g. "roslyn-language-server".</summary>
+    public string Command { get; set; } = "";
+
+    public List<string> Args { get; set; } = new();
+}
+
+/// <summary>One downloadable file of an <see cref="ArchiveServer"/>: where it is and its SHA-256.</summary>
+public sealed class ArchiveDownload
+{
+    public string Url { get; set; } = "";
+    public string Sha256 { get; set; } = "";
+
+    /// <summary>Size in bytes, for the question to the user; 0 when unknown.</summary>
+    public long Size { get; set; }
+}
+
+/// <summary>
+/// A language server published as a ready-made program: a .zip or .tar.gz (or a bare executable) per
+/// platform, checked against its SHA-256 and unpacked into the shared store. An archive with one top
+/// folder (clangd_23.1.0/...) is unpacked without it.
+/// </summary>
+public sealed class ArchiveServer
+{
+    /// <summary>Name for the store folder and the install stamp, e.g. "clangd".</summary>
+    public string Package { get; set; } = "";
+
+    public string Version { get; set; } = "";
+
+    /// <summary>Platform ("win-x64", "win-arm64", "linux-x64", "osx-arm64", ...) → file.</summary>
+    [JsonObjectCreationHandling(JsonObjectCreationHandling.Populate)] // keeps the case-insensitive dictionary
+    public Dictionary<string, ArchiveDownload> Downloads { get; set; } = new(StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>The program inside the unpacked folder, e.g. "bin/clangd.exe" (with <see cref="Host"/>: the file it runs).</summary>
+    public string Command { get; set; } = "";
+
+    public List<string> Args { get; set; } = new();
+
+    /// <summary>
+    /// Programs of the system that run the package (e.g. "pwsh.exe", "%ProgramFiles%\PowerShell\7\pwsh.exe",
+    /// "powershell.exe"): the first one found starts the server with <see cref="Args"/>. Empty: <see cref="Command"/> is the program.
+    /// </summary>
+    public List<string> Host { get; set; } = new();
+
+    /// <summary>
+    /// Paths inside the archive that are not unpacked (optional data the server does not need),
+    /// "/"-separated, "*" for one path segment, e.g. "PSScriptAnalyzer/*/compatibility_profiles".
+    /// </summary>
+    public List<string> Exclude { get; set; } = new();
+
+    /// <summary>Whether an archive entry ("a/b/c.txt") is under one of the <see cref="Exclude"/> paths.</summary>
+    public static bool IsExcluded(string entryPath, IReadOnlyList<string> exclude)
+    {
+        if (exclude.Count == 0)
+        {
+            return false;
+        }
+
+        var segments = entryPath.Replace('\\', '/').Split('/', StringSplitOptions.RemoveEmptyEntries);
+        foreach (var pattern in exclude)
+        {
+            var parts = pattern.Replace('\\', '/').Split('/', StringSplitOptions.RemoveEmptyEntries);
+            if (parts.Length == 0 || parts.Length > segments.Length)
+            {
+                continue;
+            }
+
+            var match = true;
+            for (var i = 0; i < parts.Length && match; i++)
+            {
+                match = parts[i] == "*" || string.Equals(parts[i], segments[i], StringComparison.OrdinalIgnoreCase);
+            }
+
+            if (match)
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /// <summary>"win-x64" for this machine (the keys of <see cref="Downloads"/>), or null when unknown.</summary>
+    public static string? PlatformKey()
+    {
+        var os = OperatingSystem.IsWindows() ? "win" : OperatingSystem.IsLinux() ? "linux" : OperatingSystem.IsMacOS() ? "osx" : null;
+        var arch = System.Runtime.InteropServices.RuntimeInformation.OSArchitecture switch
+        {
+            System.Runtime.InteropServices.Architecture.X64 => "x64",
+            System.Runtime.InteropServices.Architecture.Arm64 => "arm64",
+            System.Runtime.InteropServices.Architecture.X86 => "x86",
+            _ => null,
+        };
+        return os is null || arch is null ? null : $"{os}-{arch}";
+    }
+
+    /// <summary>The file for this machine, or null when the server is not published for it.</summary>
+    public ArchiveDownload? ForThisMachine() =>
+        PlatformKey() is { } key && Downloads.TryGetValue(key, out var download) && download.Url.Length > 0 && download.Sha256.Length > 0
+            ? download
+            : null;
+}
+
+/// <summary>What a language server does differently with one compiler (see <see cref="ServerDefinition.Compilers"/>).</summary>
+public sealed class ServerCompilerVariant
+{
+    /// <summary>The compiler's own copy of the server, relative to the compiler's folder (e.g. "bin/clangd.exe"); null: the downloaded one.</summary>
+    public string? Command { get; set; }
+
+    /// <summary>Arguments added after the server's own; <c>${compilerDir}</c> is the compiler's folder.</summary>
+    public List<string> Args { get; set; } = new();
+}
+
+/// <summary>
+/// The C/C++ compiler a server is started for: its id ("llvm-mingw", "msvc"), its folder (llvm-mingw: the
+/// folder with bin\clang++.exe; MSVC: null) and the variables to set (MSVC: what vcvarsall.bat sets).
+/// </summary>
+public sealed record CompilerContext(string Id, string? Folder, IReadOnlyDictionary<string, string>? Environment)
+{
+    /// <summary>Same compiler in the same place (the environment follows from those).</summary>
+    public bool SameAs(CompilerContext? other) =>
+        other is not null && string.Equals(Id, other.Id, StringComparison.OrdinalIgnoreCase)
+                          && string.Equals(Folder, other.Folder, StringComparison.OrdinalIgnoreCase);
+}
+
+/// <summary>How a server starts with a compiler: <see cref="Program"/> instead of the downloaded one (null: the downloaded one), extra arguments, environment.</summary>
+public sealed record CompilerLaunch(string? Program, IReadOnlyList<string> Args, IReadOnlyDictionary<string, string>? Environment);
+
+/// <summary>
+/// A language server: which languages it handles and how to install and start it. Comes from
+/// "languageServers" in a language plugin's plugin.json. In initializationOptions, settings and
+/// arguments, <c>${serverDir}</c> is the folder with the server's files (shared by the plugins that use
+/// the same packages) and <c>${pluginDir}</c> the plugin's own folder for the server's data (indexes, logs).
+/// </summary>
+public sealed class ServerDefinition
+{
+    private static readonly JsonSerializerOptions JsonOptions = new()
+    {
+        PropertyNameCaseInsensitive = true,
+        ReadCommentHandling = JsonCommentHandling.Skip,
+        AllowTrailingCommas = true,
+    };
+
+    public string Id { get; set; } = "";
+    public string Name { get; set; } = "";
+    public List<string> Languages { get; set; } = new();
+    public NpmServer? Npm { get; set; }
+    public DotnetToolServer? DotnetTool { get; set; }
+    public ArchiveServer? Archive { get; set; }
+    public JsonObject? InitializationOptions { get; set; }
+
+    /// <summary>
+    /// Answers to the server's workspace/configuration requests: { "section": { ... } }. A request for
+    /// "basedpyright.analysis" gets the object at that dotted path; unknown sections get null (the server's defaults).
+    /// </summary>
+    public JsonObject? Settings { get; set; }
+
+    /// <summary>
+    /// Characters that open the completion list besides the ones the server announces, e.g. "@" for CSS
+    /// at-rules (the CSS server lists them, but does not ask to be called after "@").
+    /// </summary>
+    public List<string> CompletionTriggers { get; set; } = new();
+
+    /// <summary>Steps after npm install (see <see cref="AfterInstallStep"/>), run again when their result is missing.</summary>
+    public List<AfterInstallStep> AfterInstall { get; set; } = new();
+
+    /// <summary>What the user is told before installing (e.g. that a server is not open source), or null.</summary>
+    public string? Notice { get; set; }
+
+    /// <summary>
+    /// How the server depends on the C/C++ compiler in use (the keys are compiler ids: "llvm-mingw", "msvc").
+    /// A listed compiler starts the server in its environment (MSVC: what vcvarsall.bat sets); its
+    /// <see cref="ServerCompilerVariant.Command"/>, when the compiler has that program, is run instead of the
+    /// downloaded server (clangd of llvm-mingw finds the MinGW headers by itself, the downloaded one does not).
+    /// Empty: the server does not care which compiler is used.
+    /// </summary>
+    [JsonObjectCreationHandling(JsonObjectCreationHandling.Populate)] // keeps the case-insensitive dictionary
+    public Dictionary<string, ServerCompilerVariant> Compilers { get; set; } = new(StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>Depends on the compiler in use (see <see cref="Compilers"/>).</summary>
+    public bool UsesCompiler => Compilers.Count > 0;
+
+    /// <summary>
+    /// What changes with this compiler: the program (the compiler's own copy of the server, when it has
+    /// one), the extra arguments (<c>${compilerDir}</c> filled in) and the environment. Null when the
+    /// compiler is not listed, so the server starts as usual.
+    /// </summary>
+    public CompilerLaunch? LaunchWith(CompilerContext? compiler, Func<string, bool> fileExists)
+    {
+        if (compiler is null || !Compilers.TryGetValue(compiler.Id, out var variant))
+        {
+            return null;
+        }
+
+        string? program = null;
+        if (variant.Command is { Length: > 0 } command && compiler.Folder is { Length: > 0 } folder
+            && !Path.IsPathRooted(command) && !command.Split('/', '\\').Contains(".."))
+        {
+            var path = Path.GetFullPath(Path.Combine(folder, command));
+            program = fileExists(path) ? path : null;
+        }
+
+        var args = variant.Args
+            .Select(a => a.Replace("${compilerDir}", (compiler.Folder ?? "").Replace('\\', '/'), StringComparison.Ordinal))
+            .ToList();
+        return new CompilerLaunch(program, args, compiler.Environment);
+    }
+
+    /// <summary>The plugin this server belongs to (set by <see cref="LanguageRegistry"/>); it is installed in that plugin's folder.</summary>
+    [JsonIgnore]
+    public string PluginId { get; set; } = "";
+
+    /// <summary>Has what is needed to install and start it.</summary>
+    public bool IsValid => Id.Length > 0 && Languages.Count > 0
+                           && (Npm is { BinPackage.Length: > 0 }
+                               || DotnetTool is { Package.Length: > 0, Command.Length: > 0 }
+                               || Archive is { Package.Length: > 0, Version.Length: > 0, Command.Length: > 0, Downloads.Count: > 0 });
+
+    /// <summary>Needs the IDE's Node.js runtime.</summary>
+    public bool NeedsNode => Npm is not null;
+
+    /// <summary>The store section the files go to: "npm", "dotnet" or "archive".</summary>
+    public string StoreKind => Npm is not null ? "npm" : Archive is not null ? "archive" : "dotnet";
+
+    /// <summary>What gets installed, for the question to the user and the install stamp.</summary>
+    public string PackageList => Npm is { } npm
+        ? string.Join(" ", npm.Packages) + (npm.OmitOptional ? " --omit=optional" : "")
+        : DotnetTool is { } tool
+            ? tool.Package + (tool.Version is { } v ? "@" + v : tool.Prerelease ? "@prerelease" : "")
+            : Archive is { } archive
+                ? $"{archive.Package}@{archive.Version}"
+                : "";
+
+    public static List<ServerDefinition> LoadAll(string folder)
+    {
+        var list = new List<ServerDefinition>();
+        if (!Directory.Exists(folder))
+        {
+            return list;
+        }
+
+        foreach (var file in Directory.EnumerateFiles(folder, "*.json").OrderBy(f => f, StringComparer.OrdinalIgnoreCase))
+        {
+            try
+            {
+                var definition = JsonSerializer.Deserialize<ServerDefinition>(File.ReadAllText(file), JsonOptions);
+                if (definition is { IsValid: true })
+                {
+                    if (definition.Name.Length == 0)
+                    {
+                        definition.Name = definition.Id;
+                    }
+
+                    list.Add(definition);
+                }
+            }
+            catch (Exception)
+            {
+                // A broken pack must not break the others.
+            }
+        }
+
+        return list;
+    }
+
+    /// <summary>initializationOptions with ${serverDir} filled in; null when there are none.</summary>
+    public JsonNode? InitializationOptionsFor(string serverDir, string pluginDir) => Expand(InitializationOptions, serverDir, pluginDir);
+
+    /// <summary>
+    /// The answer to one workspace/configuration item: the settings at the dotted <paramref name="section"/>
+    /// ("basedpyright.analysis"), the whole settings for an empty section, null when there is nothing.
+    /// </summary>
+    public JsonNode? SettingsFor(string? section, string serverDir, string pluginDir)
+    {
+        if (Expand(Settings, serverDir, pluginDir) is not JsonObject settings)
+        {
+            return null;
+        }
+
+        if (string.IsNullOrEmpty(section))
+        {
+            return settings;
+        }
+
+        if (settings[section] is { } exact)
+        {
+            return exact.DeepClone(); // a key that itself contains dots
+        }
+
+        JsonNode? node = settings;
+        foreach (var part in section.Split('.'))
+        {
+            node = node is JsonObject obj ? obj[part] : null;
+            if (node is null)
+            {
+                return null;
+            }
+        }
+
+        return node.DeepClone();
+    }
+
+    /// <summary>Command line arguments with ${serverDir} filled in.</summary>
+    public List<string> ArgsFor(string serverDir, string pluginDir) =>
+        (Npm?.Args ?? DotnetTool?.Args ?? Archive?.Args ?? new List<string>())
+        .Select(a => a.Replace("${serverDir}", serverDir, StringComparison.Ordinal).Replace("${pluginDir}", pluginDir, StringComparison.Ordinal))
+        .ToList();
+
+    private static JsonNode? Expand(JsonObject? json, string serverDir, string pluginDir) =>
+        json is null
+            ? null
+            : JsonNode.Parse(json.ToJsonString()
+                .Replace("${serverDir}", serverDir.Replace("\\", "/"), StringComparison.Ordinal)
+                .Replace("${pluginDir}", pluginDir.Replace("\\", "/"), StringComparison.Ordinal));
+}

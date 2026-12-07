@@ -1,0 +1,47 @@
+# .NET
+bin/
+obj/
+*.user
+*.suo
+*.userprefs
+.vs/
+TestResults/
+*.nupkg
+publish/
+
+# IDE / editors
+.idea/
+.vscode/
+*.swp
+
+# OS
+Thumbs.db
+Desktop.ini
+.DS_Store
+
+# Local settings and secrets
+*.local.json
+.env
+.env.*
+secrets.json
+
+# Claude Code local files
+.claude/settings.local.json
+
+# Profiling and benchmark output
+BenchmarkDotNet.Artifacts/
+*.trace
+*.dmp
+
+# Build and run logs passed to Claude
+*.log
+
+# Logs and profiles of manual / automated app checks
+artifacts/
+
+# Private: the owner's working notes, not published (stay on disk, git does not keep them)
+/CLAUDE.md
+/docs/PROGRESS.md
+/docs/CHECKS.md
+/docs/LEARNING.md
+/docs/analysis.md

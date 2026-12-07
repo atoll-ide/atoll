@@ -1,0 +1,196 @@
+using System;
+using System.Linq;
+using System.Threading.Tasks;
+using Avalonia;
+using Avalonia.Input;
+using Avalonia.Interactivity;
+using Avalonia.Media;
+using Avalonia.Threading;
+using Atoll.App.Editor;
+using Atoll.Core.Editing;
+using Atoll.Core.Settings;
+
+namespace Atoll.App;
+
+/// <summary>
+/// The editor's settings ("Настройки → Редактор"): font and size (also Ctrl+wheel, Ctrl+= / Ctrl+- / Ctrl+0),
+/// wrapping (Alt+Z), default indentation, whitespace, current line, ruler and auto-save.
+/// </summary>
+public partial class MainWindow
+{
+    private DispatcherTimer? _autoSaveTimer;
+    private bool _autoSaving;
+
+    private EditorSettings EditorPrefs => _settings.Editor;
+
+    /// <summary>Indentation for files whose own indentation cannot be detected.</summary>
+    private IndentStyle DefaultIndent => new(!EditorPrefs.InsertSpaces, EditorPrefs.TabSize);
+
+    private void InitEditorSettings()
+    {
+        Deactivated += (_, _) =>
+        {
+            if (EditorPrefs.AutoSave == AutoSaveMode.OnFocusLost)
+            {
+                _ = AutoSaveAsync();
+            }
+        };
+
+        Command("editor.wordWrap", "Перенос строк: включить / выключить", "Alt+Z", ToggleWordWrap);
+        Command("editor.zoomIn", "Редактор: крупнее", "Ctrl+=|Ctrl+Num+", () => ZoomEditor(+1));
+        Command("editor.zoomOut", "Редактор: мельче", "Ctrl+-|Ctrl+Num-", () => ZoomEditor(-1));
+        Command("editor.zoomReset", "Редактор: обычный размер", "Ctrl+0|Ctrl+Num0", ResetEditorZoom);
+
+        ApplyEditorSettings();
+    }
+
+    /// <summary>Puts the settings into the editor; called on start and after every change in the settings page.</summary>
+    /// <summary>The editor settings on every editor.</summary>
+    private void ApplyEditorSettings() => ForEachGroup(ApplyEditorSettingsToView);
+
+    /// <summary>The editor settings on the focused half's editor.</summary>
+    private void ApplyEditorSettingsToView()
+    {
+        var prefs = EditorPrefs;
+        Editor.FontFamily = new FontFamily(prefs.FontFamilyList);
+        Editor.FontSize = prefs.FontSize;
+        Editor.WordWrap = prefs.WordWrap;
+        Editor.Options.ShowSpaces = prefs.ShowWhitespace;
+        Editor.Options.ShowTabs = prefs.ShowWhitespace;
+        Editor.Options.HighlightCurrentLine = prefs.HighlightCurrentLine;
+        Editor.Options.ShowColumnRulers = prefs.Ruler > 0;
+        if (prefs.Ruler > 0)
+        {
+            Editor.Options.ColumnRulerPositions = new[] { prefs.Ruler };
+        }
+
+        ApplyEditorSettingsBrushes();
+        UpdateAutoSaveTimer();
+    }
+
+    /// <summary>Theme colors of the current line, whitespace marks and the ruler (called with the other editor brushes).</summary>
+    private void ApplyEditorSettingsBrushes()
+    {
+        if (_palette is not { } p)
+        {
+            return;
+        }
+
+        var view = Editor.TextArea.TextView;
+        view.CurrentLineBackground = new SolidColorBrush(p.Surface2, 0.55);
+        view.CurrentLineBorder = new Pen(Brushes.Transparent, 0); // null brings back AvaloniaEdit's default frame
+        view.NonPrintableCharacterBrush = new SolidColorBrush(p.TextMuted, 0.6);
+        view.ColumnRulerPen = new Pen(new SolidColorBrush(p.Border), 1);
+    }
+
+    private void SaveEditorSettings()
+    {
+        EditorPrefs.Normalize();
+        SettingsStore.Save(_settings);
+    }
+
+    // ---------- Zoom and wrapping ----------
+
+    private void OnEditorWheel(object? sender, PointerWheelEventArgs e)
+    {
+        if (!e.KeyModifiers.HasFlag(KeyModifiers.Control) || e.Delta.Y == 0)
+        {
+            return;
+        }
+
+        e.Handled = true;
+        ZoomEditor(e.Delta.Y > 0 ? 1 : -1);
+    }
+
+    private void ZoomEditor(int steps)
+    {
+        var size = EditorPrefs.Zoomed(steps);
+        if (size == EditorPrefs.FontSize)
+        {
+            return;
+        }
+
+        EditorPrefs.FontSize = size;
+        ForEachGroup(() => Editor.FontSize = size);
+        StatusText.Text = $"Размер шрифта редактора: {size:0} · Ctrl+0 — вернуть {EditorSettings.DefaultFontSize:0}";
+        SaveEditorSettings();
+        _editorSettingsPage?.Refresh();
+    }
+
+    private void ResetEditorZoom()
+    {
+        EditorPrefs.FontSize = EditorSettings.DefaultFontSize;
+        ForEachGroup(() => Editor.FontSize = EditorSettings.DefaultFontSize);
+        StatusText.Text = $"Размер шрифта редактора: {EditorSettings.DefaultFontSize:0}";
+        SaveEditorSettings();
+        _editorSettingsPage?.Refresh();
+    }
+
+    private void ToggleWordWrap()
+    {
+        EditorPrefs.WordWrap = !EditorPrefs.WordWrap;
+        ForEachGroup(() => Editor.WordWrap = EditorPrefs.WordWrap);
+        StatusText.Text = EditorPrefs.WordWrap ? "Перенос строк включён (Alt+Z)" : "Перенос строк выключен (Alt+Z)";
+        SaveEditorSettings();
+        _editorSettingsPage?.Refresh();
+    }
+
+    // ---------- Auto-save ----------
+
+    private void UpdateAutoSaveTimer()
+    {
+        if (EditorPrefs.AutoSave != AutoSaveMode.AfterDelay)
+        {
+            _autoSaveTimer?.Stop();
+            return;
+        }
+
+        _autoSaveTimer ??= new DispatcherTimer();
+        _autoSaveTimer.Interval = TimeSpan.FromSeconds(EditorPrefs.AutoSaveDelaySeconds);
+        _autoSaveTimer.Tick -= OnAutoSaveTick;
+        _autoSaveTimer.Tick += OnAutoSaveTick;
+    }
+
+    /// <summary>Every edit restarts the countdown: files are saved once typing pauses.</summary>
+    private void ScheduleAutoSave()
+    {
+        if (EditorPrefs.AutoSave != AutoSaveMode.AfterDelay || _autoSaveTimer is null)
+        {
+            return;
+        }
+
+        _autoSaveTimer.Stop();
+        _autoSaveTimer.Start();
+    }
+
+    private void OnAutoSaveTick(object? sender, EventArgs e)
+    {
+        _autoSaveTimer?.Stop();
+        _ = AutoSaveAsync();
+    }
+
+    /// <summary>
+    /// Saves changed files that have a path, quietly: no formatting (it would move the text under the
+    /// cursor while typing), no question on errors (the status bar says it).
+    /// </summary>
+    private async Task AutoSaveAsync()
+    {
+        if (_autoSaving)
+        {
+            return;
+        }
+
+        _autoSaving = true;
+        try
+        {
+            foreach (var tab in OnePerFile(_tabs.Where(t => t is { IsDirty: true, Kind: TabKind.File, FilePath: not null })).ToList())
+            {
+                await SaveAsync(tab, formatFirst: false);
+            }
+        }
+        finally
+        {
+            _autoSaving = false;
+        }
+    }
+}

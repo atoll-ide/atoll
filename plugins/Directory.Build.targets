@@ -1,0 +1,10 @@
+<Project>
+  <!--
+    The licenses of what a plugin ships (THIRD-PARTY.md and licenses/) go next to it in the build output and so
+    into its catalog package: MIT and BSD ask for their text to come along with the library.
+  -->
+  <ItemGroup>
+    <None Update="THIRD-PARTY.md" CopyToOutputDirectory="PreserveNewest" />
+    <None Update="licenses\**" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+</Project>

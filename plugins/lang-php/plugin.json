@@ -1,0 +1,122 @@
+{
+  "id": "lang-php",
+  "name": "PHP",
+  "description": "Подсказки при наведении, параметры, переход к определению, автодополнение и проверка ошибок — сервер Intelephense (ставится в папку плагина по первому файлу .php, с вашего согласия; бесплатная часть). Сниппеты и правила набора; вне <?php ?> действуют правила HTML. Подсветка — грамматики из VS Code. Если PHP или Composer на компьютере нет, их можно скачать в папку IDE («Настройки» → «Инструменты»): PHP 8.6 для Windows x64 и Composer 2.11, видны только терминалам и запуску в IDE.",
+  "version": "1.3.0",
+  "contributes": {
+    "runners": [
+      { "language": "php", "name": "PHP", "command": "php", "args": [ "${file}" ] }
+    ],
+    "grammars": [
+      { "scopeName": "source.php", "path": "syntaxes/php.tmLanguage.json" },
+      { "language": "php", "scopeName": "text.html.php", "path": "syntaxes/html.tmLanguage.json" }
+    ],
+    "languages": [
+      {
+        "id": "php",
+        "aliases": [
+          "PHP"
+        ],
+        "extensions": [
+          ".php",
+          ".phtml"
+        ],
+        "configuration": "language-configuration.json"
+      }
+    ],
+    "snippets": [
+      {
+        "language": "php",
+        "path": "snippets/php.json"
+      }
+    ],
+    "languageServers": [
+      {
+        "id": "php",
+        "name": "PHP",
+        "languages": [
+          "php"
+        ],
+        "npm": {
+          "packages": [
+            "intelephense@1.18.5"
+          ],
+          "binPackage": "intelephense",
+          "args": [
+            "--stdio"
+          ]
+        },
+        "initializationOptions": {
+          "storagePath": "${pluginDir}/storage",
+          "globalStoragePath": "${pluginDir}/global-storage"
+        },
+        "settings": {
+          "intelephense": {
+            "telemetry": {
+              "enabled": false
+            },
+            "files": {
+              "maxSize": 5000000
+            }
+          }
+        },
+        "notice": "Intelephense — не открытый проект. Его лицензия разрешает бесплатно пользоваться им в любом редакторе с LSP; подсказки, параметры, переход к определению, автодополнение и ошибки бесплатны, а переименование, «найти реализации» и ещё несколько функций требуют платного ключа (intelephense.com). Открытая альтернатива — Phpactor (нужен PHP 8.1+), её можно добавить позже."
+      }
+    ],
+    "tools": [
+      {
+        "id": "php",
+        "name": "PHP",
+        "version": "8.6.0",
+        "executable": "php.exe",
+        "minVersion": "8.1",
+        "path": [ "." ],
+        "env": { "PHPRC": "${toolDir}" },
+        "files": [
+          {
+            "path": "php.ini",
+            "lines": [
+              "; Written by Atoll IDE on install; your changes are kept.",
+              "extension_dir = \"${toolDir}\\ext\"",
+              "extension=curl",
+              "extension=fileinfo",
+              "extension=intl",
+              "extension=mbstring",
+              "extension=openssl",
+              "extension=pdo_sqlite",
+              "extension=sqlite3",
+              "extension=zip"
+            ]
+          }
+        ],
+        "license": "https://www.php.net/license/",
+        "notice": "Сборке PHP для Windows нужна библиотека Microsoft Visual C++ Redistributable (x64) — её ставит сам пользователь: https://aka.ms/vs/17/release/vc_redist.x64.exe. На большинстве компьютеров она уже есть.",
+        "downloads": {
+          "win-x64": {
+            "url": "https://downloads.php.net/~windows/releases/archives/php-8.6.0-nts-Win32-vs18-x64.zip",
+            "sha256": "d4783fffe1f4ab072600daff1622a7a2df936957a787a338c59e3dbd4d846d98",
+            "size": 39660643
+          }
+        }
+      },
+      {
+        "id": "composer",
+        "name": "Composer",
+        "version": "2.11.2",
+        "executable": "composer.phar",
+        "systemNames": [ "composer" ],
+        "requires": [ "php" ],
+        "path": [ "." ],
+        "launchers": [ { "name": "composer", "command": "php", "args": [ "${toolDir}/composer.phar" ] } ],
+        "license": "https://github.com/composer/composer/blob/main/LICENSE",
+        "downloads": {
+          "win-x64": {
+            "url": "https://getcomposer.org/download/2.11.2/composer.phar",
+            "sha256": "dd158c0afd41d15fac89e1b4e47b5d42911fe316c3687cd5edac98319b25d028",
+            "size": 3815650
+          }
+        }
+      }
+    ]
+  }
+}

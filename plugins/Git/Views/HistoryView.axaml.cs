@@ -1,0 +1,210 @@
+using System;
+using System.Collections.Generic;
+using System.Collections.ObjectModel;
+using System.Linq;
+using System.Threading.Tasks;
+using Avalonia.Controls;
+using Avalonia.Input;
+using Avalonia.Input.Platform;
+using Avalonia.Interactivity;
+using Avalonia.Threading;
+using GitPlugin.Core;
+using GitPlugin.Rows;
+
+namespace GitPlugin.Views;
+
+/// <summary>
+/// "История Git" tab: commit graph of all branches with labels, author and date; filters;
+/// details of the selected commit with its files and their diffs.
+/// </summary>
+public partial class HistoryView : UserControl
+{
+    private readonly ObservableCollection<CommitRow> _rows = new();
+    private readonly ObservableCollection<CommitFileRow> _commitFiles = new();
+    private readonly DispatcherTimer _filterDebounce;
+    private List<GitCommit> _commits = new();
+    private List<GraphRow> _graph = new();
+    private GitCommitDetails? _selectedCommit;
+    private bool _loading;
+
+    public HistoryView()
+    {
+        InitializeComponent();
+
+        HistoryList.ItemsSource = _rows;
+        CommitFiles.ItemsSource = _commitFiles;
+        HistoryList.SelectionChanged += (_, _) => _ = ShowCommitDetailsAsync();
+
+        _filterDebounce = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(200) };
+        _filterDebounce.Tick += (_, _) =>
+        {
+            _filterDebounce.Stop();
+            FillRows();
+        };
+        HistoryFilter.TextChanged += (_, _) =>
+        {
+            _filterDebounce.Stop();
+            _filterDebounce.Start();
+        };
+        HistoryAllBranches.IsCheckedChanged += (_, _) => _ = LoadAsync();
+    }
+
+    internal GitPluginEntry Owner { get; init; } = null!;
+
+    internal void SetStatus(string text) => HistoryStatus.Text = text;
+
+    private void OnFetchClick(object? sender, RoutedEventArgs e) => _ = Owner.SyncAsync("fetch");
+    private void OnPullClick(object? sender, RoutedEventArgs e) => _ = Owner.SyncAsync("pull");
+    private void OnPushClick(object? sender, RoutedEventArgs e) => _ = Owner.SyncAsync("push");
+    private void OnHistoryRefreshClick(object? sender, RoutedEventArgs e) => _ = LoadAsync();
+
+    internal async Task LoadAsync()
+    {
+        if (Owner.Git is not { } git || _loading)
+        {
+            return;
+        }
+
+        _loading = true;
+        HistoryStatus.Text = "Загружаю историю…";
+        var selectedHash = (HistoryList.SelectedItem as CommitRow)?.Commit.Hash;
+        try
+        {
+            var all = HistoryAllBranches.IsChecked == true;
+            (_commits, _graph) = await Task.Run(async () =>
+            {
+                var commits = await git.GetLogAsync(all);
+                return (commits, CommitGraph.Layout(commits));
+            });
+
+            FillRows(selectedHash);
+
+            var limited = _commits.Count >= GitClient.DefaultLogLimit ? $" (последние {GitClient.DefaultLogLimit:N0})" : "";
+            HistoryStatus.Text = _commits.Count == 0
+                ? "Коммитов пока нет"
+                : $"Коммитов: {_commits.Count:N0}{limited}";
+        }
+        catch (Exception ex)
+        {
+            HistoryStatus.Text = $"Ошибка git: {ex.Message}";
+        }
+        finally
+        {
+            _loading = false;
+        }
+    }
+
+    /// <summary>
+    /// Fills the list from the loaded commits. With a filter the graph is hidden:
+    /// lines between non-adjacent commits would be misleading.
+    /// </summary>
+    private void FillRows(string? selectHash = null)
+    {
+        var filter = (HistoryFilter.Text ?? "").Trim();
+        selectHash ??= (HistoryList.SelectedItem as CommitRow)?.Commit.Hash;
+        _rows.Clear();
+
+        if (filter.Length == 0)
+        {
+            var lanes = _graph.Count == 0 ? 1 : Math.Min(_graph.Max(r => r.LaneCount), 20);
+            var width = lanes * GraphCell.LaneWidth + 6;
+            for (var i = 0; i < _commits.Count; i++)
+            {
+                _rows.Add(new CommitRow(_commits[i], _graph[i], width));
+            }
+        }
+        else
+        {
+            foreach (var commit in _commits)
+            {
+                if (commit.Subject.Contains(filter, StringComparison.OrdinalIgnoreCase)
+                    || commit.Author.Contains(filter, StringComparison.OrdinalIgnoreCase)
+                    || commit.Hash.StartsWith(filter, StringComparison.OrdinalIgnoreCase)
+                    || commit.Refs.Any(r => r.Name.Contains(filter, StringComparison.OrdinalIgnoreCase)))
+                {
+                    _rows.Add(new CommitRow(commit, null, 0));
+                }
+            }
+        }
+
+        var toSelect = _rows.FirstOrDefault(r => r.Commit.Hash == selectHash);
+        if (toSelect is not null)
+        {
+            HistoryList.SelectedItem = toSelect;
+        }
+    }
+
+    // ---------- Commit details ----------
+
+    private async Task ShowCommitDetailsAsync()
+    {
+        if (Owner.Git is not { } git || HistoryList.SelectedItem is not CommitRow row)
+        {
+            return;
+        }
+
+        try
+        {
+            var details = await git.GetCommitDetailsAsync(row.Commit.Hash);
+            if ((HistoryList.SelectedItem as CommitRow)?.Commit.Hash != details.Hash)
+            {
+                return; // the selection changed while loading
+            }
+
+            _selectedCommit = details;
+            var lines = details.Message.Split('\n', 2);
+            DetailSubject.Text = lines[0];
+            DetailBody.Text = lines.Length > 1 ? lines[1].Trim() : "";
+            DetailBody.IsVisible = DetailBody.Text.Length > 0;
+            DetailMeta.Text = $"{details.Hash[..7]} · {details.Author} <{details.Email}> · {CommitRow.FormatDate(details.Time)}"
+                              + (details.Parents.Count > 1 ? $" · слияние {details.Parents.Count} родителей" : "");
+            DetailLabels.ItemsSource = row.Labels;
+
+            _commitFiles.Clear();
+            foreach (var file in details.Files)
+            {
+                _commitFiles.Add(new CommitFileRow(file));
+            }
+
+            DetailFilesHeader.Text = details.Parents.Count > 1
+                ? $"ФАЙЛЫ · {details.Files.Count} (относительно первого родителя)"
+                : $"ФАЙЛЫ · {details.Files.Count}";
+            CommitDetails.IsVisible = true;
+            CommitDetailsPlaceholder.IsVisible = false;
+        }
+        catch (Exception ex)
+        {
+            HistoryStatus.Text = $"Не удалось загрузить коммит: {ex.Message}";
+        }
+    }
+
+    private async void OnCommitFileTapped(object? sender, TappedEventArgs e)
+    {
+        if (Owner.Git is not { } git || _selectedCommit is not { } commit
+            || (sender as Control)?.DataContext is not CommitFileRow row)
+        {
+            return;
+        }
+
+        try
+        {
+            var diff = await git.GetCommitFileDiffAsync(commit, row.File);
+            var key = $"commit:{commit.Hash}:{row.File.Path}";
+            var title = $"{row.FileName} ({commit.Hash[..7]})";
+            Owner.OpenDiff(key, title, row.File.Path, diff);
+        }
+        catch (Exception ex)
+        {
+            HistoryStatus.Text = $"Не удалось получить изменения: {ex.Message}";
+        }
+    }
+
+    private void OnCopyHashClick(object? sender, RoutedEventArgs e)
+    {
+        if (_selectedCommit is { } commit && TopLevel.GetTopLevel(this)?.Clipboard is { } clipboard)
+        {
+            _ = clipboard.SetTextAsync(commit.Hash);
+            HistoryStatus.Text = $"Хеш скопирован: {commit.Hash[..7]}";
+        }
+    }
+}

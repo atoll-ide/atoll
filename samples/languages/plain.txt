@@ -1,0 +1,2 @@
+Plain text without highlighting.
+The status bar should say "Текст".

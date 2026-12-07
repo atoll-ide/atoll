@@ -1,0 +1,57 @@
+{
+  "id": "lang-markdown",
+  "name": "Markdown",
+  "description": "Переход по ссылкам и заголовкам (F12), подсказки при наведении на ссылку, автодополнение ссылок на файлы и заголовки, проверка битых ссылок — сервер marksman (MIT; готовая программа с GitHub, ставится в папку плагина по первому файлу .md, с вашего согласия). Сниппеты и правила набора. Подсветка встроенная базовая.",
+  "version": "1.0.0",
+  "contributes": {
+    "languages": [
+      {
+        "id": "markdown",
+        "aliases": [
+          "Markdown"
+        ],
+        "extensions": [
+          ".md",
+          ".mkd",
+          ".mdwn",
+          ".mdown",
+          ".markdown",
+          ".markdn",
+          ".mdtxt",
+          ".mdtext"
+        ],
+        "configuration": "language-configuration.json"
+      }
+    ],
+    "snippets": [
+      {
+        "language": "markdown",
+        "path": "snippets/markdown.json"
+      }
+    ],
+    "languageServers": [
+      {
+        "id": "markdown",
+        "name": "Markdown",
+        "languages": [
+          "markdown"
+        ],
+        "archive": {
+          "package": "marksman",
+          "version": "2026-02-08",
+          "downloads": {
+            "win-x64": {
+              "url": "https://github.com/artempyanykh/marksman/releases/download/2026-02-08/marksman.exe",
+              "sha256": "a6d05beb08ebe41b0a9f09c98a438540421436fa5531424c22e0bb1d22529705",
+              "size": 20502938
+            }
+          },
+          "command": "marksman.exe",
+          "args": [
+            "server"
+          ]
+        }
+      }
+    ]
+  }
+}

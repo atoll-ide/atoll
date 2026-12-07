@@ -1,0 +1,111 @@
+{
+  "id": "lang-css",
+  "name": "CSS, SCSS, Less",
+  "description": "Подсказки по свойствам и значениям (с поддержкой браузеров), проверка, автодополнение — CSS-сервер из VS Code (vscode-langservers-extracted, MIT; ставится в папку плагина по первому файлу). Сниппеты и правила набора для CSS, SCSS и Less. Подсветка — грамматики из VS Code.",
+  "version": "1.1.0",
+  "contributes": {
+    "grammars": [
+      { "language": "css", "scopeName": "source.css", "path": "syntaxes/css.tmLanguage.json" },
+      { "language": "scss", "scopeName": "source.css.scss", "path": "syntaxes/scss.tmLanguage.json" },
+      { "scopeName": "source.sassdoc", "path": "syntaxes/sassdoc.tmLanguage.json" },
+      { "language": "less", "scopeName": "source.css.less", "path": "syntaxes/less.tmLanguage.json" }
+    ],
+    "languages": [
+      {
+        "id": "css",
+        "aliases": [
+          "CSS"
+        ],
+        "extensions": [
+          ".css"
+        ],
+        "configuration": "css-language-configuration.json"
+      },
+      {
+        "id": "scss",
+        "aliases": [
+          "SCSS"
+        ],
+        "extensions": [
+          ".scss"
+        ],
+        "configuration": "scss-language-configuration.json"
+      },
+      {
+        "id": "less",
+        "aliases": [
+          "Less"
+        ],
+        "extensions": [
+          ".less"
+        ],
+        "configuration": "less-language-configuration.json"
+      }
+    ],
+    "snippets": [
+      {
+        "language": "css",
+        "path": "snippets/css.json"
+      }
+    ],
+    "languageServers": [
+      {
+        "id": "css",
+        "name": "CSS, SCSS, Less",
+        "languages": [
+          "css",
+          "scss",
+          "less"
+        ],
+        "npm": {
+          "packages": [
+            "vscode-langservers-extracted@4.10.0"
+          ],
+          "binPackage": "vscode-langservers-extracted",
+          "bin": "vscode-css-language-server",
+          "args": [
+            "--stdio"
+          ]
+        },
+        "initializationOptions": {
+          "provideFormatter": true
+        },
+        "settings": {
+          "css": {
+            "validate": true,
+            "hover": {
+              "documentation": true,
+              "references": true
+            },
+            "completion": {
+              "completePropertyWithSemicolon": true
+            }
+          },
+          "scss": {
+            "validate": true,
+            "hover": {
+              "documentation": true,
+              "references": true
+            },
+            "completion": {
+              "completePropertyWithSemicolon": true
+            }
+          },
+          "less": {
+            "validate": true,
+            "hover": {
+              "documentation": true,
+              "references": true
+            },
+            "completion": {
+              "completePropertyWithSemicolon": true
+            }
+          }
+        },
+        "completionTriggers": [
+          "@"
+        ]
+      }
+    ]
+  }
+}

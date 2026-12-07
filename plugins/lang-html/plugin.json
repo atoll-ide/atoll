@@ -1,0 +1,97 @@
+{
+  "id": "lang-html",
+  "name": "HTML",
+  "description": "Подсказки по тегам и атрибутам, проверка, автодополнение (в т. ч. CSS и JS внутри страницы) — HTML-сервер из VS Code (vscode-langservers-extracted, MIT; ставится в папку плагина по первому файлу). Сниппеты и правила набора. Подсветка — грамматики из VS Code.",
+  "version": "1.1.0",
+  "contributes": {
+    "grammars": [
+      { "scopeName": "text.html.basic", "path": "syntaxes/html.tmLanguage.json" },
+      { "language": "html", "scopeName": "text.html.derivative", "path": "syntaxes/html-derivative.tmLanguage.json" }
+    ],
+    "languages": [
+      {
+        "id": "html",
+        "aliases": [
+          "HTML"
+        ],
+        "extensions": [
+          ".html",
+          ".htm",
+          ".xhtml"
+        ],
+        "configuration": "language-configuration.json"
+      }
+    ],
+    "snippets": [
+      {
+        "language": "html",
+        "path": "snippets/html.json"
+      }
+    ],
+    "languageServers": [
+      {
+        "id": "html",
+        "name": "HTML",
+        "languages": [
+          "html"
+        ],
+        "npm": {
+          "packages": [
+            "vscode-langservers-extracted@4.10.0"
+          ],
+          "binPackage": "vscode-langservers-extracted",
+          "bin": "vscode-html-language-server",
+          "args": [
+            "--stdio"
+          ]
+        },
+        "initializationOptions": {
+          "provideFormatter": true,
+          "embeddedLanguages": {
+            "css": true,
+            "javascript": true
+          },
+          "configurationSection": [
+            "html",
+            "css",
+            "javascript"
+          ]
+        },
+        "settings": {
+          "html": {
+            "hover": {
+              "documentation": true,
+              "references": true
+            },
+            "validate": {
+              "scripts": true,
+              "styles": true
+            },
+            "suggest": {
+              "html5": true
+            }
+          },
+          "css": {
+            "validate": true,
+            "hover": {
+              "documentation": true,
+              "references": true
+            }
+          },
+          "javascript": {
+            "validate": {
+              "enable": true
+            }
+          }
+        },
+        "afterInstall": [
+          {
+            "copy": "node_modules/typescript/lib",
+            "to": "node_modules/node_modules/typescript/lib",
+            "pattern": "lib*.d.ts"
+          }
+        ]
+      }
+    ]
+  }
+}

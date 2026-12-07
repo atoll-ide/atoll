@@ -1,0 +1,472 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:ae="https://github.com/avaloniaui/avaloniaedit"
+        xmlns:ed="using:Atoll.App.Editor"
+        xmlns:ws="using:Atoll.App.Workspace"
+        xmlns:pal="using:Atoll.App.Palette"
+        xmlns:srch="using:Atoll.App.Search"
+        xmlns:term="using:Atoll.App.Terminals"
+        xmlns:ui="using:Atoll.App.UI"
+        x:Class="Atoll.App.MainWindow"
+        Title="Atoll"
+        Icon="/Assets/atoll.ico"
+        Width="1320" Height="820" MinWidth="900" MinHeight="560"
+        WindowDecorations="BorderOnly"
+        ExtendClientAreaToDecorationsHint="True"
+        Background="{DynamicResource Ide.WindowBg}"
+        Foreground="{DynamicResource Ide.Text}"
+        FontSize="{DynamicResource Ide.FontSize}">
+
+  <Panel>
+    <Grid RowDefinitions="Auto,*,Auto" Margin="{DynamicResource Ide.IslandMargin}">
+
+        <!-- ===== Top island: our title bar. Drag empty space to move, double-click to maximize. ===== -->
+        <Border Grid.Row="0" x:Name="TopBar" Classes="island" Padding="{DynamicResource Ide.Pad.TopBar}"
+                PointerPressed="OnTitleBarPointerPressed"
+                DoubleTapped="OnTitleBarDoubleTapped">
+            <Grid ColumnDefinitions="Auto,*,Auto">
+                <StackPanel Orientation="Horizontal" Spacing="2" VerticalAlignment="Center">
+                    <Image Source="/Assets/atoll-64.png" Width="18" Height="18" VerticalAlignment="Center"
+                           Margin="6,0,7,0" RenderOptions.BitmapInterpolationMode="HighQuality" />
+                    <TextBlock Text="Atoll" FontWeight="Bold" VerticalAlignment="Center"
+                               Margin="0,0,12,0" Foreground="{DynamicResource Ide.Accent}" />
+                    <!-- The project: its name, a menu with recent folders and "open" (MainWindow.TopBar.cs) -->
+                    <Button x:Name="ProjectButton" Classes="flat" Click="OnProjectClick"
+                            ToolTip.Tip="Недавние проекты, открыть папку или файл">
+                        <StackPanel Orientation="Horizontal" Spacing="7">
+                            <TextBlock x:Name="ProjectName" Text="Открыть проект" FontWeight="SemiBold" VerticalAlignment="Center"
+                                       MaxWidth="260" TextTrimming="CharacterEllipsis" />
+                            <Path Classes="icon" Data="M 6 9 L 12 15 L 18 9" Width="24" Height="24" Stretch="Uniform"
+                                  MaxWidth="9" MaxHeight="9" VerticalAlignment="Center" />
+                        </StackPanel>
+                    </Button>
+                </StackPanel>
+
+                <!-- Search field in the middle, like in Fleet: opens the palette. -->
+                <Button Grid.Column="1" Classes="searchBox" HorizontalAlignment="Center" Margin="12,0"
+                        Click="OnSearchBoxClick">
+                    <StackPanel Orientation="Horizontal" Spacing="10">
+                        <Path Classes="searchIcon" Data="M 5,0 A 5,5 0 1 1 4.99,0 M 8.6,8.6 L 12,12"
+                              VerticalAlignment="Center" />
+                        <TextBlock x:Name="WorkspaceText" Text="Поиск файлов и команд"
+                                   VerticalAlignment="Center" TextTrimming="CharacterEllipsis" MaxWidth="360" />
+                        <TextBlock Text="Ctrl+P" Classes="caption" VerticalAlignment="Center" />
+                    </StackPanel>
+                </Button>
+
+                <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="2" VerticalAlignment="Center">
+                    <!-- Run: what ▶ runs (the current file or a configuration of .ide/run.json) and ▶ / ■ (MainWindow.Run.cs) -->
+                    <Button x:Name="RunTargetButton" Classes="flat" Click="OnRunTargetClick"
+                            AutomationProperties.Name="Что запускать" ToolTip.Tip="Что запускать: текущий файл или конфигурация">
+                        <StackPanel Orientation="Horizontal" Spacing="6">
+                            <TextBlock x:Name="RunTargetText" Text="Текущий файл" VerticalAlignment="Center"
+                                       MaxWidth="200" TextTrimming="CharacterEllipsis" />
+                            <Path Classes="icon" Data="M 6 9 L 12 15 L 18 9" Width="24" Height="24" Stretch="Uniform"
+                                  MaxWidth="9" MaxHeight="9" VerticalAlignment="Center" />
+                        </StackPanel>
+                    </Button>
+                    <Button x:Name="RunButton" Classes="topIcon" Click="OnRunClick"
+                            AutomationProperties.Name="Запустить" ToolTip.Tip="Запустить (F5)" Margin="0,0,6,0" />
+                    <Button x:Name="SettingsButton" Classes="topIcon" ToolTip.Tip="Настройки (Ctrl+,)" Click="OnSettingsClick"
+                            AutomationProperties.Name="Настройки"
+                            Margin="0,0,10,0" />
+                    <Button Classes="windowButton" ToolTip.Tip="Свернуть" Click="OnMinimizeClick">
+                        <Path Data="M 0,5 L 10,5" />
+                    </Button>
+                    <Button Classes="windowButton" ToolTip.Tip="Развернуть" Click="OnMaximizeClick">
+                        <Path x:Name="MaximizeIcon" Data="M 0.5,0.5 L 9.5,0.5 L 9.5,9.5 L 0.5,9.5 Z" />
+                    </Button>
+                    <Button Classes="windowButton close" ToolTip.Tip="Закрыть" Click="OnCloseClick">
+                        <Path Data="M 0,0 L 10,10 M 10,0 L 0,10" />
+                    </Button>
+                </StackPanel>
+            </Grid>
+        </Border>
+
+        <!-- ===== Body: icons | left island | editor | right island | icons (MainWindow.SidePanels.cs) ===== -->
+        <Grid Grid.Row="1" x:Name="BodyGrid" ColumnDefinitions="Auto,260,4,*,0,0,Auto">
+
+            <!-- Icons of the panels in the left island; clicking the open one folds the island -->
+            <StackPanel Grid.Column="0" x:Name="LeftBar" Classes="activityBar" />
+
+            <Border Grid.Column="1" x:Name="LeftIsland" Classes="island" Padding="4,6,4,4">
+              <Grid x:Name="SideGrid" RowDefinitions="Auto,*">
+                <!-- Title of the open panel (not for "Файлы": the tree has the project's name) -->
+                <TextBlock x:Name="LeftTitle" Classes="header" Margin="8,2,8,8" IsVisible="False" />
+
+                <!-- Search in files -->
+                <Grid Grid.Row="1" x:Name="SearchView" IsVisible="False" RowDefinitions="Auto,Auto,Auto,*" Margin="4,0">
+                    <Grid ColumnDefinitions="*,Auto,Auto,Auto">
+                        <TextBox x:Name="SearchQuery" Classes="sideInput" PlaceholderText="Найти в файлах" />
+                        <ToggleButton Grid.Column="1" x:Name="MatchCaseToggle" Classes="option" Content="Aa"
+                                      ToolTip.Tip="С учётом регистра" />
+                        <ToggleButton Grid.Column="2" x:Name="WholeWordToggle" Classes="option" Content="ab"
+                                      ToolTip.Tip="Слово целиком" />
+                        <ToggleButton Grid.Column="3" x:Name="RegexToggle" Classes="option" Content=".*"
+                                      ToolTip.Tip="Регулярное выражение" />
+                    </Grid>
+                    <Grid Grid.Row="1" ColumnDefinitions="*,Auto" Margin="0,6,0,0">
+                        <TextBox x:Name="ReplaceText" Classes="sideInput" PlaceholderText="Заменить на" />
+                        <Button Grid.Column="1" Classes="flat" Content="Заменить все" Margin="4,0,0,0"
+                                Click="OnReplaceAllClick" />
+                    </Grid>
+                    <TextBlock Grid.Row="2" x:Name="SearchStatus" Classes="caption" TextWrapping="Wrap"
+                               Margin="2,8,2,6" />
+                    <ListBox Grid.Row="3" x:Name="SearchResults" Classes="tree"
+                             ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+                        <ListBox.ItemTemplate>
+                            <DataTemplate x:DataType="srch:SearchResultRow">
+                                <Grid Background="Transparent" Height="{DynamicResource Ide.SearchRowHeight}" Tapped="OnSearchResultTapped">
+                                    <StackPanel Orientation="Horizontal" Spacing="6" IsVisible="{Binding IsFile}">
+                                        <Ellipse Width="7" Height="7" Fill="{Binding IconBrush}" VerticalAlignment="Center" />
+                                        <TextBlock Text="{Binding FileName}" FontWeight="SemiBold" VerticalAlignment="Center" />
+                                        <TextBlock Text="{Binding Folder}" Classes="caption" VerticalAlignment="Center"
+                                                   TextTrimming="CharacterEllipsis" />
+                                        <TextBlock Text="{Binding CountText}" Classes="caption" VerticalAlignment="Center" />
+                                    </StackPanel>
+                                    <StackPanel Orientation="Horizontal" IsVisible="{Binding !IsFile}" Margin="14,0,0,0"
+                                                TextElement.FontFamily="Cascadia Code,Consolas,Courier New"
+                                                TextElement.FontSize="12">
+                                        <TextBlock Text="{Binding LineNumber}" Classes="caption" MinWidth="30"
+                                                   VerticalAlignment="Center" />
+                                        <TextBlock Text="{Binding Before}" VerticalAlignment="Center" />
+                                        <Border Classes="match" VerticalAlignment="Center">
+                                            <TextBlock Text="{Binding MatchText}" />
+                                        </Border>
+                                        <TextBlock Text="{Binding After}" VerticalAlignment="Center" />
+                                    </StackPanel>
+                                </Grid>
+                            </DataTemplate>
+                        </ListBox.ItemTemplate>
+                    </ListBox>
+                </Grid>
+
+                <!-- Files -->
+                <Grid Grid.Row="1" x:Name="FilesView" RowDefinitions="Auto,*">
+                    <TextBlock x:Name="TreeHeader" Classes="header" Text="ПРОЕКТ"
+                               Margin="8,0,8,6" TextTrimming="CharacterEllipsis" />
+
+                    <TextBlock Grid.Row="1" x:Name="TreePlaceholder" Classes="caption" TextWrapping="Wrap"
+                               Margin="8,4" Text="Папка не открыта. Нажмите «Открыть папку» или Ctrl+O." />
+
+                    <ListBox Grid.Row="1" x:Name="FileList" Classes="tree"
+                             KeyDown="OnFileListKeyDown">
+                        <ListBox.ItemTemplate>
+                            <DataTemplate x:DataType="ws:FileTreeRow">
+                                <Border Background="Transparent" Tapped="OnTreeRowTapped" Height="{DynamicResource Ide.RowHeight}"
+                                        ToolTip.Tip="{Binding MarkToolTip}">
+                                    <DockPanel>
+                                        <TextBlock DockPanel.Dock="Right" Text="{Binding MarkLetter}" Margin="6,0,8,0"
+                                                   FontSize="{DynamicResource Ide.FontSizeSmall}" FontWeight="SemiBold" VerticalAlignment="Center"
+                                                   Foreground="{Binding MarkBrush}" IsVisible="{Binding HasMark}" />
+                                        <StackPanel Orientation="Horizontal" Spacing="6" Margin="{Binding Indent}"
+                                                    VerticalAlignment="Center">
+                                            <TextBlock Text="{Binding Chevron}" Width="10" FontSize="10"
+                                                       VerticalAlignment="Center" Classes="caption" />
+                                            <Ellipse Width="7" Height="7" Fill="{Binding IconBrush}"
+                                                     VerticalAlignment="Center" />
+                                            <Panel VerticalAlignment="Center">
+                                                <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis"
+                                                           IsVisible="{Binding !HasMark}" />
+                                                <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis"
+                                                           Foreground="{Binding MarkBrush}" IsVisible="{Binding HasMark}" />
+                                            </Panel>
+                                        </StackPanel>
+                                    </DockPanel>
+                                </Border>
+                            </DataTemplate>
+                        </ListBox.ItemTemplate>
+                    </ListBox>
+                </Grid>
+              </Grid>
+            </Border>
+
+            <GridSplitter Grid.Column="2" x:Name="LeftSplitter" Background="Transparent" ResizeDirection="Columns" />
+
+            <!-- Editor island on top, terminal island below (rows 1-2 have zero height while hidden) -->
+            <Grid Grid.Column="3" x:Name="EditorColumn">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="*" MinHeight="120" />
+                    <RowDefinition Height="0" />
+                    <RowDefinition Height="0" />
+                </Grid.RowDefinitions>
+                <!-- Each half of the editor area is its own island -->
+                <Border Grid.Row="0" Padding="0">
+                    <Grid>
+                        <!-- The halves of the editor area (MainWindow.EditorGroups.cs): the second one is added on a split -->
+                        <Grid x:Name="GroupsGrid" ColumnDefinitions="*,0,0">
+                            <ui:EditorGroupView x:Name="PrimaryGroup" />
+                            <GridSplitter Grid.Column="1" x:Name="GroupSplitter" Background="Transparent"
+                                          ResizeDirection="Columns" IsVisible="False" />
+                        </Grid>
+
+                        <!-- One of each for the window, moved into the half that uses them -->
+                        <Panel x:Name="DetachedParts" IsVisible="False">
+                        <!-- Strips that ask or offer something (MainWindow.Banners.cs) instead of windows -->
+                            <StackPanel x:Name="BannerHost" Spacing="4" Margin="8,6,8,0" IsVisible="False" />
+                            <!-- Find / replace in the current file (Ctrl+F, Ctrl+H) -->
+                            <Border x:Name="FindBar" Classes="findBar" IsVisible="False"
+                                    HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,6,20,0" Width="460">
+                                <Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto">
+                                    <Button Classes="icon" Width="22" VerticalAlignment="Center"
+                                            ToolTip.Tip="Замена (Ctrl+H)" Click="OnFindReplaceToggleClick">
+                                        <Path x:Name="FindChevron" Classes="chevron" Data="M 0,0 L 4,4 L 8,0"
+                                              StrokeThickness="1.5" />
+                                    </Button>
+                                    <Grid Grid.Column="1" ColumnDefinitions="*,Auto,Auto,Auto,Auto,Auto,Auto,Auto">
+                                        <TextBox x:Name="FindInput" Classes="sideInput" PlaceholderText="Найти" />
+                                        <ToggleButton Grid.Column="1" x:Name="FindCase" Classes="option" Content="Aa"
+                                                      ToolTip.Tip="С учётом регистра" />
+                                        <ToggleButton Grid.Column="2" x:Name="FindWord" Classes="option" Content="ab"
+                                                      ToolTip.Tip="Слово целиком" />
+                                        <ToggleButton Grid.Column="3" x:Name="FindRegex" Classes="option" Content=".*"
+                                                      ToolTip.Tip="Регулярное выражение" />
+                                        <TextBlock Grid.Column="4" x:Name="FindCount" Classes="caption" MinWidth="78"
+                                                   TextAlignment="Center" VerticalAlignment="Center" Margin="4,0" />
+                                        <Button Grid.Column="5" Classes="icon" ToolTip.Tip="Предыдущее (Shift+Enter)"
+                                                Click="OnFindPrevClick">
+                                            <Path Data="M 0,6 L 5,1 L 10,6" />
+                                        </Button>
+                                        <Button Grid.Column="6" Classes="icon" ToolTip.Tip="Следующее (Enter)"
+                                                Click="OnFindNextClick">
+                                            <Path Data="M 0,1 L 5,6 L 10,1" />
+                                        </Button>
+                                        <Button Grid.Column="7" Classes="icon" ToolTip.Tip="Закрыть (Esc)"
+                                                Click="OnFindCloseClick">
+                                            <Path Data="M 0,0 L 9,9 M 9,0 L 0,9" />
+                                        </Button>
+                                    </Grid>
+                                    <Grid Grid.Row="1" Grid.Column="1" x:Name="ReplaceRow" IsVisible="False"
+                                          ColumnDefinitions="*,Auto,Auto" Margin="0,6,0,0">
+                                        <TextBox x:Name="ReplaceInput" Classes="sideInput" PlaceholderText="Заменить" />
+                                        <Button Grid.Column="1" Classes="flat" Content="Заменить" Margin="4,0,0,0"
+                                                ToolTip.Tip="Enter" Click="OnReplaceOneClick" />
+                                        <Button Grid.Column="2" Classes="flat" Content="Все" Margin="2,0,0,0"
+                                                ToolTip.Tip="Ctrl+Enter" Click="OnReplaceAllInFileClick" />
+                                    </Grid>
+                                </Grid>
+                            </Border>
+                        </Panel>
+
+                            <!-- Completion list under the word being typed (Ctrl+Space) -->
+                            <Popup x:Name="CodeCompletionPopup" IsLightDismissEnabled="False">
+                              <StackPanel Orientation="Horizontal" VerticalAlignment="Top">
+                                <Border Classes="island" Margin="6" Padding="4" MinWidth="300" MaxWidth="620"
+                                        BorderBrush="{DynamicResource Ide.Border}" BorderThickness="1"
+                                        BoxShadow="0 6 18 0 #55000000" VerticalAlignment="Top">
+                                    <ListBox x:Name="CodeCompletionList" Classes="tree" MaxHeight="264" Focusable="False"
+                                             ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+                                        <ListBox.Styles>
+                                            <Style Selector="ListBoxItem">
+                                                <Setter Property="Focusable" Value="False" />
+                                            </Style>
+                                        </ListBox.Styles>
+                                        <ListBox.ItemTemplate>
+                                            <DataTemplate x:DataType="ed:CodeCompletionRow">
+                                                <Grid ColumnDefinitions="Auto,*,Auto" Height="24" Background="Transparent"
+                                                      Tapped="OnCodeCompletionItemTapped">
+                                                    <TextBlock Text="{Binding Badge}" Foreground="{Binding BadgeBrush}"
+                                                               FontFamily="Cascadia Mono,Cascadia Code,Consolas,Courier New"
+                                                               FontSize="11" FontWeight="Bold" Width="20" TextAlignment="Center"
+                                                               VerticalAlignment="Center" Margin="2,0,6,0" />
+                                                    <TextBlock Grid.Column="1" Text="{Binding Label}" VerticalAlignment="Center"
+                                                               FontFamily="Cascadia Code,Consolas,Courier New"
+                                                               TextTrimming="CharacterEllipsis" />
+                                                    <TextBlock Grid.Column="2" Text="{Binding Detail}" Classes="caption"
+                                                               VerticalAlignment="Center" Margin="16,0,4,0" MaxWidth="260"
+                                                               TextTrimming="CharacterEllipsis" />
+                                                </Grid>
+                                            </DataTemplate>
+                                        </ListBox.ItemTemplate>
+                                    </ListBox>
+                                </Border>
+
+                                <!-- Details of the selected item: type or signature and documentation -->
+                                <Border x:Name="CodeCompletionDocs" Classes="island" Margin="0,6,6,6" Padding="12,10"
+                                        Width="380" VerticalAlignment="Top" IsVisible="False"
+                                        TextElement.Foreground="{DynamicResource Ide.Text}"
+                                        BorderBrush="{DynamicResource Ide.Border}" BorderThickness="1"
+                                        BoxShadow="0 6 18 0 #55000000">
+                                    <ScrollViewer MaxHeight="300" HorizontalScrollBarVisibility="Disabled">
+                                        <StackPanel x:Name="CodeCompletionDocsContent" Spacing="8" />
+                                    </ScrollViewer>
+                                </Border>
+                              </StackPanel>
+                            </Popup>
+
+                            <!-- Hover: type, documentation and problems for the code under the mouse -->
+                            <Popup x:Name="HoverPopup" IsLightDismissEnabled="False">
+                                <Border x:Name="HoverBorder" Classes="island" Margin="6" Padding="12,10" MaxWidth="640"
+                                        TextElement.Foreground="{DynamicResource Ide.Text}"
+                                        BorderBrush="{DynamicResource Ide.Border}" BorderThickness="1"
+                                        BoxShadow="0 6 18 0 #55000000">
+                                    <ScrollViewer MaxHeight="360" HorizontalScrollBarVisibility="Disabled">
+                                        <StackPanel x:Name="HoverContent" Spacing="8" />
+                                    </ScrollViewer>
+                                </Border>
+                            </Popup>
+
+                            <!-- Parameter hints above the call being typed -->
+                            <Popup x:Name="SignaturePopup" IsLightDismissEnabled="False">
+                                <Border Classes="island" Margin="6" Padding="12,8" MaxWidth="680"
+                                        TextElement.Foreground="{DynamicResource Ide.Text}"
+                                        BorderBrush="{DynamicResource Ide.Border}" BorderThickness="1"
+                                        BoxShadow="0 6 18 0 #55000000">
+                                    <StackPanel x:Name="SignatureContent" Spacing="6" />
+                                </Border>
+                            </Popup>
+                    </Grid>
+                </Border>
+
+                <GridSplitter Grid.Row="1" x:Name="TerminalSplitter" Background="Transparent"
+                              ResizeDirection="Rows" IsVisible="False" />
+
+                <!-- ===== Terminal island (Ctrl+`): tabs, one shell per tab ===== -->
+                <Border Grid.Row="2" x:Name="TerminalIsland" Classes="island" Padding="0" IsVisible="False">
+                    <Grid RowDefinitions="Auto,*">
+                        <Grid ColumnDefinitions="Auto,*,Auto" Margin="4,4,4,0">
+                            <TextBlock Classes="header" Text="ТЕРМИНАЛ" VerticalAlignment="Center" Margin="10,0,8,0" />
+                            <ScrollViewer Grid.Column="1" x:Name="TerminalTabScroll" Classes="tabScroll" HorizontalScrollBarVisibility="Auto"
+                                          VerticalScrollBarVisibility="Disabled">
+                                <ItemsControl x:Name="TerminalTabStrip">
+                                    <ItemsControl.ItemsPanel>
+                                        <ItemsPanelTemplate>
+                                            <StackPanel Orientation="Horizontal" />
+                                        </ItemsPanelTemplate>
+                                    </ItemsControl.ItemsPanel>
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate x:DataType="term:TerminalSession">
+                                            <Border Classes="tab" Classes.active="{Binding IsActive}"
+                                                    PointerPressed="OnTerminalTabPointerPressed">
+                                                <StackPanel Orientation="Horizontal" Spacing="6">
+                                                    <TextBlock Text="&gt;_" FontFamily="Cascadia Mono,Consolas,Courier New"
+                                                               FontSize="11" Foreground="{DynamicResource Ide.Accent}"
+                                                               VerticalAlignment="Center" />
+                                                    <TextBlock Text="{Binding Title}" VerticalAlignment="Center" />
+                                                    <Button Classes="tabClose" ToolTip.Tip="Закрыть терминал"
+                                                            Click="OnTerminalTabCloseClick">
+                                                        <Path Data="M 0,0 L 7,7 M 7,0 L 0,7" />
+                                                    </Button>
+                                                </StackPanel>
+                                            </Border>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </ScrollViewer>
+                            <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="2" VerticalAlignment="Center">
+                                <Button Classes="icon" ToolTip.Tip="Новый терминал (Ctrl+Shift+`)" AutomationProperties.Name="Новый терминал" Click="OnNewTerminalClick">
+                                    <Path Data="M 5,0 L 5,10 M 0,5 L 10,5" />
+                                </Button>
+                                <Button Classes="icon" x:Name="ShellButton" ToolTip.Tip="Оболочка: выбрать и открыть" AutomationProperties.Name="Оболочка">
+                                    <Path Data="M 0,0 L 4,4 L 8,0" />
+                                </Button>
+                                <Button Classes="icon" ToolTip.Tip="Скрыть (Ctrl+`)" AutomationProperties.Name="Скрыть терминал" Click="OnHideTerminalClick">
+                                    <Path Data="M 0,0 L 10,0" />
+                                </Button>
+                            </StackPanel>
+                        </Grid>
+                        <Panel Grid.Row="1" x:Name="TerminalHost" Margin="12,6,6,6" />
+
+                        <!-- Name completion above the cursor (files, folders, branches) -->
+                        <Popup Grid.Row="1" x:Name="CompletionPopup" IsLightDismissEnabled="False">
+                            <Border Classes="island" Margin="6" Padding="4" MinWidth="280" MaxWidth="560"
+                                    BorderBrush="{DynamicResource Ide.Border}" BorderThickness="1"
+                                    BoxShadow="0 6 18 0 #55000000">
+                                <ListBox x:Name="CompletionList" Classes="tree" MaxHeight="240" Focusable="False"
+                                         ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+                                    <ListBox.Styles>
+                                        <Style Selector="ListBoxItem">
+                                            <Setter Property="Focusable" Value="False" />
+                                        </Style>
+                                    </ListBox.Styles>
+                                    <ListBox.ItemTemplate>
+                                        <DataTemplate x:DataType="term:CompletionRow">
+                                            <Grid ColumnDefinitions="Auto,*,Auto" Height="24" Background="Transparent"
+                                                  Tapped="OnCompletionItemTapped">
+                                                <Path Data="{Binding Icon}" Fill="{Binding IconBrush}" Width="12" Height="12"
+                                                      VerticalAlignment="Center" Margin="4,0,8,0" />
+                                                <TextBlock Grid.Column="1" Text="{Binding Label}" VerticalAlignment="Center"
+                                                           FontFamily="Cascadia Mono,Cascadia Code,Consolas,Courier New"
+                                                           TextTrimming="CharacterEllipsis" />
+                                                <TextBlock Grid.Column="2" Text="{Binding Hint}" Classes="caption"
+                                                           VerticalAlignment="Center" Margin="16,0,4,0" />
+                                            </Grid>
+                                        </DataTemplate>
+                                    </ListBox.ItemTemplate>
+                                </ListBox>
+                            </Border>
+                        </Popup>
+                    </Grid>
+                </Border>
+            </Grid>
+
+            <GridSplitter Grid.Column="4" x:Name="RightSplitter" Background="Transparent" ResizeDirection="Columns" IsVisible="False" />
+
+            <!-- The right island: only when a panel was moved there -->
+            <Border Grid.Column="5" x:Name="RightIsland" Classes="island" Padding="4,6,4,4" IsVisible="False">
+                <Grid x:Name="RightGrid" RowDefinitions="Auto,*">
+                    <TextBlock x:Name="RightTitle" Classes="header" Margin="8,2,8,8" />
+                </Grid>
+            </Border>
+
+            <StackPanel Grid.Column="6" x:Name="RightBar" Classes="activityBar" IsVisible="False" />
+        </Grid>
+
+        <!-- ===== Status bar ===== -->
+        <Grid Grid.Row="2" ColumnDefinitions="*,Auto,Auto,Auto,Auto,Auto,Auto,Auto" Margin="10,3,10,4">
+            <Panel>
+                <TextBlock x:Name="StatusText" Classes="caption" TextTrimming="CharacterEllipsis" />
+                <!-- The problem under the caret replaces the status text while the caret is on it -->
+                <TextBlock x:Name="ProblemText" Classes="caption" TextTrimming="CharacterEllipsis" IsVisible="False"
+                           Foreground="{DynamicResource Ide.Text}" />
+            </Panel>
+            <TextBlock Grid.Column="1" x:Name="DiagnosticsText" Classes="caption" Margin="16,0,0,0"
+                       ToolTip.Tip="Ошибки и предупреждения в файле" />
+            <TextBlock Grid.Column="2" x:Name="CaretText" Classes="caption" Margin="16,0,0,0" />
+            <TextBlock Grid.Column="3" x:Name="LanguageText" Classes="caption" Margin="16,0,0,0" />
+            <TextBlock Grid.Column="4" x:Name="IndentText" Classes="caption" Margin="16,0,0,0"
+                       ToolTip.Tip="Отступы файла (определены по его содержимому)" />
+            <TextBlock Grid.Column="5" x:Name="LineEndingText" Classes="caption" Margin="16,0,0,0" />
+            <TextBlock Grid.Column="6" x:Name="EncodingText" Classes="caption" Margin="16,0,0,0" />
+            <!-- Folder trust (docs/SECURITY.md, S3): shown while the open folder is not trusted -->
+            <Button Grid.Column="7" x:Name="TrustButton" Classes="flat small" Margin="12,0,0,0" Padding="6,0" IsVisible="False"
+                    AutomationProperties.Name="Ограниченный режим">
+                <TextBlock Text="Ограниченный режим" Classes="caption" Foreground="{DynamicResource Ide.Accent}" />
+            </Button>
+        </Grid>
+    </Grid>
+
+    <!-- ===== Palette (Ctrl+P / Ctrl+Shift+P). Clicking outside the island closes it. ===== -->
+    <Panel x:Name="PaletteLayer" IsVisible="False" Background="Transparent"
+           PointerPressed="OnPaletteBackdropPressed">
+        <Border Classes="island" Width="640" VerticalAlignment="Top" HorizontalAlignment="Center"
+                Margin="0,52,0,0" Padding="8" BoxShadow="0 12 32 0 #66000000">
+            <StackPanel Spacing="6">
+                <TextBox x:Name="PaletteInput" Classes="paletteInput"
+                         PlaceholderText="Имя файла · «>» для команд" />
+                <ListBox x:Name="PaletteList" Classes="tree" MaxHeight="400">
+                    <ListBox.ItemTemplate>
+                        <DataTemplate x:DataType="pal:PaletteItem">
+                            <Grid ColumnDefinitions="Auto,Auto,*,Auto" Height="{DynamicResource Ide.PaletteRowHeight}" Background="Transparent"
+                                  Tapped="OnPaletteItemTapped">
+                                <Ellipse Width="7" Height="7" Fill="{Binding IconBrush}"
+                                         Margin="2,0,10,0" VerticalAlignment="Center" />
+                                <TextBlock Grid.Column="1" Text="{Binding Title}" VerticalAlignment="Center" />
+                                <TextBlock Grid.Column="2" Text="{Binding Detail}" Classes="caption"
+                                           Margin="10,0,0,0" VerticalAlignment="Center"
+                                           TextTrimming="CharacterEllipsis" />
+                                <TextBlock Grid.Column="3" Text="{Binding Shortcut}" Classes="caption"
+                                           Margin="10,0,4,0" VerticalAlignment="Center" />
+                            </Grid>
+                        </DataTemplate>
+                    </ListBox.ItemTemplate>
+                </ListBox>
+                <TextBlock x:Name="PaletteHint" Classes="caption" Margin="6,0,6,2" />
+            </StackPanel>
+        </Border>
+    </Panel>
+
+    <!-- Dragging a tab or a file: the tab under the mouse and where it will go (MainWindow.TabDrag.cs) -->
+    <Canvas x:Name="DragLayer" IsHitTestVisible="False" />
+  </Panel>
+</Window>

@@ -1,0 +1,42 @@
+{
+  "XML declaration": {
+    "prefix": "xml",
+    "body": "<?xml version=\"1.0\" encoding=\"${1|utf-8,utf-16|}\"?>\n$0",
+    "description": "Объявление XML"
+  },
+  "Element": {
+    "prefix": "el",
+    "body": "<${1:name}>$0</${1:name}>",
+    "description": "Элемент с открывающим и закрывающим тегом"
+  },
+  "Element with attribute": {
+    "prefix": "ela",
+    "body": "<${1:name} ${2:attribute}=\"$3\">$0</${1:name}>",
+    "description": "Элемент с атрибутом"
+  },
+  "Empty element": {
+    "prefix": "ele",
+    "body": "<${1:name} />",
+    "description": "Пустой элемент"
+  },
+  "Comment": {
+    "prefix": "comment",
+    "body": "<!-- $0 -->",
+    "description": "Комментарий"
+  },
+  "CDATA": {
+    "prefix": "cdata",
+    "body": "<![CDATA[$0]]>",
+    "description": "Блок CDATA"
+  },
+  "Schema reference": {
+    "prefix": "xsi",
+    "body": "xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\"\nxsi:noNamespaceSchemaLocation=\"${1:schema.xsd}\"",
+    "description": "Ссылка на схему XSD (проверка и дополнение по ней)"
+  },
+  "Region": {
+    "prefix": "region",
+    "body": "<!-- #region ${1:name} -->\n$0\n<!-- #endregion -->",
+    "description": "Сворачиваемая область"
+  }
+}

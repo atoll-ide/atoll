@@ -1,0 +1,15 @@
+<Project>
+  <!--
+    Shared by all built-in plugins. Each plugin builds straight into the IDE's output folder,
+    plugins/<ProjectName>/, where the IDE looks for plugin.json files at startup.
+    Atoll.App references the plugin projects (without using their assemblies), so
+    running or building Atoll.App builds them too.
+  -->
+  <PropertyGroup>
+    <Configuration Condition="'$(Configuration)' == ''">Debug</Configuration>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
+    <OutputPath>$(MSBuildThisFileDirectory)..\src\Atoll.App\bin\$(Configuration)\net10.0\plugins\$(MSBuildProjectName)\</OutputPath>
+  </PropertyGroup>
+</Project>

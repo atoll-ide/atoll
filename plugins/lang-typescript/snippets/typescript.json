@@ -1,0 +1,5 @@
+{
+  "interface": { "prefix": "interface", "body": ["interface ${1:Name} {", "\t${2:field}: ${3:string};$0", "}"], "description": "Интерфейс" },
+  "type": { "prefix": "type", "body": "type ${1:Name} = ${0:string};", "description": "Псевдоним типа" },
+  "enum": { "prefix": "enum", "body": ["enum ${1:Name} {", "\t$0", "}"], "description": "Перечисление" }
+}

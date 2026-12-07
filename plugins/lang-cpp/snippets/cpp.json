@@ -1,0 +1,92 @@
+{
+  "main": {
+    "prefix": "main",
+    "body": ["int main(int argc, char* argv[])", "{", "\t$0", "\treturn 0;", "}"],
+    "description": "main function"
+  },
+  "include": {
+    "prefix": "inc",
+    "body": ["#include <${1:iostream}>"],
+    "description": "#include <...>"
+  },
+  "include local": {
+    "prefix": "incl",
+    "body": ["#include \"${1:header.h}\""],
+    "description": "#include \"...\""
+  },
+  "pragma once": {
+    "prefix": "once",
+    "body": ["#pragma once", "", "$0"],
+    "description": "#pragma once"
+  },
+  "for": {
+    "prefix": "for",
+    "body": ["for (${1:int} ${2:i} = 0; $2 < ${3:count}; ++$2)", "{", "\t$0", "}"],
+    "description": "for loop"
+  },
+  "range for": {
+    "prefix": "forr",
+    "body": ["for (${1:const auto&} ${2:item} : ${3:items})", "{", "\t$0", "}"],
+    "description": "Range-based for loop"
+  },
+  "while": {
+    "prefix": "while",
+    "body": ["while (${1:condition})", "{", "\t$0", "}"],
+    "description": "while loop"
+  },
+  "if": {
+    "prefix": "if",
+    "body": ["if (${1:condition})", "{", "\t$0", "}"],
+    "description": "if statement"
+  },
+  "if else": {
+    "prefix": "ife",
+    "body": ["if (${1:condition})", "{", "\t$2", "}", "else", "{", "\t$0", "}"],
+    "description": "if-else statement"
+  },
+  "switch": {
+    "prefix": "switch",
+    "body": ["switch (${1:value})", "{", "case ${2:0}:", "\t$0", "\tbreak;", "default:", "\tbreak;", "}"],
+    "description": "switch statement"
+  },
+  "class": {
+    "prefix": "class",
+    "body": ["class ${1:${TM_FILENAME_BASE}}", "{", "public:", "\t$1();", "\t~$1();", "", "private:", "\t$0", "};"],
+    "description": "Class"
+  },
+  "struct": {
+    "prefix": "struct",
+    "body": ["struct ${1:Name}", "{", "\t$0", "};"],
+    "description": "Struct"
+  },
+  "namespace": {
+    "prefix": "ns",
+    "body": ["namespace ${1:name}", "{", "$0", "} // namespace $1"],
+    "description": "Namespace"
+  },
+  "try catch": {
+    "prefix": "try",
+    "body": ["try", "{", "\t$1", "}", "catch (const ${2:std::exception}& ${3:e})", "{", "\t$0", "}"],
+    "description": "try-catch"
+  },
+  "lambda": {
+    "prefix": "lambda",
+    "body": ["[${1:&}](${2}) ${3:-> void }{", "\t$0", "}"],
+    "description": "Lambda"
+  },
+  "cout": {
+    "prefix": "cout",
+    "body": ["std::cout << ${1:value} << '\\n';"],
+    "description": "std::cout"
+  },
+  "Region Start": {
+    "prefix": "#region",
+    "body": ["#pragma region $0"],
+    "description": "Folding Region Start"
+  },
+  "Region End": {
+    "prefix": "#endregion",
+    "body": ["#pragma endregion"],
+    "description": "Folding Region End"
+  }
+}

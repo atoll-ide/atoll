@@ -1,0 +1,39 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Markdown preview as a plugin: next to the code or instead of it, export to HTML. -->
+  <PropertyGroup>
+    <RootNamespace>MarkdownPreview</RootNamespace>
+    <AssemblyName>MarkdownPreview</AssemblyName>
+    <!-- A library does not copy its packages by default; the plugin needs Markdig.dll next to it. -->
+    <CopyLocalLockFileAssemblies>true</CopyLocalLockFileAssemblies>
+  </PropertyGroup>
+
+  <!--
+    Avalonia, Atoll.Sdk and Atoll.Core are already loaded by the IDE: compile against them,
+    but do not copy them into the plugin folder.
+  -->
+  <ItemGroup>
+    <PackageReference Include="Avalonia" Version="12.1.6" ExcludeAssets="runtime" PrivateAssets="all" />
+    <!-- Markdown parser, BSD-2-Clause: copied into the plugin folder. -->
+    <PackageReference Include="Markdig" Version="1.6.0" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Atoll.Sdk\Atoll.Sdk.csproj" Private="false" />
+    <ProjectReference Include="..\..\src\Atoll.Core\Atoll.Core.csproj" Private="false" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <None Update="plugin.json" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+  <!-- Copy only the plugin's own packages: Avalonia's dependencies are already loaded by the IDE. -->
+  <Target Name="CopyOnlyPluginPackages" AfterTargets="ResolveLockFileCopyLocalFiles">
+    <ItemGroup>
+      <ReferenceCopyLocalPaths Remove="@(ReferenceCopyLocalPaths)" Condition="'%(ReferenceCopyLocalPaths.NuGetPackageId)' != 'Markdig'" />
+    </ItemGroup>
+  </Target>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="MarkdownPreview.Tests" />
+  </ItemGroup>
+</Project>

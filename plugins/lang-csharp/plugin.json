@@ -1,0 +1,73 @@
+{
+  "id": "lang-csharp",
+  "name": "C#",
+  "description": "Подсказки при наведении, параметры, переход к определению, автодополнение и проверка ошибок — Roslyn, языковой сервер C# от Microsoft (MIT; .NET-инструмент, ставится в папку плагина по первому файлу .cs, с вашего согласия; нужен .NET SDK 10+). Проекты (.sln, .slnx, .csproj) находит сам. Телеметрия выключена. Сниппеты и правила набора. Подсветка — грамматики из VS Code.",
+  "version": "1.3.0",
+  "contributes": {
+    "runners": [
+      { "language": "csharp", "name": ".NET (файл C#: dotnet run)", "command": "dotnet", "args": [ "run", "${file}" ] }
+    ],
+    "grammars": [
+      { "language": "csharp", "scopeName": "source.cs", "path": "syntaxes/csharp.tmLanguage.json" }
+    ],
+    "languages": [
+      {
+        "id": "csharp",
+        "aliases": [
+          "C#"
+        ],
+        "extensions": [
+          ".cs",
+          ".csx"
+        ],
+        "configuration": "language-configuration.json"
+      }
+    ],
+    "snippets": [
+      {
+        "language": "csharp",
+        "path": "snippets/csharp.json"
+      }
+    ],
+    "languageServers": [
+      {
+        "id": "csharp",
+        "name": "C#",
+        "languages": [
+          "csharp"
+        ],
+        "dotnetTool": {
+          "package": "roslyn-language-server",
+          "version": "5.13.0-1.26514.10",
+          "prerelease": true,
+          "command": "roslyn-language-server",
+          "args": [
+            "--stdio",
+            "--autoLoadProjects",
+            "--telemetryLevel",
+            "off",
+            "--logLevel",
+            "Warning",
+            "--extensionLogDirectory",
+            "${pluginDir}/logs"
+          ]
+        }
+      }
+    ],
+    "tools": [
+      {
+        "id": "dotnet",
+        "name": ".NET SDK",
+        "version": "10.0",
+        "executable": "dotnet.exe",
+        "minVersion": "10.0",
+        "path": [ "." ],
+        "env": { "DOTNET_ROOT": "${toolDir}" },
+        "releases": { "kind": "dotnet-sdk", "channel": "10.0", "size": 303618098 },
+        "beforeRemove": [ "build-server", "shutdown" ],
+        "license": "https://dotnet.microsoft.com/en-us/dotnet_library_license.htm",
+        "notice": "Сборка Microsoft на условиях «Microsoft .NET Library»: её можно ставить и использовать, чтобы разрабатывать и проверять свои программы. На диске около 780 МБ. .NET SDK отправляет телеметрию в Microsoft; отключить — переменной DOTNET_CLI_TELEMETRY_OPTOUT=1."
+      }
+    ]
+  }
+}

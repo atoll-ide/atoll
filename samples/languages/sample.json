@@ -1,0 +1,9 @@
+{
+  "name": "highlighting-test",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": { "build": "tsc -p .", "test": "vitest" },
+  "numbers": [1, 2.5, -3, 1e3],
+  "enabled": false,
+  "nothing": null
+}

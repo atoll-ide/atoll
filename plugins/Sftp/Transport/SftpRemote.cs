@@ -1,0 +1,410 @@
+using Atoll.Core.Security;
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Threading;
+using System.Threading.Tasks;
+using Atoll.Core.Files;
+using Renci.SshNet;
+using Renci.SshNet.Common;
+using SftpPlugin.Core;
+
+namespace SftpPlugin.Transport;
+
+/// <summary>SFTP through SSH.NET. The host key is checked before anything else is sent, the password included.</summary>
+public sealed class SftpConnector : IRemoteConnector
+{
+    private readonly SyncProfile _profile;
+    private readonly KnownHosts _knownHosts;
+    private readonly ISecretStore _secrets;
+
+    public SftpConnector(SyncProfile profile, KnownHosts knownHosts, ISecretStore secrets)
+    {
+        _profile = profile;
+        _knownHosts = knownHosts;
+        _secrets = secrets;
+    }
+
+    public static readonly TimeSpan ConnectTimeout = TimeSpan.FromSeconds(20);
+
+    public async Task<IRemoteFiles> ConnectAsync(CancellationToken cancellation)
+    {
+        var secret = _secrets.Get(_profile.SecretKey);
+        var client = new SftpClient(ConnectionInfoFor(_profile, secret))
+        {
+            OperationTimeout = TimeSpan.FromMinutes(2),
+            KeepAliveInterval = TimeSpan.FromSeconds(30),
+        };
+
+        UntrustedServerException? untrusted = null;
+        client.HostKeyReceived += (_, e) =>
+        {
+            var fingerprint = "SHA256:" + e.FingerPrintSHA256;
+            var trust = _knownHosts.Check(_profile.ServerKey, fingerprint);
+            e.CanTrust = trust == HostTrust.Trusted;
+            if (!e.CanTrust)
+            {
+                untrusted = new UntrustedServerException(_profile.ServerKey, fingerprint, trust, $"{e.HostKeyName}, {e.KeyLength} бит");
+            }
+        };
+
+        try
+        {
+            using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellation);
+            timeout.CancelAfter(ConnectTimeout);
+            await client.ConnectAsync(timeout.Token).ConfigureAwait(false);
+        }
+        catch (Exception ex)
+        {
+            client.Dispose();
+            if (untrusted is not null)
+            {
+                throw untrusted;
+            }
+
+            if (ex is SshAuthenticationException or SshPassPhraseNullOrEmptyException)
+            {
+                throw new LoginFailedException(Describe(ex), ex);
+            }
+
+            throw new IOException(Describe(ex), ex);
+        }
+
+        var root = _profile.RemoteRoot.Trim();
+        if (!root.StartsWith('/'))
+        {
+            root = SyncPaths.ToRemote(client.WorkingDirectory, root.Trim('/'));
+        }
+
+        return new SftpRemote(client, root.TrimEnd('/'));
+    }
+
+    internal static ConnectionInfo ConnectionInfoFor(SyncProfile profile, string? secret)
+    {
+        AuthenticationMethod[] methods;
+        if (profile.Auth == SyncAuth.Agent)
+        {
+            // Each key the agent holds is offered in turn; servers allow ~6 attempts, so keep the agent tidy.
+            methods = [new PrivateKeyAuthenticationMethod(profile.User, AgentKeySource.All(SshAgentClient.Windows()))];
+        }
+        else if (profile.Auth == SyncAuth.PrivateKey)
+        {
+            var key = string.IsNullOrEmpty(secret) ? new PrivateKeyFile(profile.KeyFile) : new PrivateKeyFile(profile.KeyFile, secret);
+            methods = [new PrivateKeyAuthenticationMethod(profile.User, key)];
+        }
+        else
+        {
+            // Many hosts accept the password only through "keyboard-interactive": answer its prompts with it too.
+            var interactive = new KeyboardInteractiveAuthenticationMethod(profile.User);
+            interactive.AuthenticationPrompt += (_, e) =>
+            {
+                foreach (var prompt in e.Prompts)
+                {
+                    prompt.Response = secret ?? "";
+                }
+            };
+            methods = [new PasswordAuthenticationMethod(profile.User, secret ?? ""), interactive];
+        }
+
+        return new ConnectionInfo(profile.Host.Trim(), profile.EffectivePort, profile.User.Trim(), methods)
+        {
+            Timeout = ConnectTimeout,
+        };
+    }
+
+    private static string Describe(Exception ex) => ex switch
+    {
+        SshAuthenticationException => "сервер не принял пароль или ключ",
+        SshPassPhraseNullOrEmptyException => "ключ защищён паролем — укажите его",
+        InvalidOperationException when ex.Message.Contains("passphrase", StringComparison.OrdinalIgnoreCase) => "неверный пароль ключа",
+        System.Net.Sockets.SocketException s => $"не удалось подключиться: {s.Message}",
+        OperationCanceledException or SshOperationTimeoutException => "сервер не отвечает",
+        _ => ex.Message,
+    };
+}
+
+internal sealed class SftpRemote : IRemoteFiles, IRemoteBrowser
+{
+    private readonly SftpClient _client;
+    private readonly string _root;
+    private readonly HashSet<string> _madeFolders = new(StringComparer.Ordinal);
+
+    public SftpRemote(SftpClient client, string root)
+    {
+        _client = client;
+        _root = root;
+    }
+
+    /// <summary>SFTP v3 gives whole seconds.</summary>
+    public TimeSpan TimePrecision => TimeSpan.FromSeconds(1);
+
+    private string Full(string path) => SyncPaths.ToRemote(_root, path);
+
+    public string Root => _root.Length == 0 ? "/" : _root;
+
+    public async Task<IReadOnlyList<RemoteEntry>> ListFolderAsync(string absolutePath, CancellationToken cancellation)
+    {
+        var entries = new List<RemoteEntry>();
+        try
+        {
+            await foreach (var entry in _client.ListDirectoryAsync(absolutePath, cancellation).ConfigureAwait(false))
+            {
+                if (entry.Name is "." or ".." || entry.Name.EndsWith(SyncPaths.TempSuffix, StringComparison.Ordinal))
+                {
+                    continue;
+                }
+
+                var isDirectory = entry.IsDirectory;
+                if (entry.Attributes.IsSymbolicLink)
+                {
+                    // public_html is often a link: show it as the folder it leads to.
+                    try
+                    {
+                        isDirectory = (await _client.GetAttributesAsync(entry.FullName, cancellation).ConfigureAwait(false)).IsDirectory;
+                    }
+                    catch (SshException)
+                    {
+                        continue; // a broken link
+                    }
+                }
+
+                entries.Add(new RemoteEntry(entry.Name, isDirectory, isDirectory ? 0 : entry.Length));
+            }
+        }
+        catch (SftpPermissionDeniedException ex)
+        {
+            throw new IOException($"нет прав на сервере ({ex.Message.Trim()})", ex);
+        }
+        catch (SftpPathNotFoundException ex)
+        {
+            throw new IOException($"нет такой папки: {absolutePath}", ex);
+        }
+
+        return RemoteBrowsing.Sorted(entries);
+    }
+
+    public async Task<Dictionary<string, FileState>> ListAsync(IgnoreRules rules, CancellationToken cancellation)
+    {
+        var result = new Dictionary<string, FileState>(StringComparer.Ordinal);
+        var pending = new Stack<string>();
+        pending.Push("");
+        while (pending.Count > 0)
+        {
+            var folder = pending.Pop();
+            await foreach (var entry in _client.ListDirectoryAsync(Full(folder), cancellation).ConfigureAwait(false))
+            {
+                if (entry.Name is "." or ".." || entry.Attributes.IsSymbolicLink || entry.Name.EndsWith(SyncPaths.TempSuffix, StringComparison.Ordinal))
+                {
+                    continue; // links may loop or lead outside the site
+                }
+
+                var relative = folder.Length == 0 ? entry.Name : folder + "/" + entry.Name;
+                if (entry.IsDirectory)
+                {
+                    if (!rules.IsIgnored(relative, isDirectory: true))
+                    {
+                        pending.Push(relative);
+                    }
+                }
+                else if (entry.IsRegularFile && !rules.IsIgnored(relative, isDirectory: false))
+                {
+                    result[relative] = new FileState(entry.Length, new DateTimeOffset(entry.LastWriteTimeUtc, TimeSpan.Zero));
+                }
+            }
+        }
+
+        return result;
+    }
+
+    public async Task<FileState?> StatAsync(string path, CancellationToken cancellation)
+    {
+        try
+        {
+            var attributes = await _client.GetAttributesAsync(Full(path), cancellation).ConfigureAwait(false);
+            return new FileState(attributes.Size, new DateTimeOffset(attributes.LastWriteTimeUtc, TimeSpan.Zero));
+        }
+        catch (SftpPathNotFoundException)
+        {
+            return null;
+        }
+    }
+
+    /// <summary>
+    /// Writes "name.ide-sync.tmp" next to the file, gives it the old file's permissions and then renames
+    /// it over the file: the site never serves a half-written PHP file.
+    /// </summary>
+    public async Task<FileState> UploadAsync(string path, Stream content, CancellationToken cancellation)
+    {
+        var target = Full(path);
+        var temp = target + SyncPaths.TempSuffix;
+        try
+        {
+            await EnsureFolderAsync(path, cancellation).ConfigureAwait(false);
+            var existing = await StatAttributesAsync(target, cancellation).ConfigureAwait(false);
+            await _client.UploadFileAsync(content, temp, cancellation).ConfigureAwait(false);
+            try
+            {
+                if (existing is not null)
+                {
+                    TryCopyPermissions(existing, temp);
+                }
+
+                await Task.Run(() => Replace(temp, target, existing is not null), cancellation).ConfigureAwait(false);
+            }
+            catch
+            {
+                try { _client.DeleteFile(temp); } catch (Exception) { }
+                throw;
+            }
+        }
+        catch (SftpPermissionDeniedException ex)
+        {
+            throw new IOException($"нет прав на сервере ({ex.Message.Trim()})", ex);
+        }
+
+        return await StatAsync(path, cancellation).ConfigureAwait(false)
+               ?? throw new IOException("файл не появился на сервере после отправки");
+    }
+
+    private bool _posixRename = true;
+    private bool _plainRenameReplaces = true;
+
+    /// <summary>
+    /// OpenSSH's posix-rename replaces the file in one step. Servers without it (SFTPGo, some hosting
+    /// panels) often replace on a plain rename too; only if that is refused: delete, then rename
+    /// (the file is missing for a moment, but never half-written).
+    /// </summary>
+    private void Replace(string temp, string target, bool targetExists)
+    {
+        if (_posixRename)
+        {
+            try
+            {
+                _client.RenameFile(temp, target, isPosix: true);
+                return;
+            }
+            catch (Exception ex) when (ex is NotSupportedException or SshException && ex is not SftpPermissionDeniedException)
+            {
+                _posixRename = false;
+            }
+        }
+
+        if (targetExists && _plainRenameReplaces)
+        {
+            try
+            {
+                _client.RenameFile(temp, target);
+                return;
+            }
+            catch (SshException ex) when (ex is not SftpPermissionDeniedException)
+            {
+                _plainRenameReplaces = false;
+            }
+        }
+
+        if (targetExists)
+        {
+            _client.DeleteFile(target);
+        }
+
+        _client.RenameFile(temp, target);
+    }
+
+    private async Task<Renci.SshNet.Sftp.SftpFileAttributes?> StatAttributesAsync(string full, CancellationToken cancellation)
+    {
+        try
+        {
+            return await _client.GetAttributesAsync(full, cancellation).ConfigureAwait(false);
+        }
+        catch (SftpPathNotFoundException)
+        {
+            return null;
+        }
+    }
+
+    /// <summary>wp-config.php may be 0600 or 0640: the new version keeps that, not the server's default.</summary>
+    private void TryCopyPermissions(Renci.SshNet.Sftp.SftpFileAttributes existing, string temp)
+    {
+        try
+        {
+            // ChangePermissions takes the mode written in octal digits: 0644 → 644.
+            static int Digit(bool r, bool w, bool x) => (r ? 4 : 0) + (w ? 2 : 0) + (x ? 1 : 0);
+            var mode = (short)(Digit(existing.OwnerCanRead, existing.OwnerCanWrite, existing.OwnerCanExecute) * 100
+                               + Digit(existing.GroupCanRead, existing.GroupCanWrite, existing.GroupCanExecute) * 10
+                               + Digit(existing.OthersCanRead, existing.OthersCanWrite, existing.OthersCanExecute));
+            _client.ChangePermissions(temp, mode);
+        }
+        catch (Exception)
+        {
+            // Some servers do not allow it: the default permissions are better than no upload.
+        }
+    }
+
+    public Task DownloadAsync(string path, Stream destination, CancellationToken cancellation) =>
+        _client.DownloadFileAsync(Full(path), destination, cancellation);
+
+    public async Task DeleteAsync(string path, CancellationToken cancellation)
+    {
+        try
+        {
+            await _client.DeleteFileAsync(Full(path), cancellation).ConfigureAwait(false);
+        }
+        catch (SftpPathNotFoundException)
+        {
+        }
+    }
+
+    private async Task EnsureFolderAsync(string path, CancellationToken cancellation)
+    {
+        var slash = path.LastIndexOf('/');
+        if (slash < 0)
+        {
+            return;
+        }
+
+        var parts = path[..slash].Split('/');
+        var folder = "";
+        foreach (var part in parts)
+        {
+            folder = folder.Length == 0 ? part : folder + "/" + part;
+            if (_madeFolders.Contains(folder))
+            {
+                continue;
+            }
+
+            if (!await _client.ExistsAsync(Full(folder), cancellation).ConfigureAwait(false))
+            {
+                try
+                {
+                    await _client.CreateDirectoryAsync(Full(folder), cancellation).ConfigureAwait(false);
+                }
+                catch (SshException)
+                {
+                    // Another connection may have made it at the same moment.
+                    if (!await _client.ExistsAsync(Full(folder), cancellation).ConfigureAwait(false))
+                    {
+                        throw;
+                    }
+                }
+            }
+
+            _madeFolders.Add(folder);
+        }
+    }
+
+    public ValueTask DisposeAsync()
+    {
+        try
+        {
+            _client.Disconnect();
+        }
+        catch (Exception)
+        {
+            // already gone
+        }
+
+        _client.Dispose();
+        return ValueTask.CompletedTask;
+    }
+}

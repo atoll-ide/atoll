@@ -1,0 +1,48 @@
+using System.Linq;
+using System.Threading.Tasks;
+using Atoll.App.UI;
+using Atoll.Core.Toolchain;
+
+namespace Atoll.App;
+
+/// <summary>Compilers, SDKs and programs for building and running code (the "Инструменты" page).</summary>
+public partial class MainWindow
+{
+    private ToolsPage? _toolsPage;
+    private Task<ToolchainReport>? _toolchain;
+
+    /// <summary>
+    /// The toolchain search, made once per session on first need (it starts vswhere and every tool
+    /// with --version, a few hundred ms) and again when <paramref name="force"/> is set.
+    /// </summary>
+    private Task<ToolchainReport> GetToolchainAsync(bool force = false)
+    {
+        if (force || _toolchain is null || _toolchain.IsFaulted)
+        {
+            _toolchain = Task.Run(() => ToolchainScanner.ScanAsync(ToolchainLookup.System));
+        }
+
+        return _toolchain;
+    }
+
+    /// <summary>The tools page (a section of "Настройки"); the search starts when it is first built.</summary>
+    private ToolsPage EnsureToolsPage()
+    {
+        if (_toolsPage is null)
+        {
+            _toolsPage = new ToolsPage(GetToolchainAsync, new ToolActions(
+                Load: GetPluginToolsAsync,
+                Install: definition => InstallToolAsync(definition, askFirst: false),
+                Remove: RemoveToolAsync,
+                IsInstalling: IsToolInstalling,
+                InstalledCopy: _toolStore.FindAny,
+                PluginName: id => _plugins.Plugins.FirstOrDefault(p => p.Manifest.Id == id)?.Manifest.Name ?? id,
+                Size: Megabytes),
+                new CppActions(CppCompilerChoice, SetCppCompilerChoice, InstallMsvcAsync, IsMsvcInstalling));
+            ToolsChanged += () => _ = _toolsPage.RefreshPluginToolsAsync();
+            _ = _toolsPage.LoadAsync(force: false);
+        }
+
+        return _toolsPage;
+    }
+}

@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <title>Highlighting test</title>
+  <link rel="stylesheet" href="styles.css">
+  <style>
+    body { margin: 0; font-family: system-ui, sans-serif; }
+  </style>
+</head>
+<body>
+  <!-- HTML comment -->
+  <header class="top" id="main-header" data-version="2">
+    <h1>Проверка подсветки</h1>
+    <a href="https://example.com" target="_blank">Ссылка</a>
+  </header>
+  <script>
+    document.querySelector("#main-header").addEventListener("click", () => console.log(42));
+  </script>
+</body>
+</html>

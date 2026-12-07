@@ -1,0 +1,62 @@
+{
+  "id": "lang-hlsl",
+  "name": "Шейдеры: HLSL, GLSL, WGSL",
+  "description": "Подсветка HLSL, GLSL и WGSL, проверка ошибок компилятором (HLSL — DirectX Shader Compiler, GLSL — glslang, WGSL — naga), автодополнение встроенных функций и типов, подсказки, параметры функций, переход к определению, структура, форматирование — сервер shader-language-server (MIT; готовая программа с GitHub, ставится в папку плагина по первому файлу шейдера, с вашего согласия). Правила набора.",
+  "version": "1.0.0",
+  "contributes": {
+    "languages": [
+      {
+        "id": "hlsl",
+        "aliases": [ "HLSL" ],
+        "extensions": [ ".hlsl", ".hlsli", ".fx", ".fxh", ".ush", ".usf" ],
+        "configuration": "language-configuration.json"
+      },
+      {
+        "id": "glsl",
+        "aliases": [ "GLSL" ],
+        "extensions": [ ".glsl", ".vert", ".frag", ".comp", ".geom", ".tesc", ".tese", ".mesh", ".task" ],
+        "configuration": "language-configuration.json"
+      },
+      {
+        "id": "wgsl",
+        "aliases": [ "WGSL" ],
+        "extensions": [ ".wgsl" ],
+        "configuration": "language-configuration.json"
+      }
+    ],
+    "grammars": [
+      { "language": "hlsl", "scopeName": "source.hlsl", "path": "syntaxes/hlsl.tmLanguage.json" },
+      { "language": "glsl", "scopeName": "source.glsl", "path": "syntaxes/glsl.tmLanguage.json" },
+      { "language": "wgsl", "scopeName": "source.wgsl", "path": "syntaxes/wgsl.tmLanguage.json" }
+    ],
+    "languageServers": [
+      {
+        "id": "shader",
+        "name": "Шейдеры",
+        "languages": [ "hlsl", "glsl", "wgsl" ],
+        "archive": {
+          "package": "shader-language-server",
+          "version": "1.6.2",
+          "downloads": {
+            "win-x64": {
+              "url": "https://github.com/antaalt/shader-sense/releases/download/v1.6.2/shader-language-server-x86_64-pc-windows-msvc.zip",
+              "sha256": "df09e2b5de33a03c25e40e592dc03f93f3fcfb7f8a7d2eb2bdf1e5f5cfd96d4e",
+              "size": 12518152
+            },
+            "win-arm64": {
+              "url": "https://github.com/antaalt/shader-sense/releases/download/v1.6.2/shader-language-server-aarch64-pc-windows-msvc.zip",
+              "sha256": "f3f8aa84cce3047ffb0600eeb1d38bd1fd644b44e086867ead6a95e3f3ffbf97",
+              "size": 13296591
+            }
+          },
+          "command": "shader-language-server.exe",
+          "args": [ "--hlsl", "--glsl", "--wgsl", "--stdio" ],
+          // dxil.dll (DXC's validator and signer) is under a closed Microsoft license; the errors in the
+          // editor come from dxcompiler.dll (open, LLVM license) and are the same without it.
+          "exclude": [ "dxil.dll" ]
+        },
+        "notice": "В архиве есть dxil.dll (подпись готовых шейдеров, закрытая лицензия Microsoft) — она не распаковывается: для проверки ошибок в редакторе она не нужна. Сервер занимает около 22 МБ."
+      }
+    ]
+  }
+}

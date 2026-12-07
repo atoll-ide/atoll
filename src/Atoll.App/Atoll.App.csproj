@@ -1,0 +1,101 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <RootNamespace>Atoll.App</RootNamespace>
+    <AssemblyName>Atoll</AssemblyName>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <!-- The atoll: a ring of islands around a lagoon. Drawn by tools/draw_icon.ps1 (all sizes, then the .ico). -->
+    <ApplicationIcon>Assets\atoll.ico</ApplicationIcon>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Avalonia" Version="12.1.6" />
+    <PackageReference Include="Avalonia.Desktop" Version="12.1.6" />
+    <PackageReference Include="Avalonia.Themes.Fluent" Version="12.1.6" />
+    <PackageReference Include="Avalonia.Fonts.Inter" Version="12.1.6" />
+    <PackageReference Include="Avalonia.AvaloniaEdit" Version="12.0.0" />
+    <PackageReference Include="AvaloniaEdit.TextMate" Version="12.0.0" />
+    <PackageReference Include="AvaloniaUI.DiagnosticsSupport" Version="2.2.3">
+      <IncludeAssets Condition="'$(Configuration)' != 'Debug'">None</IncludeAssets>
+      <PrivateAssets Condition="'$(Configuration)' != 'Debug'">All</PrivateAssets>
+    </PackageReference>
+    <PackageReference Include="Porta.Pty" Version="2.2.4" />
+    <PackageReference Include="SvcSystems.UI.Terminal" Version="2.3.4" />
+    <PackageReference Include="TextMateSharp.Grammars" Version="2.0.5" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <AvaloniaResource Include="Assets\**" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Atoll.Core\Atoll.Core.csproj" />
+    <ProjectReference Include="..\Atoll.Sdk\Atoll.Sdk.csproj" />
+    <ProjectReference Include="..\Atoll.Languages\Atoll.Languages.csproj" />
+  </ItemGroup>
+
+  <!--
+    Built-in plugins: built together with the IDE (they put themselves into bin/.../plugins/),
+    but not referenced as libraries: the IDE finds them through plugin.json at runtime.
+  -->
+  <ItemGroup>
+    <ProjectReference Include="..\..\plugins\Agents\AgentsPlugin.csproj" ReferenceOutputAssembly="false" Private="false" />
+    <ProjectReference Include="..\..\plugins\Git\GitPlugin.csproj" ReferenceOutputAssembly="false" Private="false" />
+    <ProjectReference Include="..\..\plugins\MarkdownPreview\MarkdownPreview.csproj" ReferenceOutputAssembly="false" Private="false" />
+    <ProjectReference Include="..\..\plugins\Sftp\SftpPlugin.csproj" ReferenceOutputAssembly="false" Private="false" />
+    <ProjectReference Include="..\..\plugins\Todo\TodoExtension.csproj" ReferenceOutputAssembly="false" Private="false" />
+  </ItemGroup>
+
+  <!--
+    The build for users: dotnet publish -c Release -p:IdeUserBuild=true
+    It ships only the core and the plugins that come in the box (Git, Markdown preview); languages,
+    SFTP and the rest are installed from the catalog. Without the property (and in every ordinary
+    build and run) all plugins are put next to the IDE, as before.
+  -->
+  <PropertyGroup>
+    <IdeUserBuild Condition="'$(IdeUserBuild)' == ''">false</IdeUserBuild>
+    <_LanguagesToPublish>PreserveNewest</_LanguagesToPublish>
+    <_LanguagesToPublish Condition="'$(IdeUserBuild)' == 'true'">Never</_LanguagesToPublish>
+  </PropertyGroup>
+
+  <!-- One platform (natives of all of them are ~560 MB) and the .NET runtime installed separately. -r win-arm64 for ARM. -->
+  <PropertyGroup Condition="'$(IdeUserBuild)' == 'true'">
+    <RuntimeIdentifier Condition="'$(RuntimeIdentifier)' == ''">win-x64</RuntimeIdentifier>
+    <SelfContained Condition="'$(SelfContained)' == ''">false</SelfContained>
+  </PropertyGroup>
+
+  <!-- Debug symbols are not for users: SkiaSharp and HarfBuzz alone bring ~100 MB of .pdb. -->
+  <Target Name="DropSymbolsFromUserBuild" AfterTargets="ComputeResolvedFilesToPublishList" Condition="'$(IdeUserBuild)' == 'true'">
+    <ItemGroup>
+      <ResolvedFileToPublish Remove="@(ResolvedFileToPublish)" Condition="'%(Extension)' == '.pdb'" />
+    </ItemGroup>
+  </Target>
+
+  <!-- Language plugins are only data (plugin.json, grammars, snippets): copied as they are to bin/.../plugins/lang-*/. -->
+  <ItemGroup>
+    <None Include="..\..\plugins\lang-*\**\*" LinkBase="plugins" CopyToOutputDirectory="PreserveNewest"
+          CopyToPublishDirectory="$(_LanguagesToPublish)" />
+  </ItemGroup>
+
+  <!-- Plugins with code build into bin/<Config>/net10.0/plugins/<project>/ (plugins/Directory.Build.props); publish copies them from there. -->
+  <ItemGroup>
+    <IdeCodePlugin Include="AgentsPlugin" InBox="false" />
+    <IdeCodePlugin Include="GitPlugin" InBox="true" />
+    <IdeCodePlugin Include="MarkdownPreview" InBox="true" />
+    <IdeCodePlugin Include="SftpPlugin" InBox="false" />
+    <IdeCodePlugin Include="TodoExtension" InBox="false" />
+  </ItemGroup>
+
+  <Target Name="PublishCodePlugins" AfterTargets="Publish">
+    <ItemGroup>
+      <_PublishedPlugin Include="@(IdeCodePlugin)" Condition="'$(IdeUserBuild)' != 'true' Or '%(InBox)' == 'true'" />
+      <_PluginFile Include="$(MSBuildProjectDirectory)\bin\$(Configuration)\net10.0\plugins\%(_PublishedPlugin.Identity)\**\*"
+                   Exclude="$(MSBuildProjectDirectory)\bin\$(Configuration)\net10.0\plugins\%(_PublishedPlugin.Identity)\**\*.pdb"
+                   PluginName="%(_PublishedPlugin.Identity)" />
+    </ItemGroup>
+    <Error Condition="'@(_PluginFile)' == ''" Text="No built plugins found in bin\$(Configuration)\net10.0\plugins" />
+    <Copy SourceFiles="@(_PluginFile)" DestinationFiles="@(_PluginFile->'$(PublishDir)plugins\%(PluginName)\%(RecursiveDir)%(Filename)%(Extension)')" SkipUnchangedFiles="true" />
+  </Target>
+</Project>

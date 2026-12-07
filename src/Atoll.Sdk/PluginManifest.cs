@@ -1,0 +1,70 @@
+using System.Collections.Generic;
+using Atoll.Core.Extensions;
+using Atoll.Core.Languages;
+
+namespace Atoll.Sdk;
+
+/// <summary>
+/// Contents of <c>plugin.json</c> in the plugin's folder (<c>plugins/&lt;folder&gt;/plugin.json</c>
+/// next to the IDE).
+/// </summary>
+public sealed class PluginManifest
+{
+    /// <summary>Stable id, e.g. "git". Used to remember whether the plugin is enabled.</summary>
+    public string Id { get; set; } = "";
+
+    public string Name { get; set; } = "";
+
+    public string Description { get; set; } = "";
+
+    public string Version { get; set; } = "";
+
+    /// <summary>
+    /// The plugin API the plugin was written for (<see cref="IdeApi.Version"/>). An IDE that knows only
+    /// older ones does not load it. Missing means 1.
+    /// </summary>
+    public int ApiVersion { get; set; } = 1;
+
+    /// <summary>
+    /// File name of the plugin's assembly in its folder, e.g. "GitPlugin.dll". Empty for a plugin
+    /// that is only data, like a language pack (grammars, snippets, which language server to run).
+    /// </summary>
+    public string Assembly { get; set; } = "";
+
+    /// <summary>Full name of the class that implements <see cref="IIdePlugin"/>; required with <see cref="Assembly"/>.</summary>
+    public string EntryType { get; set; } = "";
+
+    /// <summary>
+    /// An extension that runs as a separate program (any language) and talks to the IDE over JSON-RPC.
+    /// Needs <c>apiVersion</c> 2. Its commands and tabs are listed in <see cref="Contributes"/>.
+    /// </summary>
+    public ProcessSpec? Process { get; set; }
+
+    /// <summary>When to start the extension's process by itself (<see cref="ActivationEvents"/>); otherwise on first use.</summary>
+    public List<string> Activation { get; set; } = new();
+
+    /// <summary>Languages, grammars, snippets and language servers the IDE uses without running plugin code; an extension's commands and tabs.</summary>
+    public PluginContributions? Contributes { get; set; }
+
+    /// <summary>Runs code: a .NET assembly inside the IDE or a program of its own.</summary>
+    public bool HasCode => Assembly.Length > 0 || Process is not null;
+
+    public bool IsProcess => Process is not null;
+
+    /// <summary>Adds a language: listed in the "Языки" group of the plugins page.</summary>
+    public bool IsLanguagePack => Contributes is { Languages.Count: > 0 };
+}
+
+/// <summary>The version of the plugin API (Atoll.Sdk, plugin.json) this IDE speaks.</summary>
+public static class IdeApi
+{
+    /// <summary>
+    /// Raised when plugins written for it would not work in an older IDE; plugins declare it as <c>apiVersion</c>.
+    /// 2: extensions as separate processes ("process" in plugin.json).
+    /// 3: what in-process plugins got since: folder trust, the selection of a document, panels on the right
+    /// and without the island title, MarkdownView, programs in terminal tabs (<see cref="IIdeHost.OpenTerminal"/>, <see cref="IIdeHost.AddTerminalLauncher"/>),
+    /// the OS credential store in Atoll.Core (Atoll.Core.Security.WindowsSecretStore).
+    /// A plugin using any of it declares 3, so an older IDE says "нужна новая IDE" instead of failing to load it.
+    /// </summary>
+    public const int Version = 3;
+}

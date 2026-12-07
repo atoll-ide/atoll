@@ -1,0 +1,16 @@
+// SCSS: variables, nesting, mixins
+$accent: #7b93ff;
+$gap: 8px;
+
+@mixin island($radius: 10px) {
+  border-radius: $radius;
+  padding: $gap * 2;
+}
+
+.panel {
+  @include island(12px);
+  color: darken($accent, 10%);
+
+  &:hover { opacity: 0.9; }
+  .title { font-weight: 600; }
+}

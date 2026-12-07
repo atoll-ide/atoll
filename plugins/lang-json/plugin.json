@@ -1,0 +1,163 @@
+{
+  "id": "lang-json",
+  "name": "JSON",
+  "description": "Подсказки и проверка по схемам (package.json, tsconfig.json, composer.json, appsettings.json и другие со schemastore.org), автодополнение ключей и значений — JSON-сервер из VS Code (vscode-langservers-extracted, MIT; ставится в папку плагина по первому файлу). Правила набора. Подсветка встроенная базовая.",
+  "version": "1.0.0",
+  "contributes": {
+    "languages": [
+      {
+        "id": "json",
+        "aliases": [
+          "JSON"
+        ],
+        "extensions": [
+          ".json",
+          ".webmanifest",
+          ".har",
+          ".jsonld",
+          ".geojson",
+          ".code-snippets"
+        ],
+        "filenames": [
+          "composer.lock"
+        ],
+        "configuration": "language-configuration.json"
+      },
+      {
+        "id": "jsonc",
+        "aliases": [
+          "JSON с комментариями"
+        ],
+        "extensions": [
+          ".jsonc",
+          ".eslintrc",
+          ".babelrc",
+          ".swcrc"
+        ],
+        "filenames": [
+          "tsconfig.json",
+          "jsconfig.json",
+          ".eslintrc.json",
+          "babel.config.json",
+          ".babelrc.json",
+          "typedoc.json"
+        ],
+        "configuration": "language-configuration.json"
+      }
+    ],
+    "languageServers": [
+      {
+        "id": "json",
+        "name": "JSON",
+        "languages": [
+          "json",
+          "jsonc"
+        ],
+        "npm": {
+          "packages": [
+            "vscode-langservers-extracted@4.10.0"
+          ],
+          "binPackage": "vscode-langservers-extracted",
+          "bin": "vscode-json-language-server",
+          "args": [
+            "--stdio"
+          ]
+        },
+        "initializationOptions": {
+          "provideFormatter": true,
+          "handledSchemaProtocols": [
+            "file",
+            "http",
+            "https"
+          ]
+        },
+        "settings": {
+          "json": {
+            "validate": {
+              "enable": true
+            },
+            "format": {
+              "enable": true
+            },
+            "schemaDownload": {
+              "enable": true
+            },
+            "schemas": [
+              {
+                "fileMatch": [
+                  "package.json"
+                ],
+                "url": "https://json.schemastore.org/package.json"
+              },
+              {
+                "fileMatch": [
+                  "tsconfig.json",
+                  "tsconfig.*.json",
+                  "jsconfig.json",
+                  "jsconfig.*.json"
+                ],
+                "url": "https://json.schemastore.org/tsconfig.json"
+              },
+              {
+                "fileMatch": [
+                  "composer.json"
+                ],
+                "url": "https://getcomposer.org/schema.json"
+              },
+              {
+                "fileMatch": [
+                  ".eslintrc",
+                  ".eslintrc.json"
+                ],
+                "url": "https://json.schemastore.org/eslintrc.json"
+              },
+              {
+                "fileMatch": [
+                  ".prettierrc",
+                  ".prettierrc.json"
+                ],
+                "url": "https://json.schemastore.org/prettierrc.json"
+              },
+              {
+                "fileMatch": [
+                  ".babelrc",
+                  ".babelrc.json",
+                  "babel.config.json"
+                ],
+                "url": "https://json.schemastore.org/babelrc.json"
+              },
+              {
+                "fileMatch": [
+                  "global.json"
+                ],
+                "url": "https://json.schemastore.org/global.json"
+              },
+              {
+                "fileMatch": [
+                  "appsettings.json",
+                  "appsettings.*.json"
+                ],
+                "url": "https://json.schemastore.org/appsettings.json"
+              },
+              {
+                "fileMatch": [
+                  "launchSettings.json"
+                ],
+                "url": "https://json.schemastore.org/launchsettings.json"
+              },
+              {
+                "fileMatch": [
+                  "*.code-snippets"
+                ],
+                "url": "https://json.schemastore.org/vscode-snippets.json"
+              }
+            ]
+          },
+          "http": {
+            "proxyStrictSSL": true
+          }
+        }
+      }
+    ]
+  }
+}

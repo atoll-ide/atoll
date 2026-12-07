@@ -1,0 +1,90 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+
+namespace Atoll.Core.Settings;
+
+/// <summary>When files are saved without Ctrl+S.</summary>
+public enum AutoSaveMode
+{
+    /// <summary>Only Ctrl+S (the default: a save may go straight to the server with "upload on save").</summary>
+    Off,
+
+    /// <summary>A few seconds after the last edit.</summary>
+    AfterDelay,
+
+    /// <summary>When the IDE window loses focus.</summary>
+    OnFocusLost,
+}
+
+/// <summary>How the code editor looks and behaves ("Настройки → Редактор").</summary>
+public sealed class EditorSettings
+{
+    public const double MinFontSize = 6;
+    public const double MaxFontSize = 40;
+    public const double DefaultFontSize = 13;
+    public const string DefaultFontFamily = "Cascadia Code";
+
+    /// <summary>Fonts to fall back to when the chosen one is not installed.</summary>
+    public const string FallbackFonts = "Consolas,Courier New";
+
+    public string FontFamily { get; set; } = DefaultFontFamily;
+
+    public double FontSize { get; set; } = DefaultFontSize;
+
+    public bool WordWrap { get; set; }
+
+    /// <summary>Indentation for new files and files whose indentation cannot be detected.</summary>
+    public int TabSize { get; set; } = 4;
+
+    public bool InsertSpaces { get; set; } = true;
+
+    public bool ShowWhitespace { get; set; }
+
+    public bool HighlightCurrentLine { get; set; } = true;
+
+    /// <summary>Column of the vertical ruler; 0 — none.</summary>
+    public int Ruler { get; set; }
+
+    public AutoSaveMode AutoSave { get; set; } = AutoSaveMode.Off;
+
+    public int AutoSaveDelaySeconds { get; set; } = 2;
+
+    public static IReadOnlyList<int> TabSizes { get; } = new[] { 2, 4, 8 };
+
+    public static IReadOnlyList<int> Rulers { get; } = new[] { 0, 80, 100, 120 };
+
+    /// <summary>The font list for the editor: the chosen font first, then the fallbacks.</summary>
+    [System.Text.Json.Serialization.JsonIgnore]
+    public string FontFamilyList =>
+        string.Join(",", new[] { FontFamily }.Concat(FallbackFonts.Split(','))
+            .Where(f => f.Length > 0).Distinct(StringComparer.OrdinalIgnoreCase));
+
+    /// <summary>Repairs values from a hand-edited or older settings.json.</summary>
+    public void Normalize()
+    {
+        FontFamily = string.IsNullOrWhiteSpace(FontFamily) ? DefaultFontFamily : FontFamily.Trim();
+        FontSize = double.IsFinite(FontSize) ? Math.Clamp(Math.Round(FontSize), MinFontSize, MaxFontSize) : DefaultFontSize;
+        TabSize = Math.Clamp(TabSize, 1, 16);
+        Ruler = Ruler is < 0 or > 400 ? 0 : Ruler;
+        AutoSaveDelaySeconds = Math.Clamp(AutoSaveDelaySeconds, 1, 600);
+        if (!Enum.IsDefined(AutoSave))
+        {
+            AutoSave = AutoSaveMode.Off;
+        }
+    }
+
+    /// <summary>Ctrl+wheel and Ctrl+= / Ctrl+-: one point per step, within the limits.</summary>
+    public double Zoomed(int steps) => Math.Clamp(Math.Round(FontSize) + steps, MinFontSize, MaxFontSize);
+
+    /// <summary>
+    /// Well-known monospaced fonts, offered in the settings when installed (a font list of the whole
+    /// system would be hundreds of names, most of them useless for code).
+    /// </summary>
+    public static IReadOnlyList<string> KnownMonospaceFonts { get; } = new[]
+    {
+        "Cascadia Code", "Cascadia Mono", "Consolas", "JetBrains Mono", "Fira Code", "Fira Mono", "Source Code Pro",
+        "Hack", "Iosevka", "IBM Plex Mono", "Roboto Mono", "Ubuntu Mono", "DejaVu Sans Mono", "Victor Mono",
+        "Inconsolata", "Monaspace Neon", "Geist Mono", "Lucida Console", "Courier New",
+    };
+}

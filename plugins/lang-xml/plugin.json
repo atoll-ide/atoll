@@ -1,0 +1,74 @@
+{
+  "id": "lang-xml",
+  "name": "XML",
+  "description": "Проверка разметки и по схемам XSD/DTD (в том числе по ссылкам xsi:schemaLocation), автодополнение тегов и атрибутов по схеме, автозакрытие тегов, форматирование, структура, переименование парного тега — сервер LemMinX от Eclipse/Red Hat (EPL-2.0; готовая программа без Java, ставится в папку плагина по первому файлу .xml, с вашего согласия). Файлы проектов .csproj/.props, .xaml/.axaml, .svg, .xsl. Правила набора и сниппеты. Подсветка встроенная базовая.",
+  "version": "1.0.0",
+  "contributes": {
+    "languages": [
+      {
+        "id": "xml",
+        "aliases": [ "XML" ],
+        "extensions": [
+          ".xml", ".xsd", ".dtd", ".ent", ".mod", ".xaml", ".axaml", ".axml", ".svg", ".config", ".manifest", ".resx",
+          ".csproj", ".csproj.user", ".fsproj", ".vbproj", ".vcxproj", ".vcxproj.filters", ".proj", ".props", ".targets",
+          ".shproj", ".nuspec", ".pubxml", ".slnx", ".plist", ".atom", ".rss", ".opml", ".wsdl", ".xlf", ".xliff",
+          ".storyboard", ".xib", ".fxml", ".iml", ".launch", ".wxs", ".wxi", ".wxl", ".tmx", ".rng", ".rdf", ".owl", ".xul"
+        ],
+        "configuration": "language-configuration.json"
+      },
+      {
+        "id": "xsl",
+        "aliases": [ "XSL" ],
+        "extensions": [ ".xsl", ".xslt" ],
+        "configuration": "language-configuration.json"
+      }
+    ],
+    "snippets": [
+      { "language": "xml", "path": "snippets/xml.json" },
+      { "language": "xsl", "path": "snippets/xml.json" }
+    ],
+    "languageServers": [
+      {
+        "id": "xml",
+        "name": "XML",
+        "languages": [ "xml", "xsl" ],
+        "archive": {
+          "package": "lemminx",
+          "version": "0.29.3",
+          "downloads": {
+            "win-x64": {
+              "url": "https://github.com/redhat-developer/vscode-xml/releases/download/0.29.3/lemminx-win32.zip",
+              "sha256": "7eaefaac68253b0ec8e0ad1f1c0f2d0755423d4e99e52497428b52f80df28eb7",
+              "size": 16578930
+            }
+          },
+          "command": "lemminx-win32.exe",
+          "args": []
+        },
+        // LemMinX takes its settings at start and from workspace/didChangeConfiguration.
+        // Downloaded schemas go to the plugin's data folder instead of ~/.lemminx.
+        "initializationOptions": {
+          "settings": {
+            "xml": {
+              "server": { "workDir": "${pluginDir}" },
+              "validation": { "enabled": true },
+              "format": { "enabled": true, "splitAttributes": "preserve", "preserveEmptyContent": true },
+              "completion": { "autoCloseTags": true },
+              "downloadExternalResources": { "enabled": true }
+            }
+          }
+        },
+        "settings": {
+          "xml": {
+            "server": { "workDir": "${pluginDir}" },
+            "validation": { "enabled": true },
+            "format": { "enabled": true, "splitAttributes": "preserve", "preserveEmptyContent": true },
+            "completion": { "autoCloseTags": true },
+            "downloadExternalResources": { "enabled": true }
+          }
+        },
+        "notice": "Схемы XSD/DTD, на которые ссылается файл (xsi:schemaLocation, DOCTYPE), сервер скачивает сам по этим ссылкам и хранит в папке плагина. Распакованный сервер занимает около 49 МБ."
+      }
+    ]
+  }
+}

@@ -1,0 +1,43 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Sync of the project folder with a server over SFTP or FTPS: only changed files go either way. -->
+  <PropertyGroup>
+    <RootNamespace>SftpPlugin</RootNamespace>
+    <AssemblyName>SftpPlugin</AssemblyName>
+    <!-- A library does not copy its packages by default; the plugin needs them next to it. -->
+    <CopyLocalLockFileAssemblies>true</CopyLocalLockFileAssemblies>
+  </PropertyGroup>
+
+  <!--
+    Avalonia, Atoll.Sdk and Atoll.Core are already loaded by the IDE: compile against them,
+    but do not copy them into the plugin folder.
+  -->
+  <ItemGroup>
+    <PackageReference Include="Avalonia" Version="12.1.6" ExcludeAssets="runtime" PrivateAssets="all" />
+    <!-- Both MIT. SSH.NET brings BouncyCastle.Cryptography and Microsoft.Extensions.Logging.Abstractions (MIT). -->
+    <PackageReference Include="SSH.NET" Version="2026.0.0" />
+    <PackageReference Include="FluentFTP" Version="55.1.0" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Atoll.Sdk\Atoll.Sdk.csproj" Private="false" />
+    <ProjectReference Include="..\..\src\Atoll.Core\Atoll.Core.csproj" Private="false" />
+  </ItemGroup>
+
+  <!--
+    Copy only the plugin's own packages; Avalonia's dependencies are already loaded by the IDE.
+    Microsoft.Extensions.*.Abstractions are copied too: only the Debug build of the IDE has them.
+  -->
+  <Target Name="CopyOnlyPluginPackages" AfterTargets="ResolveLockFileCopyLocalFiles">
+    <ItemGroup>
+      <ReferenceCopyLocalPaths Remove="@(ReferenceCopyLocalPaths)" Condition="'%(ReferenceCopyLocalPaths.NuGetPackageId)' != 'SSH.NET' And '%(ReferenceCopyLocalPaths.NuGetPackageId)' != 'FluentFTP' And '%(ReferenceCopyLocalPaths.NuGetPackageId)' != 'BouncyCastle.Cryptography' And '%(ReferenceCopyLocalPaths.NuGetPackageId)' != 'Microsoft.Extensions.Logging.Abstractions' And '%(ReferenceCopyLocalPaths.NuGetPackageId)' != 'Microsoft.Extensions.DependencyInjection.Abstractions'" />
+    </ItemGroup>
+  </Target>
+
+  <ItemGroup>
+    <None Update="plugin.json" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="SftpPlugin.Tests" />
+  </ItemGroup>
+</Project>

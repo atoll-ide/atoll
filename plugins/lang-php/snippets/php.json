@@ -1,0 +1,14 @@
+{
+  "php tag": { "prefix": "php", "body": "<?php\n\n$0", "description": "<?php", "scope": "php,html@php" },
+  "echo": { "prefix": "echo", "body": "echo ${1:'$2'};$0", "description": "echo" },
+  "if": { "prefix": "if", "body": ["if (${1:condition}) {", "\t$0", "}"], "description": "if" },
+  "foreach": { "prefix": "foreach", "body": ["foreach (\\$${1:items} as \\$${2:item}) {", "\t$0", "}"], "description": "foreach" },
+  "foreach key value": { "prefix": "foreachk", "body": ["foreach (\\$${1:items} as \\$${2:key} => \\$${3:value}) {", "\t$0", "}"], "description": "foreach с ключом" },
+  "function": { "prefix": "func", "body": ["function ${1:name}(${2}) {", "\t$0", "}"], "description": "Функция" },
+  "public function": { "prefix": "pubf", "body": ["public function ${1:name}(${2}): ${3:void}", "{", "\t$0", "}"], "description": "Публичный метод" },
+  "class": { "prefix": "class", "body": ["class ${1:${TM_FILENAME_BASE}}", "{", "\t$0", "}"], "description": "Класс" },
+  "try catch": { "prefix": "try", "body": ["try {", "\t$1", "} catch (${2:\\Exception} \\$${3:e}) {", "\t$0", "}"], "description": "try … catch" },
+  "var_dump": { "prefix": "vd", "body": "var_dump($1);$0", "description": "var_dump()" },
+  "add_action": { "prefix": "addaction", "body": "add_action('${1:init}', '${2:callback}');$0", "description": "WordPress: add_action" },
+  "add_filter": { "prefix": "addfilter", "body": "add_filter('${1:the_content}', '${2:callback}');$0", "description": "WordPress: add_filter" }
+}

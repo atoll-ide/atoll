@@ -1,0 +1,6 @@
+{
+  "html5": { "prefix": "html5", "body": ["<!DOCTYPE html>", "<html lang=\"${1:ru}\">", "<head>", "\t<meta charset=\"UTF-8\">", "\t<meta name=\"viewport\" content=\"width=device-width, initial-scale=1.0\">", "\t<title>${2:Документ}</title>", "</head>", "<body>", "\t$0", "</body>", "</html>"], "description": "Каркас HTML5-страницы" },
+  "link css": { "prefix": "linkcss", "body": "<link rel=\"stylesheet\" href=\"${1:style.css}\">$0", "description": "Подключить CSS" },
+  "script src": { "prefix": "scriptsrc", "body": "<script src=\"${1:script.js}\"></script>$0", "description": "Подключить скрипт" },
+  "div class": { "prefix": "divc", "body": "<div class=\"$1\">$0</div>", "description": "div с классом" }
+}

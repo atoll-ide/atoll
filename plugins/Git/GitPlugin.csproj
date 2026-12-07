@@ -1,0 +1,24 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Git support as a plugin: Git tab, branches, history with the commit graph, terminal names. -->
+  <PropertyGroup>
+    <RootNamespace>GitPlugin</RootNamespace>
+    <AssemblyName>GitPlugin</AssemblyName>
+  </PropertyGroup>
+
+  <!--
+    Avalonia, Atoll.Sdk and Atoll.Core are already loaded by the IDE: compile against them,
+    but do not copy them into the plugin folder.
+  -->
+  <ItemGroup>
+    <PackageReference Include="Avalonia" Version="12.1.6" ExcludeAssets="runtime" PrivateAssets="all" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Atoll.Sdk\Atoll.Sdk.csproj" Private="false" />
+    <ProjectReference Include="..\..\src\Atoll.Core\Atoll.Core.csproj" Private="false" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <None Update="plugin.json" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+</Project>

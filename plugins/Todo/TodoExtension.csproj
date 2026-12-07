@@ -1,0 +1,23 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    Example extension that runs as a separate program and talks to the IDE over JSON-RPC (docs/extensions.md).
+    It does not reference the IDE: the JSON-RPC connection is the IDE's own source, compiled in.
+  -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <RootNamespace>TodoExtension</RootNamespace>
+    <AssemblyName>TodoExtension</AssemblyName>
+    <InvariantGlobalization>true</InvariantGlobalization>
+    <TieredPGO>true</TieredPGO>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Include="..\..\src\Atoll.Core\Rpc\RpcConnection.cs" Link="Rpc\RpcConnection.cs" />
+    <Compile Include="..\..\src\Atoll.Core\Rpc\RpcFraming.cs" Link="Rpc\RpcFraming.cs" />
+    <Compile Include="..\..\src\Atoll.Core\Rpc\ChildProcessJob.cs" Link="Rpc\ChildProcessJob.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <None Update="plugin.json" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+</Project>

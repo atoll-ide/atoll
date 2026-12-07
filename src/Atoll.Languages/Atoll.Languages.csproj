@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    The language engine shared by all language plugins: language server (LSP) client, snippets,
+    completion from words. Language plugins only bring data (grammars, snippets, which server to run).
+  -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <RootNamespace>Atoll.Languages</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Avalonia" Version="12.1.6" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Atoll.Core\Atoll.Core.csproj" />
+    <ProjectReference Include="..\Atoll.Sdk\Atoll.Sdk.csproj" />
+  </ItemGroup>
+</Project>

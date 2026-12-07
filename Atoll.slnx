@@ -1,0 +1,27 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/Atoll.Core/Atoll.Core.csproj" />
+    <Project Path="src/Atoll.Sdk/Atoll.Sdk.csproj" />
+    <Project Path="src/Atoll.Languages/Atoll.Languages.csproj" />
+    <Project Path="src/Atoll.App/Atoll.App.csproj" />
+  </Folder>
+  <Folder Name="/plugins/">
+    <Project Path="plugins/Agents/AgentsPlugin.csproj" />
+    <Project Path="plugins/Git/GitPlugin.csproj" />
+    <Project Path="plugins/MarkdownPreview/MarkdownPreview.csproj" />
+    <Project Path="plugins/Sftp/SftpPlugin.csproj" />
+    <Project Path="plugins/Todo/TodoExtension.csproj" />
+  </Folder>
+  <Folder Name="/tools/">
+    <Project Path="tools/CatalogSigner/CatalogSigner.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/AgentsPlugin.Tests/AgentsPlugin.Tests.csproj" />
+    <Project Path="tests/Atoll.Core.Tests/Atoll.Core.Tests.csproj" />
+    <Project Path="tests/GitPlugin.Tests/GitPlugin.Tests.csproj" />
+    <Project Path="tests/Atoll.Languages.Tests/Atoll.Languages.Tests.csproj" />
+    <Project Path="tests/MarkdownPreview.Tests/MarkdownPreview.Tests.csproj" />
+    <Project Path="tests/SftpPlugin.Tests/SftpPlugin.Tests.csproj" />
+    <Project Path="tests/TodoExtension.Tests/TodoExtension.Tests.csproj" />
+  </Folder>
+</Solution>

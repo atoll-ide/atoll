@@ -1,0 +1,83 @@
+{
+  "id": "lang-python",
+  "name": "Python",
+  "description": "Подсказки при наведении, параметры, переход к определению, автодополнение и проверка ошибок — сервер basedpyright (MIT, на основе Pyright; ставится в папку плагина по первому файлу .py, с вашего согласия). Сниппеты и правила набора. Подсветка — грамматики из VS Code.",
+  "version": "1.3.0",
+  "contributes": {
+    "runners": [
+      { "language": "python", "name": "Python", "command": "python", "args": [ "${file}" ] }
+    ],
+    "grammars": [
+      { "language": "python", "scopeName": "source.python", "path": "syntaxes/MagicPython.tmLanguage.json" },
+      { "scopeName": "source.regexp.python", "path": "syntaxes/MagicRegExp.tmLanguage.json" }
+    ],
+    "languages": [
+      {
+        "id": "python",
+        "aliases": [
+          "Python"
+        ],
+        "extensions": [
+          ".py",
+          ".pyw",
+          ".pyi"
+        ],
+        "configuration": "language-configuration.json"
+      }
+    ],
+    "snippets": [
+      {
+        "language": "python",
+        "path": "snippets/python.json"
+      }
+    ],
+    "languageServers": [
+      {
+        "id": "python",
+        "name": "Python",
+        "languages": [
+          "python"
+        ],
+        "npm": {
+          "packages": [
+            "basedpyright@1.40.2"
+          ],
+          "binPackage": "basedpyright",
+          "bin": "basedpyright-langserver",
+          "args": [
+            "--stdio"
+          ]
+        },
+        "settings": {
+          "basedpyright": {
+            "analysis": {
+              "typeCheckingMode": "standard",
+              "autoSearchPaths": true,
+              "useLibraryCodeForTypes": true,
+              "diagnosticMode": "openFilesOnly"
+            }
+          },
+          "python": {}
+        }
+      }
+    ],
+    "tools": [
+      {
+        "id": "python",
+        "name": "Python",
+        "version": "3.15",
+        "executable": "python.exe",
+        "minVersion": "3.10",
+        "systemNames": [ "python.exe" ],
+        "path": [ ".", "Scripts" ],
+        "releases": { "kind": "python", "channel": "3.15", "size": 37272560 },
+        "launchers": [
+          { "name": "pip", "command": "${toolDir}/python.exe", "args": [ "-m", "pip" ] },
+          { "name": "python3", "command": "${toolDir}/python.exe", "args": [] }
+        ],
+        "license": "https://docs.python.org/3/license.html",
+        "notice": "Полная сборка с python.org (та же, что ставит Python install manager): pip, venv, tkinter. Ставится только в папку IDE, без записей в реестр, и не мешает другим установкам Python."
+      }
+    ]
+  }
+}

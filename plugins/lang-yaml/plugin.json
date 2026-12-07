@@ -1,0 +1,60 @@
+{
+  "id": "lang-yaml",
+  "name": "YAML",
+  "description": "Подсказки и проверка по схемам (GitHub Actions, docker-compose, Kubernetes, OpenAPI и другие со schemastore.org — схема выбирается по имени файла), автодополнение ключей и значений, форматирование, структура — сервер yaml-language-server от Red Hat (MIT; npm, ставится в папку плагина по первому файлу .yaml, с вашего согласия). Правила набора. Подсветка встроенная базовая.",
+  "version": "1.0.0",
+  "contributes": {
+    "languages": [
+      {
+        "id": "yaml",
+        "aliases": [
+          "YAML"
+        ],
+        "extensions": [
+          ".yaml",
+          ".yml",
+          ".eyaml",
+          ".eyml",
+          ".cff"
+        ],
+        "configuration": "language-configuration.json"
+      }
+    ],
+    "languageServers": [
+      {
+        "id": "yaml",
+        "name": "YAML",
+        "languages": [
+          "yaml"
+        ],
+        "npm": {
+          "packages": [
+            "yaml-language-server@2.0.0"
+          ],
+          "binPackage": "yaml-language-server",
+          "args": [
+            "--stdio"
+          ]
+        },
+        "settings": {
+          "yaml": {
+            "validate": true,
+            "hover": true,
+            "completion": true,
+            "format": {
+              "enable": true
+            },
+            "schemaStore": {
+              "enable": true,
+              "url": "https://www.schemastore.org/api/json/catalog.json"
+            },
+            "keyOrdering": false
+          },
+          "http": {
+            "proxyStrictSSL": true
+          }
+        }
+      }
+    ]
+  }
+}

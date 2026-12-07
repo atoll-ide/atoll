@@ -1,0 +1,32 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="coverlet.collector" Version="6.0.4" />
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.14.1" />
+    <PackageReference Include="xunit" Version="2.9.3" />
+    <PackageReference Include="xunit.runner.visualstudio" Version="3.1.4" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Using Include="Xunit" />
+  </ItemGroup>
+
+  <!--
+    The extension is a program with the IDE's JSON-RPC source compiled in, so its assembly cannot be
+    referenced next to Atoll.Core: the scanner is compiled in here, and the program itself is run from its
+    build output (built first through this reference) by the IDE's ExtensionSession.
+  -->
+  <ItemGroup>
+    <Compile Include="..\..\plugins\Todo\TodoScanner.cs" Link="TodoScanner.cs" />
+    <ProjectReference Include="..\..\plugins\Todo\TodoExtension.csproj" ReferenceOutputAssembly="false" Private="false" />
+    <ProjectReference Include="..\..\src\Atoll.Core\Atoll.Core.csproj" />
+  </ItemGroup>
+
+</Project>

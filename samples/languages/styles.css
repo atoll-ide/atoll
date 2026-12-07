@@ -1,0 +1,17 @@
+/* CSS: selectors, properties, units, colors, variables */
+:root {
+  --accent: #7b93ff;
+  --radius: 10px;
+}
+
+.app > header.top:hover,
+#main-header::after {
+  color: var(--accent);
+  border-radius: calc(var(--radius) * 1.5);
+  margin: 0 auto 1.25rem;
+  transition: opacity 200ms ease-in-out;
+}
+
+@media (max-width: 600px) {
+  body { font-size: 14px !important; }
+}

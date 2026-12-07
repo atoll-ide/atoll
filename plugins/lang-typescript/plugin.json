@@ -1,0 +1,50 @@
+{
+  "id": "lang-typescript",
+  "name": "TypeScript и JavaScript",
+  "description": "Подсветка (грамматики из VS Code), правила набора (комментарии, JSDoc, пары скобок), сниппеты и языковой сервер typescript-language-server: автодополнение и проверка ошибок. Сервер ставится через npm по первому файлу, с вашего согласия.",
+  "version": "1.1.0",
+  "contributes": {
+    "runners": [
+      { "language": "javascript", "name": "Node.js", "command": "node", "args": [ "${file}" ] },
+      { "language": "typescript", "name": "Node.js (TypeScript без проверки типов, Node 22.18+)", "command": "node", "args": [ "${file}" ] }
+    ],
+    "languages": [
+      { "id": "typescript", "aliases": [ "TypeScript" ], "extensions": [ ".ts", ".cts", ".mts" ], "configuration": "typescript-language-configuration.json" },
+      { "id": "typescriptreact", "aliases": [ "TypeScript JSX" ], "extensions": [ ".tsx" ], "configuration": "typescript-language-configuration.json" },
+      { "id": "javascript", "aliases": [ "JavaScript" ], "extensions": [ ".js", ".es6", ".mjs", ".cjs" ], "filenames": [ "jakefile" ], "configuration": "javascript-language-configuration.json" },
+      { "id": "javascriptreact", "aliases": [ "JavaScript JSX" ], "extensions": [ ".jsx" ], "configuration": "javascript-language-configuration.json" }
+    ],
+    "grammars": [
+      { "language": "typescript", "scopeName": "source.ts", "path": "syntaxes/TypeScript.tmLanguage.json" },
+      { "language": "typescriptreact", "scopeName": "source.tsx", "path": "syntaxes/TypeScriptReact.tmLanguage.json" },
+      { "language": "javascript", "scopeName": "source.js", "path": "syntaxes/JavaScript.tmLanguage.json" },
+      { "language": "javascriptreact", "scopeName": "source.js.jsx", "path": "syntaxes/JavaScriptReact.tmLanguage.json" }
+    ],
+    "snippets": [
+      { "language": "typescript", "path": "snippets/typescript.json" },
+      { "language": "javascript", "path": "snippets/javascript.json" }
+    ],
+    "languageServers": [
+      {
+        // typescript-language-server wraps tsserver of the "typescript" package.
+        // Always our TypeScript ("path"), never the project's node_modules/typescript: a folder from
+        // elsewhere could put its own tsserver.js there and it would run when a .ts file is opened
+        // (docs/SECURITY.md, S2). The server picks "path" first, then the project, then "fallbackPath"
+        // (checked in typescript-language-server 6.1.0, findTypescriptVersion).
+        // Exact versions: a new release is a reviewed change, not a surprise (S6).
+        // TypeScript 7 (the native Go port) has no tsserver, so ours stays on 6.x.
+        "id": "typescript",
+        "name": "TypeScript / JavaScript",
+        "languages": [ "typescript", "typescriptreact", "javascript", "javascriptreact" ],
+        "npm": {
+          "packages": [ "typescript-language-server@6.1.0", "typescript@6.0.3" ],
+          "binPackage": "typescript-language-server",
+          "args": [ "--stdio" ]
+        },
+        "initializationOptions": {
+          "tsserver": { "path": "${serverDir}/node_modules/typescript/lib" }
+        }
+      }
+    ]
+  }
+}

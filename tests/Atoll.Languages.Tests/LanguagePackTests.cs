@@ -1,0 +1,145 @@
+using System.IO;
+using System.Linq;
+using System.Text.Json;
+using Atoll.Core.Languages;
+using Atoll.Sdk;
+
+namespace Atoll.Languages.Tests;
+
+/// <summary>The language plugins in the repository: manifests read, every file they name exists and parses.</summary>
+public class LanguagePackTests
+{
+    private static readonly JsonSerializerOptions ManifestOptions = new()
+    {
+        PropertyNameCaseInsensitive = true,
+        ReadCommentHandling = JsonCommentHandling.Skip,
+        AllowTrailingCommas = true,
+    };
+
+    private static readonly JsonDocumentOptions JsoncOptions = new()
+    {
+        CommentHandling = JsonCommentHandling.Skip,
+        AllowTrailingCommas = true,
+    };
+
+    internal static string RepoRoot()
+    {
+        var dir = new DirectoryInfo(AppContext.BaseDirectory);
+        while (dir is not null && !File.Exists(Path.Combine(dir.FullName, "Atoll.slnx")))
+        {
+            dir = dir.Parent;
+        }
+
+        return dir?.FullName ?? throw new InvalidOperationException("Atoll.slnx not found above the test folder");
+    }
+
+    public static TheoryData<string> PackFolders()
+    {
+        var data = new TheoryData<string>();
+        foreach (var folder in Directory.GetDirectories(Path.Combine(RepoRoot(), "plugins"), "lang-*").OrderBy(f => f))
+        {
+            data.Add(Path.GetFileName(folder));
+        }
+
+        return data;
+    }
+
+    [Theory]
+    [MemberData(nameof(PackFolders))]
+    public void Pack_IsValid(string folderName)
+    {
+        var folder = Path.Combine(RepoRoot(), "plugins", folderName);
+        var manifest = JsonSerializer.Deserialize<PluginManifest>(File.ReadAllText(Path.Combine(folder, "plugin.json")), ManifestOptions)!;
+
+        Assert.Equal(folderName, manifest.Id);
+        Assert.False(manifest.HasCode);
+        Assert.True(manifest.IsLanguagePack);
+
+        var registry = new LanguageRegistry(new[] { new LanguagePack(manifest.Id, folder, manifest.Contributes!) });
+        Assert.Equal(manifest.Contributes!.Languages.Count, registry.Languages.Count);
+
+        foreach (var language in registry.Languages.Where(l => l.ConfigurationPath is not null))
+        {
+            using var _ = JsonDocument.Parse(File.ReadAllText(language.ConfigurationPath!), JsoncOptions);
+        }
+
+        foreach (var grammar in manifest.Contributes.Grammars)
+        {
+            var path = registry.GrammarPath(grammar.ScopeName)!;
+            using var json = JsonDocument.Parse(File.ReadAllText(path));
+            Assert.Equal(grammar.ScopeName, json.RootElement.GetProperty("scopeName").GetString());
+        }
+
+        foreach (var snippet in registry.Snippets)
+        {
+            using var _ = JsonDocument.Parse(File.ReadAllText(snippet.Path), JsoncOptions);
+        }
+
+        Assert.Equal(manifest.Contributes.LanguageServers.Count, registry.Servers.Count);
+    }
+
+    /// <summary>
+    /// docs/SECURITY.md, S2 and S6: npm servers install exact versions (no "latest", no ranges), and no
+    /// server is told to prefer something from the project (a TypeScript "fallbackPath" means the project's
+    /// node_modules/typescript wins and runs).
+    /// </summary>
+    [Theory]
+    [MemberData(nameof(PackFolders))]
+    public void Servers_install_exact_versions_and_never_run_the_projects_copy(string folderName)
+    {
+        var folder = Path.Combine(RepoRoot(), "plugins", folderName);
+        var manifest = JsonSerializer.Deserialize<PluginManifest>(File.ReadAllText(Path.Combine(folder, "plugin.json")), ManifestOptions)!;
+        foreach (var server in new LanguageRegistry(new[] { new LanguagePack(manifest.Id, folder, manifest.Contributes!) }).Servers)
+        {
+            foreach (var package in server.Npm?.Packages ?? [])
+            {
+                var at = package.LastIndexOf('@');
+                var version = at > 0 ? package[(at + 1)..] : "";
+                Assert.True(System.Text.RegularExpressions.Regex.IsMatch(version, @"^\d+\.\d+\.\d+([-+][0-9A-Za-z.-]+)?$"),
+                    $"{folderName}/{server.Id}: npm package {package} has no exact version");
+            }
+
+            var options = server.InitializationOptions?.ToJsonString() ?? "";
+            Assert.DoesNotContain("fallbackPath", options);
+        }
+    }
+
+    [Fact]
+    public void LangCpp_Clangd_UsesTheFreeCompilersOwnCopy_AndMsvcsEnvironment()
+    {
+        var folder = Path.Combine(RepoRoot(), "plugins", "lang-cpp");
+        var manifest = JsonSerializer.Deserialize<PluginManifest>(File.ReadAllText(Path.Combine(folder, "plugin.json")), ManifestOptions)!;
+        var clangd = new LanguageRegistry(new[] { new LanguagePack(manifest.Id, folder, manifest.Contributes!) }).Servers.Single();
+
+        Assert.Equal("bin/clangd.exe", clangd.Compilers["llvm-mingw"].Command);
+        Assert.True(clangd.Compilers.ContainsKey("msvc"));
+        // The compiler's own clangd must be where the free compiler's tool puts its programs.
+        var tool = manifest.Contributes!.Tools.Single(t => t.Id == "llvm-mingw");
+        Assert.Equal("bin/clangd.exe", tool.Executable.Replace("clang++", "clangd"));
+    }
+
+    [Fact]
+    public void Bundles_NameRealPlugins_AndTheirOwnTools()
+    {
+        var plugins = Path.Combine(RepoRoot(), "plugins");
+        var manifests = Directory.GetDirectories(plugins)
+            .Where(d => File.Exists(Path.Combine(d, "plugin.json")))
+            .Select(d => JsonSerializer.Deserialize<PluginManifest>(File.ReadAllText(Path.Combine(d, "plugin.json")), ManifestOptions)!)
+            .ToDictionary(m => m.Id);
+        using var bundles = JsonDocument.Parse(File.ReadAllText(Path.Combine(plugins, "bundles.json")), JsoncOptions);
+
+        Assert.NotEmpty(bundles.RootElement.EnumerateArray());
+        foreach (var bundle in bundles.RootElement.EnumerateArray())
+        {
+            var id = bundle.GetProperty("id").GetString()!;
+            Assert.False(string.IsNullOrWhiteSpace(bundle.GetProperty("name").GetString()), id);
+            var members = bundle.GetProperty("plugins").EnumerateArray().Select(p => p.GetString()!).ToList();
+            Assert.All(members, m => Assert.True(manifests.ContainsKey(m), $"{id}: no plugin {m}"));
+            if (bundle.TryGetProperty("tools", out var tools))
+            {
+                var offered = members.SelectMany(m => manifests[m].Contributes?.Tools ?? new()).Select(t => t.Id).ToHashSet();
+                Assert.All(tools.EnumerateArray(), t => Assert.True(offered.Contains(t.GetString()!), $"{id}: no plugin of the bundle has {t}"));
+            }
+        }
+    }
+}
