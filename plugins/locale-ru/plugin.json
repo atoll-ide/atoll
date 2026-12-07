@@ -11,7 +11,11 @@
         "languageName": "Russian",
         "localizedLanguageName": "Русский",
         "translations": [
-          { "id": "atoll", "path": "translations/atoll.json" }
+          { "id": "atoll", "path": "translations/atoll.json" },
+          { "id": "git", "path": "translations/git.json" },
+          { "id": "markdown-preview", "path": "translations/markdown-preview.json" },
+          { "id": "sftp", "path": "translations/sftp.json" },
+          { "id": "agents", "path": "translations/agents.json" }
         ]
       }
     ]

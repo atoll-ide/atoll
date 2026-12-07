@@ -91,6 +91,12 @@ public interface IIdeHost
     IDisposable AddCommand(string title, KeyGesture? gesture, Action execute);
 
     /// <summary>
+    /// The same with a stable id ("git.commit"): the user's key binding for the command is kept by it, so it
+    /// survives a change of the UI language, which changes the title. Prefer this one (API 4).
+    /// </summary>
+    IDisposable AddCommand(string id, string title, KeyGesture? gesture, Action execute) => AddCommand(title, gesture, execute);
+
+    /// <summary>
     /// Shows a control as a tab in the editor area. A tab with the same key is reused (activated);
     /// the control is shown as is, so the plugin keeps its state between openings.
     /// </summary>

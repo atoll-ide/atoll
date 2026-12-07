@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using Atoll.Sdk;
+using Atoll.Core.Localization;
 
 namespace GitPlugin.Core;
 
@@ -12,34 +13,34 @@ public static class GitTreeMarks
     {
         if (change.IsConflict)
         {
-            return new FileDecoration(FileDecorationKind.Conflict, "!", "Конфликт слияния — нужно решить");
+            return new FileDecoration(FileDecorationKind.Conflict, "!", L.T("git.mark.conflict", "Merge conflict — needs resolving"));
         }
 
         if (change.IsUntracked)
         {
-            return new FileDecoration(FileDecorationKind.Untracked, "U", "Новый, не добавлен в git");
+            return new FileDecoration(FileDecorationKind.Untracked, "U", L.T("git.mark.untracked", "New, not added to git"));
         }
 
         if (change.Index == 'D' || change.WorkTree == 'D')
         {
-            return new FileDecoration(FileDecorationKind.Deleted, "D", "Удалён");
+            return new FileDecoration(FileDecorationKind.Deleted, "D", L.T("git.mark.deleted", "Deleted"));
         }
 
         if (change.Index == 'A')
         {
-            return new FileDecoration(FileDecorationKind.Added, "A", change.WorkTree == '.' ? "Добавлен в индекс" : "Добавлен в индекс, потом изменён");
+            return new FileDecoration(FileDecorationKind.Added, "A", change.WorkTree == '.' ? L.T("git.mark.added", "Staged") : L.T("git.mark.addedChanged", "Staged, then changed"));
         }
 
         if (change.Index == 'R')
         {
-            return new FileDecoration(FileDecorationKind.Renamed, "R", change.OriginalPath is { } from ? $"Переименован из {from}" : "Переименован");
+            return new FileDecoration(FileDecorationKind.Renamed, "R", change.OriginalPath is { } from ? L.T("git.mark.renamedFrom", "Renamed from {0}", from) : L.T("git.mark.renamed", "Renamed"));
         }
 
         var where = (change.Index != '.', change.WorkTree != '.') switch
         {
-            (true, true) => "изменён, часть в индексе",
-            (true, false) => "изменён, в индексе",
-            _ => "изменён",
+            (true, true) => L.T("git.mark.modifiedPartly", "changed, partly staged"),
+            (true, false) => L.T("git.mark.modifiedStaged", "changed, staged"),
+            _ => L.T("git.mark.modified", "changed"),
         };
         return new FileDecoration(FileDecorationKind.Modified, "M", char.ToUpper(where[0]) + where[1..]);
     }
@@ -50,7 +51,7 @@ public static class GitTreeMarks
         var result = new Dictionary<string, FileDecoration>(StringComparer.OrdinalIgnoreCase);
         foreach (var path in ignored)
         {
-            result[fullPath(path.TrimEnd('/'))] = new FileDecoration(FileDecorationKind.Ignored, "", "Игнорируется (.gitignore)");
+            result[fullPath(path.TrimEnd('/'))] = new FileDecoration(FileDecorationKind.Ignored, "", L.T("git.mark.ignored", "Ignored (.gitignore)"));
         }
 
         foreach (var change in status.Changes)

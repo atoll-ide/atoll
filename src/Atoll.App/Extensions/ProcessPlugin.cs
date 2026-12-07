@@ -64,7 +64,7 @@ public sealed class ProcessPlugin : IIdePlugin, IExtensionHostSide
         foreach (var command in contributes?.Commands ?? new())
         {
             var id = command.Id;
-            _registrations.Add(host.AddCommand(command.Title, ParseKey(command.Key), () => _ = RunCommandAsync(id)));
+            _registrations.Add(host.AddCommand(id, command.Title, ParseKey(command.Key), () => _ = RunCommandAsync(id)));
         }
 
         foreach (var view in contributes?.Views ?? new())
@@ -72,7 +72,7 @@ public sealed class ProcessPlugin : IIdePlugin, IExtensionHostSide
             var viewId = view.Id;
             if (view.Location == ViewLocations.Editor)
             {
-                _registrations.Add(host.AddCommand(view.Title, null, () => OpenEditorView(viewId, view.Title)));
+                _registrations.Add(host.AddCommand("view." + viewId, view.Title, null, () => OpenEditorView(viewId, view.Title)));
             }
             else
             {

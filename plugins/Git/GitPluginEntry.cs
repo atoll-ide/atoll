@@ -5,6 +5,7 @@ using Avalonia.Input;
 using GitPlugin.Core;
 using GitPlugin.Views;
 using Atoll.Sdk;
+using Atoll.Core.Localization;
 
 namespace GitPlugin;
 
@@ -63,26 +64,26 @@ public sealed class GitPluginEntry : IIdePlugin
         });
         _registrations.Add(_side);
 
-        void Command(string title, KeyGesture? gesture, Action action) =>
-            _registrations.Add(host.AddCommand(title, gesture, action));
+        void Command(string id, string title, KeyGesture? gesture, Action action) =>
+            _registrations.Add(host.AddCommand(id, title, gesture, action));
 
-        Command("Git: показать изменения", new KeyGesture(Key.G, KeyModifiers.Control | KeyModifiers.Shift), Show);
-        Command("Git: коммит", null, () =>
+        Command("git.showChanges", L.T("git.command.showChanges", "Git: Show Changes"), new KeyGesture(Key.G, KeyModifiers.Control | KeyModifiers.Shift), Show);
+        Command("git.commit", L.T("git.command.commit", "Git: Commit"), null, () =>
         {
             Show();
             EnsurePanel().FocusCommitMessage();
         });
-        Command("Git: добавить все в индекс", null, () => _ = EnsurePanel().StageAllAsync());
-        Command("Git: история и граф веток", null, () => _ = OpenHistoryAsync());
-        Command("Git: переключить или создать ветку", null, () =>
+        Command("git.stageAll", L.T("git.command.stageAll", "Git: Stage All"), null, () => _ = EnsurePanel().StageAllAsync());
+        Command("git.history", L.T("git.command.history", "Git: History and Branch Graph"), null, () => _ = OpenHistoryAsync());
+        Command("git.switchBranch", L.T("git.command.switchBranch", "Git: Switch or Create Branch"), null, () =>
         {
             Show();
             EnsurePanel().OpenBranches();
         });
-        Command("Git: pull — забрать изменения", null, () => _ = SyncAsync("pull"));
-        Command("Git: push — отправить коммиты", null, () => _ = SyncAsync("push"));
-        Command("Git: fetch — проверить сервер", null, () => _ = SyncAsync("fetch"));
-        Command("Git: авторы строк (blame) — показать или скрыть", null, () => _ = _gutter?.ToggleBlameAsync());
+        Command("git.pull", L.T("git.command.pull", "Git: Pull — Get Changes"), null, () => _ = SyncAsync("pull"));
+        Command("git.push", L.T("git.command.push", "Git: Push — Send Commits"), null, () => _ = SyncAsync("push"));
+        Command("git.fetch", L.T("git.command.fetch", "Git: Fetch — Check the Server"), null, () => _ = SyncAsync("fetch"));
+        Command("git.blame", L.T("git.command.blame", "Git: Line Authors (Blame) — Show or Hide"), null, () => _ = _gutter?.ToggleBlameAsync());
 
         _marks = new TreeMarksProvider(this);
         _registrations.Add(host.AddFileDecorations(_marks));
@@ -206,12 +207,12 @@ public sealed class GitPluginEntry : IIdePlugin
     {
         if (Git is null)
         {
-            Host.SetStatus("Папка не в git-репозитории");
+            Host.SetStatus(L.T("git.notInRepository", "The folder is not in a git repository"));
             return;
         }
 
         _history ??= new HistoryView { Owner = this };
-        Host.OpenView(HistoryKey, "История Git", _history);
+        Host.OpenView(HistoryKey, L.T("git.historyTitle", "Git History"), _history);
         await _history.LoadAsync();
     }
 
@@ -258,16 +259,16 @@ public sealed class GitPluginEntry : IIdePlugin
 
         if (operation == "pull" && Host.HasUnsavedFiles)
         {
-            _panel?.SetMessage("Сначала сохраните файлы: pull может изменить их на диске");
+            _panel?.SetMessage(L.T("git.saveFirst", "Save the files first: pull may change them on disk"));
             return;
         }
 
         _syncBusy = true;
         var (progress, done) = operation switch
         {
-            "fetch" => ("Получаю изменения с сервера (fetch)…", "Fetch выполнен"),
-            "pull" => ("Забираю изменения (pull)…", "Pull выполнен"),
-            _ => ("Отправляю коммиты (push)…", "Push выполнен"),
+            "fetch" => (L.T("git.fetching", "Getting changes from the server (fetch)…"), L.T("git.fetched", "Fetch done")),
+            "pull" => (L.T("git.pulling", "Pulling changes (pull)…"), L.T("git.pulled", "Pull done")),
+            _ => (L.T("git.pushing", "Pushing commits (push)…"), L.T("git.pushed", "Push done")),
         };
         _panel?.SetMessage(progress);
         _history?.SetStatus(progress);
@@ -298,7 +299,7 @@ public sealed class GitPluginEntry : IIdePlugin
         }
         catch (OperationCanceledException)
         {
-            _panel?.SetMessage("Сервер не ответил за 10 минут, операция прервана");
+            _panel?.SetMessage(L.T("git.timeout", "The server did not answer within 10 minutes; the operation was stopped"));
         }
         finally
         {

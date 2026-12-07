@@ -10,6 +10,7 @@ using Avalonia.Interactivity;
 using Avalonia.Threading;
 using GitPlugin.Core;
 using GitPlugin.Rows;
+using Atoll.Core.Localization;
 
 namespace GitPlugin.Views;
 
@@ -66,7 +67,7 @@ public partial class HistoryView : UserControl
         }
 
         _loading = true;
-        HistoryStatus.Text = "Загружаю историю…";
+        HistoryStatus.Text = L.T("git.history.loading", "Loading the history…");
         var selectedHash = (HistoryList.SelectedItem as CommitRow)?.Commit.Hash;
         try
         {
@@ -79,14 +80,14 @@ public partial class HistoryView : UserControl
 
             FillRows(selectedHash);
 
-            var limited = _commits.Count >= GitClient.DefaultLogLimit ? $" (последние {GitClient.DefaultLogLimit:N0})" : "";
+            var limited = _commits.Count >= GitClient.DefaultLogLimit ? L.T("git.history.limited", " (the last {0:N0})", GitClient.DefaultLogLimit) : "";
             HistoryStatus.Text = _commits.Count == 0
-                ? "Коммитов пока нет"
-                : $"Коммитов: {_commits.Count:N0}{limited}";
+                ? L.T("git.history.none", "No commits yet")
+                : L.T("git.history.count", "Commits: {0:N0}{1}", _commits.Count, limited);
         }
         catch (Exception ex)
         {
-            HistoryStatus.Text = $"Ошибка git: {ex.Message}";
+            HistoryStatus.Text = L.T("git.error", "Git error: {0}", ex.Message);
         }
         finally
         {
@@ -157,7 +158,7 @@ public partial class HistoryView : UserControl
             DetailBody.Text = lines.Length > 1 ? lines[1].Trim() : "";
             DetailBody.IsVisible = DetailBody.Text.Length > 0;
             DetailMeta.Text = $"{details.Hash[..7]} · {details.Author} <{details.Email}> · {CommitRow.FormatDate(details.Time)}"
-                              + (details.Parents.Count > 1 ? $" · слияние {details.Parents.Count} родителей" : "");
+                              + (details.Parents.Count > 1 ? L.T("git.history.merge", " · a merge of {0} parents", details.Parents.Count) : "");
             DetailLabels.ItemsSource = row.Labels;
 
             _commitFiles.Clear();
@@ -167,14 +168,14 @@ public partial class HistoryView : UserControl
             }
 
             DetailFilesHeader.Text = details.Parents.Count > 1
-                ? $"ФАЙЛЫ · {details.Files.Count} (относительно первого родителя)"
-                : $"ФАЙЛЫ · {details.Files.Count}";
+                ? L.T("git.history.filesFirstParent", "FILES · {0} (relative to the first parent)", details.Files.Count)
+                : L.T("git.history.files", "FILES · {0}", details.Files.Count);
             CommitDetails.IsVisible = true;
             CommitDetailsPlaceholder.IsVisible = false;
         }
         catch (Exception ex)
         {
-            HistoryStatus.Text = $"Не удалось загрузить коммит: {ex.Message}";
+            HistoryStatus.Text = L.T("git.history.commitFailed", "Could not load the commit: {0}", ex.Message);
         }
     }
 
@@ -195,7 +196,7 @@ public partial class HistoryView : UserControl
         }
         catch (Exception ex)
         {
-            HistoryStatus.Text = $"Не удалось получить изменения: {ex.Message}";
+            HistoryStatus.Text = L.T("git.diffFailed", "Could not get the changes: {0}", ex.Message);
         }
     }
 
@@ -204,7 +205,7 @@ public partial class HistoryView : UserControl
         if (_selectedCommit is { } commit && TopLevel.GetTopLevel(this)?.Clipboard is { } clipboard)
         {
             _ = clipboard.SetTextAsync(commit.Hash);
-            HistoryStatus.Text = $"Хеш скопирован: {commit.Hash[..7]}";
+            HistoryStatus.Text = L.T("git.history.hashCopied", "Hash copied: {0}", commit.Hash[..7]);
         }
     }
 }

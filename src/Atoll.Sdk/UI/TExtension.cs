@@ -2,11 +2,11 @@ using System;
 using Avalonia.Markup.Xaml;
 using Atoll.Core.Localization;
 
-namespace Atoll.App.Common;
+namespace Atoll.Sdk.UI;
 
 /// <summary>
 /// A UI text in the chosen language, for .axaml: <c>Text="{l:T 'files.open', 'Open'}"</c> with
-/// <c>xmlns:l="using:Atoll.App.Common"</c>. Same key and English text as <see cref="L.T(string, string)"/>
+/// <c>xmlns:l="using:Atoll.Sdk.UI"</c>. Same key and English text as <see cref="L.T(string, string)"/>
 /// in code. The language is fixed at startup, so the text is taken once, when the control is built.
 /// </summary>
 public sealed class TExtension : MarkupExtension

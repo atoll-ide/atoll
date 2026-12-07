@@ -219,12 +219,15 @@ public partial class MainWindow : IIdeHost
 
     // ---------- IIdeHost: commands ----------
 
-    IDisposable IIdeHost.AddCommand(string title, KeyGesture? gesture, Action execute)
+    IDisposable IIdeHost.AddCommand(string title, KeyGesture? gesture, Action execute) =>
+        // An older plugin without command ids: the title is unique enough within the palette.
+        ((IIdeHost)this).AddCommand(title, title, gesture, execute);
+
+    IDisposable IIdeHost.AddCommand(string id, string title, KeyGesture? gesture, Action execute)
     {
-        // Plugins have no command ids: the title is unique enough within the palette.
-        var id = "plugin:" + title;
-        Command(id, title, gesture is null ? null : GestureText(gesture.Key, gesture.KeyModifiers), execute);
-        return new ActionDisposable(() => RemoveCommand(id));
+        var commandId = "plugin:" + id;
+        Command(commandId, title, gesture is null ? null : GestureText(gesture.Key, gesture.KeyModifiers), execute);
+        return new ActionDisposable(() => RemoveCommand(commandId));
     }
 
     // ---------- IIdeHost: editor area ----------

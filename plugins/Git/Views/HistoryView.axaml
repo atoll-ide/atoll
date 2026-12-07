@@ -1,5 +1,6 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:l="using:Atoll.Sdk.UI"
              xmlns:git="using:GitPlugin.Rows"
              xmlns:ui="using:GitPlugin.Views"
              x:Class="GitPlugin.Views.HistoryView">
@@ -17,21 +18,21 @@
     <Grid RowDefinitions="Auto,*" Margin="8,6,8,4">
         <Grid ColumnDefinitions="Auto,*,Auto" Margin="0,0,0,6">
             <StackPanel Orientation="Horizontal" Spacing="6">
-                <ToggleButton x:Name="HistoryAllBranches" Classes="chip" Content="Все ветки" IsChecked="True"
-                              ToolTip.Tip="Показывать все ветки или только текущую" />
+                <ToggleButton x:Name="HistoryAllBranches" Classes="chip" Content="{l:T 'git.history.allBranches', 'All Branches'}" IsChecked="True"
+                              ToolTip.Tip="{l:T 'git.history.allBranches.tip', 'Show all branches or only the current one'}" />
                 <TextBox x:Name="HistoryFilter" Classes="sideInput" Width="280"
-                         PlaceholderText="Сообщение, автор, ветка или хеш" />
+                         PlaceholderText="{l:T 'git.history.filter', 'Message, author, branch or hash'}" />
             </StackPanel>
             <TextBlock Grid.Column="1" x:Name="HistoryStatus" Classes="caption" VerticalAlignment="Center"
                        Margin="12,0" TextTrimming="CharacterEllipsis" />
             <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="2">
                 <Button Classes="flat small" Content="Fetch" Click="OnFetchClick"
-                        ToolTip.Tip="Узнать, что нового на сервере (git fetch)" />
+                        ToolTip.Tip="{l:T 'git.history.fetch.tip', 'Find out what is new on the server (git fetch)'}" />
                 <Button Classes="flat small" Content="↓ Pull" Click="OnPullClick"
-                        ToolTip.Tip="Забрать новые коммиты (git pull)" />
+                        ToolTip.Tip="{l:T 'git.history.pull.tip', 'Get new commits (git pull)'}" />
                 <Button Classes="flat small" Content="↑ Push" Click="OnPushClick"
-                        ToolTip.Tip="Отправить свои коммиты (git push)" />
-                <Button Classes="flat small" Content="Обновить" Click="OnHistoryRefreshClick" />
+                        ToolTip.Tip="{l:T 'git.history.push.tip', 'Send your commits (git push)'}" />
+                <Button Classes="flat small" Content="{l:T 'git.refresh', 'Refresh'}" Click="OnHistoryRefreshClick" />
             </StackPanel>
         </Grid>
 
@@ -70,7 +71,7 @@
             <Border Grid.Column="2" Classes="surface" Padding="12">
                 <Panel>
                     <TextBlock x:Name="CommitDetailsPlaceholder" Classes="caption" TextWrapping="Wrap"
-                               Text="Выберите коммит, чтобы увидеть сообщение и изменённые файлы" />
+                               Text="{l:T 'git.history.select', 'Choose a commit to see its message and changed files'}" />
                     <Grid x:Name="CommitDetails" IsVisible="False" RowDefinitions="Auto,Auto,Auto,Auto,Auto,*">
                         <TextBlock x:Name="DetailSubject" FontWeight="SemiBold" FontSize="14" TextWrapping="Wrap" />
                         <ItemsControl Grid.Row="1" x:Name="DetailLabels" Margin="0,6,0,0"
@@ -83,7 +84,7 @@
                         </ItemsControl>
                         <TextBlock Grid.Row="2" x:Name="DetailMeta" Classes="caption" TextWrapping="Wrap"
                                    Margin="0,6,0,0" />
-                        <Button Grid.Row="3" Classes="flat small" Content="Скопировать хеш"
+                        <Button Grid.Row="3" Classes="flat small" Content="{l:T 'git.history.copyHash', 'Copy Hash'}"
                                 HorizontalAlignment="Left" Margin="0,6,0,0" Click="OnCopyHashClick" />
                         <TextBlock Grid.Row="4" x:Name="DetailBody" TextWrapping="Wrap" Margin="0,8,0,0" />
                         <Grid Grid.Row="5" RowDefinitions="Auto,*">

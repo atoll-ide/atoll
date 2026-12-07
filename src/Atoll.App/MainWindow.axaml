@@ -7,7 +7,7 @@
         xmlns:srch="using:Atoll.App.Search"
         xmlns:term="using:Atoll.App.Terminals"
         xmlns:ui="using:Atoll.App.UI"
-        xmlns:l="using:Atoll.App.Common"
+        xmlns:l="using:Atoll.Sdk.UI"
         x:Class="Atoll.App.MainWindow"
         Title="Atoll"
         Icon="/Assets/atoll.ico"

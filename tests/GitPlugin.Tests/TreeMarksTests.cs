@@ -20,7 +20,7 @@ public sealed class TreeMarksTests
         Assert.Equal("R", GitTreeMarks.For(new GitChange("b", "a", 'R', '.')).Letter);
         Assert.Equal("D", GitTreeMarks.For(new GitChange("a", null, '.', 'D')).Letter);
         Assert.Equal(FileDecorationKind.Conflict, GitTreeMarks.For(new GitChange("a", null, 'U', 'U')).Kind);
-        Assert.Equal("Изменён, часть в индексе", GitTreeMarks.For(new GitChange("a", null, 'M', 'M')).ToolTip);
+        Assert.Equal("Changed, partly staged", GitTreeMarks.For(new GitChange("a", null, 'M', 'M')).ToolTip);
     }
 
     [Fact]

@@ -1,0 +1,18 @@
+{
+  "markdown.command.export": "Markdown: экспорт в HTML…",
+  "markdown.command.only": "Markdown: предпросмотр вместо кода",
+  "markdown.command.side": "Markdown: предпросмотр рядом с кодом",
+  "markdown.copied": "Скопировано",
+  "markdown.copy": "Копировать",
+  "markdown.details": "Подробнее",
+  "markdown.error": "Предпросмотр Markdown: {0}",
+  "markdown.export.failed": "Не удалось сохранить HTML: {0}",
+  "markdown.export.saved": "Сохранено: {0}",
+  "markdown.export.title": "Экспорт в HTML",
+  "markdown.fileNotFound": "Файл не найден: {0}",
+  "markdown.linkFailed": "Не удалось открыть ссылку: {0}",
+  "markdown.linkNotAllowed": "Ссылка не открывается из предпросмотра: {0}",
+  "markdown.noHeading": "В файле нет заголовка {0}",
+  "markdown.onlyMarkdown": "Предпросмотр есть у файлов Markdown (.md): откройте такой файл",
+  "markdown.preview": "Предпросмотр"
+}

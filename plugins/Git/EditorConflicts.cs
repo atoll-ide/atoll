@@ -5,6 +5,7 @@ using System.Linq;
 using GitPlugin.Core;
 using Atoll.Core.Editing;
 using Atoll.Sdk;
+using Atoll.Core.Localization;
 
 namespace GitPlugin;
 
@@ -33,7 +34,7 @@ internal sealed class EditorConflicts
             editor.SetLineActions(document, Source, []);
             if (_hadConflicts.Remove(document) && conflicted.Contains(document.FilePath))
             {
-                _owner.Host.SetStatus($"В {Path.GetFileName(document.FilePath)} конфликтов не осталось — сохраните и отметьте файл решённым (✓ во вкладке Git)");
+                _owner.Host.SetStatus(L.T("git.conflicts.none", "No conflicts left in {0} — save it and mark the file resolved (✓ in the Git tab)", Path.GetFileName(document.FilePath)));
             }
 
             return;
@@ -57,14 +58,14 @@ internal sealed class EditorConflicts
             highlights.Add(new LineHighlight(conflict.EndLine, 1, LineHighlightKind.Marker));
 
             var start = conflict.StartLine;
-            var ours = conflict.OursLabel.Length > 0 ? conflict.OursLabel : "ваша ветка";
-            var theirs = conflict.TheirsLabel.Length > 0 ? conflict.TheirsLabel : "сливаемая ветка";
+            var ours = conflict.OursLabel.Length > 0 ? conflict.OursLabel : L.T("git.conflicts.yourBranch", "your branch");
+            var theirs = conflict.TheirsLabel.Length > 0 ? conflict.TheirsLabel : L.T("git.conflicts.theirBranch", "the branch being merged");
             actions.Add(new LineActions(start,
             [
-                new LineActionButton("Взять моё", $"Оставить вариант «{ours}» (выше «=======»)", () => Resolve(editor, document, start, ConflictChoice.Ours)),
-                new LineActionButton("Взять их", $"Оставить вариант «{theirs}» (ниже «=======»)", () => Resolve(editor, document, start, ConflictChoice.Theirs)),
-                new LineActionButton("Оба", "Оставить оба варианта: сначала ваш, потом их", () => Resolve(editor, document, start, ConflictChoice.Both)),
-                new LineActionButton("Сравнить", "Показать, чем варианты отличаются", () => Compare(document, start)),
+                new LineActionButton(L.T("git.conflicts.takeMine", "Take Mine"), L.T("git.conflicts.takeMine.tip", "Keep the “{0}” version (above “=======”)", ours), () => Resolve(editor, document, start, ConflictChoice.Ours)),
+                new LineActionButton(L.T("git.conflicts.takeTheirs", "Take Theirs"), L.T("git.conflicts.takeTheirs.tip", "Keep the “{0}” version (below “=======”)", theirs), () => Resolve(editor, document, start, ConflictChoice.Theirs)),
+                new LineActionButton(L.T("git.conflicts.both", "Both"), L.T("git.conflicts.both.tip", "Keep both versions: yours first, then theirs"), () => Resolve(editor, document, start, ConflictChoice.Both)),
+                new LineActionButton(L.T("git.conflicts.compare", "Compare"), L.T("git.conflicts.compare.tip", "Show how the versions differ"), () => Compare(document, start)),
             ]));
         }
 
@@ -119,9 +120,9 @@ internal sealed class EditorConflicts
         var theirs = MergeConflicts.Resolve(lines, conflict, ConflictChoice.Theirs);
         var diff = LineDiff.Compare(ours, theirs);
         var text = diff is null
-            ? "Варианты слишком разные, чтобы сравнивать по строкам."
-            : LineDiff.Unified(diff, $"моё: {conflict.OursLabel}", $"их: {conflict.TheirsLabel}");
-        _owner.Host.OpenDiff($"git.conflict.{document.FilePath}.{startLine}", $"Конфликт: {Path.GetFileName(document.FilePath)} — моё ↔ их",
-            document.FilePath, text.Length > 0 ? text : "Варианты одинаковые.");
+            ? L.T("git.conflicts.tooDifferent", "The versions are too different to compare by lines.")
+            : LineDiff.Unified(diff, L.T("git.conflicts.mine", "mine: {0}", conflict.OursLabel), L.T("git.conflicts.theirs", "theirs: {0}", conflict.TheirsLabel));
+        _owner.Host.OpenDiff($"git.conflict.{document.FilePath}.{startLine}", L.T("git.conflicts.diffTitle", "Conflict: {0} — mine ↔ theirs", Path.GetFileName(document.FilePath)),
+            document.FilePath, text.Length > 0 ? text : L.T("git.conflicts.same", "The versions are the same."));
     }
 }

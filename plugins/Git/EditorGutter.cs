@@ -5,6 +5,7 @@ using System.Threading.Tasks;
 using GitPlugin.Core;
 using Atoll.Core.Editing;
 using Atoll.Sdk;
+using Atoll.Core.Localization;
 
 namespace GitPlugin;
 
@@ -223,27 +224,27 @@ internal sealed class EditorGutter
     {
         if (_editor is not { Active: { } document } editor)
         {
-            _owner.Host.SetStatus("Откройте файл, чтобы увидеть авторов строк");
+            _owner.Host.SetStatus(L.T("git.blame.openFile", "Open a file to see the line authors"));
             return;
         }
 
         if (editor.GetLineAnnotations(document) is not null)
         {
             editor.SetLineAnnotations(document, null);
-            _owner.Host.SetStatus("Git: авторы строк скрыты");
+            _owner.Host.SetStatus(L.T("git.blame.hidden", "Git: line authors hidden"));
             return;
         }
 
         if (_owner.Git is not { } git || git.RelativePath(document.FilePath) is null)
         {
-            _owner.Host.SetStatus("Файл не в git-репозитории");
+            _owner.Host.SetStatus(L.T("git.blame.notInRepo", "The file is not in a git repository"));
             return;
         }
 
-        _owner.Host.SetStatus("Git: читаю авторов строк…");
+        _owner.Host.SetStatus(L.T("git.blame.reading", "Git: reading the line authors…"));
         if (await BlameAsync(document) is { } count)
         {
-            _owner.Host.SetStatus($"Git: авторы строк — коммитов в файле: {count}. Повторите команду, чтобы скрыть.");
+            _owner.Host.SetStatus(L.T("git.blame.shown", "Git: line authors — commits in the file: {0}. Repeat the command to hide them.", count));
         }
     }
 
@@ -305,22 +306,22 @@ internal sealed class EditorGutter
             return;
         }
 
-        _owner.Host.SetStatus($"Git: открываю коммит {hash[..7]}…");
+        _owner.Host.SetStatus(L.T("git.commit.opening", "Git: opening the commit {0}…", hash[..7]));
         try
         {
-            var result = await git.RunAsync(["show", "--stat", "--patch", "--format=commit %H%nАвтор: %an <%ae>%nДата:  %ad%n%n%B", "--date=format:%d.%m.%Y %H:%M", hash]);
+            var result = await git.RunAsync(["show", "--stat", "--patch", L.T("git.commit.format", "--format=commit %H%nAuthor: %an <%ae>%nDate:   %ad%n%n%B"), "--date=format:%d.%m.%Y %H:%M", hash]);
             if (!result.Success)
             {
                 _owner.Host.SetStatus($"Git: {result.Message}");
                 return;
             }
 
-            _owner.Host.OpenDiff($"git.commit.{hash}", $"Коммит {hash[..7]}", path, result.Output);
-            _owner.Host.SetStatus($"Git: коммит {hash[..7]}");
+            _owner.Host.OpenDiff($"git.commit.{hash}", L.T("git.commit.title", "Commit {0}", hash[..7]), path, result.Output);
+            _owner.Host.SetStatus(L.T("git.commit.status", "Git: commit {0}", hash[..7]));
         }
         catch (Exception ex)
         {
-            _owner.Host.SetStatus($"Git: не удалось показать коммит — {ex.Message}");
+            _owner.Host.SetStatus(L.T("git.commit.failed", "Git: could not show the commit — {0}", ex.Message));
         }
     }
 }

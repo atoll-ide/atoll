@@ -2,6 +2,7 @@ using System.IO;
 using Avalonia.Media;
 using Avalonia.Media.Immutable;
 using GitPlugin.Core;
+using Atoll.Core.Localization;
 
 namespace GitPlugin.Rows;
 
@@ -33,15 +34,15 @@ public sealed class GitChangeRow
 
         var (brush, tip) = change switch
         {
-            { IsConflict: true } => (Conflict, "Конфликт слияния"),
-            { IsUntracked: true } => (Added, "Новый файл, git его ещё не отслеживает"),
+            { IsConflict: true } => (Conflict, L.T("git.row.conflict", "Merge conflict")),
+            { IsUntracked: true } => (Added, L.T("git.row.untracked", "New file, git does not track it yet")),
             _ => letter switch
             {
-                'A' => (Added, "Добавлен"),
-                'D' => (Deleted, "Удалён"),
-                'R' => (Renamed, "Переименован"),
-                'C' => (Renamed, "Скопирован"),
-                _ => (Modified, "Изменён")
+                'A' => (Added, L.T("git.row.added", "Added")),
+                'D' => (Deleted, L.T("git.row.deleted", "Deleted")),
+                'R' => (Renamed, L.T("git.row.renamed", "Renamed")),
+                'C' => (Renamed, L.T("git.row.copied", "Copied")),
+                _ => (Modified, L.T("git.row.modified", "Modified"))
             }
         };
 
@@ -61,7 +62,7 @@ public sealed class GitChangeRow
             StatusBrush = brush,
             StatusTip = tip,
             ActionGlyph = change.IsConflict ? "✓" : staged ? "−" : "+",
-            ActionTip = change.IsConflict ? "Отметить конфликт решённым (git add)" : staged ? "Убрать из индекса" : "Добавить в индекс",
+            ActionTip = change.IsConflict ? L.T("git.row.markResolved", "Mark the conflict resolved (git add)") : staged ? L.T("git.row.unstage", "Unstage") : L.T("git.row.stage", "Stage"),
         };
     }
 

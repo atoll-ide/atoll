@@ -5,6 +5,7 @@ using System.Linq;
 using Avalonia.Media;
 using Avalonia.Media.Immutable;
 using GitPlugin.Core;
+using Atoll.Core.Localization;
 
 namespace GitPlugin.Rows;
 
@@ -47,11 +48,11 @@ public sealed record RefLabel(string Text, IBrush Background, string Tip)
 
     public static RefLabel From(GitRef r) => r.Kind switch
     {
-        GitRefKind.Head => new RefLabel("HEAD", GitColors.HeadLabel, "Отсоединённый HEAD: вы здесь"),
-        GitRefKind.LocalBranch when r.IsHead => new RefLabel(r.Name, GitColors.HeadLabel, "Текущая ветка: вы здесь"),
-        GitRefKind.LocalBranch => new RefLabel(r.Name, GitColors.LocalLabel, "Локальная ветка"),
-        GitRefKind.RemoteBranch => new RefLabel(r.Name, GitColors.RemoteLabel, "Ветка на сервере"),
-        _ => new RefLabel(r.Name, GitColors.TagLabel, "Тег"),
+        GitRefKind.Head => new RefLabel("HEAD", GitColors.HeadLabel, L.T("git.ref.detached", "Detached HEAD: you are here")),
+        GitRefKind.LocalBranch when r.IsHead => new RefLabel(r.Name, GitColors.HeadLabel, L.T("git.ref.current", "The current branch: you are here")),
+        GitRefKind.LocalBranch => new RefLabel(r.Name, GitColors.LocalLabel, L.T("git.ref.local", "Local branch")),
+        GitRefKind.RemoteBranch => new RefLabel(r.Name, GitColors.RemoteLabel, L.T("git.ref.remote", "Branch on the server")),
+        _ => new RefLabel(r.Name, GitColors.TagLabel, L.T("git.ref.tag", "Tag")),
     };
 }
 
@@ -87,8 +88,8 @@ public sealed class CommitRow
     {
         var local = time.ToLocalTime();
         var today = DateTimeOffset.Now.Date;
-        if (local.Date == today) return $"сегодня {local:HH:mm}";
-        if (local.Date == today.AddDays(-1)) return $"вчера {local:HH:mm}";
+        if (local.Date == today) return L.T("git.date.today", "today {0:HH:mm}", local);
+        if (local.Date == today.AddDays(-1)) return L.T("git.date.yesterday", "yesterday {0:HH:mm}", local);
         return local.ToString("dd.MM.yyyy HH:mm");
     }
 }
@@ -124,7 +125,7 @@ public sealed class BranchRow
     {
         var track = branch switch
         {
-            { UpstreamGone: true } => "удалена на сервере",
+            { UpstreamGone: true } => L.T("git.branch.gone", "deleted on the server"),
             { Ahead: > 0, Behind: > 0 } => $"↑{branch.Ahead} ↓{branch.Behind}",
             { Ahead: > 0 } => $"↑{branch.Ahead}",
             { Behind: > 0 } => $"↓{branch.Behind}",

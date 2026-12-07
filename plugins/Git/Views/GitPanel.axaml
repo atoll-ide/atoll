@@ -1,5 +1,6 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:l="using:Atoll.Sdk.UI"
              xmlns:git="using:GitPlugin.Rows"
              x:Class="GitPlugin.Views.GitPanel">
     <!-- Git tab of the left island: branch, sync, changes, commit -->
@@ -9,12 +10,12 @@
             <!-- Current branch; click opens the branch list -->
             <Button x:Name="BranchButton" Classes="flat" HorizontalAlignment="Stretch"
                     HorizontalContentAlignment="Left" Padding="6,4"
-                    ToolTip.Tip="Ветки: переключить, создать, переименовать, удалить">
+                    ToolTip.Tip="{l:T 'git.branches.tip', 'Branches: switch, create, rename, delete'}">
                 <TextBlock x:Name="GitBranch" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
                 <Button.Flyout>
                     <Flyout Placement="BottomEdgeAlignedLeft">
                         <StackPanel Width="330" Spacing="6">
-                            <TextBox x:Name="BranchFilter" Classes="sideInput" PlaceholderText="Найти ветку" />
+                            <TextBox x:Name="BranchFilter" Classes="sideInput" PlaceholderText="{l:T 'git.branches.find', 'Find a branch'}" />
                             <ListBox x:Name="BranchList" Classes="tree" MaxHeight="340"
                                      ScrollViewer.HorizontalScrollBarVisibility="Disabled">
                                 <ListBox.ItemTemplate>
@@ -23,10 +24,10 @@
                                               Tapped="OnBranchRowTapped">
                                             <Grid.ContextMenu>
                                                 <ContextMenu>
-                                                    <MenuItem Header="Переключиться" Click="OnBranchSwitchClick" />
-                                                    <MenuItem Header="Переименовать…" Click="OnBranchRenameClick"
+                                                    <MenuItem Header="{l:T 'git.branches.switch', 'Switch'}" Click="OnBranchSwitchClick" />
+                                                    <MenuItem Header="{l:T 'git.branches.rename', 'Rename…'}" Click="OnBranchRenameClick"
                                                               IsEnabled="{Binding CanEdit}" />
-                                                    <MenuItem Header="Удалить" Click="OnBranchDeleteClick"
+                                                    <MenuItem Header="{l:T 'git.branches.delete', 'Delete'}" Click="OnBranchDeleteClick"
                                                               IsEnabled="{Binding CanEdit}" />
                                                 </ContextMenu>
                                             </Grid.ContextMenu>
@@ -47,38 +48,38 @@
                             </ListBox>
                             <Grid ColumnDefinitions="*,Auto">
                                 <TextBox x:Name="NewBranchName" Classes="sideInput"
-                                         PlaceholderText="Новая ветка от текущего коммита" />
-                                <Button Grid.Column="1" Classes="flat" Content="Создать" Margin="4,0,0,0"
+                                         PlaceholderText="{l:T 'git.branches.new', 'A new branch from the current commit'}" />
+                                <Button Grid.Column="1" Classes="flat" Content="{l:T 'git.branches.create', 'Create'}" Margin="4,0,0,0"
                                         Click="OnCreateBranchClick" />
                             </Grid>
                             <TextBlock Classes="caption" TextWrapping="Wrap"
-                                       Text="Клик — переключиться. Правый клик — переименовать или удалить." />
+                                       Text="{l:T 'git.branches.hint', 'Click — switch. Right click — rename or delete.'}" />
                         </StackPanel>
                     </Flyout>
                 </Button.Flyout>
             </Button>
-            <Button Grid.Column="1" Classes="icon" ToolTip.Tip="Добавить все изменения в индекс"
+            <Button Grid.Column="1" Classes="icon" ToolTip.Tip="{l:T 'git.stageAll.tip', 'Stage all changes'}"
                     Click="OnGitStageAllClick">
                 <TextBlock Text="+" FontSize="15" />
             </Button>
-            <Button Grid.Column="2" Classes="icon" ToolTip.Tip="Обновить" Click="OnGitRefreshClick">
+            <Button Grid.Column="2" Classes="icon" ToolTip.Tip="{l:T 'git.refresh', 'Refresh'}" Click="OnGitRefreshClick">
                 <Path Data="M 9.5,2.5 A 4.5,4.5 0 1 0 10,6 M 9.5,0 L 9.5,2.5 L 7,2.5" />
             </Button>
         </Grid>
         <!-- Sync with the server and history -->
         <StackPanel Grid.Row="1" x:Name="SyncRow" Orientation="Horizontal" Spacing="2" Margin="0,4,0,0">
             <Button Classes="flat small" Content="↓ Pull" Click="OnPullClick"
-                    ToolTip.Tip="Забрать новые коммиты с сервера в текущую ветку (git pull)" />
+                    ToolTip.Tip="{l:T 'git.pull.tip', 'Get new commits from the server into the current branch (git pull)'}" />
             <Button Classes="flat small" Content="↑ Push" Click="OnPushClick"
-                    ToolTip.Tip="Отправить свои коммиты на сервер (git push)" />
+                    ToolTip.Tip="{l:T 'git.push.tip', 'Send your commits to the server (git push)'}" />
             <Button Classes="flat small" Content="Fetch" Click="OnFetchClick"
-                    ToolTip.Tip="Узнать, что нового на сервере, ничего не меняя у себя (git fetch)" />
-            <Button Classes="flat small" Content="История" Click="OnShowHistoryClick"
-                    ToolTip.Tip="Граф коммитов и веток" />
+                    ToolTip.Tip="{l:T 'git.fetch.tip', 'Find out what is new on the server without changing anything here (git fetch)'}" />
+            <Button Classes="flat small" Content="{l:T 'git.history', 'History'}" Click="OnShowHistoryClick"
+                    ToolTip.Tip="{l:T 'git.history.tip', 'Graph of commits and branches'}" />
         </StackPanel>
         <StackPanel Grid.Row="2" Spacing="6" Margin="2,6">
             <TextBlock x:Name="GitMessage" Classes="caption" TextWrapping="Wrap" />
-            <Button x:Name="TrustFolderButton" Classes="primary" Content="Доверять этой папке" IsVisible="False"
+            <Button x:Name="TrustFolderButton" Classes="primary" Content="{l:T 'git.trust', 'Trust This Folder'}" IsVisible="False"
                     HorizontalAlignment="Left" Click="OnTrustFolderClick" />
         </StackPanel>
         <ListBox Grid.Row="3" x:Name="GitChanges" Classes="tree"
@@ -109,8 +110,8 @@
         </ListBox>
         <StackPanel Grid.Row="4" x:Name="CommitArea" Spacing="6" Margin="0,6,0,2" IsVisible="False">
             <TextBox x:Name="CommitMessage" Classes="sideInput" AcceptsReturn="True" TextWrapping="Wrap"
-                     MinHeight="60" MaxHeight="160" PlaceholderText="Сообщение коммита (Ctrl+Enter)" />
-            <Button Classes="primary" Content="Коммит" HorizontalAlignment="Stretch"
+                     MinHeight="60" MaxHeight="160" PlaceholderText="{l:T 'git.message', 'Commit message (Ctrl+Enter)'}" />
+            <Button Classes="primary" Content="{l:T 'git.commit', 'Commit'}" HorizontalAlignment="Stretch"
                     HorizontalContentAlignment="Center" Click="OnCommitClick" />
         </StackPanel>
     </Grid>

@@ -213,7 +213,7 @@ internal static class UiTexts
             foreach (var file in Directory.EnumerateFiles(Path.Combine(root, top), "*.*", SearchOption.AllDirectories))
             {
                 var relative = Path.GetRelativePath(root, file).Replace('\\', '/');
-                if (relative.Contains("/bin/") || relative.Contains("/obj/") || relative.EndsWith("/Localization/L.cs") || relative.EndsWith("/Common/TExtension.cs"))
+                if (relative.Contains("/bin/") || relative.Contains("/obj/") || relative.EndsWith("/Localization/L.cs") || relative.EndsWith("/UI/TExtension.cs"))
                 {
                     continue;
                 }

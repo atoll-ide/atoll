@@ -7,6 +7,7 @@ using System.Linq;
 using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
+using Atoll.Core.Localization;
 
 namespace GitPlugin.Core;
 
@@ -207,7 +208,7 @@ public sealed class GitClient
         var names = remotes.Output.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
         if (names.Length == 0)
         {
-            return new GitResult(1, "", "У репозитория нет удалённого сервера (git remote пуст)");
+            return new GitResult(1, "", L.T("git.noRemote", "The repository has no remote (git remote is empty)"));
         }
 
         var remote = names.Contains("origin") ? "origin" : names[0];
@@ -251,7 +252,7 @@ public sealed class GitClient
         var f = show.Output.Split(GitHistoryParser.Field, 6);
         if (f.Length < 6)
         {
-            throw new InvalidOperationException("Не удалось разобрать коммит");
+            throw new InvalidOperationException(L.T("git.commitParse", "Could not parse the commit"));
         }
 
         var parents = f[4].Split(' ', StringSplitOptions.RemoveEmptyEntries);
@@ -348,7 +349,7 @@ public sealed class GitClient
     {
         if (RelativePath(fullPath) is not { } relative)
         {
-            throw new InvalidOperationException("файл вне репозитория");
+            throw new InvalidOperationException(L.T("git.outsideRepo", "the file is outside the repository"));
         }
 
         var result = await RunAsync(RepositoryRoot, new[] { "blame", "--porcelain", "--contents", "-", "--", relative }, contents, cancellationToken);

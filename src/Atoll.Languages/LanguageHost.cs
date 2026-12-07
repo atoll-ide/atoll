@@ -53,12 +53,12 @@ public sealed class LanguageHost : IDisposable
         _registrations.Add(host.Editor.AddLanguageFeatures(_servers));
         AddServerCommands();
 
-        _registrations.Add(host.AddCommand(L.T("command.snippets.reload", "Snippets: Reload Your Own and Plugins' Snippets"), null, () =>
+        _registrations.Add(host.AddCommand("snippets.reload", L.T("command.snippets.reload", "Snippets: Reload Your Own and Plugins' Snippets"), null, () =>
         {
             _snippets.Reload();
             host.SetStatus(L.T("snippets.reloaded", "Snippets reloaded · yours are in {0}", UserSnippetsFolder));
         }));
-        _registrations.Add(host.AddCommand(L.T("command.snippets.openFolder", "Snippets: Open the Folder of Your Snippets"), null, OpenUserSnippetsFolder));
+        _registrations.Add(host.AddCommand("snippets.openFolder", L.T("command.snippets.openFolder", "Snippets: Open the Folder of Your Snippets"), null, OpenUserSnippetsFolder));
     }
 
     /// <summary>The language servers of a plugin (for the plugins page).</summary>
@@ -112,9 +112,9 @@ public sealed class LanguageHost : IDisposable
         _serverCommands.Clear();
         foreach (var definition in _servers.Definitions)
         {
-            _serverCommands.Add(_host.AddCommand(L.T("command.languages.installServer", "Languages: Install or Update the Server {0}", definition.Name), null,
+            _serverCommands.Add(_host.AddCommand($"languages.installServer.{definition.Name}", L.T("command.languages.installServer", "Languages: Install or Update the Server {0}", definition.Name), null,
                 () => _ = _servers.InstallAsync(definition, askFirst: true, fromUser: true)));
-            _serverCommands.Add(_host.AddCommand(L.T("command.languages.removeServer", "Languages: Remove the Server {0}", definition.Name), null,
+            _serverCommands.Add(_host.AddCommand($"languages.removeServer.{definition.Name}", L.T("command.languages.removeServer", "Languages: Remove the Server {0}", definition.Name), null,
                 () => _ = _servers.UninstallAsync(definition)));
         }
     }

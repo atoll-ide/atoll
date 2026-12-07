@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
 using Atoll.Sdk;
+using Atoll.Core.Localization;
 
 namespace GitPlugin.Core;
 
@@ -103,14 +104,14 @@ public static class BlameParser
             var commit = line.Commit;
             if (commit.IsUncommitted)
             {
-                result.Add(new LineAnnotation(line.Line, 1, "Не закоммичено", "Изменения есть только у вас: ещё не в коммите", commit.Hash, 0));
+                result.Add(new LineAnnotation(line.Line, 1, L.T("git.blame.uncommitted", "Not committed"), L.T("git.blame.uncommitted.tip", "The changes exist only on your side: not committed yet"), commit.Hash, 0));
                 continue;
             }
 
             var age = span <= 0 ? 0 : (newest - commit.Time).TotalSeconds / span;
             var text = $"{commit.Time.ToString("dd.MM.yyyy", CultureInfo.InvariantCulture)} {commit.Author}";
             var tip = $"{commit.Hash[..Math.Min(10, commit.Hash.Length)]} · {commit.Author}" + (commit.AuthorMail.Length > 0 ? $" <{commit.AuthorMail}>" : "")
-                      + $"\n{commit.Time.ToString("dd.MM.yyyy HH:mm", CultureInfo.InvariantCulture)}\n\n{commit.Summary}\n\nЩелчок — показать коммит";
+                      + L.T("git.blame.tip", "\n{0}\n\n{1}\n\nClick — show the commit", commit.Time.ToString("dd.MM.yyyy HH:mm", CultureInfo.InvariantCulture), commit.Summary);
             result.Add(new LineAnnotation(line.Line, 1, text, tip, commit.Hash, age));
         }
 

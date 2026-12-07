@@ -7,6 +7,7 @@ using Avalonia.Threading;
 using Atoll.Sdk;
 using MarkdownPreview.Core;
 using MarkdownPreview.Views;
+using Atoll.Core.Localization;
 
 namespace MarkdownPreview;
 
@@ -40,7 +41,7 @@ internal sealed class PreviewController : IDisposable
             _ = RefreshAsync();
         };
 
-        _pane = host.AttachEditorPane(document, "Предпросмотр", CreateView);
+        _pane = host.AttachEditorPane(document, L.T("markdown.preview", "Preview"), CreateView);
         _pane.Changed += OnPaneChanged;
         _pane.EditorScrolled += OnEditorScrolled;
         document.Changed += OnDocumentChanged;
@@ -128,7 +129,7 @@ internal sealed class PreviewController : IDisposable
         }
         catch (Exception ex)
         {
-            _host.SetStatus($"Предпросмотр Markdown: {ex.Message}");
+            _host.SetStatus(L.T("markdown.error", "Markdown preview: {0}", ex.Message));
         }
         finally
         {
@@ -155,7 +156,7 @@ internal sealed class PreviewController : IDisposable
         {
             if (_view?.ScrollToHeading(Uri.UnescapeDataString(link[1..])) != true)
             {
-                _host.SetStatus($"В файле нет заголовка {link}");
+                _host.SetStatus(L.T("markdown.noHeading", "The file has no heading {0}", link));
             }
 
             return;
@@ -170,7 +171,7 @@ internal sealed class PreviewController : IDisposable
             }
             catch (Exception ex)
             {
-                _host.SetStatus($"Не удалось открыть ссылку: {ex.Message}");
+                _host.SetStatus(L.T("markdown.linkFailed", "Could not open the link: {0}", ex.Message));
             }
 
             return;
@@ -184,13 +185,13 @@ internal sealed class PreviewController : IDisposable
             }
             else
             {
-                _host.SetStatus($"Файл не найден: {path}");
+                _host.SetStatus(L.T("markdown.fileNotFound", "File not found: {0}", path));
             }
 
             return;
         }
 
-        _host.SetStatus($"Ссылка не открывается из предпросмотра: {link}");
+        _host.SetStatus(L.T("markdown.linkNotAllowed", "The link cannot be opened from the preview: {0}", link));
     }
 
     public void Dispose()

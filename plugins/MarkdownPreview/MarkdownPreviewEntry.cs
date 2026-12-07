@@ -10,6 +10,7 @@ using Avalonia.Platform.Storage;
 using Atoll.Sdk;
 using MarkdownPreview.Core;
 using MarkdownPreview.Views;
+using Atoll.Core.Localization;
 
 namespace MarkdownPreview;
 
@@ -39,10 +40,10 @@ public sealed class MarkdownPreviewEntry : IIdePlugin
             OnOpened(document);
         }
 
-        _registrations.Add(host.AddCommand("Markdown: предпросмотр рядом с кодом",
+        _registrations.Add(host.AddCommand("markdown.side", L.T("markdown.command.side", "Markdown: Preview Side by Side"),
             new KeyGesture(Key.V, KeyModifiers.Control | KeyModifiers.Shift), () => Toggle(EditorPaneMode.Split)));
-        _registrations.Add(host.AddCommand("Markdown: предпросмотр вместо кода", null, () => Toggle(EditorPaneMode.Pane)));
-        _registrations.Add(host.AddCommand("Markdown: экспорт в HTML…", null, () => _ = ExportAsync()));
+        _registrations.Add(host.AddCommand("markdown.only", L.T("markdown.command.only", "Markdown: Preview Instead of Code"), null, () => Toggle(EditorPaneMode.Pane)));
+        _registrations.Add(host.AddCommand("markdown.export", L.T("markdown.command.export", "Markdown: Export to HTML…"), null, () => _ = ExportAsync()));
     }
 
     public void Deactivate()
@@ -103,7 +104,7 @@ public sealed class MarkdownPreviewEntry : IIdePlugin
             return preview;
         }
 
-        _host?.SetStatus("Предпросмотр есть у файлов Markdown (.md): откройте такой файл");
+        _host?.SetStatus(L.T("markdown.onlyMarkdown", "Preview is available for Markdown files (.md): open such a file"));
         return null;
     }
 
@@ -129,7 +130,7 @@ public sealed class MarkdownPreviewEntry : IIdePlugin
         var storage = host.Window.StorageProvider;
         var file = await storage.SaveFilePickerAsync(new FilePickerSaveOptions
         {
-            Title = "Экспорт в HTML",
+            Title = L.T("markdown.export.title", "Export to HTML"),
             SuggestedFileName = name + ".html",
             DefaultExtension = "html",
             FileTypeChoices = new[] { new FilePickerFileType("HTML") { Patterns = new[] { "*.html", "*.htm" } } },
@@ -145,11 +146,11 @@ public sealed class MarkdownPreviewEntry : IIdePlugin
         {
             var html = HtmlExport.Build(document.GetText(), name, ThemeColors());
             await File.WriteAllTextAsync(path, html, new UTF8Encoding(false));
-            host.SetStatus($"Сохранено: {path}");
+            host.SetStatus(L.T("markdown.export.saved", "Saved: {0}", path));
         }
         catch (Exception ex)
         {
-            host.SetStatus($"Не удалось сохранить HTML: {ex.Message}");
+            host.SetStatus(L.T("markdown.export.failed", "Could not save the HTML: {0}", ex.Message));
         }
     }
 

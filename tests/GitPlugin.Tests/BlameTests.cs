@@ -67,7 +67,7 @@ public sealed class BlameTests
         Assert.Equal(1, notes[0].Age); // the oldest commit of the file
         Assert.Equal(0, notes[1].Age); // the newest
         Assert.Contains("Fix the thing", notes[1].ToolTip);
-        Assert.Equal("Не закоммичено", notes[2].Text);
+        Assert.Equal("Not committed", notes[2].Text);
     }
 
     [Fact]

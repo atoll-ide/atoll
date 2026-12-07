@@ -11,6 +11,7 @@ using Avalonia.VisualTree;
 using GitPlugin.Core;
 using GitPlugin.Rows;
 using Atoll.Sdk.UI;
+using Atoll.Core.Localization;
 
 namespace GitPlugin.Views;
 
@@ -101,10 +102,10 @@ public partial class GitPanel : UserControl
             _rows.Clear();
             GitBranch.Text = "";
             GitMessage.Text = Owner.RootFolder is null
-                ? "Откройте папку с проектом (Ctrl+O), и здесь появятся её ветка и изменения."
+                ? L.T("git.openFolder", "Open a project folder (Ctrl+O), and its branch and changes appear here.")
                 : Owner.IsUntrusted
-                    ? "Ограниченный режим: Git не запускается в папке, которой вы ещё не доверяете — через свои настройки она могла бы выполнить программы."
-                    : "Эта папка — не git-репозиторий (или git не установлен).";
+                    ? L.T("git.restricted", "Restricted mode: Git does not run in a folder you do not trust yet — through its settings the folder could run programs.")
+                    : L.T("git.notRepository", "This folder is not a git repository (or git is not installed).");
             CommitArea.IsVisible = false;
             ShowRepositoryControls(false);
             return;
@@ -124,7 +125,7 @@ public partial class GitPanel : UserControl
             ShowRepositoryControls(true);
             GitMessage.Text = "";
 
-            var branch = status.IsDetached ? "отсоединённый HEAD" : status.Branch ?? "?";
+            var branch = status.IsDetached ? L.T("git.detachedHead", "detached HEAD") : status.Branch ?? "?";
             var sync = status.Upstream is null ? "" : $"  ↑{status.Ahead} ↓{status.Behind}";
             GitBranch.Text = $"⎇ {branch}{sync}";
 
@@ -136,7 +137,7 @@ public partial class GitPanel : UserControl
             // Conflicts first: nothing can be committed until they are resolved.
             if (conflicts.Count > 0)
             {
-                _rows.Add(GitChangeRow.Header($"КОНФЛИКТЫ · {conflicts.Count}"));
+                _rows.Add(GitChangeRow.Header(L.T("git.header.conflicts", "CONFLICTS · {0}", conflicts.Count)));
                 foreach (var change in conflicts)
                 {
                     _rows.Add(GitChangeRow.ForChange(change, staged: false));
@@ -145,7 +146,7 @@ public partial class GitPanel : UserControl
 
             if (staged.Count > 0)
             {
-                _rows.Add(GitChangeRow.Header($"ИНДЕКС · {staged.Count}"));
+                _rows.Add(GitChangeRow.Header(L.T("git.header.staged", "STAGED · {0}", staged.Count)));
                 foreach (var change in staged)
                 {
                     _rows.Add(GitChangeRow.ForChange(change, staged: true));
@@ -154,7 +155,7 @@ public partial class GitPanel : UserControl
 
             if (unstaged.Count > 0)
             {
-                _rows.Add(GitChangeRow.Header($"ИЗМЕНЕНИЯ · {unstaged.Count}"));
+                _rows.Add(GitChangeRow.Header(L.T("git.header.changes", "CHANGES · {0}", unstaged.Count)));
                 foreach (var change in unstaged)
                 {
                     _rows.Add(GitChangeRow.ForChange(change, staged: false));
@@ -163,12 +164,12 @@ public partial class GitPanel : UserControl
 
             if (status.Changes.Count == 0)
             {
-                GitMessage.Text = "Изменений нет";
+                GitMessage.Text = L.T("git.noChanges", "No changes");
             }
         }
         catch (Exception ex)
         {
-            GitMessage.Text = $"Ошибка git: {ex.Message}";
+            GitMessage.Text = L.T("git.error", "Git error: {0}", ex.Message);
         }
         finally
         {
@@ -229,9 +230,9 @@ public partial class GitPanel : UserControl
             return true;
         }
 
-        var answer = await new ConfirmDialog("В файле остались конфликты",
-                $"В «{System.IO.Path.GetFileName(path)}» ещё есть метки <<<<<<< / >>>>>>>. Если отметить файл решённым, они попадут в коммит.",
-                saveText: "Всё равно отметить", discardText: null)
+        var answer = await new ConfirmDialog(L.T("git.conflictsLeft.title", "The File Still Has Conflicts"),
+                L.T("git.conflictsLeft.text", "“{0}” still has <<<<<<< / >>>>>>> markers. If you mark the file resolved, they go into the commit.", System.IO.Path.GetFileName(path)),
+                saveText: L.T("git.conflictsLeft.mark", "Mark Anyway"), discardText: null)
             .ShowDialog<ConfirmResult>(host.Window);
         return answer == ConfirmResult.Save;
     }
@@ -282,17 +283,17 @@ public partial class GitPanel : UserControl
             var diff = await git.GetDiffAsync(change, row.IsStagedRow);
             if (string.IsNullOrWhiteSpace(diff))
             {
-                GitMessage.Text = "Нет текстовых отличий (например, изменились только права доступа)";
+                GitMessage.Text = L.T("git.noTextDiff", "No text differences (for example, only the permissions changed)");
                 return;
             }
 
             var key = $"{(row.IsStagedRow ? "staged" : "work")}:{change.Path}";
-            var title = $"{row.FileName} ({(row.IsStagedRow ? "индекс" : "изменения")})";
+            var title = row.IsStagedRow ? L.T("git.diffTitle.staged", "{0} (staged)", row.FileName) : L.T("git.diffTitle.changes", "{0} (changes)", row.FileName);
             Owner.OpenDiff(key, title, change.Path, diff);
         }
         catch (Exception ex)
         {
-            GitMessage.Text = $"Не удалось получить изменения: {ex.Message}";
+            GitMessage.Text = L.T("git.diffFailed", "Could not get the changes: {0}", ex.Message);
         }
     }
 
@@ -310,14 +311,14 @@ public partial class GitPanel : UserControl
         var host = Owner.Host;
         if (Owner.Status?.Changes.Count(c => c.IsConflict) is > 0 and var conflicts)
         {
-            GitMessage.Text = $"Сначала решите конфликты ({conflicts}) и отметьте файлы решёнными (✓)";
+            GitMessage.Text = L.T("git.resolveFirst", "Resolve the conflicts first ({0}) and mark the files resolved (✓)", conflicts);
             return;
         }
 
         var message = (CommitMessage.Text ?? "").Trim();
         if (message.Length == 0)
         {
-            GitMessage.Text = "Напишите сообщение коммита";
+            GitMessage.Text = L.T("git.writeMessage", "Write a commit message");
             CommitMessage.Focus();
             return;
         }
@@ -325,9 +326,9 @@ public partial class GitPanel : UserControl
         // Unsaved files would not get into the commit: offer to save them first.
         if (host.HasUnsavedFiles)
         {
-            var save = await new ConfirmDialog("Есть несохранённые файлы",
-                    "Несохранённые изменения не попадут в коммит. Сохранить их сейчас?",
-                    saveText: "Сохранить все", discardText: "Коммит без них")
+            var save = await new ConfirmDialog(L.T("git.unsaved.title", "There Are Unsaved Files"),
+                    L.T("git.unsaved.text", "Unsaved changes do not go into the commit. Save them now?"),
+                    saveText: L.T("git.unsaved.saveAll", "Save All"), discardText: L.T("git.unsaved.without", "Commit Without Them"))
                 .ShowDialog<ConfirmResult>(host.Window);
             if (save == ConfirmResult.Cancel)
             {
@@ -343,15 +344,15 @@ public partial class GitPanel : UserControl
         await RefreshAsync();
         if (Owner.Status is not { } status || status.Changes.Count == 0)
         {
-            GitMessage.Text = "Нечего коммитить: изменений нет";
+            GitMessage.Text = L.T("git.nothingToCommit", "Nothing to commit: no changes");
             return;
         }
 
         if (!status.Changes.Any(c => c.HasStagedChange))
         {
-            var all = await new ConfirmDialog("Индекс пуст",
-                    "В индексе нет файлов. Добавить все изменения и закоммитить?",
-                    saveText: "Добавить все и закоммитить", discardText: null)
+            var all = await new ConfirmDialog(L.T("git.emptyIndex.title", "Nothing Is Staged"),
+                    L.T("git.emptyIndex.text", "No files are staged. Stage all changes and commit?"),
+                    saveText: L.T("git.emptyIndex.stageAll", "Stage All and Commit"), discardText: null)
                 .ShowDialog<ConfirmResult>(host.Window);
             if (all != ConfirmResult.Save)
             {
@@ -378,8 +379,8 @@ public partial class GitPanel : UserControl
         CommitMessage.Text = "";
         await RefreshAsync();
         var firstLine = message.Split('\n')[0];
-        host.SetStatus($"Коммит создан: {firstLine}");
-        GitMessage.Text = "Коммит создан. Чтобы отправить его на сервер, нажмите «↑ Push».";
+        host.SetStatus(L.T("git.committed.status", "Commit created: {0}", firstLine));
+        GitMessage.Text = L.T("git.committed", "Commit created. To send it to the server, click “↑ Push”.");
         await Owner.RefreshHistoryIfOpenAsync();
     }
 
@@ -406,7 +407,7 @@ public partial class GitPanel : UserControl
         }
         catch (Exception ex)
         {
-            GitMessage.Text = $"Ошибка git: {ex.Message}";
+            GitMessage.Text = L.T("git.error", "Git error: {0}", ex.Message);
         }
     }
 
@@ -422,13 +423,13 @@ public partial class GitPanel : UserControl
 
         if (local.Count > 0)
         {
-            _branchRows.Add(BranchRow.Header("ЛОКАЛЬНЫЕ"));
+            _branchRows.Add(BranchRow.Header(L.T("git.branches.local", "LOCAL")));
             foreach (var b in local) _branchRows.Add(BranchRow.For(b));
         }
 
         if (remote.Count > 0)
         {
-            _branchRows.Add(BranchRow.Header("НА СЕРВЕРЕ"));
+            _branchRows.Add(BranchRow.Header(L.T("git.branches.remote", "ON THE SERVER")));
             foreach (var b in remote) _branchRows.Add(BranchRow.For(b));
         }
     }
@@ -471,7 +472,7 @@ public partial class GitPanel : UserControl
             result = await git.SwitchAsync(branch.Name);
         }
 
-        await Owner.AfterGitChangeAsync(result, $"Переключено на ветку {branch.Name}");
+        await Owner.AfterGitChangeAsync(result, L.T("git.switched", "Switched to the branch {0}", branch.Name));
         if (result.Success)
         {
             await Owner.Host.ReloadOpenFilesFromDiskAsync();
@@ -496,7 +497,7 @@ public partial class GitPanel : UserControl
             NewBranchName.Text = "";
         }
 
-        await Owner.AfterGitChangeAsync(result, $"Создана ветка {name}");
+        await Owner.AfterGitChangeAsync(result, L.T("git.branchCreated", "Branch created: {0}", name));
     }
 
     private async void OnBranchRenameClick(object? sender, RoutedEventArgs e)
@@ -507,14 +508,14 @@ public partial class GitPanel : UserControl
         }
 
         BranchFlyout.Hide();
-        var newName = await new InputDialog("Переименовать ветку", $"Новое имя для «{branch.Name}»:", branch.Name, "Переименовать")
+        var newName = await new InputDialog(L.T("git.renameBranch.title", "Rename Branch"), L.T("git.renameBranch.prompt", "New name for “{0}”:", branch.Name), branch.Name, L.T("git.renameBranch.button", "Rename"))
             .ShowDialog<string?>(Owner.Host.Window);
         if (string.IsNullOrWhiteSpace(newName) || newName == branch.Name)
         {
             return;
         }
 
-        await Owner.AfterGitChangeAsync(await git.RenameBranchAsync(branch.Name, newName), $"Ветка переименована: {newName}");
+        await Owner.AfterGitChangeAsync(await git.RenameBranchAsync(branch.Name, newName), L.T("git.branchRenamed", "Branch renamed: {0}", newName));
     }
 
     private async void OnBranchDeleteClick(object? sender, RoutedEventArgs e)
@@ -527,14 +528,14 @@ public partial class GitPanel : UserControl
         BranchFlyout.Hide();
         if (branch.IsCurrent)
         {
-            GitMessage.Text = "Нельзя удалить текущую ветку: сначала переключитесь на другую";
+            GitMessage.Text = L.T("git.cannotDeleteCurrent", "The current branch cannot be deleted: switch to another one first");
             return;
         }
 
         var window = Owner.Host.Window;
-        var confirm = await new ConfirmDialog("Удалить ветку?",
-                $"Удалить локальную ветку «{branch.Name}»? Ветка на сервере (если есть) останется.",
-                saveText: "Удалить", discardText: null)
+        var confirm = await new ConfirmDialog(L.T("git.deleteBranch.title", "Delete the Branch?"),
+                L.T("git.deleteBranch.text", "Delete the local branch “{0}”? The branch on the server (if any) stays.", branch.Name),
+                saveText: L.T("git.deleteBranch.button", "Delete"), discardText: null)
             .ShowDialog<ConfirmResult>(window);
         if (confirm != ConfirmResult.Save)
         {
@@ -544,9 +545,9 @@ public partial class GitPanel : UserControl
         var result = await git.DeleteBranchAsync(branch.Name, force: false);
         if (!result.Success && result.Message.Contains("not fully merged"))
         {
-            var force = await new ConfirmDialog("Ветка не слита",
-                    $"В ветке «{branch.Name}» есть коммиты, которых нет в других ветках. Они будут потеряны. Удалить всё равно?",
-                    saveText: "Удалить с коммитами", discardText: null)
+            var force = await new ConfirmDialog(L.T("git.notMerged.title", "The Branch Is Not Merged"),
+                    L.T("git.notMerged.text", "The branch “{0}” has commits that no other branch has. They will be lost. Delete anyway?", branch.Name),
+                    saveText: L.T("git.notMerged.button", "Delete with the Commits"), discardText: null)
                 .ShowDialog<ConfirmResult>(window);
             if (force != ConfirmResult.Save)
             {
@@ -556,6 +557,6 @@ public partial class GitPanel : UserControl
             result = await git.DeleteBranchAsync(branch.Name, force: true);
         }
 
-        await Owner.AfterGitChangeAsync(result, $"Ветка удалена: {branch.Name}");
+        await Owner.AfterGitChangeAsync(result, L.T("git.branchDeleted", "Branch deleted: {0}", branch.Name));
     }
 }

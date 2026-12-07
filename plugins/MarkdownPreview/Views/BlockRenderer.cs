@@ -12,6 +12,7 @@ using Avalonia.Layout;
 using Avalonia.Media;
 using Atoll.Sdk;
 using MarkdownPreview.Core;
+using Atoll.Core.Localization;
 using TextAlign = MarkdownPreview.Core.TextAlign;
 
 namespace MarkdownPreview.Views;
@@ -438,7 +439,7 @@ internal sealed class BlockRenderer
 
         var copy = new Button
         {
-            Content = "Копировать",
+            Content = L.T("markdown.copy", "Copy"),
             FontSize = 11.5,
             HorizontalAlignment = HorizontalAlignment.Right,
             VerticalAlignment = VerticalAlignment.Top,
@@ -452,7 +453,7 @@ internal sealed class BlockRenderer
             if (TopLevel.GetTopLevel(copy)?.Clipboard is { } clipboard)
             {
                 _ = clipboard.SetTextAsync(source);
-                copy.Content = "Скопировано";
+                copy.Content = L.T("markdown.copied", "Copied");
             }
         };
 
@@ -476,7 +477,7 @@ internal sealed class BlockRenderer
         border.PointerExited += (_, _) =>
         {
             copy.IsVisible = false;
-            copy.Content = "Копировать";
+            copy.Content = L.T("markdown.copy", "Copy");
         };
         return border;
     }
@@ -620,7 +621,7 @@ internal sealed class BlockRenderer
     {
         var arrow = new TextBlock { Text = details.IsOpen ? "▾" : "▸", Foreground = Muted, Width = 16, FontSize = FontSize };
         var summary = new TextBlock { TextWrapping = TextWrapping.Wrap, FontSize = FontSize, FontWeight = FontWeight.SemiBold };
-        var items = details.Summary.Count > 0 ? details.Summary : new List<InlineItem> { new TextItem("Подробнее") };
+        var items = details.Summary.Count > 0 ? details.Summary : new List<InlineItem> { new TextItem(L.T("markdown.details", "Details")) };
         AddInlines(summary.Inlines ??= new InlineCollection(), items, FontSize, null);
 
         var header = new Grid
