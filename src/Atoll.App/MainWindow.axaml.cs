@@ -68,6 +68,7 @@ public partial class MainWindow : Window
         InitBackups();
         InitGroupCommands();
         InitTabDrag();
+        InitFileDrop();
         WireEditorView(_group);
 
         // Tunnel: the wheel reaches us before the scroll presenter inside, which only scrolls sideways

@@ -299,6 +299,13 @@ public partial class MainWindow
             return;
         }
 
+        if (Atoll.App.UI.ImageView.IsImage(path))
+        {
+            // A picture: a view tab, not its bytes as text.
+            ((Atoll.Sdk.IIdeHost)this).OpenView("image:" + path, Path.GetFileName(path), new Atoll.App.UI.ImageView(path));
+            return;
+        }
+
         try
         {
             var info = new FileInfo(path);
