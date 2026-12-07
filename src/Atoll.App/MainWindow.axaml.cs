@@ -82,6 +82,7 @@ public partial class MainWindow : Window
             var restored = await RestoreBackupsAsync();
             ShowWelcomeIfFirstRun();
             OfferUiLanguagePack();
+            StartCommandLine();
             StatusText.Text = restored > 0
                 ? L.Plural("status.restoredBackups", restored,
                     "Unsaved edits restored after a crash: {0} file — it is not saved, save what you need",

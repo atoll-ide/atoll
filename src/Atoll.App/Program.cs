@@ -20,6 +20,30 @@ class Program
     [STAThread]
     public static void Main(string[] args)
     {
+        // Paths to open ("Open in Atoll", `atoll .`): relative to the folder the IDE was started from, so they are
+        // made absolute before the current folder changes below.
+        var startFolder = Environment.CurrentDirectory;
+        foreach (var arg in args)
+        {
+            if (arg.Length > 0 && !arg.StartsWith('-'))
+            {
+                try
+                {
+                    Startup.PathsToOpen.Add(System.IO.Path.GetFullPath(arg, startFolder));
+                }
+                catch (Exception e) when (e is ArgumentException or NotSupportedException or System.IO.PathTooLongException)
+                {
+                    // Not a path: ignored.
+                }
+            }
+        }
+
+        // An IDE is already running with this data folder: it takes the paths, this start ends.
+        if (!SingleInstance.Claim(Startup.PathsToOpen))
+        {
+            return;
+        }
+
         // Windows looks for a program started by name ("git", "node") in the current folder of the process
         // that starts it, before PATH. Started from a project's folder, the IDE would run that project's
         // git.exe: the IDE's own folder is the current one instead (docs/SECURITY.md, S9). Terminals,

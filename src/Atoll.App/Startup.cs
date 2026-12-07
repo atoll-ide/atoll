@@ -38,6 +38,9 @@ internal static class Startup
         }
     }
 
+    /// <summary>Files and folders given on the command line, absolute; opened after the session is restored.</summary>
+    public static List<string> PathsToOpen { get; } = new();
+
     /// <summary>Time spent reading plugin manifests and translations, ms (shown with the startup time).</summary>
     public static long Milliseconds { get; private set; }
 

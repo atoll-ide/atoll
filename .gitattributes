@@ -10,6 +10,9 @@
 *.ps1     text eol=crlf
 *.bat     text eol=crlf
 *.cmd     text eol=crlf
+*.iss     text eol=crlf
+# The "atoll" command for Git Bash: a shell script must keep LF
+installer/atoll text eol=lf
 
 *.png     binary
 *.ico     binary

@@ -32,6 +32,11 @@ if (-not $SkipTests) {
     if ($LASTEXITCODE -ne 0) { throw 'Tests failed' }
 }
 
+# Inno Setup's compiler for the installers (installer/atoll.iss); without it only the .zip files are made.
+$iscc = @("$env:LOCALAPPDATA\Programs\Inno Setup 7\ISCC.exe", "$env:ProgramFiles\Inno Setup 7\ISCC.exe", "${env:ProgramFiles(x86)}\Inno Setup 7\ISCC.exe") |
+    Where-Object { Test-Path $_ } | Select-Object -First 1
+if (-not $iscc) { Write-Warning 'Inno Setup 7 not found: no installers, only .zip files' }
+
 $files = @()
 foreach ($rid in 'win-x64', 'win-arm64') {
     $dir = Join-Path $out "Atoll-$version-$rid"
@@ -43,6 +48,15 @@ foreach ($rid in 'win-x64', 'win-arm64') {
     $files += $zip
     $size = (Get-Item $zip).Length / 1MB
     Write-Host ("  {0}: {1:N1} MB" -f (Split-Path -Leaf $zip), $size)
+
+    if ($iscc) {
+        $arch = $rid.Substring(4)
+        & $iscc /Q "/DAppVersion=$version" "/DArch=$arch" "/DSourceDir=$dir" "/DOutputDir=$out" (Join-Path $root 'installer\atoll.iss')
+        if ($LASTEXITCODE -ne 0) { throw "Installer $rid failed" }
+        $setup = Join-Path $out "Atoll-$version-Setup-$arch.exe"
+        $files += $setup
+        Write-Host ("  {0}: {1:N1} MB" -f (Split-Path -Leaf $setup), ((Get-Item $setup).Length / 1MB))
+    }
 }
 
 $sums = Join-Path $out 'SHA256SUMS.txt'

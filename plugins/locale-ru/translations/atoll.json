@@ -140,6 +140,7 @@
   "command.trust.folder": "Доверять открытой папке",
   "command.trust.revoke": "Отозвать доверие к открытой папке",
   "command.window.maximize": "Развернуть / восстановить окно",
+  "commandLine.notFound": "Не найдено: {0}",
   "completion.from": "из ",
   "completion.word": "слово",
   "cpp.default.auto": "C++ по умолчанию: свободный, если установлен, иначе MSVC",

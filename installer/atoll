@@ -1,0 +1,4 @@
+#!/bin/sh
+# The "atoll" command for Git Bash: opens files and folders in Atoll IDE ("atoll ." - this folder).
+dir=$(dirname "$0")
+"$dir/../Atoll.exe" "$@" &
