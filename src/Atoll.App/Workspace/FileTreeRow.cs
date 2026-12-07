@@ -27,6 +27,9 @@ public sealed class FileTreeRow : ObservableObject
     public int Depth { get; }
     public IBrush IconBrush { get; }
 
+    /// <summary>What a screen reader says for the row (a list item's automation name comes from it).</summary>
+    public override string ToString() => Name;
+
     public Thickness Indent => new(Depth * 14, 0, 0, 0);
 
     public bool IsExpanded

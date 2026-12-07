@@ -50,5 +50,8 @@
   "plugin.markdown-preview.description": "Предпросмотр файлов Markdown рядом с кодом или вместо него (Ctrl+Shift+V), прокрутка вместе с кодом, экспорт в HTML.",
   "plugin.markdown-preview.name": "Предпросмотр Markdown",
   "plugin.sftp.description": "Вкладка «Сервер»: папка проекта ↔ сервер по SFTP или FTPS. Ходят только изменённые файлы, перед передачей — предпросмотр, удаления — с подтверждением. Пароли — в «Учётных данных Windows».",
-  "plugin.sftp.name": "Синхронизация с сервером"
+  "plugin.sftp.name": "Синхронизация с сервером",
+  "plugin.todo.command.todo.refresh": "TODO: обновить список",
+  "plugin.todo.description": "Вкладка «TODO»: все TODO, FIXME и HACK в проекте по файлам, щелчок открывает строку, список обновляется при сохранении. Пример расширения отдельной программой (C#).",
+  "plugin.todo.view.todo.list.toolTip": "TODO, FIXME и HACK в проекте"
 }

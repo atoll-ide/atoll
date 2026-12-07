@@ -42,6 +42,7 @@ public partial class MainWindow
             ScheduleProblems();
         };
         _editorService.DocumentClosed += _ => ScheduleProblems();
+        TerminalToggleButton.Content = IconView.Create(Icons.Terminal, 14);
         Command("view.problems", L.T("command.view.problems", "Show Problems"), "Ctrl+Shift+M", () => _problemsSlot?.Show());
     }
 
@@ -77,6 +78,10 @@ public partial class MainWindow
             .ToList();
         _problemsPanel.Show(problems, _tree.RootPath);
     }
+
+    private void OnDiagnosticsTextPressed(object? sender, Avalonia.Input.PointerPressedEventArgs e) => _problemsSlot?.Show();
+
+    private void OnTerminalToggleClick(object? sender, Avalonia.Interactivity.RoutedEventArgs e) => ToggleTerminal();
 
     private void OpenProblem(Problem problem) =>
         _ = ((IIdeHost)this).OpenFileAtAsync(problem.Path, problem.Line - 1, problem.Column - 1);

@@ -125,9 +125,10 @@ public sealed class ExtensionSessionTests : IDisposable
         Assert.True(session.CheckIdle(DateTime.UtcNow + TimeSpan.FromMinutes(11)));
 
         await WaitFor(() => session.State == ExtensionState.Idle);
-        Assert.True(_started[0].Received.ContainsKey("view/close"));
-        Assert.True(_started[0].Received.ContainsKey("shutdown"));
-        Assert.True(_started[0].Received.ContainsKey("exit"));
+        // Notifications reach the fake extension on its own thread: under load "exit" may come a moment later.
+        await WaitFor(() => _started[0].Received.ContainsKey("view/close")
+                            && _started[0].Received.ContainsKey("shutdown")
+                            && _started[0].Received.ContainsKey("exit"));
 
         await session.ExecuteCommandAsync("todo.refresh").WaitAsync(Wait);
         Assert.Equal(2, Starts);

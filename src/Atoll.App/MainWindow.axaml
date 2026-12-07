@@ -415,14 +415,22 @@
 
         <!-- ===== Status bar ===== -->
         <Grid Grid.Row="2" ColumnDefinitions="*,Auto,Auto,Auto,Auto,Auto,Auto,Auto" Margin="10,3,10,4">
+            <DockPanel>
+                <!-- The terminal is hidden at first: this is where to find it (and Ctrl+`) -->
+                <Button DockPanel.Dock="Left" x:Name="TerminalToggleButton" Classes="flat small" Padding="6,0" Margin="0,0,10,0"
+                        Click="OnTerminalToggleClick"
+                        ToolTip.Tip="{l:T 'terminal.toggle.tip', 'Terminal (Ctrl+`)'}"
+                        AutomationProperties.Name="{l:T 'terminal.toggle', 'Terminal'}" />
             <Panel>
                 <TextBlock x:Name="StatusText" Classes="caption" TextTrimming="CharacterEllipsis" />
                 <!-- The problem under the caret replaces the status text while the caret is on it -->
                 <TextBlock x:Name="ProblemText" Classes="caption" TextTrimming="CharacterEllipsis" IsVisible="False"
                            Foreground="{DynamicResource Ide.Text}" />
             </Panel>
-            <TextBlock Grid.Column="1" x:Name="DiagnosticsText" Classes="caption" Margin="16,0,0,0"
-                       ToolTip.Tip="{l:T 'status.problems.tip', 'Errors and warnings in the file'}" />
+            </DockPanel>
+            <TextBlock Grid.Column="1" x:Name="DiagnosticsText" Classes="caption" Margin="16,0,0,0" Cursor="Hand"
+                       PointerPressed="OnDiagnosticsTextPressed"
+                       ToolTip.Tip="{l:T 'status.problems.tip2', 'Errors and warnings in the file · click: the Problems panel (Ctrl+Shift+M)'}" />
             <TextBlock Grid.Column="2" x:Name="CaretText" Classes="caption" Margin="16,0,0,0" />
             <TextBlock Grid.Column="3" x:Name="LanguageText" Classes="caption" Margin="16,0,0,0" />
             <TextBlock Grid.Column="4" x:Name="IndentText" Classes="caption" Margin="16,0,0,0"

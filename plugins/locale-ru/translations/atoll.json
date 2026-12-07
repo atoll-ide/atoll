@@ -656,7 +656,7 @@
   "status.indent.tip": "Отступы файла (определены по его содержимому)",
   "status.internalError": "Внутренняя ошибка ({0}) записана в {1}, работа продолжается",
   "status.pluginError": "Ошибка плагина: {0}",
-  "status.problems.tip": "Ошибки и предупреждения в файле",
+  "status.problems.tip2": "Ошибки и предупреждения в файле · щелчок: панель «Проблемы» (Ctrl+Shift+M)",
   "status.ready": "Готово · старт {0} мс",
   "status.ready.plugins": " (плагины {0} мс)",
   "status.restoredBackups": {
@@ -754,6 +754,8 @@
   "terminal.shell": "Оболочка",
   "terminal.shell.tip": "Оболочка: выбрать и открыть",
   "terminal.startFailed": "Не удалось запустить {0}: {1}",
+  "terminal.toggle": "Терминал",
+  "terminal.toggle.tip": "Терминал (Ctrl+`)",
   "theme.accent": "Акцент",
   "theme.accentHue": "Оттенок акцента",
   "theme.background": "Фон",
