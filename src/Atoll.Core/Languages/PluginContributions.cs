@@ -32,8 +32,12 @@ public sealed class PluginContributions
     /// <summary>How ▶ runs a file of the plugin's languages.</summary>
     public List<Atoll.Core.Running.RunnerContribution> Runners { get; set; } = new();
 
+    /// <summary>UI languages (a language pack), or translations of the plugin's own texts.</summary>
+    public List<Atoll.Core.Localization.LocalizationContribution> Localizations { get; set; } = new();
+
     public bool IsEmpty => Languages.Count == 0 && Grammars.Count == 0 && Snippets.Count == 0 && LanguageServers.Count == 0
-                           && Commands.Count == 0 && Views.Count == 0 && Tools.Count == 0 && Runners.Count == 0;
+                           && Commands.Count == 0 && Views.Count == 0 && Tools.Count == 0 && Runners.Count == 0
+                           && Localizations.Count == 0;
 }
 
 /// <summary>A language: its id (LSP / VS Code language id) and which files belong to it.</summary>

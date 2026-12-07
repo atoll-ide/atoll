@@ -8,6 +8,7 @@ using Avalonia.Interactivity;
 using Avalonia.Layout;
 using Atoll.App.Editor;
 using Atoll.App.UI;
+using Atoll.Core.Localization;
 using Atoll.Core.Settings;
 using Atoll.Sdk.UI;
 
@@ -15,7 +16,7 @@ namespace Atoll.App;
 
 /// <summary>
 /// The top bar: the project button (recent folders, open folder or file) and ⚙, which opens the
-/// "Настройки" tab with its sections. New features get a section or a palette command, not a button here.
+/// "Settings" tab with its sections. New features get a section or a palette command, not a button here.
 /// </summary>
 public partial class MainWindow
 {
@@ -48,7 +49,7 @@ public partial class MainWindow
 
         if (recent.Count > 0)
         {
-            menu.Items.Add(new MenuItem { Header = "Недавние", IsEnabled = false });
+            menu.Items.Add(new MenuItem { Header = L.T("project.recent", "Recent"), IsEnabled = false });
             foreach (var path in recent)
             {
                 var row = new StackPanel { Spacing = 1 };
@@ -68,9 +69,9 @@ public partial class MainWindow
             menu.Items.Add(new Separator());
         }
 
-        var openFolder = new MenuItem { Header = "Открыть папку…", InputGesture = new KeyGesture(Key.O, KeyModifiers.Control) };
+        var openFolder = new MenuItem { Header = L.T("project.openFolder", "Open Folder…"), InputGesture = new KeyGesture(Key.O, KeyModifiers.Control) };
         openFolder.Click += (_, _) => _ = PickFolderAsync();
-        var openFile = new MenuItem { Header = "Открыть файл…", InputGesture = new KeyGesture(Key.O, KeyModifiers.Control | KeyModifiers.Shift) };
+        var openFile = new MenuItem { Header = L.T("project.openFile", "Open File…"), InputGesture = new KeyGesture(Key.O, KeyModifiers.Control | KeyModifiers.Shift) };
         openFile.Click += (_, _) => _ = PickFileAsync();
         menu.Items.Add(openFolder);
         menu.Items.Add(openFile);
@@ -95,34 +96,34 @@ public partial class MainWindow
 
     private void OpenToolsPage() => OpenSettings(ToolsSection);
 
-    /// <summary>Opens (or switches to) the "Настройки" tab on the given section.</summary>
+    /// <summary>Opens (or switches to) the "Settings" tab on the given section.</summary>
     private void OpenSettings(string section)
     {
         _settingsView ??= new SettingsView(new[]
         {
-            new SettingsSection(AppearanceSection, "Внешний вид", Icons.Appearance, () => new ScrollViewer
+            new SettingsSection(AppearanceSection, L.T("settings.appearance", "Appearance"), Icons.Appearance, () => new ScrollViewer
             {
-                Content = _themePanel,
+                Content = AppearanceContent(),
                 Padding = new Thickness(28, 18, 28, 28),
             }),
-            new SettingsSection(EditorSection, "Редактор", Icons.Editor, () => _editorSettingsPage ??= new EditorSettingsPage(EditorPrefs, () =>
+            new SettingsSection(EditorSection, L.T("settings.editor", "Editor"), Icons.Editor, () => _editorSettingsPage ??= new EditorSettingsPage(EditorPrefs, () =>
             {
                 ApplyEditorSettings();
                 SaveEditorSettings();
             })),
-            new SettingsSection(KeysSection, "Клавиши", Icons.Keyboard, () => _keysPage ??= new KeysPage(
+            new SettingsSection(KeysSection, L.T("settings.keys", "Keyboard"), Icons.Keyboard, () => _keysPage ??= new KeysPage(
                 () => CurrentKeymap, SaveKeymap, recording => _recordingShortcut = recording, GestureText), () => _keysPage?.Refresh()),
-            new SettingsSection(PluginsSection, "Плагины", Icons.Plugins, () => EnsurePluginsPage(), () =>
+            new SettingsSection(PluginsSection, L.T("settings.plugins", "Plugins"), Icons.Plugins, () => EnsurePluginsPage(), () =>
             {
                 OnPluginsPageOpened();
                 _pluginsPage!.Refresh();
             }),
-            new SettingsSection(ToolsSection, "Инструменты", Icons.Tools, () => EnsureToolsPage()),
+            new SettingsSection(ToolsSection, L.T("settings.tools", "Tools"), Icons.Tools, () => EnsureToolsPage()),
         });
         var tab = _tabs.FirstOrDefault(t => t.Kind == TabKind.Settings);
         if (tab is null)
         {
-            tab = EditorTab.ForSettings("Настройки");
+            tab = EditorTab.ForSettings(L.T("settings.title", "Settings"));
             AddTab(tab);
         }
 

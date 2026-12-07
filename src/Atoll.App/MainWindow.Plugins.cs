@@ -44,10 +44,9 @@ public partial class MainWindow : IIdeHost
         Activated += (_, _) => WindowActivated?.Invoke();
 
         var clock = Stopwatch.StartNew();
-        _plugins = new PluginManager(Path.Combine(AppContext.BaseDirectory, "plugins"), UserPluginsFolder);
+        _plugins = Startup.Plugins; // manifests were read before the window, for the UI language
         _plugins.ExtensionDataFolder = Path.Combine(SettingsStore.Folder, "extensions");
         _plugins.ExtensionStateChanged = () => _pluginsPage?.Refresh();
-        _plugins.Discover();
         foreach (var plugin in _plugins.Plugins)
         {
             if (plugin.Error is null && !_settings.DisabledPlugins.Contains(plugin.Manifest.Id))
@@ -57,7 +56,7 @@ public partial class MainWindow : IIdeHost
         }
 
         RebuildLanguages();
-        _pluginsStartMs = clock.ElapsedMilliseconds;
+        _pluginsStartMs = clock.ElapsedMilliseconds + Startup.Milliseconds; // with reading manifests and the UI language
     }
 
     /// <summary>The plugins page (a section of "Настройки"), built on first use.</summary>

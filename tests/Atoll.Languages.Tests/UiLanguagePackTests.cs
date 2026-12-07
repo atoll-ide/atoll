@@ -1,0 +1,262 @@
+using System.Text;
+using System.Text.Json;
+using System.Text.RegularExpressions;
+using Atoll.Core.Localization;
+using Atoll.Sdk;
+
+namespace Atoll.Languages.Tests;
+
+/// <summary>
+/// The UI texts in the code (L.T, L.Plural, {l:T} in .axaml) and the language packs in plugins/locale-*:
+/// every text is translated, nothing stale is left, placeholders match, a key means one English text.
+/// </summary>
+public sealed class UiLanguagePackTests
+{
+    private static readonly JsonSerializerOptions ManifestOptions = new()
+    {
+        PropertyNameCaseInsensitive = true,
+        ReadCommentHandling = JsonCommentHandling.Skip,
+        AllowTrailingCommas = true,
+    };
+
+    [Fact]
+    public void Every_text_call_in_the_code_has_a_literal_key_and_English_text()
+    {
+        var unreadable = UiTexts.Scan().Unreadable;
+        Assert.True(unreadable.Count == 0,
+            "These calls must have a literal key and literal English text (no $\"…\", no variables):\n" + string.Join("\n", unreadable));
+    }
+
+    [Fact]
+    public void A_key_means_one_English_text()
+    {
+        var conflicts = UiTexts.Scan().Texts
+            .GroupBy(t => t.Key)
+            .Where(g => g.Select(t => (t.English, t.Other)).Distinct().Count() > 1)
+            .Select(g => $"{g.Key}: " + string.Join(" | ", g.Select(t => $"\"{t.English}\" ({t.Where})")))
+            .ToList();
+        Assert.True(conflicts.Count == 0, "One key, different English texts:\n" + string.Join("\n", conflicts));
+    }
+
+    public static TheoryData<string> Packs()
+    {
+        var data = new TheoryData<string>();
+        foreach (var folder in Directory.GetDirectories(Path.Combine(LanguagePackTests.RepoRoot(), "plugins"), "locale-*").OrderBy(f => f))
+        {
+            data.Add(Path.GetFileName(folder));
+        }
+
+        return data;
+    }
+
+    [Theory]
+    [MemberData(nameof(Packs))]
+    public void A_language_pack_translates_every_text_and_nothing_else(string folderName)
+    {
+        var folder = Path.Combine(LanguagePackTests.RepoRoot(), "plugins", folderName);
+        var manifest = JsonSerializer.Deserialize<PluginManifest>(File.ReadAllText(Path.Combine(folder, "plugin.json")), ManifestOptions)!;
+        Assert.Equal(folderName, manifest.Id);
+        Assert.True(manifest.IsUiLanguagePack);
+        Assert.Equal(IdeApi.Version, manifest.ApiVersion);
+
+        foreach (var pack in manifest.Contributes!.Localizations)
+        {
+            Assert.NotEmpty(pack.LocalizedLanguageName);
+            var catalog = LanguagePacks.Load(pack.LanguageId, [(folder, pack)]);
+            Assert.Empty(catalog.Errors);
+
+            var texts = UiTexts.Scan().Texts.GroupBy(t => t.Key).Select(g => g.First()).ToDictionary(t => t.Key);
+            var problems = new List<string>();
+            foreach (var text in texts.Values.OrderBy(t => t.Key, StringComparer.Ordinal))
+            {
+                if (text.Other is null)
+                {
+                    if (catalog.Text(text.Key) is not { } translated)
+                    {
+                        problems.Add($"not translated: \"{text.Key}\": \"{text.English}\"");
+                    }
+                    else if (!Placeholders(translated).SetEquals(Placeholders(text.English)))
+                    {
+                        problems.Add($"placeholders differ: {text.Key}: \"{text.English}\" → \"{translated}\"");
+                    }
+
+                    continue;
+                }
+
+                if (catalog.PluralForms(text.Key) is not { } forms)
+                {
+                    problems.Add($"not translated (plural): \"{text.Key}\": \"{text.English}\" / \"{text.Other}\"");
+                    continue;
+                }
+
+                var needed = Enumerable.Range(0, 200).Select(n => PluralRules.Category(pack.LanguageId, n)).ToHashSet();
+                foreach (var category in needed.Where(c => !forms.ContainsKey(c)))
+                {
+                    problems.Add($"plural form missing: {text.Key}: {PluralRules.Name(category)}");
+                }
+
+                var english = Placeholders(text.Other);
+                foreach (var (category, form) in forms)
+                {
+                    var own = Placeholders(form);
+                    own.Add(0); // a form may leave the number out: «один файл»
+                    english.Add(0);
+                    if (!own.SetEquals(english))
+                    {
+                        problems.Add($"placeholders differ: {text.Key} ({PluralRules.Name(category)}): \"{text.Other}\" → \"{form}\"");
+                    }
+                }
+            }
+
+            foreach (var stale in catalog.Keys.Where(k => !texts.ContainsKey(k)).OrderBy(k => k, StringComparer.Ordinal))
+            {
+                problems.Add($"not in the code any more: {stale}");
+            }
+
+            Assert.True(problems.Count == 0, $"{folderName} ({pack.LanguageId}):\n" + string.Join("\n", problems));
+        }
+    }
+
+    private static HashSet<int> Placeholders(string text)
+    {
+        var set = new HashSet<int>();
+        foreach (Match m in Regex.Matches(text.Replace("{{", "").Replace("}}", ""), @"\{(\d+)(?:[,:][^}]*)?\}"))
+        {
+            set.Add(int.Parse(m.Groups[1].Value));
+        }
+
+        return set;
+    }
+}
+
+/// <summary>The UI texts found in the source: key, English text (and the "other" form of a plural), where.</summary>
+internal static class UiTexts
+{
+    internal sealed record Text(string Key, string English, string? Other, string Where);
+
+    private const string Literal = @"""((?:[^""\\]|\\.)*)""";
+
+    private static readonly Regex TextCall = new(@"\bL\.T\(\s*" + Literal + @"\s*,\s*" + Literal + @"\s*[,)]", RegexOptions.Compiled);
+
+    // L.Plural("key", count, "one", "other"...): the count is any expression without a string literal in it.
+    private static readonly Regex PluralCall = new(@"\bL\.Plural\(\s*" + Literal + @"\s*,[^""]*?,\s*" + Literal + @"\s*,\s*" + Literal + @"\s*[,)]", RegexOptions.Compiled);
+
+    private static readonly Regex AnyCall = new(@"\bL\.(T|Plural)\(", RegexOptions.Compiled);
+
+    private static readonly Regex XamlText = new(@"\{l:T\s+'([^']*)'\s*,\s*'([^']*)'\s*\}", RegexOptions.Compiled);
+
+    private static readonly Regex AnyXaml = new(@"\{l:T\b", RegexOptions.Compiled);
+
+    private static (List<Text> Texts, List<string> Unreadable)? _scan;
+
+    public static (List<Text> Texts, List<string> Unreadable) Scan()
+    {
+        if (_scan is { } done)
+        {
+            return done;
+        }
+
+        var root = LanguagePackTests.RepoRoot();
+        var texts = new List<Text>();
+        var unreadable = new List<string>();
+        foreach (var file in SourceFiles(root))
+        {
+            var source = File.ReadAllText(file);
+            var where = Path.GetRelativePath(root, file).Replace('\\', '/');
+            if (file.EndsWith(".axaml", StringComparison.OrdinalIgnoreCase))
+            {
+                var found = XamlText.Matches(source);
+                foreach (Match m in found)
+                {
+                    texts.Add(new Text(m.Groups[1].Value, m.Groups[2].Value, null, where));
+                }
+
+                if (AnyXaml.Matches(source).Count != found.Count)
+                {
+                    unreadable.Add($"{where}: {AnyXaml.Matches(source).Count - found.Count} {{l:T}} without 'key', 'text'");
+                }
+
+                continue;
+            }
+
+            var read = new HashSet<int>();
+            foreach (Match m in TextCall.Matches(source))
+            {
+                texts.Add(new Text(Unescape(m.Groups[1].Value), Unescape(m.Groups[2].Value), null, where));
+                read.Add(m.Index);
+            }
+
+            foreach (Match m in PluralCall.Matches(source))
+            {
+                texts.Add(new Text(Unescape(m.Groups[1].Value), Unescape(m.Groups[2].Value), Unescape(m.Groups[3].Value), where));
+                read.Add(m.Index);
+            }
+
+            foreach (Match m in AnyCall.Matches(source))
+            {
+                if (!read.Contains(m.Index))
+                {
+                    var line = source[..m.Index].Count(c => c == '\n') + 1;
+                    unreadable.Add($"{where}:{line}");
+                }
+            }
+        }
+
+        _scan = (texts, unreadable);
+        return _scan.Value;
+    }
+
+    private static IEnumerable<string> SourceFiles(string root)
+    {
+        foreach (var top in new[] { "src", "plugins" })
+        {
+            foreach (var file in Directory.EnumerateFiles(Path.Combine(root, top), "*.*", SearchOption.AllDirectories))
+            {
+                var relative = Path.GetRelativePath(root, file).Replace('\\', '/');
+                if (relative.Contains("/bin/") || relative.Contains("/obj/") || relative.EndsWith("/Localization/L.cs") || relative.EndsWith("/Common/TExtension.cs"))
+                {
+                    continue;
+                }
+
+                if (file.EndsWith(".cs", StringComparison.OrdinalIgnoreCase) || file.EndsWith(".axaml", StringComparison.OrdinalIgnoreCase))
+                {
+                    yield return file;
+                }
+            }
+        }
+    }
+
+    private static string Unescape(string literal)
+    {
+        if (!literal.Contains('\\'))
+        {
+            return literal;
+        }
+
+        var sb = new StringBuilder();
+        for (var i = 0; i < literal.Length; i++)
+        {
+            if (literal[i] != '\\' || i + 1 >= literal.Length)
+            {
+                sb.Append(literal[i]);
+                continue;
+            }
+
+            var c = literal[++i];
+            switch (c)
+            {
+                case 'n': sb.Append('\n'); break;
+                case 'r': sb.Append('\r'); break;
+                case 't': sb.Append('\t'); break;
+                case '0': sb.Append('\0'); break;
+                case 'u' when i + 4 < literal.Length:
+                    sb.Append((char)Convert.ToInt32(literal.Substring(i + 1, 4), 16));
+                    i += 4;
+                    break;
+                default: sb.Append(c); break;
+            }
+        }
+
+        return sb.ToString();
+    }
+}

@@ -47,6 +47,12 @@ public sealed class AppSettings
     /// <summary>Ids of plugins the user turned off. Plugins not listed here are on.</summary>
     public List<string> DisabledPlugins { get; set; } = new();
 
+    /// <summary>
+    /// The UI language ("en", "ru"…), applied at the next start. Null or "auto": Windows' language if a
+    /// language pack for it is enabled, else English (see Atoll.Core.Localization.LanguagePacks.Resolve).
+    /// </summary>
+    public string? Language { get; set; }
+
     /// <summary>Folders opened before, the most recent first (the project menu in the top bar).</summary>
     public List<string> RecentFolders { get; set; } = new();
 

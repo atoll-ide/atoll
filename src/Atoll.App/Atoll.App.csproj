@@ -77,6 +77,9 @@
   <ItemGroup>
     <None Include="..\..\plugins\lang-*\**\*" LinkBase="plugins" CopyToOutputDirectory="PreserveNewest"
           CopyToPublishDirectory="$(_LanguagesToPublish)" />
+    <!-- UI language packs (locale-*): data too; the user build gets them from the catalog. -->
+    <None Include="..\..\plugins\locale-*\**\*" LinkBase="plugins" CopyToOutputDirectory="PreserveNewest"
+          CopyToPublishDirectory="$(_LanguagesToPublish)" />
   </ItemGroup>
 
   <!-- Plugins with code build into bin/<Config>/net10.0/plugins/<project>/ (plugins/Directory.Build.props); publish copies them from there. -->

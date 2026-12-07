@@ -1,0 +1,19 @@
+{
+  "id": "locale-ru",
+  "name": "Русский язык",
+  "description": "Russian language pack: the IDE and its built-in plugins in Russian. Choose the language in Settings → Appearance.",
+  "version": "1.0.0",
+  "apiVersion": 4,
+  "contributes": {
+    "localizations": [
+      {
+        "languageId": "ru",
+        "languageName": "Russian",
+        "localizedLanguageName": "Русский",
+        "translations": [
+          { "id": "atoll", "path": "translations/atoll.json" }
+        ]
+      }
+    ]
+  }
+}

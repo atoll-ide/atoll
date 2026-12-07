@@ -1,0 +1,18 @@
+{
+  "appearance.language": "ЯЗЫК",
+  "appearance.language.auto": "Автоматически ({0})",
+  "appearance.language.button": "Язык интерфейса",
+  "appearance.language.hint": "Другие языки: «Настройки» → «Плагины», языковые пакеты.",
+  "appearance.language.restart": "Перезапустите Atoll, чтобы сменить язык",
+  "project.button.tip": "Недавние проекты, открыть папку или файл",
+  "project.openFile": "Открыть файл…",
+  "project.openFolder": "Открыть папку…",
+  "project.recent": "Недавние",
+  "settings.appearance": "Внешний вид",
+  "settings.button.tip": "Настройки (Ctrl+,)",
+  "settings.editor": "Редактор",
+  "settings.keys": "Клавиши",
+  "settings.plugins": "Плагины",
+  "settings.title": "Настройки",
+  "settings.tools": "Инструменты"
+}

@@ -30,6 +30,9 @@ class Program
         // anything starts a process: terminals, servers and runs see them, the system does not.
         MainWindow.ApplyToolEnvironment();
 
+        // Settings, plugin manifests and the UI language: the window's texts are taken from it as it is built.
+        Startup.Run();
+
         BuildAvaloniaApp().StartWithClassicDesktopLifetime(args);
     }
 

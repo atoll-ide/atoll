@@ -53,6 +53,9 @@ public sealed class PluginManifest
 
     /// <summary>Adds a language: listed in the "Языки" group of the plugins page.</summary>
     public bool IsLanguagePack => Contributes is { Languages.Count: > 0 };
+
+    /// <summary>Adds a UI language (a translation of the IDE), not a programming language.</summary>
+    public bool IsUiLanguagePack => Contributes is { Localizations.Count: > 0, Languages.Count: 0 } && !HasCode;
 }
 
 /// <summary>The version of the plugin API (Atoll.Sdk, plugin.json) this IDE speaks.</summary>
@@ -64,7 +67,9 @@ public static class IdeApi
     /// 3: what in-process plugins got since: folder trust, the selection of a document, panels on the right
     /// and without the island title, MarkdownView, programs in terminal tabs (<see cref="IIdeHost.OpenTerminal"/>, <see cref="IIdeHost.AddTerminalLauncher"/>),
     /// the OS credential store in Atoll.Core (Atoll.Core.Security.WindowsSecretStore).
-    /// A plugin using any of it declares 3, so an older IDE says "нужна новая IDE" instead of failing to load it.
+    /// A plugin using any of it declares 3, so an older IDE says "needs a newer IDE" instead of failing to load it.
+    /// 4: UI languages — <c>contributes.localizations</c> (language packs) and the texts of plugins through
+    /// Atoll.Core.Localization.L.
     /// </summary>
-    public const int Version = 3;
+    public const int Version = 4;
 }

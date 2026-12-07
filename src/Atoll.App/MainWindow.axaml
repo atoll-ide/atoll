@@ -7,6 +7,7 @@
         xmlns:srch="using:Atoll.App.Search"
         xmlns:term="using:Atoll.App.Terminals"
         xmlns:ui="using:Atoll.App.UI"
+        xmlns:l="using:Atoll.App.Common"
         x:Class="Atoll.App.MainWindow"
         Title="Atoll"
         Icon="/Assets/atoll.ico"
@@ -32,7 +33,7 @@
                                Margin="0,0,12,0" Foreground="{DynamicResource Ide.Accent}" />
                     <!-- The project: its name, a menu with recent folders and "open" (MainWindow.TopBar.cs) -->
                     <Button x:Name="ProjectButton" Classes="flat" Click="OnProjectClick"
-                            ToolTip.Tip="Недавние проекты, открыть папку или файл">
+                            ToolTip.Tip="{l:T 'project.button.tip', 'Recent projects, open a folder or a file'}">
                         <StackPanel Orientation="Horizontal" Spacing="7">
                             <TextBlock x:Name="ProjectName" Text="Открыть проект" FontWeight="SemiBold" VerticalAlignment="Center"
                                        MaxWidth="260" TextTrimming="CharacterEllipsis" />
@@ -67,8 +68,8 @@
                     </Button>
                     <Button x:Name="RunButton" Classes="topIcon" Click="OnRunClick"
                             AutomationProperties.Name="Запустить" ToolTip.Tip="Запустить (F5)" Margin="0,0,6,0" />
-                    <Button x:Name="SettingsButton" Classes="topIcon" ToolTip.Tip="Настройки (Ctrl+,)" Click="OnSettingsClick"
-                            AutomationProperties.Name="Настройки"
+                    <Button x:Name="SettingsButton" Classes="topIcon" ToolTip.Tip="{l:T 'settings.button.tip', 'Settings (Ctrl+,)'}" Click="OnSettingsClick"
+                            AutomationProperties.Name="{l:T 'settings.title', 'Settings'}"
                             Margin="0,0,10,0" />
                     <Button Classes="windowButton" ToolTip.Tip="Свернуть" Click="OnMinimizeClick">
                         <Path Data="M 0,5 L 10,5" />

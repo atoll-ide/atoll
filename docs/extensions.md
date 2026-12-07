@@ -96,6 +96,38 @@ Any plugin (usually a language plugin) can declare programs without which the la
 - The IDE's programs are visible only to the IDE's own processes: terminals, language servers, extensions, runs. The system PATH is not changed.
 - If two plugins declare the same program, the first description is used. An installed program stays when its plugin is disabled; it is removed on the Tools page.
 
+### UI languages (`contributes.localizations`)
+
+The IDE's own language is English. Other UI languages come as language-pack plugins, shaped like VS Code language packs (`plugins/locale-ru` is the Russian one):
+
+```json
+{
+  "id": "locale-de", "name": "Deutsch", "version": "1.0.0", "apiVersion": 4,
+  "contributes": {
+    "localizations": [ {
+      "languageId": "de", "languageName": "German", "localizedLanguageName": "Deutsch",
+      "translations": [ { "id": "atoll", "path": "translations/atoll.json" } ]
+    } ]
+  }
+}
+```
+
+A translation file maps keys to texts. A text that depends on a number gives the plural forms its language needs (Unicode CLDR categories `one`, `few`, `many`, `other`):
+
+```json
+{
+  "settings.title": "Einstellungen",
+  "files.count": { "one": "{0} Datei", "other": "{0} Dateien" }
+}
+```
+
+- Placeholders `{0}`, `{1}`… must be the same as in the English text; a broken translation shows the English text instead.
+- A key without a translation shows the English text, so a pack can be partial.
+- The user picks the language in Settings → Appearance; it applies at the next start. "Automatic" uses the language of Windows if an enabled pack speaks it.
+- `tests/Atoll.Languages.Tests/UiLanguagePackTests` checks every `plugins/locale-*` against the texts in the code: all translated, nothing stale, placeholders match.
+
+A plugin with code takes its texts from `Atoll.Core.Localization.L`: `L.T("myplugin.done", "Done: {0}", name)` and `L.Plural("myplugin.files", n, "{0} file", "{0} files")`. Keys start with the plugin id; the English text must be a string literal. The plugin can bring translations of its own texts in its own `contributes.localizations`.
+
 ## Process lifetime
 
 - Starts on the first command, on opening a tab, or by `activation`.

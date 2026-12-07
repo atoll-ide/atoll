@@ -11,7 +11,7 @@ namespace Atoll.App.UI;
 public sealed record SettingsSection(string Id, string Title, string Icon, Func<Control> Create, Action? Shown = null);
 
 /// <summary>
-/// The "Настройки" tab: sections on the left (Внешний вид, Плагины, Инструменты…), the open one on the
+/// The "Settings" tab: sections on the left (Appearance, Plugins, Tools…), the open one on the
 /// right. A section's content is built the first time it is opened.
 /// </summary>
 public sealed class SettingsView : UserControl
@@ -25,7 +25,7 @@ public sealed class SettingsView : UserControl
         var nav = new StackPanel { Spacing = 2, Margin = new Thickness(12, 18, 8, 12) };
         nav.Children.Add(new TextBlock
         {
-            Text = "Настройки",
+            Text = Atoll.Core.Localization.L.T("settings.title", "Settings"),
             FontSize = 18,
             FontWeight = FontWeight.SemiBold,
             Margin = new Thickness(10, 0, 0, 12),

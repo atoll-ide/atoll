@@ -34,7 +34,7 @@ public partial class MainWindow : Window
     {
         InitializeComponent();
 
-        _settings = SettingsStore.Load();
+        _settings = Startup.Settings;
 
         // An error in drawing or in an event handler must not close the IDE with unsaved files:
         // it is logged and the IDE goes on (AvaloniaEdit's next layout pass usually works).
