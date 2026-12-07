@@ -2,6 +2,7 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:ae="https://github.com/avaloniaui/avaloniaedit"
              xmlns:ed="using:Atoll.App.Editor"
+             xmlns:l="using:Atoll.App.Common"
              x:Class="Atoll.App.UI.EditorGroupView">
     <!-- One half of the editor area: its tabs, breadcrumbs and the content of its active tab -->
     <Border Classes="island" Padding="0">
@@ -29,7 +30,7 @@
                                 <TextBlock Text="{Binding Title}" VerticalAlignment="Center" />
                                 <Ellipse Classes="dirty" Width="7" Height="7"
                                          IsVisible="{Binding IsDirty}" VerticalAlignment="Center" />
-                                <Button Classes="tabClose" ToolTip.Tip="Закрыть (Ctrl+W)"
+                                <Button Classes="tabClose" ToolTip.Tip="{l:T 'tabs.close.tip', 'Close (Ctrl+W)'}"
                                         Click="OnTabCloseClick">
                                     <Path Data="M 0,0 L 7,7 M 7,0 L 0,7" />
                                 </Button>
@@ -43,11 +44,11 @@
         <!-- Code / side by side / pane only, for a file with a pane (e.g. the Markdown preview) -->
         <StackPanel Grid.Column="1" x:Name="PaneModeBar" Orientation="Horizontal" IsVisible="False"
                     VerticalAlignment="Center" Margin="4,4,8,0">
-            <ToggleButton x:Name="PaneModeCode" Classes="option" Content="Код" Tag="Code"
-                          ToolTip.Tip="Только код" Click="OnPaneModeClick" />
-            <ToggleButton x:Name="PaneModeSplit" Classes="option" Content="Рядом" Tag="Split"
+            <ToggleButton x:Name="PaneModeCode" Classes="option" Content="{l:T 'panes.code', 'Code'}" Tag="Code"
+                          ToolTip.Tip="{l:T 'panes.code.tip', 'Code only'}" Click="OnPaneModeClick" />
+            <ToggleButton x:Name="PaneModeSplit" Classes="option" Content="{l:T 'panes.sideBySide', 'Side by Side'}" Tag="Split"
                           Click="OnPaneModeClick" />
-            <ToggleButton x:Name="PaneModePane" Classes="option" Content="Просмотр" Tag="Pane"
+            <ToggleButton x:Name="PaneModePane" Classes="option" Content="{l:T 'panes.preview', 'Preview'}" Tag="Pane"
                           Click="OnPaneModeClick" />
         </StackPanel>
         </Grid>
@@ -62,9 +63,9 @@
         <!-- Content of the active tab (the find bar is moved into CodeGrid by the window) -->
         <Panel Grid.Row="3">
             <StackPanel x:Name="WelcomePanel" VerticalAlignment="Center" HorizontalAlignment="Center" Spacing="6">
-                <TextBlock Text="Откройте папку или файл" FontSize="16" HorizontalAlignment="Center" />
+                <TextBlock Text="{l:T 'editor.empty', 'Open a folder or a file'}" FontSize="16" HorizontalAlignment="Center" />
                 <TextBlock Classes="caption" HorizontalAlignment="Center"
-                           Text="Ctrl+O — папка · Ctrl+Shift+O — файл · Ctrl+S — сохранить · Ctrl+W — закрыть вкладку" />
+                           Text="{l:T 'editor.empty.keys', 'Ctrl+O — folder · Ctrl+Shift+O — file · Ctrl+S — save · Ctrl+W — close tab'}" />
             </StackPanel>
 
             <!-- The code and, for a file with a pane, the pane next to it (columns 1-2 are empty without one) -->

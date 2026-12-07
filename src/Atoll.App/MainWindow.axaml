@@ -35,7 +35,7 @@
                     <Button x:Name="ProjectButton" Classes="flat" Click="OnProjectClick"
                             ToolTip.Tip="{l:T 'project.button.tip', 'Recent projects, open a folder or a file'}">
                         <StackPanel Orientation="Horizontal" Spacing="7">
-                            <TextBlock x:Name="ProjectName" Text="Открыть проект" FontWeight="SemiBold" VerticalAlignment="Center"
+                            <TextBlock x:Name="ProjectName" Text="{l:T 'project.open', 'Open Project'}" FontWeight="SemiBold" VerticalAlignment="Center"
                                        MaxWidth="260" TextTrimming="CharacterEllipsis" />
                             <Path Classes="icon" Data="M 6 9 L 12 15 L 18 9" Width="24" Height="24" Stretch="Uniform"
                                   MaxWidth="9" MaxHeight="9" VerticalAlignment="Center" />
@@ -49,7 +49,7 @@
                     <StackPanel Orientation="Horizontal" Spacing="10">
                         <Path Classes="searchIcon" Data="M 5,0 A 5,5 0 1 1 4.99,0 M 8.6,8.6 L 12,12"
                               VerticalAlignment="Center" />
-                        <TextBlock x:Name="WorkspaceText" Text="Поиск файлов и команд"
+                        <TextBlock x:Name="WorkspaceText" Text="{l:T 'search.box', 'Search files and commands'}"
                                    VerticalAlignment="Center" TextTrimming="CharacterEllipsis" MaxWidth="360" />
                         <TextBlock Text="Ctrl+P" Classes="caption" VerticalAlignment="Center" />
                     </StackPanel>
@@ -58,26 +58,26 @@
                 <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="2" VerticalAlignment="Center">
                     <!-- Run: what ▶ runs (the current file or a configuration of .ide/run.json) and ▶ / ■ (MainWindow.Run.cs) -->
                     <Button x:Name="RunTargetButton" Classes="flat" Click="OnRunTargetClick"
-                            AutomationProperties.Name="Что запускать" ToolTip.Tip="Что запускать: текущий файл или конфигурация">
+                            AutomationProperties.Name="{l:T 'run.target', 'What to Run'}" ToolTip.Tip="{l:T 'run.target.tip', 'What to run: the current file or a configuration'}">
                         <StackPanel Orientation="Horizontal" Spacing="6">
-                            <TextBlock x:Name="RunTargetText" Text="Текущий файл" VerticalAlignment="Center"
+                            <TextBlock x:Name="RunTargetText" Text="{l:T 'run.currentFile', 'Current File'}" VerticalAlignment="Center"
                                        MaxWidth="200" TextTrimming="CharacterEllipsis" />
                             <Path Classes="icon" Data="M 6 9 L 12 15 L 18 9" Width="24" Height="24" Stretch="Uniform"
                                   MaxWidth="9" MaxHeight="9" VerticalAlignment="Center" />
                         </StackPanel>
                     </Button>
                     <Button x:Name="RunButton" Classes="topIcon" Click="OnRunClick"
-                            AutomationProperties.Name="Запустить" ToolTip.Tip="Запустить (F5)" Margin="0,0,6,0" />
+                            AutomationProperties.Name="{l:T 'run.start', 'Run'}" ToolTip.Tip="{l:T 'run.start.tip', 'Run (F5)'}" Margin="0,0,6,0" />
                     <Button x:Name="SettingsButton" Classes="topIcon" ToolTip.Tip="{l:T 'settings.button.tip', 'Settings (Ctrl+,)'}" Click="OnSettingsClick"
                             AutomationProperties.Name="{l:T 'settings.title', 'Settings'}"
                             Margin="0,0,10,0" />
-                    <Button Classes="windowButton" ToolTip.Tip="Свернуть" Click="OnMinimizeClick">
+                    <Button Classes="windowButton" ToolTip.Tip="{l:T 'window.minimize', 'Minimize'}" Click="OnMinimizeClick">
                         <Path Data="M 0,5 L 10,5" />
                     </Button>
-                    <Button Classes="windowButton" ToolTip.Tip="Развернуть" Click="OnMaximizeClick">
+                    <Button Classes="windowButton" ToolTip.Tip="{l:T 'window.maximize', 'Maximize'}" Click="OnMaximizeClick">
                         <Path x:Name="MaximizeIcon" Data="M 0.5,0.5 L 9.5,0.5 L 9.5,9.5 L 0.5,9.5 Z" />
                     </Button>
-                    <Button Classes="windowButton close" ToolTip.Tip="Закрыть" Click="OnCloseClick">
+                    <Button Classes="windowButton close" ToolTip.Tip="{l:T 'banner.close', 'Close'}" Click="OnCloseClick">
                         <Path Data="M 0,0 L 10,10 M 10,0 L 0,10" />
                     </Button>
                 </StackPanel>
@@ -98,17 +98,17 @@
                 <!-- Search in files -->
                 <Grid Grid.Row="1" x:Name="SearchView" IsVisible="False" RowDefinitions="Auto,Auto,Auto,*" Margin="4,0">
                     <Grid ColumnDefinitions="*,Auto,Auto,Auto">
-                        <TextBox x:Name="SearchQuery" Classes="sideInput" PlaceholderText="Найти в файлах" />
+                        <TextBox x:Name="SearchQuery" Classes="sideInput" PlaceholderText="{l:T 'search.inFiles.placeholder', 'Find in files'}" />
                         <ToggleButton Grid.Column="1" x:Name="MatchCaseToggle" Classes="option" Content="Aa"
-                                      ToolTip.Tip="С учётом регистра" />
+                                      ToolTip.Tip="{l:T 'search.matchCase', 'Match case'}" />
                         <ToggleButton Grid.Column="2" x:Name="WholeWordToggle" Classes="option" Content="ab"
-                                      ToolTip.Tip="Слово целиком" />
+                                      ToolTip.Tip="{l:T 'search.wholeWord', 'Whole word'}" />
                         <ToggleButton Grid.Column="3" x:Name="RegexToggle" Classes="option" Content=".*"
-                                      ToolTip.Tip="Регулярное выражение" />
+                                      ToolTip.Tip="{l:T 'search.regex', 'Regular expression'}" />
                     </Grid>
                     <Grid Grid.Row="1" ColumnDefinitions="*,Auto" Margin="0,6,0,0">
-                        <TextBox x:Name="ReplaceText" Classes="sideInput" PlaceholderText="Заменить на" />
-                        <Button Grid.Column="1" Classes="flat" Content="Заменить все" Margin="4,0,0,0"
+                        <TextBox x:Name="ReplaceText" Classes="sideInput" PlaceholderText="{l:T 'search.replaceWith', 'Replace with'}" />
+                        <Button Grid.Column="1" Classes="flat" Content="{l:T 'search.replaceAll', 'Replace All'}" Margin="4,0,0,0"
                                 Click="OnReplaceAllClick" />
                     </Grid>
                     <TextBlock Grid.Row="2" x:Name="SearchStatus" Classes="caption" TextWrapping="Wrap"
@@ -144,11 +144,11 @@
 
                 <!-- Files -->
                 <Grid Grid.Row="1" x:Name="FilesView" RowDefinitions="Auto,*">
-                    <TextBlock x:Name="TreeHeader" Classes="header" Text="ПРОЕКТ"
+                    <TextBlock x:Name="TreeHeader" Classes="header" Text="{l:T 'tree.project', 'PROJECT'}"
                                Margin="8,0,8,6" TextTrimming="CharacterEllipsis" />
 
                     <TextBlock Grid.Row="1" x:Name="TreePlaceholder" Classes="caption" TextWrapping="Wrap"
-                               Margin="8,4" Text="Папка не открыта. Нажмите «Открыть папку» или Ctrl+O." />
+                               Margin="8,4" Text="{l:T 'tree.noFolder', 'No folder is open. Click “Open Folder” or Ctrl+O.'}" />
 
                     <ListBox Grid.Row="1" x:Name="FileList" Classes="tree"
                              KeyDown="OnFileListKeyDown">
@@ -210,39 +210,39 @@
                                     HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,6,20,0" Width="460">
                                 <Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto">
                                     <Button Classes="icon" Width="22" VerticalAlignment="Center"
-                                            ToolTip.Tip="Замена (Ctrl+H)" Click="OnFindReplaceToggleClick">
+                                            ToolTip.Tip="{l:T 'find.replaceToggle', 'Replace (Ctrl+H)'}" Click="OnFindReplaceToggleClick">
                                         <Path x:Name="FindChevron" Classes="chevron" Data="M 0,0 L 4,4 L 8,0"
                                               StrokeThickness="1.5" />
                                     </Button>
                                     <Grid Grid.Column="1" ColumnDefinitions="*,Auto,Auto,Auto,Auto,Auto,Auto,Auto">
-                                        <TextBox x:Name="FindInput" Classes="sideInput" PlaceholderText="Найти" />
+                                        <TextBox x:Name="FindInput" Classes="sideInput" PlaceholderText="{l:T 'find.placeholder', 'Find'}" />
                                         <ToggleButton Grid.Column="1" x:Name="FindCase" Classes="option" Content="Aa"
-                                                      ToolTip.Tip="С учётом регистра" />
+                                                      ToolTip.Tip="{l:T 'search.matchCase', 'Match case'}" />
                                         <ToggleButton Grid.Column="2" x:Name="FindWord" Classes="option" Content="ab"
-                                                      ToolTip.Tip="Слово целиком" />
+                                                      ToolTip.Tip="{l:T 'search.wholeWord', 'Whole word'}" />
                                         <ToggleButton Grid.Column="3" x:Name="FindRegex" Classes="option" Content=".*"
-                                                      ToolTip.Tip="Регулярное выражение" />
+                                                      ToolTip.Tip="{l:T 'search.regex', 'Regular expression'}" />
                                         <TextBlock Grid.Column="4" x:Name="FindCount" Classes="caption" MinWidth="78"
                                                    TextAlignment="Center" VerticalAlignment="Center" Margin="4,0" />
-                                        <Button Grid.Column="5" Classes="icon" ToolTip.Tip="Предыдущее (Shift+Enter)"
+                                        <Button Grid.Column="5" Classes="icon" ToolTip.Tip="{l:T 'find.previous', 'Previous (Shift+Enter)'}"
                                                 Click="OnFindPrevClick">
                                             <Path Data="M 0,6 L 5,1 L 10,6" />
                                         </Button>
-                                        <Button Grid.Column="6" Classes="icon" ToolTip.Tip="Следующее (Enter)"
+                                        <Button Grid.Column="6" Classes="icon" ToolTip.Tip="{l:T 'find.next', 'Next (Enter)'}"
                                                 Click="OnFindNextClick">
                                             <Path Data="M 0,1 L 5,6 L 10,1" />
                                         </Button>
-                                        <Button Grid.Column="7" Classes="icon" ToolTip.Tip="Закрыть (Esc)"
+                                        <Button Grid.Column="7" Classes="icon" ToolTip.Tip="{l:T 'find.close', 'Close (Esc)'}"
                                                 Click="OnFindCloseClick">
                                             <Path Data="M 0,0 L 9,9 M 9,0 L 0,9" />
                                         </Button>
                                     </Grid>
                                     <Grid Grid.Row="1" Grid.Column="1" x:Name="ReplaceRow" IsVisible="False"
                                           ColumnDefinitions="*,Auto,Auto" Margin="0,6,0,0">
-                                        <TextBox x:Name="ReplaceInput" Classes="sideInput" PlaceholderText="Заменить" />
-                                        <Button Grid.Column="1" Classes="flat" Content="Заменить" Margin="4,0,0,0"
+                                        <TextBox x:Name="ReplaceInput" Classes="sideInput" PlaceholderText="{l:T 'find.replacePlaceholder', 'Replace'}" />
+                                        <Button Grid.Column="1" Classes="flat" Content="{l:T 'find.replace', 'Replace'}" Margin="4,0,0,0"
                                                 ToolTip.Tip="Enter" Click="OnReplaceOneClick" />
-                                        <Button Grid.Column="2" Classes="flat" Content="Все" Margin="2,0,0,0"
+                                        <Button Grid.Column="2" Classes="flat" Content="{l:T 'find.replaceAll', 'All'}" Margin="2,0,0,0"
                                                 ToolTip.Tip="Ctrl+Enter" Click="OnReplaceAllInFileClick" />
                                     </Grid>
                                 </Grid>
@@ -326,7 +326,7 @@
                 <Border Grid.Row="2" x:Name="TerminalIsland" Classes="island" Padding="0" IsVisible="False">
                     <Grid RowDefinitions="Auto,*">
                         <Grid ColumnDefinitions="Auto,*,Auto" Margin="4,4,4,0">
-                            <TextBlock Classes="header" Text="ТЕРМИНАЛ" VerticalAlignment="Center" Margin="10,0,8,0" />
+                            <TextBlock Classes="header" Text="{l:T 'terminal.header', 'TERMINAL'}" VerticalAlignment="Center" Margin="10,0,8,0" />
                             <ScrollViewer Grid.Column="1" x:Name="TerminalTabScroll" Classes="tabScroll" HorizontalScrollBarVisibility="Auto"
                                           VerticalScrollBarVisibility="Disabled">
                                 <ItemsControl x:Name="TerminalTabStrip">
@@ -344,7 +344,7 @@
                                                                FontSize="11" Foreground="{DynamicResource Ide.Accent}"
                                                                VerticalAlignment="Center" />
                                                     <TextBlock Text="{Binding Title}" VerticalAlignment="Center" />
-                                                    <Button Classes="tabClose" ToolTip.Tip="Закрыть терминал"
+                                                    <Button Classes="tabClose" ToolTip.Tip="{l:T 'terminal.close', 'Close the Terminal'}"
                                                             Click="OnTerminalTabCloseClick">
                                                         <Path Data="M 0,0 L 7,7 M 7,0 L 0,7" />
                                                     </Button>
@@ -355,13 +355,13 @@
                                 </ItemsControl>
                             </ScrollViewer>
                             <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="2" VerticalAlignment="Center">
-                                <Button Classes="icon" ToolTip.Tip="Новый терминал (Ctrl+Shift+`)" AutomationProperties.Name="Новый терминал" Click="OnNewTerminalClick">
+                                <Button Classes="icon" ToolTip.Tip="{l:T 'terminal.new.tip', 'New Terminal (Ctrl+Shift+`)'}" AutomationProperties.Name="{l:T 'terminal.new', 'New Terminal'}" Click="OnNewTerminalClick">
                                     <Path Data="M 5,0 L 5,10 M 0,5 L 10,5" />
                                 </Button>
-                                <Button Classes="icon" x:Name="ShellButton" ToolTip.Tip="Оболочка: выбрать и открыть" AutomationProperties.Name="Оболочка">
+                                <Button Classes="icon" x:Name="ShellButton" ToolTip.Tip="{l:T 'terminal.shell.tip', 'Shell: choose and open'}" AutomationProperties.Name="{l:T 'terminal.shell', 'Shell'}">
                                     <Path Data="M 0,0 L 4,4 L 8,0" />
                                 </Button>
-                                <Button Classes="icon" ToolTip.Tip="Скрыть (Ctrl+`)" AutomationProperties.Name="Скрыть терминал" Click="OnHideTerminalClick">
+                                <Button Classes="icon" ToolTip.Tip="{l:T 'terminal.hide.tip', 'Hide (Ctrl+`)'}" AutomationProperties.Name="{l:T 'terminal.hide', 'Hide the Terminal'}" Click="OnHideTerminalClick">
                                     <Path Data="M 0,0 L 10,0" />
                                 </Button>
                             </StackPanel>
@@ -422,17 +422,17 @@
                            Foreground="{DynamicResource Ide.Text}" />
             </Panel>
             <TextBlock Grid.Column="1" x:Name="DiagnosticsText" Classes="caption" Margin="16,0,0,0"
-                       ToolTip.Tip="Ошибки и предупреждения в файле" />
+                       ToolTip.Tip="{l:T 'status.problems.tip', 'Errors and warnings in the file'}" />
             <TextBlock Grid.Column="2" x:Name="CaretText" Classes="caption" Margin="16,0,0,0" />
             <TextBlock Grid.Column="3" x:Name="LanguageText" Classes="caption" Margin="16,0,0,0" />
             <TextBlock Grid.Column="4" x:Name="IndentText" Classes="caption" Margin="16,0,0,0"
-                       ToolTip.Tip="Отступы файла (определены по его содержимому)" />
+                       ToolTip.Tip="{l:T 'status.indent.tip', 'Indentation of the file (detected from its content)'}" />
             <TextBlock Grid.Column="5" x:Name="LineEndingText" Classes="caption" Margin="16,0,0,0" />
             <TextBlock Grid.Column="6" x:Name="EncodingText" Classes="caption" Margin="16,0,0,0" />
             <!-- Folder trust (docs/SECURITY.md, S3): shown while the open folder is not trusted -->
             <Button Grid.Column="7" x:Name="TrustButton" Classes="flat small" Margin="12,0,0,0" Padding="6,0" IsVisible="False"
-                    AutomationProperties.Name="Ограниченный режим">
-                <TextBlock Text="Ограниченный режим" Classes="caption" Foreground="{DynamicResource Ide.Accent}" />
+                    AutomationProperties.Name="{l:T 'trust.restricted', 'Restricted Mode'}">
+                <TextBlock Text="{l:T 'trust.restricted', 'Restricted Mode'}" Classes="caption" Foreground="{DynamicResource Ide.Accent}" />
             </Button>
         </Grid>
     </Grid>
@@ -444,7 +444,7 @@
                 Margin="0,52,0,0" Padding="8" BoxShadow="0 12 32 0 #66000000">
             <StackPanel Spacing="6">
                 <TextBox x:Name="PaletteInput" Classes="paletteInput"
-                         PlaceholderText="Имя файла · «>» для команд" />
+                         PlaceholderText="{l:T 'palette.placeholder', 'File name · “&gt;” for commands'}" />
                 <ListBox x:Name="PaletteList" Classes="tree" MaxHeight="400">
                     <ListBox.ItemTemplate>
                         <DataTemplate x:DataType="pal:PaletteItem">
