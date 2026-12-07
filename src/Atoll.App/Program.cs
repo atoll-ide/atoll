@@ -64,6 +64,15 @@ class Program
     public static AppBuilder BuildAvaloniaApp()
         => AppBuilder.Configure<App>()
             .UsePlatformDetect()
+            // ATOLL_RENDERING=software draws without the graphics card: a way around a broken driver, and less memory
+            // (the driver's own libraries are not loaded). The default is the GPU (ANGLE over DirectX), then software.
+            .With(new Win32PlatformOptions
+            {
+                RenderingMode = string.Equals(Environment.GetEnvironmentVariable("ATOLL_RENDERING") ?? Startup.Settings.Rendering,
+                    "software", StringComparison.OrdinalIgnoreCase)
+                    ? [Win32RenderingMode.Software]
+                    : [Win32RenderingMode.AngleEgl, Win32RenderingMode.Software],
+            })
 #if DEBUG
             .WithDeveloperTools()
 #endif

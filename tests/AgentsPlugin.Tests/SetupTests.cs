@@ -257,6 +257,11 @@ public sealed class AgentConnectionTests : IDisposable
     }
 }
 
+/// <summary>Changes the process-wide current folder: runs apart from the tests that go in parallel.</summary>
+[CollectionDefinition(nameof(CurrentFolderTests), DisableParallelization = true)]
+public sealed class CurrentFolderTests;
+
+[Collection(nameof(CurrentFolderTests))]
 public sealed class CodexLocatorPathTests
 {
     [Fact]

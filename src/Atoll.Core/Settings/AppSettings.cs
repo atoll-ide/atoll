@@ -198,6 +198,12 @@ public sealed class AppSettings
     /// <summary>Plugins the user asked not to be offered when a file they handle is opened ("Не предлагать").</summary>
     public List<string> DismissedPluginSuggestions { get; set; } = new();
 
+    /// <summary>
+    /// How the window is drawn, applied at the next start: null or "gpu" — the graphics card (ANGLE over DirectX),
+    /// "software" — the processor: ~80 MB less memory (the driver's libraries are not loaded). ATOLL_RENDERING wins.
+    /// </summary>
+    public string? Rendering { get; set; }
+
     /// <summary>Look for a newer Atoll on GitHub once a day (Atoll.Core.Updates.UpdateCheck).</summary>
     public bool CheckForUpdates { get; set; } = true;
 

@@ -20,7 +20,35 @@ public partial class MainWindow
         var page = new StackPanel { Spacing = 0 };
         page.Children.Add(BuildLanguageRow());
         page.Children.Add(_themePanel);
+        page.Children.Add(BuildRenderingRow());
         return page;
+    }
+
+    /// <summary>Graphics card or processor (AppSettings.Rendering), applied at the next start.</summary>
+    private Control BuildRenderingRow()
+    {
+        var block = new StackPanel { Spacing = 6, Margin = new Thickness(0, 22, 0, 0) };
+        block.Children.Add(new TextBlock { Text = L.T("appearance.rendering", "RENDERING"), Classes = { "header" } });
+        var note = new TextBlock { TextWrapping = Avalonia.Media.TextWrapping.Wrap };
+        note.Classes.Add("caption");
+        var gpu = new RadioButton { GroupName = "rendering", Content = L.T("appearance.rendering.gpu", "Graphics card") };
+        var software = new RadioButton { GroupName = "rendering", Content = L.T("appearance.rendering.software", "Processor — about 80 MB less memory; on large screens scrolling may be less smooth") };
+        var current = string.Equals(_settings.Rendering, "software", StringComparison.OrdinalIgnoreCase);
+        gpu.IsChecked = !current;
+        software.IsChecked = current;
+        void Choose(string? value)
+        {
+            _settings.Rendering = value;
+            SettingsStore.Save(_settings);
+            note.Text = L.T("appearance.rendering.restart", "Restart Atoll to switch.");
+        }
+
+        gpu.IsCheckedChanged += (_, _) => { if (gpu.IsChecked == true) Choose(null); };
+        software.IsCheckedChanged += (_, _) => { if (software.IsChecked == true) Choose("software"); };
+        block.Children.Add(gpu);
+        block.Children.Add(software);
+        block.Children.Add(note);
+        return block;
     }
 
     private Control BuildLanguageRow()
