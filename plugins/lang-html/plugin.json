@@ -1,8 +1,8 @@
 {
   "id": "lang-html",
   "name": "HTML",
-  "description": "Подсказки по тегам и атрибутам, проверка, автодополнение (в т. ч. CSS и JS внутри страницы) — HTML-сервер из VS Code (vscode-langservers-extracted, MIT; ставится в папку плагина по первому файлу). Сниппеты и правила набора. Подсветка — грамматики из VS Code.",
-  "version": "1.1.0",
+  "description": "Hints for tags and attributes, validation, completion (including CSS and JS inside the page) — the HTML server from VS Code (vscode-langservers-extracted, MIT; installed into the plugin folder on the first file). Snippets and typing rules. Highlighting — grammars from VS Code.",
+  "version": "1.2.0",
   "contributes": {
     "grammars": [
       { "scopeName": "text.html.basic", "path": "syntaxes/html.tmLanguage.json" },

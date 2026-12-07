@@ -54,6 +54,17 @@ public sealed class PluginManifest
     /// <summary>Adds a language: listed in the "Языки" group of the plugins page.</summary>
     public bool IsLanguagePack => Contributes is { Languages.Count: > 0 };
 
+    /// <summary>
+    /// Puts the texts of the UI language into the manifest (name, description, programs, servers, runs, commands,
+    /// tabs — see <see cref="Atoll.Core.Localization.ManifestTexts"/>); plugin.json itself is in English.
+    /// </summary>
+    public void Localize(Atoll.Core.Localization.Catalog catalog)
+    {
+        Name = Atoll.Core.Localization.ManifestTexts.Text(catalog, Atoll.Core.Localization.ManifestTexts.PluginName(Id), Name);
+        Description = Atoll.Core.Localization.ManifestTexts.Text(catalog, Atoll.Core.Localization.ManifestTexts.PluginDescription(Id), Description);
+        Atoll.Core.Localization.ManifestTexts.Localize(Id, Contributes, catalog);
+    }
+
     /// <summary>Adds a UI language (a translation of the IDE), not a programming language.</summary>
     public bool IsUiLanguagePack => Contributes is { Localizations.Count: > 0, Languages.Count: 0 } && !HasCode;
 }

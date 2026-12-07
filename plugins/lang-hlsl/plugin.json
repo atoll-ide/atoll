@@ -1,8 +1,8 @@
 {
   "id": "lang-hlsl",
-  "name": "Шейдеры: HLSL, GLSL, WGSL",
-  "description": "Подсветка HLSL, GLSL и WGSL, проверка ошибок компилятором (HLSL — DirectX Shader Compiler, GLSL — glslang, WGSL — naga), автодополнение встроенных функций и типов, подсказки, параметры функций, переход к определению, структура, форматирование — сервер shader-language-server (MIT; готовая программа с GitHub, ставится в папку плагина по первому файлу шейдера, с вашего согласия). Правила набора.",
-  "version": "1.0.0",
+  "name": "Shaders: HLSL, GLSL, WGSL",
+  "description": "HLSL, GLSL and WGSL highlighting, error checking by the compiler (HLSL — DirectX Shader Compiler, GLSL — glslang, WGSL — naga), completion of built-in functions and types, hints, function parameters, go to definition, outline, formatting — the shader-language-server (MIT; a ready program from GitHub, installed into the plugin folder on the first shader file, with your consent). Typing rules.",
+  "version": "1.1.0",
   "contributes": {
     "languages": [
       {
@@ -32,7 +32,7 @@
     "languageServers": [
       {
         "id": "shader",
-        "name": "Шейдеры",
+        "name": "Shaders",
         "languages": [ "hlsl", "glsl", "wgsl" ],
         "archive": {
           "package": "shader-language-server",
@@ -55,7 +55,7 @@
           // editor come from dxcompiler.dll (open, LLVM license) and are the same without it.
           "exclude": [ "dxil.dll" ]
         },
-        "notice": "В архиве есть dxil.dll (подпись готовых шейдеров, закрытая лицензия Microsoft) — она не распаковывается: для проверки ошибок в редакторе она не нужна. Сервер занимает около 22 МБ."
+        "notice": "The archive contains dxil.dll (signing of compiled shaders, under Microsoft's proprietary license) — it is not unpacked: error checking in the editor does not need it. The server takes about 22 MB."
       }
     ]
   }

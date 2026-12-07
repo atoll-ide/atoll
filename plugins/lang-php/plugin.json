@@ -1,8 +1,8 @@
 {
   "id": "lang-php",
   "name": "PHP",
-  "description": "Подсказки при наведении, параметры, переход к определению, автодополнение и проверка ошибок — сервер Intelephense (ставится в папку плагина по первому файлу .php, с вашего согласия; бесплатная часть). Сниппеты и правила набора; вне <?php ?> действуют правила HTML. Подсветка — грамматики из VS Code. Если PHP или Composer на компьютере нет, их можно скачать в папку IDE («Настройки» → «Инструменты»): PHP 8.6 для Windows x64 и Composer 2.11, видны только терминалам и запуску в IDE.",
-  "version": "1.3.0",
+  "description": "Hover hints, parameters, go to definition, completion and error checking — the Intelephense server (installed into the plugin folder on the first .php file, with your consent; the free part). Snippets and typing rules; outside <?php ?> the HTML rules apply. Highlighting — grammars from VS Code. If PHP or Composer is not on the computer, they can be downloaded into the IDE's folder (Settings → Tools): PHP 8.6 for Windows x64 and Composer 2.11, visible only to terminals and runs in the IDE.",
+  "version": "1.4.0",
   "contributes": {
     "runners": [
       { "language": "php", "name": "PHP", "command": "php", "args": [ "${file}" ] }
@@ -60,7 +60,7 @@
             }
           }
         },
-        "notice": "Intelephense — не открытый проект. Его лицензия разрешает бесплатно пользоваться им в любом редакторе с LSP; подсказки, параметры, переход к определению, автодополнение и ошибки бесплатны, а переименование, «найти реализации» и ещё несколько функций требуют платного ключа (intelephense.com). Открытая альтернатива — Phpactor (нужен PHP 8.1+), её можно добавить позже."
+        "notice": "Intelephense is not an open-source project. Its license allows free use in any editor with LSP; hints, parameters, go to definition, completion and errors are free, while rename, “find implementations” and a few other features need a paid key (intelephense.com). An open-source alternative is Phpactor (needs PHP 8.1+); it can be added later."
       }
     ],
     "tools": [
@@ -90,7 +90,7 @@
           }
         ],
         "license": "https://www.php.net/license/",
-        "notice": "Сборке PHP для Windows нужна библиотека Microsoft Visual C++ Redistributable (x64) — её ставит сам пользователь: https://aka.ms/vs/17/release/vc_redist.x64.exe. На большинстве компьютеров она уже есть.",
+        "notice": "The PHP build for Windows needs the Microsoft Visual C++ Redistributable (x64) — the user installs it: https://aka.ms/vs/17/release/vc_redist.x64.exe. Most computers already have it.",
         "downloads": {
           "win-x64": {
             "url": "https://downloads.php.net/~windows/releases/archives/php-8.6.0-nts-Win32-vs18-x64.zip",

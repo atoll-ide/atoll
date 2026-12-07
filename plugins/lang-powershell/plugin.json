@@ -1,8 +1,8 @@
 {
   "id": "lang-powershell",
   "name": "PowerShell",
-  "description": "Автодополнение команд, параметров и переменных, подсказки по справке, переход к определению и использования, проверка кода PSScriptAnalyzer, форматирование, структура скрипта — сервер PowerShell Editor Services от Microsoft (MIT; модуль PowerShell, ставится в папку плагина по первому файлу .ps1, с вашего согласия). Запускается в PowerShell 7, если он установлен, иначе в Windows PowerShell 5.1. Правила набора и сниппеты. Подсветка встроенная базовая.",
-  "version": "1.1.0",
+  "description": "Completion of commands, parameters and variables, hints from the help, go to definition and references, code checks by PSScriptAnalyzer, formatting, script outline — Microsoft's PowerShell Editor Services server (MIT; a PowerShell module, installed into the plugin folder on the first .ps1 file, with your consent). Runs in PowerShell 7 if it is installed, otherwise in Windows PowerShell 5.1. Typing rules and snippets. Built-in basic highlighting.",
+  "version": "1.2.0",
   "contributes": {
     "runners": [
       { "language": "powershell", "name": "PowerShell", "command": "powershell", "args": [ "-NoProfile", "-File", "${file}" ] }
@@ -62,7 +62,7 @@
             "codeFormatting": { "preset": "OTBS", "autoCorrectAliases": false }
           }
         },
-        "notice": "Сервер запускается через PowerShell 7 (pwsh), если он установлен, иначе через встроенный Windows PowerShell 5.1 (его поддержка у сервера — «по возможности»). Только для этого процесса задаётся -ExecutionPolicy Bypass, системные настройки не меняются. Необязательные данные PSScriptAnalyzer для правил совместимости (279 МБ) не распаковываются: сервер занимает около 20 МБ."
+        "notice": "The server runs in PowerShell 7 (pwsh) if it is installed, otherwise in the built-in Windows PowerShell 5.1 (which the server supports “best effort”). -ExecutionPolicy Bypass is set only for this process; system settings do not change. The optional PSScriptAnalyzer data for compatibility rules (279 MB) is not unpacked: the server takes about 20 MB."
       }
     ]
   }

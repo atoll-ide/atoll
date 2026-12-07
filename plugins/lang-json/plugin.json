@@ -1,8 +1,8 @@
 {
   "id": "lang-json",
   "name": "JSON",
-  "description": "Подсказки и проверка по схемам (package.json, tsconfig.json, composer.json, appsettings.json и другие со schemastore.org), автодополнение ключей и значений — JSON-сервер из VS Code (vscode-langservers-extracted, MIT; ставится в папку плагина по первому файлу). Правила набора. Подсветка встроенная базовая.",
-  "version": "1.0.0",
+  "description": "Hints and validation by schemas (package.json, tsconfig.json, composer.json, appsettings.json and others from schemastore.org), completion of keys and values — the JSON server from VS Code (vscode-langservers-extracted, MIT; installed into the plugin folder on the first file). Typing rules. Built-in basic highlighting.",
+  "version": "1.1.0",
   "contributes": {
     "languages": [
       {
@@ -26,7 +26,7 @@
       {
         "id": "jsonc",
         "aliases": [
-          "JSON с комментариями"
+          "JSON with Comments"
         ],
         "extensions": [
           ".jsonc",

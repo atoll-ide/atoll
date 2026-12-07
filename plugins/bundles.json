@@ -1,52 +1,52 @@
-// Sets of plugins for the first-run screen («Чем занимаетесь?»). tools/pack_plugins.py puts them into
+// Sets of plugins for the first-run screen ("What do you work on?"). tools/pack_plugins.py puts them into
 // the catalog's index.json; the IDE drops plugins the catalog does not have and programs none of the
 // bundle's plugins offers. "tools" are offered with their own check boxes, unchecked by default.
 [
   {
     "id": "web",
-    "name": "Веб",
-    "description": "Сайты и веб-приложения: HTML, CSS/SCSS, JavaScript и TypeScript, JSON.",
+    "name": "Web",
+    "description": "Sites and web applications: HTML, CSS/SCSS, JavaScript and TypeScript, JSON.",
     "plugins": [ "lang-html", "lang-css", "lang-typescript", "lang-json" ]
   },
   {
     "id": "php",
-    "name": "PHP и WordPress",
-    "description": "PHP вместе с вебом и синхронизация с сервером по SFTP/FTPS — для сайтов на хостинге.",
+    "name": "PHP and WordPress",
+    "description": "PHP together with the web and sync with a server over SFTP/FTPS — for sites on a hosting.",
     "plugins": [ "lang-php", "lang-html", "lang-css", "lang-typescript", "lang-json", "sftp" ],
     "tools": [ "php", "composer" ]
   },
   {
     "id": "csharp",
-    "name": "C# и .NET",
-    "description": "C#, файлы проектов (XML) и JSON. Для сборки и подсказок нужен .NET SDK.",
+    "name": "C# and .NET",
+    "description": "C#, project files (XML) and JSON. Building and hints need the .NET SDK.",
     "plugins": [ "lang-csharp", "lang-xml", "lang-json" ],
     "tools": [ "dotnet" ]
   },
   {
     "id": "cpp",
-    "name": "C и C++",
-    "description": "C/C++ с clangd, сборка свободным компилятором (LLVM/Clang + MinGW) или MSVC, проекты CMake.",
+    "name": "C and C++",
+    "description": "C/C++ with clangd, building with the free compiler (LLVM/Clang + MinGW) or MSVC, CMake projects.",
     "plugins": [ "lang-cpp" ],
     "tools": [ "llvm-mingw", "cmake", "ninja" ]
   },
   {
     "id": "python",
     "name": "Python",
-    "description": "Python с проверкой типов, YAML и JSON для настроек.",
+    "description": "Python with type checking, YAML and JSON for settings.",
     "plugins": [ "lang-python", "lang-yaml", "lang-json" ],
     "tools": [ "python" ]
   },
   {
     "id": "unity",
     "name": "Unity",
-    "description": "Скрипты C#, шейдеры, YAML сцен и JSON. Отдельный плагин Unity (отладка, запуск) появится позже.",
+    "description": "C# scripts, shaders, scene YAML and JSON. A separate Unity plugin (debugging, running) comes later.",
     "plugins": [ "lang-csharp", "lang-hlsl", "lang-yaml", "lang-json" ],
     "tools": [ "dotnet" ]
   },
   {
     "id": "unreal",
     "name": "Unreal Engine",
-    "description": "C++ и шейдеры. Unreal собирается компилятором Microsoft (MSVC) — его можно поставить в «Настройки» → «Инструменты». Отдельный плагин Unreal появится позже.",
+    "description": "C++ and shaders. Unreal is built with the Microsoft compiler (MSVC) — it can be installed in Settings → Tools. A separate Unreal plugin comes later.",
     "plugins": [ "lang-cpp", "lang-hlsl" ]
   }
 ]

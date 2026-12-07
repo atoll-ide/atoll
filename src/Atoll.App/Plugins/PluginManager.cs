@@ -192,6 +192,7 @@ public sealed class PluginManager
                 return null; // the same plugin twice: the first folder wins (the user's before the built-in)
             }
 
+            manifest.Localize(Atoll.Core.Localization.L.Current); // a no-op at startup: the language is read after the manifests (Startup)
             info = new PluginInfo(manifest, dir) { IsUserInstalled = user };
         }
         catch (Exception ex)

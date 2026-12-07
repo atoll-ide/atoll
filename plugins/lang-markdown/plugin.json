@@ -1,8 +1,8 @@
 {
   "id": "lang-markdown",
   "name": "Markdown",
-  "description": "Переход по ссылкам и заголовкам (F12), подсказки при наведении на ссылку, автодополнение ссылок на файлы и заголовки, проверка битых ссылок — сервер marksman (MIT; готовая программа с GitHub, ставится в папку плагина по первому файлу .md, с вашего согласия). Сниппеты и правила набора. Подсветка встроенная базовая.",
-  "version": "1.0.0",
+  "description": "Go to links and headings (F12), hover hints on links, completion of links to files and headings, checking of broken links — the marksman server (MIT; a ready program from GitHub, installed into the plugin folder on the first .md file, with your consent). Snippets and typing rules. Built-in basic highlighting.",
+  "version": "1.1.0",
   "contributes": {
     "languages": [
       {

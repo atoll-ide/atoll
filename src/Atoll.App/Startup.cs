@@ -57,6 +57,11 @@ internal static class Startup
         var packs = EnabledLanguagePacks();
         var language = LanguagePacks.Resolve(_settings.Language, CultureInfo.CurrentUICulture.Name, packs.Select(p => p.Pack.LanguageId));
         L.Use(LanguagePacks.Load(language, packs));
+        foreach (var plugin in _plugins.Plugins)
+        {
+            plugin.Manifest.Localize(L.Current); // the language comes from the manifests, so they are translated after it
+        }
+
         Milliseconds = clock.ElapsedMilliseconds;
     }
 

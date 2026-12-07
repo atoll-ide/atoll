@@ -1,11 +1,11 @@
 {
   "id": "lang-csharp",
   "name": "C#",
-  "description": "Подсказки при наведении, параметры, переход к определению, автодополнение и проверка ошибок — Roslyn, языковой сервер C# от Microsoft (MIT; .NET-инструмент, ставится в папку плагина по первому файлу .cs, с вашего согласия; нужен .NET SDK 10+). Проекты (.sln, .slnx, .csproj) находит сам. Телеметрия выключена. Сниппеты и правила набора. Подсветка — грамматики из VS Code.",
-  "version": "1.3.0",
+  "description": "Hover hints, parameters, go to definition, completion and error checking — Roslyn, Microsoft's C# language server (MIT; a .NET tool, installed into the plugin folder on the first .cs file, with your consent; needs .NET SDK 10+). Finds projects (.sln, .slnx, .csproj) by itself. Telemetry is off. Snippets and typing rules. Highlighting — grammars from VS Code.",
+  "version": "1.4.0",
   "contributes": {
     "runners": [
-      { "language": "csharp", "name": ".NET (файл C#: dotnet run)", "command": "dotnet", "args": [ "run", "${file}" ] }
+      { "language": "csharp", "name": ".NET (a C# file: dotnet run)", "command": "dotnet", "args": [ "run", "${file}" ] }
     ],
     "grammars": [
       { "language": "csharp", "scopeName": "source.cs", "path": "syntaxes/csharp.tmLanguage.json" }
@@ -66,7 +66,7 @@
         "releases": { "kind": "dotnet-sdk", "channel": "10.0", "size": 303618098 },
         "beforeRemove": [ "build-server", "shutdown" ],
         "license": "https://dotnet.microsoft.com/en-us/dotnet_library_license.htm",
-        "notice": "Сборка Microsoft на условиях «Microsoft .NET Library»: её можно ставить и использовать, чтобы разрабатывать и проверять свои программы. На диске около 780 МБ. .NET SDK отправляет телеметрию в Microsoft; отключить — переменной DOTNET_CLI_TELEMETRY_OPTOUT=1."
+        "notice": "A Microsoft build under the “Microsoft .NET Library” terms: it may be installed and used to develop and test your own programs. About 780 MB on disk. The .NET SDK sends telemetry to Microsoft; turn it off with the variable DOTNET_CLI_TELEMETRY_OPTOUT=1."
       }
     ]
   }

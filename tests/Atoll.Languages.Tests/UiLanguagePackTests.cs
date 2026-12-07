@@ -108,9 +108,18 @@ public sealed class UiLanguagePackTests
                 }
             }
 
-            foreach (var stale in catalog.Keys.Where(k => !texts.ContainsKey(k)).OrderBy(k => k, StringComparer.Ordinal))
+            var manifestKeys = UiTexts.ManifestKeys();
+            foreach (var stale in catalog.Keys.Where(k => !texts.ContainsKey(k) && !manifestKeys.ContainsKey(k)).OrderBy(k => k, StringComparer.Ordinal))
             {
-                problems.Add($"not in the code any more: {stale}");
+                problems.Add($"not in the code or in a plugin.json / bundles.json any more: {stale}");
+            }
+
+            foreach (var key in catalog.Keys.Where(manifestKeys.ContainsKey))
+            {
+                if (catalog.Text(key) is { } translated && !Placeholders(translated).SetEquals(Placeholders(manifestKeys[key])))
+                {
+                    problems.Add($"placeholders differ: {key}: \"{manifestKeys[key]}\" → \"{translated}\"");
+                }
             }
 
             Assert.True(problems.Count == 0, $"{folderName} ({pack.LanguageId}):\n" + string.Join("\n", problems));
@@ -148,6 +157,66 @@ internal static class UiTexts
     private static readonly Regex AnyXaml = new(@"\{l:T\b", RegexOptions.Compiled);
 
     private static (List<Text> Texts, List<string> Unreadable)? _scan;
+
+    /// <summary>
+    /// Keys of the texts of every plugin.json and of bundles.json (see ManifestTexts) with their English text:
+    /// a language pack may translate exactly these.
+    /// </summary>
+    public static Dictionary<string, string> ManifestKeys()
+    {
+        var keys = new Dictionary<string, string>(StringComparer.Ordinal);
+        var options = new JsonSerializerOptions { PropertyNameCaseInsensitive = true, ReadCommentHandling = JsonCommentHandling.Skip, AllowTrailingCommas = true };
+        var plugins = Path.Combine(LanguagePackTests.RepoRoot(), "plugins");
+        foreach (var file in Directory.GetDirectories(plugins).Select(d => Path.Combine(d, "plugin.json")).Where(File.Exists))
+        {
+            var m = JsonSerializer.Deserialize<PluginManifest>(File.ReadAllText(file), options)!;
+            keys[ManifestTexts.PluginName(m.Id)] = m.Name;
+            keys[ManifestTexts.PluginDescription(m.Id)] = m.Description;
+            var c = m.Contributes;
+            if (c is null)
+            {
+                continue;
+            }
+
+            foreach (var t in c.Tools)
+            {
+                keys[ManifestTexts.ToolName(m.Id, t.Id)] = t.Name;
+                keys[$"plugin.{m.Id}.tool.{t.Id}.notice"] = t.Notice ?? "";
+            }
+
+            foreach (var s in c.LanguageServers)
+            {
+                keys[$"plugin.{m.Id}.server.{s.Id}.name"] = s.Name;
+                keys[$"plugin.{m.Id}.server.{s.Id}.notice"] = s.Notice ?? "";
+            }
+
+            foreach (var r in c.Runners)
+            {
+                keys[$"plugin.{m.Id}.runner.{r.Language}.name"] = r.Name;
+            }
+
+            foreach (var cmd in c.Commands)
+            {
+                keys[$"plugin.{m.Id}.command.{cmd.Id}"] = cmd.Title;
+            }
+
+            foreach (var v in c.Views)
+            {
+                keys[$"plugin.{m.Id}.view.{v.Id}"] = v.Title;
+                keys[$"plugin.{m.Id}.view.{v.Id}.toolTip"] = v.ToolTip ?? "";
+            }
+        }
+
+        using var bundles = JsonDocument.Parse(File.ReadAllText(Path.Combine(plugins, "bundles.json")), new JsonDocumentOptions { CommentHandling = JsonCommentHandling.Skip, AllowTrailingCommas = true });
+        foreach (var b in bundles.RootElement.EnumerateArray())
+        {
+            var id = b.GetProperty("id").GetString()!;
+            keys[ManifestTexts.BundleName(id)] = b.TryGetProperty("name", out var n) ? n.GetString() ?? "" : "";
+            keys[ManifestTexts.BundleDescription(id)] = b.TryGetProperty("description", out var d) ? d.GetString() ?? "" : "";
+        }
+
+        return keys;
+    }
 
     public static (List<Text> Texts, List<string> Unreadable) Scan()
     {

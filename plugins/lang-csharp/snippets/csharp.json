@@ -1,8 +1,8 @@
 {
   "Console.WriteLine": { "prefix": "cw", "body": "Console.WriteLine($1);$0", "description": "Console.WriteLine()" },
-  "property": { "prefix": "prop", "body": "public ${1:int} ${2:Name} { get; set; }$0", "description": "Свойство" },
-  "class": { "prefix": "class", "body": ["public sealed class ${1:${TM_FILENAME_BASE}}", "{", "\t$0", "}"], "description": "Класс" },
+  "property": { "prefix": "prop", "body": "public ${1:int} ${2:Name} { get; set; }$0", "description": "Property" },
+  "class": { "prefix": "class", "body": ["public sealed class ${1:${TM_FILENAME_BASE}}", "{", "\t$0", "}"], "description": "Class" },
   "foreach": { "prefix": "foreach", "body": ["foreach (var ${1:item} in ${2:items})", "{", "\t$0", "}"], "description": "foreach" },
-  "for": { "prefix": "for", "body": ["for (var ${1:i} = 0; $1 < ${2:length}; $1++)", "{", "\t$0", "}"], "description": "Цикл for" },
+  "for": { "prefix": "for", "body": ["for (var ${1:i} = 0; $1 < ${2:length}; $1++)", "{", "\t$0", "}"], "description": "for loop" },
   "try catch": { "prefix": "try", "body": ["try", "{", "\t$1", "}", "catch (${2:Exception} ${3:ex})", "{", "\t$0", "}"], "description": "try … catch" }
 }

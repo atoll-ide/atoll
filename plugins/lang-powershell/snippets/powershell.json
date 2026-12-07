@@ -2,36 +2,36 @@
   "Function": {
     "prefix": "function",
     "body": "function ${1:Verb-Noun} {\n\t[CmdletBinding()]\n\tparam (\n\t\t[Parameter(Mandatory)]\n\t\t[string] \\$${2:Name}\n\t)\n\n\t$0\n}",
-    "description": "Функция с параметрами"
+    "description": "Function with parameters"
   },
   "If": {
     "prefix": "if",
     "body": "if (${1:\\$condition}) {\n\t$0\n}",
-    "description": "Условие"
+    "description": "Condition"
   },
   "Foreach": {
     "prefix": "foreach",
     "body": "foreach (\\$${1:item} in \\$${2:collection}) {\n\t$0\n}",
-    "description": "Цикл по коллекции"
+    "description": "Loop over a collection"
   },
   "Try catch": {
     "prefix": "try",
     "body": "try {\n\t$1\n}\ncatch {\n\tWrite-Error \\$_\n\t$0\n}",
-    "description": "Обработка ошибок"
+    "description": "Error handling"
   },
   "Param block": {
     "prefix": "param",
     "body": "param (\n\t[Parameter(Mandatory)]\n\t[${1:string}] \\$${2:Name}\n)",
-    "description": "Блок параметров"
+    "description": "Parameter block"
   },
   "Comment help": {
     "prefix": "help",
-    "body": "<#\n.SYNOPSIS\n\t${1:Кратко}\n.DESCRIPTION\n\t${2:Подробно}\n.EXAMPLE\n\t${3:Пример}\n#>",
-    "description": "Справка в комментарии"
+    "body": "<#\n.SYNOPSIS\n\t${1:Synopsis}\n.DESCRIPTION\n\t${2:Description}\n.EXAMPLE\n\t${3:Example}\n#>",
+    "description": "Comment-based help"
   },
   "Region": {
     "prefix": "region",
     "body": "#region ${1:name}\n$0\n#endregion",
-    "description": "Сворачиваемая область"
+    "description": "Foldable region"
   }
 }

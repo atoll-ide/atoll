@@ -1,14 +1,14 @@
 {
   "console.log": { "prefix": "log", "body": "console.log($1);$0", "description": "console.log()" },
-  "function": { "prefix": "fn", "body": ["function ${1:name}(${2}) {", "\t$0", "}"], "description": "Функция" },
-  "arrow function": { "prefix": "af", "body": "(${1}) => ${0:{\\}}", "description": "Стрелочная функция" },
+  "function": { "prefix": "fn", "body": ["function ${1:name}(${2}) {", "\t$0", "}"], "description": "Function" },
+  "arrow function": { "prefix": "af", "body": "(${1}) => ${0:{\\}}", "description": "Arrow function" },
   "if": { "prefix": "if", "body": ["if (${1:condition}) {", "\t$0", "}"], "description": "if" },
   "if else": { "prefix": "ife", "body": ["if (${1:condition}) {", "\t$2", "} else {", "\t$0", "}"], "description": "if … else" },
-  "for": { "prefix": "for", "body": ["for (let ${1:i} = 0; $1 < ${2:array}.length; $1++) {", "\t$0", "}"], "description": "Цикл for по индексу" },
-  "for of": { "prefix": "forof", "body": ["for (const ${1:item} of ${2:items}) {", "\t$0", "}"], "description": "Цикл for … of" },
+  "for": { "prefix": "for", "body": ["for (let ${1:i} = 0; $1 < ${2:array}.length; $1++) {", "\t$0", "}"], "description": "for loop by index" },
+  "for of": { "prefix": "forof", "body": ["for (const ${1:item} of ${2:items}) {", "\t$0", "}"], "description": "for … of loop" },
   "try catch": { "prefix": "try", "body": ["try {", "\t$1", "} catch (${2:error}) {", "\t$0", "}"], "description": "try … catch" },
   "import": { "prefix": "imp", "body": "import { $2 } from '${1:module}';$0", "description": "import { } from" },
-  "class": { "prefix": "class", "body": ["class ${1:Name} {", "\tconstructor(${2}) {", "\t\t$0", "\t}", "}"], "description": "Класс" },
-  "async function": { "prefix": "afn", "body": ["async function ${1:name}(${2}) {", "\t$0", "}"], "description": "Асинхронная функция" },
+  "class": { "prefix": "class", "body": ["class ${1:Name} {", "\tconstructor(${2}) {", "\t\t$0", "\t}", "}"], "description": "Class" },
+  "async function": { "prefix": "afn", "body": ["async function ${1:name}(${2}) {", "\t$0", "}"], "description": "Async function" },
   "fetch json": { "prefix": "fetchj", "body": ["const ${1:response} = await fetch(${2:url});", "const ${3:data} = await $1.json();$0"], "description": "fetch + json()" }
 }

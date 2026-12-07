@@ -1,8 +1,8 @@
 {
   "id": "lang-xml",
   "name": "XML",
-  "description": "Проверка разметки и по схемам XSD/DTD (в том числе по ссылкам xsi:schemaLocation), автодополнение тегов и атрибутов по схеме, автозакрытие тегов, форматирование, структура, переименование парного тега — сервер LemMinX от Eclipse/Red Hat (EPL-2.0; готовая программа без Java, ставится в папку плагина по первому файлу .xml, с вашего согласия). Файлы проектов .csproj/.props, .xaml/.axaml, .svg, .xsl. Правила набора и сниппеты. Подсветка встроенная базовая.",
-  "version": "1.0.0",
+  "description": "Markup validation and by XSD/DTD schemas (including xsi:schemaLocation links), completion of tags and attributes by the schema, auto-closing tags, formatting, outline, renaming the paired tag — the LemMinX server by Eclipse/Red Hat (EPL-2.0; a ready program without Java, installed into the plugin folder on the first .xml file, with your consent). Project files .csproj/.props, .xaml/.axaml, .svg, .xsl. Typing rules and snippets. Built-in basic highlighting.",
+  "version": "1.1.0",
   "contributes": {
     "languages": [
       {
@@ -67,7 +67,7 @@
             "downloadExternalResources": { "enabled": true }
           }
         },
-        "notice": "Схемы XSD/DTD, на которые ссылается файл (xsi:schemaLocation, DOCTYPE), сервер скачивает сам по этим ссылкам и хранит в папке плагина. Распакованный сервер занимает около 49 МБ."
+        "notice": "XSD/DTD schemas the file refers to (xsi:schemaLocation, DOCTYPE) are downloaded by the server itself from those links and kept in the plugin folder. The unpacked server takes about 49 MB."
       }
     ]
   }

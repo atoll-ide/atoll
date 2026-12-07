@@ -135,6 +135,25 @@ public sealed class LocalizationTests : IDisposable
         Assert.Same(Catalog.English, LanguagePacks.Load("en", [first]));
     }
 
+    [Fact]
+    public void Texts_of_a_plugin_json_are_translated_by_keys_built_from_it()
+    {
+        var contributes = new Atoll.Core.Languages.PluginContributions
+        {
+            Tools = [new Atoll.Core.Toolchain.ToolDefinition { Id = "php", Name = "PHP", Notice = "Needs the VC++ runtime." }],
+            Runners = [new Atoll.Core.Running.RunnerContribution { Language = "c", Name = "C (default compiler)" }],
+        };
+        var ru = new Catalog("ru");
+        ru.AddJson("""{ "plugin.lang-php.tool.php.notice": "Нужна библиотека VC++.", "plugin.lang-php.runner.c.name": "C (компилятор по умолчанию)" }""", "test");
+
+        ManifestTexts.Localize("lang-php", contributes, ru);
+
+        Assert.Equal("PHP", contributes.Tools[0].Name); // no translation: stays English
+        Assert.Equal("Нужна библиотека VC++.", contributes.Tools[0].Notice);
+        Assert.Equal("C (компилятор по умолчанию)", contributes.Runners[0].Name);
+        Assert.Equal("Нет", ManifestTexts.Text(Catalog.English, "plugin.x.name", "Нет")); // English: the manifest's own text
+    }
+
     private (string, LocalizationContribution) Pack(string name, string language, params (string Path, string Json)[] files)
     {
         var folder = Path.Combine(_root, name);

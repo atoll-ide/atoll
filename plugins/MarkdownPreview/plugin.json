@@ -1,7 +1,7 @@
 {
   "id": "markdown-preview",
-  "name": "Предпросмотр Markdown",
-  "description": "Предпросмотр файлов Markdown рядом с кодом или вместо него (Ctrl+Shift+V), прокрутка вместе с кодом, экспорт в HTML.",
+  "name": "Markdown Preview",
+  "description": "A preview of Markdown files next to the code or instead of it (Ctrl+Shift+V), scrolling with the code, export to HTML.",
   "version": "1.1.0",
   "apiVersion": 4,
   "assembly": "MarkdownPreview.dll",

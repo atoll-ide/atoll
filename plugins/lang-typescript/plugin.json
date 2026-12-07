@@ -1,12 +1,12 @@
 {
   "id": "lang-typescript",
-  "name": "TypeScript и JavaScript",
-  "description": "Подсветка (грамматики из VS Code), правила набора (комментарии, JSDoc, пары скобок), сниппеты и языковой сервер typescript-language-server: автодополнение и проверка ошибок. Сервер ставится через npm по первому файлу, с вашего согласия.",
-  "version": "1.1.0",
+  "name": "TypeScript and JavaScript",
+  "description": "Highlighting (grammars from VS Code), typing rules (comments, JSDoc, bracket pairs), snippets and the typescript-language-server: completion and error checking. The server is installed with npm on the first file, with your consent.",
+  "version": "1.2.0",
   "contributes": {
     "runners": [
       { "language": "javascript", "name": "Node.js", "command": "node", "args": [ "${file}" ] },
-      { "language": "typescript", "name": "Node.js (TypeScript без проверки типов, Node 22.18+)", "command": "node", "args": [ "${file}" ] }
+      { "language": "typescript", "name": "Node.js (TypeScript without type checking, Node 22.18+)", "command": "node", "args": [ "${file}" ] }
     ],
     "languages": [
       { "id": "typescript", "aliases": [ "TypeScript" ], "extensions": [ ".ts", ".cts", ".mts" ], "configuration": "typescript-language-configuration.json" },

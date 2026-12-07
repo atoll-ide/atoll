@@ -2,41 +2,41 @@
   "XML declaration": {
     "prefix": "xml",
     "body": "<?xml version=\"1.0\" encoding=\"${1|utf-8,utf-16|}\"?>\n$0",
-    "description": "Объявление XML"
+    "description": "XML declaration"
   },
   "Element": {
     "prefix": "el",
     "body": "<${1:name}>$0</${1:name}>",
-    "description": "Элемент с открывающим и закрывающим тегом"
+    "description": "Element with opening and closing tags"
   },
   "Element with attribute": {
     "prefix": "ela",
     "body": "<${1:name} ${2:attribute}=\"$3\">$0</${1:name}>",
-    "description": "Элемент с атрибутом"
+    "description": "Element with an attribute"
   },
   "Empty element": {
     "prefix": "ele",
     "body": "<${1:name} />",
-    "description": "Пустой элемент"
+    "description": "Empty element"
   },
   "Comment": {
     "prefix": "comment",
     "body": "<!-- $0 -->",
-    "description": "Комментарий"
+    "description": "Comment"
   },
   "CDATA": {
     "prefix": "cdata",
     "body": "<![CDATA[$0]]>",
-    "description": "Блок CDATA"
+    "description": "CDATA block"
   },
   "Schema reference": {
     "prefix": "xsi",
     "body": "xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\"\nxsi:noNamespaceSchemaLocation=\"${1:schema.xsd}\"",
-    "description": "Ссылка на схему XSD (проверка и дополнение по ней)"
+    "description": "Reference to an XSD schema (validation and completion by it)"
   },
   "Region": {
     "prefix": "region",
     "body": "<!-- #region ${1:name} -->\n$0\n<!-- #endregion -->",
-    "description": "Сворачиваемая область"
+    "description": "Foldable region"
   }
 }

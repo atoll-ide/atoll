@@ -44,7 +44,7 @@ public sealed record CatalogTool(string Id, string Name, IReadOnlyDictionary<str
 }
 
 /// <summary>
-/// A set of plugins for one kind of work ("Веб", "C++", "Unity"…) on the first-run screen: the plugins it
+/// A set of plugins for one kind of work ("Web", "C++", "Unity"…) on the first-run screen: the plugins it
 /// installs and the programs it offers (each with its own check box, unchecked by default).
 /// </summary>
 public sealed record CatalogBundle(string Id, string Name, string Description, IReadOnlyList<string> Plugins, IReadOnlyList<string> Tools);
@@ -319,7 +319,9 @@ public sealed class PluginCatalog
 
                 var offered = plugins.Where(e => members.Contains(e.Id)).SelectMany(e => e.Tools).Select(t => t.Id).ToHashSet();
                 var tools = Strings(item, "tools").Where(offered.Contains).Distinct().ToList();
-                result.Add(new CatalogBundle(id, Str(item, "name") is { Length: > 0 } name ? name : id, Str(item, "description") ?? "", members, tools));
+                var bundleName = Str(item, "name") is { Length: > 0 } name ? name : id;
+                result.Add(new CatalogBundle(id, ManifestTexts.Text(L.Current, ManifestTexts.BundleName(id), bundleName),
+                    ManifestTexts.Text(L.Current, ManifestTexts.BundleDescription(id), Str(item, "description") ?? ""), members, tools));
             }
         }
         catch (JsonException)
@@ -335,7 +337,7 @@ public sealed class PluginCatalog
             ? array.EnumerateArray().Where(e => e.ValueKind == JsonValueKind.String).Select(e => e.GetString()!).Where(v => v.Length is > 0 and < 100)
             : Enumerable.Empty<string>();
 
-    private static List<CatalogTool> ReadTools(JsonElement item)
+    private static List<CatalogTool> ReadTools(JsonElement item, string pluginId)
     {
         var tools = new List<CatalogTool>();
         if (!item.TryGetProperty("tools", out var array) || array.ValueKind != JsonValueKind.Array)
@@ -362,7 +364,7 @@ public sealed class PluginCatalog
                 }
             }
 
-            tools.Add(new CatalogTool(id, Str(tool, "name") is { Length: > 0 } name ? name : id, sizes));
+            tools.Add(new CatalogTool(id, ManifestTexts.Text(L.Current, ManifestTexts.ToolName(pluginId, id), (Str(tool, "name") is { Length: > 0 } name ? name : id)), sizes));
         }
 
         return tools;
@@ -402,12 +404,15 @@ public sealed class PluginCatalog
             }
         }
 
-        return new CatalogEntry(id, Str(item, "name") is { Length: > 0 } name ? name : id, Str(item, "description") ?? "",
+        // The catalog is written in English, like plugin.json; the UI language comes from the language packs.
+        var pluginName = Str(item, "name") is { Length: > 0 } name ? name : id;
+        return new CatalogEntry(id, ManifestTexts.Text(L.Current, ManifestTexts.PluginName(id), pluginName),
+            ManifestTexts.Text(L.Current, ManifestTexts.PluginDescription(id), Str(item, "description") ?? ""),
             Str(item, "version") ?? "", api, Str(item, "kind") == "language" || id.StartsWith("lang-", StringComparison.Ordinal),
             resolved, sha, size)
         {
             Extensions = extensions,
-            Tools = ReadTools(item),
+            Tools = ReadTools(item, id),
         };
     }
 

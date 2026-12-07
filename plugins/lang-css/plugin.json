@@ -1,8 +1,8 @@
 {
   "id": "lang-css",
   "name": "CSS, SCSS, Less",
-  "description": "Подсказки по свойствам и значениям (с поддержкой браузеров), проверка, автодополнение — CSS-сервер из VS Code (vscode-langservers-extracted, MIT; ставится в папку плагина по первому файлу). Сниппеты и правила набора для CSS, SCSS и Less. Подсветка — грамматики из VS Code.",
-  "version": "1.1.0",
+  "description": "Hints for properties and values (with browser support), validation, completion — the CSS server from VS Code (vscode-langservers-extracted, MIT; installed into the plugin folder on the first file). Snippets and typing rules for CSS, SCSS and Less. Highlighting — grammars from VS Code.",
+  "version": "1.2.0",
   "contributes": {
     "grammars": [
       { "language": "css", "scopeName": "source.css", "path": "syntaxes/css.tmLanguage.json" },

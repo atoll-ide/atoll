@@ -1,8 +1,8 @@
 {
   "id": "lang-python",
   "name": "Python",
-  "description": "Подсказки при наведении, параметры, переход к определению, автодополнение и проверка ошибок — сервер basedpyright (MIT, на основе Pyright; ставится в папку плагина по первому файлу .py, с вашего согласия). Сниппеты и правила набора. Подсветка — грамматики из VS Code.",
-  "version": "1.3.0",
+  "description": "Hover hints, parameters, go to definition, completion and error checking — the basedpyright server (MIT, based on Pyright; installed into the plugin folder on the first .py file, with your consent). Snippets and typing rules. Highlighting — grammars from VS Code.",
+  "version": "1.4.0",
   "contributes": {
     "runners": [
       { "language": "python", "name": "Python", "command": "python", "args": [ "${file}" ] }
@@ -76,7 +76,7 @@
           { "name": "python3", "command": "${toolDir}/python.exe", "args": [] }
         ],
         "license": "https://docs.python.org/3/license.html",
-        "notice": "Полная сборка с python.org (та же, что ставит Python install manager): pip, venv, tkinter. Ставится только в папку IDE, без записей в реестр, и не мешает другим установкам Python."
+        "notice": "The full build from python.org (the same the Python install manager installs): pip, venv, tkinter. It goes only into the IDE's folder, writes nothing to the registry, and does not interfere with other Python installations."
       }
     ]
   }
