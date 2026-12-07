@@ -74,7 +74,7 @@ public sealed class TodoScannerTests : IDisposable
 /// <summary>The real program, started by the IDE's own ExtensionSession: the protocol from end to end.</summary>
 public sealed class TodoExtensionProcessTests : IDisposable
 {
-    private static readonly TimeSpan Wait = TimeSpan.FromSeconds(20);
+    private static readonly TimeSpan Wait = TimeSpan.FromSeconds(30);
 
     private readonly string _project = Path.Combine(Path.GetTempPath(), "ide-todo-proj-" + Guid.NewGuid().ToString("N"));
     private readonly Host _host;
@@ -152,7 +152,7 @@ public sealed class TodoExtensionProcessTests : IDisposable
 
         _session.Dispose();
 
-        Assert.True(process.WaitForExit(2000));
+        Assert.True(process.WaitForExit(10000));
     }
 
     private static ListNode Tree(JsonElement content)

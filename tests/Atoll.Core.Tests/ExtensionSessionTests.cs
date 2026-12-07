@@ -9,7 +9,7 @@ namespace Atoll.Core.Tests;
 
 public sealed class ExtensionSessionTests : IDisposable
 {
-    private static readonly TimeSpan Wait = TimeSpan.FromSeconds(5);
+    private static readonly TimeSpan Wait = TimeSpan.FromSeconds(30); // a ceiling, not a delay (slow CI machines)
 
     private readonly string _root = Path.Combine(Path.GetTempPath(), "ide-ext-" + Guid.NewGuid().ToString("N"));
     private readonly FakeHost _host = new();

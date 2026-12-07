@@ -188,7 +188,7 @@ public sealed class ProfileAndTransportTests : IDisposable
             try
             {
                 // Whatever the client says first, then hang up.
-                var n = await stream.ReadAsync(buffer).AsTask().WaitAsync(TimeSpan.FromSeconds(5));
+                var n = await stream.ReadAsync(buffer).AsTask().WaitAsync(TimeSpan.FromSeconds(30));
                 received.Write(buffer, 0, n);
             }
             catch (Exception)

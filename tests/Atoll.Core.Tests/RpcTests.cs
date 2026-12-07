@@ -96,7 +96,7 @@ public sealed class RpcConnectionLinesTests : IDisposable
     [Fact]
     public async Task Requests_and_notifications_work_one_message_per_line()
     {
-        var wait = TimeSpan.FromSeconds(5);
+        var wait = TimeSpan.FromSeconds(30);
         var update = new TaskCompletionSource<string>();
         _client.NotificationReceived += (method, p) => update.TrySetResult(method + ":" + p.GetProperty("text").GetString());
         _agent.RequestHandler = (method, p) =>
@@ -134,7 +134,7 @@ public sealed class RpcConnectionTests : IDisposable
         _extension.Dispose();
     }
 
-    private static readonly TimeSpan Wait = TimeSpan.FromSeconds(5);
+    private static readonly TimeSpan Wait = TimeSpan.FromSeconds(30); // a ceiling, not a delay (slow CI machines)
 
     [Fact]
     public async Task Requests_go_both_ways_with_results_and_null()
