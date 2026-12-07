@@ -14,6 +14,7 @@ using Atoll.App.Search;
 using Atoll.App.UI;
 using Atoll.Sdk.UI;
 using Atoll.Core.Search;
+using Atoll.Core.Localization;
 
 namespace Atoll.App;
 
@@ -103,7 +104,7 @@ public partial class MainWindow
         if (root is null)
         {
             _searchRows.Clear();
-            SearchStatus.Text = "Сначала откройте папку (Ctrl+O)";
+            SearchStatus.Text = L.T("search.openFolderFirst", "Open a folder first (Ctrl+O)");
             return;
         }
 
@@ -114,7 +115,7 @@ public partial class MainWindow
         catch (ArgumentException ex)
         {
             _searchRows.Clear();
-            SearchStatus.Text = $"Ошибка в регулярном выражении: {ex.Message}";
+            SearchStatus.Text = L.T("search.regexError", "Error in the regular expression: {0}", ex.Message);
             return;
         }
 
@@ -130,7 +131,7 @@ public partial class MainWindow
 
         var cts = new CancellationTokenSource();
         _searchCts = cts;
-        SearchStatus.Text = "Ищу…";
+        SearchStatus.Text = L.T("search.searching", "Searching…");
 
         SearchSummary summary;
         try
@@ -148,7 +149,7 @@ public partial class MainWindow
         }
         catch (RegexMatchTimeoutException)
         {
-            SearchStatus.Text = "Регулярное выражение слишком сложное: поиск прерван";
+            SearchStatus.Text = L.T("search.regexTooComplex", "The regular expression is too complex: search stopped");
             return;
         }
 
@@ -170,8 +171,8 @@ public partial class MainWindow
         }
 
         SearchStatus.Text = summary.Matches.Count == 0
-            ? $"Ничего не найдено · просмотрено файлов: {summary.FilesSearched:N0}"
-            : $"Совпадений: {summary.Matches.Count:N0}{(summary.Truncated ? "+" : "")} · файлов: {summary.FilesWithMatches:N0}";
+            ? L.T("search.nothingFound", "Nothing found · files searched: {0:N0}", summary.FilesSearched)
+            : L.T("search.found", "Matches: {0:N0}{1} · files: {2:N0}", summary.Matches.Count, (summary.Truncated ? "+" : ""), summary.FilesWithMatches);
     }
 
     private async void OnSearchResultTapped(object? sender, TappedEventArgs e)
@@ -210,7 +211,7 @@ public partial class MainWindow
     {
         if (_lastSearch is not { } last || last.Summary.Matches.Count == 0)
         {
-            SearchStatus.Text = "Сначала найдите, что заменить";
+            SearchStatus.Text = L.T("search.findFirst", "Find what to replace first");
             return;
         }
 
@@ -218,14 +219,14 @@ public partial class MainWindow
         var files = last.Summary.Matches.Select(m => m.FilePath).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
 
         var message =
-            $"Совпадений: {last.Summary.Matches.Count:N0} в файлах: {files.Count:N0}. Заменить на «{replacement}»?\n\n" +
-            "В открытых вкладках замену можно отменить через Ctrl+Z, остальные файлы изменятся на диске сразу.";
+            L.T("search.replaceConfirm.text", "Matches: {0:N0} in files: {1:N0}. Replace with “{2}”?\n\n", last.Summary.Matches.Count, files.Count, replacement) +
+            L.T("search.replaceConfirm.undo", "In open tabs the replacement can be undone with Ctrl+Z; other files change on disk at once.");
         if (last.Summary.Truncated)
         {
-            message += $"\n\nПоиск остановился на {TextSearch.DefaultMaxMatches:N0} совпадениях: замена коснётся только найденных файлов.";
+            message += L.T("search.replaceConfirm.limit", "\n\nThe search stopped at {0:N0} matches: only the files found will be changed.", TextSearch.DefaultMaxMatches);
         }
 
-        var answer = await new ConfirmDialog("Заменить во всех файлах?", message, saveText: "Заменить", discardText: null)
+        var answer = await new ConfirmDialog(L.T("search.replaceConfirm.title", "Replace in all files?"), message, saveText: L.T("search.replace", "Replace"), discardText: null)
             .ShowDialog<ConfirmResult>(this);
         if (answer != ConfirmResult.Save)
         {
@@ -273,7 +274,7 @@ public partial class MainWindow
         }
 
         await RunSearchAsync();
-        SearchStatus.Text = $"Заменено: {total:N0} в файлах: {changedFiles:N0}"
-                            + (errors.Count > 0 ? $" · ошибки: {string.Join("; ", errors.Take(3))}" : "");
+        SearchStatus.Text = L.T("search.replaced", "Replaced: {0:N0} in files: {1:N0}", total, changedFiles)
+                            + (errors.Count > 0 ? L.T("search.replaceErrors", " · errors: {0}", string.Join("; ", errors.Take(3))) : "");
     }
 }

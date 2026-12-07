@@ -4,6 +4,7 @@ using Avalonia.Controls;
 using Avalonia.Layout;
 using Avalonia.Media;
 using Atoll.App.Theme;
+using Atoll.Core.Localization;
 
 namespace Atoll.App.UI;
 
@@ -38,7 +39,7 @@ public sealed class ColorPickerPanel : StackPanel
         Children.Add(new TextBlock { Text = title, FontWeight = FontWeight.SemiBold });
         Children.Add(_wheel);
 
-        var valueHeader = new TextBlock { Text = "Яркость", FontSize = 12, Opacity = 0.75, Margin = new Thickness(0, 2, 0, -6) };
+        var valueHeader = new TextBlock { Text = L.T("colorPicker.brightness", "Brightness"), FontSize = 12, Opacity = 0.75, Margin = new Thickness(0, 2, 0, -6) };
         Children.Add(valueHeader);
         Children.Add(_valueBar);
 
@@ -51,7 +52,7 @@ public sealed class ColorPickerPanel : StackPanel
             BorderBrush = new SolidColorBrush(Color.FromArgb(0x66, 0x80, 0x80, 0x80)),
             Cursor = new Avalonia.Input.Cursor(Avalonia.Input.StandardCursorType.Hand)
         };
-        ToolTip.SetTip(_oldSwatch, "Было. Нажмите, чтобы вернуть.");
+        ToolTip.SetTip(_oldSwatch, L.T("colorPicker.old.tip", "Before. Click to go back to it."));
         _oldSwatch.PointerPressed += (_, e) =>
         {
             SetFromColor(_oldColor);
@@ -68,7 +69,7 @@ public sealed class ColorPickerPanel : StackPanel
             BorderThickness = new Thickness(1),
             BorderBrush = new SolidColorBrush(Color.FromArgb(0x66, 0x80, 0x80, 0x80))
         };
-        ToolTip.SetTip(_newSwatch, "Итоговый цвет с учётом яркости");
+        ToolTip.SetTip(_newSwatch, L.T("colorPicker.new.tip", "The resulting color with brightness applied"));
 
         _hex = new TextBox
         {
@@ -80,8 +81,8 @@ public sealed class ColorPickerPanel : StackPanel
         };
 
         var bottom = new Grid { ColumnDefinitions = new ColumnDefinitions("Auto,Auto,*") };
-        bottom.Children.Add(Labeled("было", _oldSwatch));
-        var newLabeled = Labeled("стало", _newSwatch);
+        bottom.Children.Add(Labeled(L.T("colorPicker.before", "before"), _oldSwatch));
+        var newLabeled = Labeled(L.T("colorPicker.after", "after"), _newSwatch);
         newLabeled.Margin = new Thickness(6, 0, 0, 0);
         Grid.SetColumn(newLabeled, 1);
         bottom.Children.Add(newLabeled);

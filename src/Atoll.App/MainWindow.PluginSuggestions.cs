@@ -5,6 +5,7 @@ using System.Linq;
 using System.Threading.Tasks;
 using Atoll.Core.Plugins;
 using Atoll.Core.Settings;
+using Atoll.Core.Localization;
 
 namespace Atoll.App;
 
@@ -56,20 +57,20 @@ public partial class MainWindow
         if (suggestion.IsInstalled)
         {
             answer = await ShowBanner(bannerId,
-                $"Для файлов {fileKey} есть плагин «{suggestion.Name}», но он выключен.",
-                new[] { "Включить", "Не сейчас", "Не предлагать" });
+                L.T("suggest.disabled", "For {0} files there is a plugin “{1}”, but it is disabled.", fileKey, suggestion.Name),
+                new[] { L.T("suggest.enable", "Enable"), L.T("suggest.notNow", "Not Now"), L.T("suggest.never", "Don't Suggest") });
         }
         else
         {
             var entry = suggestion.Entry!;
-            var from = Uri.TryCreate(entry.Url, UriKind.Absolute, out var uri) && !uri.IsFile ? uri.Host : "папки на диске";
-            var size = entry.Size > 0 ? Megabytes(entry.Size) : "архив";
+            var from = Uri.TryCreate(entry.Url, UriKind.Absolute, out var uri) && !uri.IsFile ? uri.Host : L.T("catalog.fromDisk", "a folder on disk");
+            var size = entry.Size > 0 ? Megabytes(entry.Size) : L.T("suggest.archive", "an archive");
             answer = await ShowBanner(bannerId,
-                $"Для файлов {fileKey} есть плагин «{entry.Name}» в каталоге ({size}).",
-                new[] { "Установить", "Не сейчас", "Не предлагать" },
+                L.T("suggest.inCatalog", "For {0} files there is a plugin “{1}” in the catalog ({2}).", fileKey, entry.Name, size),
+                new[] { L.T("suggest.install", "Install"), L.T("suggest.notNow", "Not Now"), L.T("suggest.never", "Don't Suggest") },
                 (entry.Description.Length > 0 ? entry.Description + "\n" : "")
-                + $"«{entry.Name}» {entry.Version}: скачается {size} с {from}, контрольная сумма будет проверена. "
-                + "Удалить можно на странице «Плагины».");
+                + L.T("suggest.details.1", "“{0}” {1}: {2} will be downloaded from {3}; the checksum will be verified.", entry.Name, entry.Version, size, from)
+                + L.T("suggest.details.2", "It can be removed on the Plugins page."));
         }
 
         switch (answer)
@@ -91,7 +92,7 @@ public partial class MainWindow
                     SettingsStore.Save(_settings);
                 }
 
-                StatusText.Text = $"«{suggestion.Name}» больше не предлагается · включить или установить можно на странице «Плагины»";
+                StatusText.Text = L.T("suggest.dismissed", "“{0}” is no longer suggested · it can be enabled or installed on the Plugins page", suggestion.Name);
                 break;
         }
     }

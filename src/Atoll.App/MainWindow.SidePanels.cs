@@ -8,6 +8,7 @@ using Avalonia.Media;
 using Atoll.Core.Settings;
 using Atoll.Sdk;
 using Atoll.Sdk.UI;
+using Atoll.Core.Localization;
 
 namespace Atoll.App;
 
@@ -40,11 +41,11 @@ public partial class MainWindow
 
         _filesPanel = AddPanel(new SidePanelOptions
         {
-            Id = FilesPanelId, Title = "Файлы", Icon = Icons.Files, CreateContent = () => FilesView,
+            Id = FilesPanelId, Title = L.T("panels.files", "Files"), Icon = Icons.Files, CreateContent = () => FilesView,
         }, builtIn: true);
         _searchPanel = AddPanel(new SidePanelOptions
         {
-            Id = SearchPanelId, Title = "Поиск", Icon = Icons.Search, ToolTip = "Ctrl+Shift+F", CreateContent = () => SearchView,
+            Id = SearchPanelId, Title = L.T("panels.search", "Search"), Icon = Icons.Search, ToolTip = "Ctrl+Shift+F", CreateContent = () => SearchView,
         }, builtIn: true);
         _searchPanel.ShownByUser = () => OpenProjectSearch();
 
@@ -312,14 +313,14 @@ public partial class MainWindow
 
             var move = new MenuItem();
             move.Click += (_, _) => _owner.MovePanel(this);
-            var fold = new MenuItem { Header = "Свернуть остров" };
+            var fold = new MenuItem { Header = L.T("panels.collapseIsland", "Collapse the Island") };
             fold.Click += (_, _) =>
             {
                 _owner.SetCollapsed(Side, true);
                 SettingsStore.Save(_owner._settings);
             };
             var menu = new ContextMenu { Items = { move, fold } };
-            menu.Opening += (_, _) => move.Header = Side == Side.Left ? "Переместить в правый остров" : "Переместить в левый остров";
+            menu.Opening += (_, _) => move.Header = Side == Side.Left ? L.T("panels.moveRight", "Move to the Right Island") : L.T("panels.moveLeft", "Move to the Left Island");
             Button.ContextMenu = menu;
         }
 

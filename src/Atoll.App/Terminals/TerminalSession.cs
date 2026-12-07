@@ -13,6 +13,7 @@ using Atoll.Core.Terminal;
 using Porta.Pty;
 using SvcSystems.UI.Terminal;
 using XTerm.Common;
+using Atoll.Core.Localization;
 
 namespace Atoll.App.Terminals;
 
@@ -195,9 +196,9 @@ public sealed class TerminalSession : ObservableObject, IDisposable
         }
         catch (Exception ex)
         {
-            Model.Feed($"\x1b[31mНе удалось запустить {Profile.Path}: {ex.Message}\x1b[0m\r\n");
+            Model.Feed("\x1b[31m" + L.T("terminal.startFailed", "Could not start {0}: {1}", Profile.Path, ex.Message) + "\x1b[0m\r\n");
             HasExited = true;
-            Title = $"{Profile.Name} · ошибка";
+            Title = L.T("terminal.errorTitle", "{0} · error", Profile.Name);
         }
     }
 

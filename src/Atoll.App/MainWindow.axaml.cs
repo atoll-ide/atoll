@@ -13,6 +13,7 @@ using Atoll.App.Common;
 using Atoll.App.Editor;
 using Atoll.App.Workspace;
 using Atoll.Core.Settings;
+using Atoll.Core.Localization;
 
 namespace Atoll.App;
 
@@ -40,7 +41,7 @@ public partial class MainWindow : Window
         // it is logged and the IDE goes on (AvaloniaEdit's next layout pass usually works).
         Dispatcher.UIThread.UnhandledException += OnUnhandledException;
 
-        _editorService.Error += ex => StatusText.Text = $"Ошибка плагина: {ex.Message}";
+        _editorService.Error += ex => StatusText.Text = L.T("status.pluginError", "Plugin error: {0}", ex.Message);
         InitEditorGroups();
 
         FileList.ItemsSource = _tree.Rows;
@@ -81,8 +82,10 @@ public partial class MainWindow : Window
             var restored = await RestoreBackupsAsync();
             ShowWelcomeIfFirstRun();
             StatusText.Text = restored > 0
-                ? $"Восстановлены несохранённые правки после аварийного закрытия: {restored} файл(а/ов) — они не сохранены, сохраните нужное"
-                : $"Готово · старт {startMs} мс" + (_pluginsStartMs > 0 ? $" (плагины {_pluginsStartMs} мс)" : "");
+                ? L.Plural("status.restoredBackups", restored,
+                    "Unsaved edits restored after a crash: {0} file — it is not saved, save what you need",
+                    "Unsaved edits restored after a crash: {0} files — they are not saved, save what you need")
+                : L.T("status.ready", "Ready · started in {0} ms", startMs) + (_pluginsStartMs > 0 ? L.T("status.ready.plugins", " (plugins {0} ms)", _pluginsStartMs) : "");
         };
 
         UpdateView();
@@ -99,7 +102,7 @@ public partial class MainWindow : Window
         e.Handled = _errorLog.Record(e.Exception, $"active: {context}", DateTime.Now);
         if (e.Handled && StatusText is not null)
         {
-            StatusText.Text = $"Внутренняя ошибка ({e.Exception.GetType().Name}) записана в {_errorLog.FilePath}, работа продолжается";
+            StatusText.Text = L.T("status.internalError", "Internal error ({0}) logged to {1}; work goes on", e.Exception.GetType().Name, _errorLog.FilePath);
         }
     }
 
@@ -152,45 +155,45 @@ public partial class MainWindow : Window
     private void InitShortcuts()
     {
         Func<bool> editorOpen = () => _active is { HasEditor: true } && !PaletteLayer.IsVisible;
-        Command("file.openFolder", "Открыть папку…", "Ctrl+O", () => _ = PickFolderAsync());
-        Command("file.openFile", "Открыть файл…", "Ctrl+Shift+O", () => _ = PickFileAsync());
-        Command("file.save", "Сохранить", "Ctrl+S", () => _ = SaveActiveAsync());
-        Command("file.saveAll", "Сохранить все", "Ctrl+Alt+S", () => _ = SaveAllAsync());
-        Command("palette.files", "Перейти к файлу", "Ctrl+P", () => OpenPalette(""));
-        Command("palette.commands", "Палитра команд", "Ctrl+Shift+P", () => OpenPalette(CommandPrefix), palette: false);
-        Command("search.inFiles", "Найти в файлах", "Ctrl+Shift+F", OpenProjectSearch);
-        Command("find.inFile", "Найти в файле", "Ctrl+F", () => OpenFileSearch(replace: false), editorOpen);
-        Command("find.replace", "Заменить в файле", "Ctrl+H", () => OpenFileSearch(replace: true), editorOpen);
-        Command("tabs.close", "Закрыть вкладку", "Ctrl+W", () =>
+        Command("file.openFolder", L.T("command.file.openFolder", "Open Folder…"), "Ctrl+O", () => _ = PickFolderAsync());
+        Command("file.openFile", L.T("command.file.openFile", "Open File…"), "Ctrl+Shift+O", () => _ = PickFileAsync());
+        Command("file.save", L.T("command.file.save", "Save"), "Ctrl+S", () => _ = SaveActiveAsync());
+        Command("file.saveAll", L.T("command.file.saveAll", "Save All"), "Ctrl+Alt+S", () => _ = SaveAllAsync());
+        Command("palette.files", L.T("command.palette.files", "Go to File"), "Ctrl+P", () => OpenPalette(""));
+        Command("palette.commands", L.T("command.palette.commands", "Command Palette"), "Ctrl+Shift+P", () => OpenPalette(CommandPrefix), palette: false);
+        Command("search.inFiles", L.T("command.search.inFiles", "Find in Files"), "Ctrl+Shift+F", OpenProjectSearch);
+        Command("find.inFile", L.T("command.find.inFile", "Find in File"), "Ctrl+F", () => OpenFileSearch(replace: false), editorOpen);
+        Command("find.replace", L.T("command.find.replace", "Replace in File"), "Ctrl+H", () => OpenFileSearch(replace: true), editorOpen);
+        Command("tabs.close", L.T("command.tabs.close", "Close Tab"), "Ctrl+W", () =>
         {
             if (_active is not null) _ = CloseTabAsync(_active);
         });
-        Command("tabs.closeAll", "Закрыть все вкладки", null, () => _ = CloseAllTabsAsync());
-        Command("tabs.next", "Следующая вкладка", "Ctrl+Tab", () => SwitchTab(+1));
-        Command("tabs.previous", "Предыдущая вкладка", "Ctrl+Shift+Tab", () => SwitchTab(-1));
-        Command("editor.lineComment", "Закомментировать / раскомментировать строки", "Ctrl+/|Ctrl+Num/", ToggleLineComment);
-        Command("editor.blockComment", "Закомментировать / раскомментировать блок", "Shift+Alt+A", ToggleBlockComment);
-        Command("terminal.toggle", "Терминал: показать / скрыть", "Ctrl+`", ToggleTerminal);
-        Command("terminal.new", "Терминал: новая вкладка", "Ctrl+Shift+`", () => NewTerminal(null));
+        Command("tabs.closeAll", L.T("command.tabs.closeAll", "Close All Tabs"), null, () => _ = CloseAllTabsAsync());
+        Command("tabs.next", L.T("command.tabs.next", "Next Tab"), "Ctrl+Tab", () => SwitchTab(+1));
+        Command("tabs.previous", L.T("command.tabs.previous", "Previous Tab"), "Ctrl+Shift+Tab", () => SwitchTab(-1));
+        Command("editor.lineComment", L.T("command.editor.lineComment", "Toggle Line Comment"), "Ctrl+/|Ctrl+Num/", ToggleLineComment);
+        Command("editor.blockComment", L.T("command.editor.blockComment", "Toggle Block Comment"), "Shift+Alt+A", ToggleBlockComment);
+        Command("terminal.toggle", L.T("command.terminal.toggle", "Terminal: Show / Hide"), "Ctrl+`", ToggleTerminal);
+        Command("terminal.new", L.T("command.terminal.new", "Terminal: New Tab"), "Ctrl+Shift+`", () => NewTerminal(null));
         InitRun();
         InitTrust();
-        Command("tree.refresh", "Обновить дерево файлов", null, RefreshTree);
-        Command("tree.collapseAll", "Свернуть все папки", null, CollapseTree);
-        Command("settings.open", "Настройки", "Ctrl+,", () => OpenSettings(_settingsView?.Current ?? AppearanceSection));
-        Command("settings.appearance", "Внешний вид", null, () => OpenSettings(AppearanceSection));
-        Command("settings.editor", "Настройки редактора", null, () => OpenSettings(EditorSection));
-        Command("settings.keys", "Горячие клавиши", null, () => OpenSettings(KeysSection));
-        Command("settings.plugins", "Плагины: включить или выключить", null, OpenPluginsPage);
-        Command("plugins.bundles", "Плагины: наборы — чем занимаетесь?", null, OpenWelcome);
-        Command("settings.tools", "Инструменты: компиляторы, SDK, программы", null, OpenToolsPage);
-        Command("window.maximize", "Развернуть / восстановить окно", null, ToggleMaximize);
+        Command("tree.refresh", L.T("command.tree.refresh", "Refresh File Tree"), null, RefreshTree);
+        Command("tree.collapseAll", L.T("command.tree.collapseAll", "Collapse All Folders"), null, CollapseTree);
+        Command("settings.open", L.T("command.settings.open", "Settings"), "Ctrl+,", () => OpenSettings(_settingsView?.Current ?? AppearanceSection));
+        Command("settings.appearance", L.T("command.settings.appearance", "Appearance"), null, () => OpenSettings(AppearanceSection));
+        Command("settings.editor", L.T("command.settings.editor", "Editor Settings"), null, () => OpenSettings(EditorSection));
+        Command("settings.keys", L.T("command.settings.keys", "Keyboard Shortcuts"), null, () => OpenSettings(KeysSection));
+        Command("settings.plugins", L.T("command.settings.plugins", "Plugins: Enable or Disable"), null, OpenPluginsPage);
+        Command("plugins.bundles", L.T("command.plugins.bundles", "Plugins: Bundles — What Do You Work On?"), null, OpenWelcome);
+        Command("settings.tools", L.T("command.settings.tools", "Tools: Compilers, SDKs, Programs"), null, OpenToolsPage);
+        Command("window.maximize", L.T("command.window.maximize", "Maximize / Restore Window"), null, ToggleMaximize);
     }
 
     private void ToggleLineComment()
     {
         if (_active is { Kind: TabKind.File } && !_typingAssist.ToggleLineComment())
         {
-            StatusText.Text = $"{_active.LanguageName}: комментарии не описаны (нет плагина языка)";
+            StatusText.Text = L.T("editor.noComments", "{0}: comments are not defined (no language plugin)", _active.LanguageName);
         }
     }
 
@@ -198,7 +201,7 @@ public partial class MainWindow : Window
     {
         if (_active is { Kind: TabKind.File } && !_typingAssist.ToggleBlockComment())
         {
-            StatusText.Text = $"{_active.LanguageName}: комментарии не описаны (нет плагина языка)";
+            StatusText.Text = L.T("editor.noComments", "{0}: comments are not defined (no language plugin)", _active.LanguageName);
         }
     }
 
@@ -269,7 +272,7 @@ public partial class MainWindow : Window
             EncodingText.Text = "";
             LineEndingText.Text = "";
             IndentText.Text = "";
-            LanguageText.Text = _active?.Kind == TabKind.Diff ? "Diff · только чтение" : "";
+            LanguageText.Text = _active?.Kind == TabKind.Diff ? L.T("status.diffReadOnly", "Diff · read-only") : "";
             CaretText.Text = "";
         }
 
@@ -284,7 +287,7 @@ public partial class MainWindow : Window
         }
 
         var caret = Editor.TextArea.Caret;
-        CaretText.Text = $"Стр {caret.Line}, стлб {caret.Column}";
+        CaretText.Text = L.T("status.caret", "Ln {0}, Col {1}", caret.Line, caret.Column);
     }
 
     private void SaveSession()

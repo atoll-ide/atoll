@@ -10,6 +10,7 @@ using AvaloniaEdit.Rendering;
 using Atoll.App.Editor;
 using Atoll.App.Theme;
 using Atoll.Core.Search;
+using Atoll.Core.Localization;
 
 namespace Atoll.App;
 
@@ -233,14 +234,14 @@ public partial class MainWindow
         catch (ArgumentException)
         {
             _findRegex = null;
-            FindCount.Text = "Ошибка";
+            FindCount.Text = L.T("find.error", "Error");
             Editor.TextArea.TextView.InvalidateLayer(KnownLayer.Selection);
             return;
         }
         catch (RegexMatchTimeoutException)
         {
             matches.Clear();
-            FindCount.Text = "Слишком сложно";
+            FindCount.Text = L.T("find.tooComplex", "Too complex");
             Editor.TextArea.TextView.InvalidateLayer(KnownLayer.Selection);
             return;
         }
@@ -303,8 +304,8 @@ public partial class MainWindow
     {
         var count = _findRenderer.Matches.Count;
         FindCount.Text = count == 0
-            ? "Нет совпадений"
-            : $"{(_findRenderer.Current >= 0 ? _findRenderer.Current + 1 : 0)} из {count:N0}{(_findTruncated ? "+" : "")}";
+            ? L.T("find.noMatches", "No matches")
+            : L.T("find.position", "{0} of {1:N0}{2}", (_findRenderer.Current >= 0 ? _findRenderer.Current + 1 : 0), count, (_findTruncated ? "+" : ""));
         Editor.TextArea.TextView.InvalidateLayer(KnownLayer.Selection);
     }
 
@@ -373,7 +374,7 @@ public partial class MainWindow
 
         _findDebounce.Stop();
         RecomputeMatches(moveToNearest: false);
-        FindCount.Text = $"Заменено: {matches.Count:N0}";
+        FindCount.Text = L.T("find.replaced", "Replaced: {0:N0}", matches.Count);
     }
 
     private string ReplacementFor(Match match)

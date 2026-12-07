@@ -10,6 +10,7 @@ using Atoll.Core.Extensions;
 using Atoll.Core.Rpc;
 using Atoll.Sdk;
 using Atoll.Sdk.UI;
+using Atoll.Core.Localization;
 
 namespace Atoll.App.Extensions;
 
@@ -148,7 +149,7 @@ public sealed class ProcessPlugin : IIdePlugin, IExtensionHostSide
         }
         catch (RpcException ex)
         {
-            SetStatus($"«{_manifest.Name}» не запустилось: {FirstLine(ex.Message)}");
+            SetStatus(L.T("extension.startFailed", "“{0}” did not start: {1}", _manifest.Name, FirstLine(ex.Message)));
         }
     }
 
@@ -307,7 +308,7 @@ public sealed class ProcessPlugin : IIdePlugin, IExtensionHostSide
                 return null;
             }
 
-            var title = kind == "error" ? $"{_manifest.Name}: ошибка" : _manifest.Name;
+            var title = kind == "error" ? L.T("extension.errorTitle", "{0}: error", _manifest.Name) : _manifest.Name;
             if (buttons.Count == 0)
             {
                 await new MessageDialog(title, text).ShowDialog(host.Window);

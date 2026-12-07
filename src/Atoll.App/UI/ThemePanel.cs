@@ -13,6 +13,7 @@ using Avalonia.Platform.Storage;
 using Atoll.App.Theme;
 using Atoll.Core.Settings;
 using Atoll.Sdk.UI;
+using Atoll.Core.Localization;
 
 namespace Atoll.App.UI;
 
@@ -80,7 +81,7 @@ public sealed class ThemePanel : StackPanel
         Spacing = 2;
 
         // ---- Header: name, save while changed ----
-        Children.Add(Header("ТЕМА"));
+        Children.Add(Header(L.T("theme.header", "THEME")));
         _nameText = new TextBlock
         {
             Classes = { "caption" },
@@ -88,11 +89,11 @@ public sealed class ThemePanel : StackPanel
             TextTrimming = TextTrimming.CharacterEllipsis
         };
 
-        _saveButton = new Button { Content = "Сохранить", Classes = { "primary" } };
-        ToolTip.SetTip(_saveButton, "Записать изменения в эту тему");
+        _saveButton = new Button { Content = L.T("theme.save", "Save"), Classes = { "primary" } };
+        ToolTip.SetTip(_saveButton, L.T("theme.save.tip", "Write the changes into this theme"));
         _saveButton.Click += (_, _) => SaveToLibrary(Colors.Name);
-        var saveAs = new Button { Content = "Сохранить как новую…" };
-        ToolTip.SetTip(saveAs, "Добавить миниатюру со своими цветами — её можно будет выбрать и удалить");
+        var saveAs = new Button { Content = L.T("theme.saveAs", "Save as New…") };
+        ToolTip.SetTip(saveAs, L.T("theme.saveAs.tip", "Add a thumbnail with your colors — it can then be chosen and deleted"));
         saveAs.Click += (_, _) => _ = SaveAsNewAsync();
         _saveRow = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 6, Margin = new Thickness(8, 0, 0, 0) };
         _saveRow.Children.Add(_saveButton);
@@ -111,27 +112,27 @@ public sealed class ThemePanel : StackPanel
         Children.Add(_gallery);
 
         // ---- Color: the generator's sliders (OKLCH), the first thing to touch ----
-        Children.Add(Header("ЦВЕТ", top: 16));
+        Children.Add(Header(L.T("theme.color", "COLOR"), top: 16));
         Children.Add(new TextBlock
         {
             Classes = { "caption" },
             TextWrapping = TextWrapping.Wrap,
-            Text = "Слайдеры пересчитывают фон, текст и акцент: светлые для светлой темы, тёмные для тёмной. Подсветку не трогают.",
+            Text = L.T("theme.color.hint", "The sliders recompute the background, text and accent: light ones for a light theme, dark ones for a dark theme. Syntax colors are not touched."),
             Margin = new Thickness(0, 0, 0, 8)
         });
 
-        _genHue = AddSlider(this, "Оттенок фона", 0, 360, out _genHueValue,
+        _genHue = AddSlider(this, L.T("theme.hue", "Background hue"), 0, 360, out _genHueValue,
             trackBrush: () => HueGradient(0.45, 0.85),
             thumbColor: v => Hsv.ToColor(v, 0.45, 0.85));
-        _genAccentHue = AddSlider(this, "Оттенок акцента", 0, 360, out _genAccentHueValue,
+        _genAccentHue = AddSlider(this, L.T("theme.accentHue", "Accent hue"), 0, 360, out _genAccentHueValue,
             trackBrush: () => HueGradient(0.75, 0.95),
             thumbColor: v => Hsv.ToColor(v, 0.75, 0.95));
-        _genSaturation = AddSlider(this, "Насыщенность", 0, 100, out _genSaturationValue,
+        _genSaturation = AddSlider(this, L.T("theme.saturation", "Saturation"), 0, 100, out _genSaturationValue,
             trackBrush: () => TwoColorGradient(
                 Hsv.ToColor(_generator.AccentHue, 0, 0.6),
                 Hsv.ToColor(_generator.AccentHue, 0.8, 0.9)),
             thumbColor: v => Hsv.ToColor(_generator.AccentHue, v / 100 * 0.8, 0.6 + v / 100 * 0.3));
-        _genContrast = AddSlider(this, "Контраст", 0, 100, out _genContrastValue);
+        _genContrast = AddSlider(this, L.T("theme.contrast", "Contrast"), 0, 100, out _genContrastValue);
 
         _genHue.Value = _generator.Hue;
         _genAccentHue.Value = _generator.AccentHue;
@@ -155,9 +156,9 @@ public sealed class ThemePanel : StackPanel
         });
 
         // ---- Shape ----
-        Children.Add(Header("ФОРМА", top: 16));
-        _radius = AddSlider(this, "Скругление", 0, 24, out _radiusValue);
-        _gap = AddSlider(this, "Зазор между островами", 0, 20, out _gapValue);
+        Children.Add(Header(L.T("theme.shape", "SHAPE"), top: 16));
+        _radius = AddSlider(this, L.T("theme.radius", "Corner radius"), 0, 24, out _radiusValue);
+        _gap = AddSlider(this, L.T("theme.gap", "Gap between islands"), 0, 20, out _gapValue);
         _radius.Changed += () =>
         {
             _radiusValue.Text = $"{_radius.Value:F0} px";
@@ -173,7 +174,7 @@ public sealed class ThemePanel : StackPanel
             MarkModified();
         };
 
-        Children.Add(new TextBlock { Text = "Плотность", Margin = new Thickness(0, 10, 0, 4) });
+        Children.Add(new TextBlock { Text = L.T("theme.density", "Density"), Margin = new Thickness(0, 10, 0, 4) });
         var densityRow = new UniformGrid { Rows = 1 };
         foreach (var (value, title) in UiDensity.Choices)
         {
@@ -202,17 +203,17 @@ public sealed class ThemePanel : StackPanel
         {
             Classes = { "caption" },
             TextWrapping = TextWrapping.Wrap,
-            Text = "Размер шрифта интерфейса, высота строк в дереве и списках, отступы кнопок и вкладок. Шрифт редактора не меняется.",
+            Text = L.T("theme.density.hint", "UI font size, row height in the tree and lists, padding of buttons and tabs. The editor font does not change."),
             Margin = new Thickness(0, 6, 0, 0)
         });
 
         // ---- Fine tuning (folded): exact colors, files, VS Code themes ----
         var fine = new StackPanel { Spacing = 2 };
-        var import = new Button { Content = "Импорт…" };
-        ToolTip.SetTip(import, "Добавить тему из файла: нашу (.json) или тему VS Code (*-color-theme.json)");
+        var import = new Button { Content = L.T("theme.import", "Import…") };
+        ToolTip.SetTip(import, L.T("theme.import.tip", "Add a theme from a file: ours (.json) or a VS Code theme (*-color-theme.json)"));
         import.Click += (_, _) => _ = ImportAsync();
-        var export = new Button { Content = "Экспорт…" };
-        ToolTip.SetTip(export, "Сохранить текущую тему в файл, чтобы перенести или отдать другому");
+        var export = new Button { Content = L.T("theme.export", "Export…") };
+        ToolTip.SetTip(export, L.T("theme.export.tip", "Save the current theme to a file, to move it or give it to someone"));
         export.Click += (_, _) => _ = ExportAsync();
         var transfer = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 6, Margin = new Thickness(0, 6, 0, 0) };
         transfer.Children.Add(import);
@@ -220,8 +221,8 @@ public sealed class ThemePanel : StackPanel
         fine.Children.Add(transfer);
 
         // ---- Themes of an installed VS Code: looked for only when asked (reading them takes a moment) ----
-        _vsCodeToggle = new Button { Content = "Темы из VS Code ▸", Classes = { "flat" }, Margin = new Thickness(-10, 6, 0, 0) };
-        ToolTip.SetTip(_vsCodeToggle, "Темы установленного VS Code и его расширений — только чтение, ничего не копируется");
+        _vsCodeToggle = new Button { Content = L.T("theme.vscode.closed", "Themes from VS Code ▸"), Classes = { "flat" }, Margin = new Thickness(-10, 6, 0, 0) };
+        ToolTip.SetTip(_vsCodeToggle, L.T("theme.vscode.tip", "Themes of the installed VS Code and its extensions — read only, nothing is copied"));
         _vsCodeToggle.Click += (_, _) => _ = ToggleVsCodeThemesAsync();
         fine.Children.Add(_vsCodeToggle);
         _vsCodeNote = new TextBlock { Classes = { "caption" }, TextWrapping = TextWrapping.Wrap, IsVisible = false, Margin = new Thickness(0, 2, 0, 8) };
@@ -230,23 +231,23 @@ public sealed class ThemePanel : StackPanel
         fine.Children.Add(_vsCodeGallery);
 
         // ---- Base colors ----
-        fine.Children.Add(Header("ОСНОВНЫЕ ЦВЕТА", top: 12));
-        _background = AddColorRow(fine, "Фон", c => Colors.Background = c);
-        _text = AddColorRow(fine, "Текст", c => Colors.Text = c);
-        _accent = AddColorRow(fine, "Акцент", c => Colors.Accent = c);
+        fine.Children.Add(Header(L.T("theme.baseColors", "BASE COLORS"), top: 12));
+        _background = AddColorRow(fine, L.T("theme.background", "Background"), c => Colors.Background = c);
+        _text = AddColorRow(fine, L.T("theme.text", "Text"), c => Colors.Text = c);
+        _accent = AddColorRow(fine, L.T("theme.accent", "Accent"), c => Colors.Accent = c);
 
         fine.Children.Add(new TextBlock
         {
             Classes = { "caption" },
             TextWrapping = TextWrapping.Wrap,
-            Text = "Эти оттенки считаются из основных цветов сами (наведите, чтобы увидеть название):",
+            Text = L.T("theme.derived.hint", "These shades are computed from the base colors (hover to see the name):"),
             Margin = new Thickness(0, 8, 0, 6)
         });
         _derived = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 6 };
         fine.Children.Add(_derived);
 
         // ---- Syntax colors ----
-        fine.Children.Add(Header("ПОДСВЕТКА СИНТАКСИСА", top: 16));
+        fine.Children.Add(Header(L.T("theme.syntax", "SYNTAX HIGHLIGHTING"), top: 16));
         _syntaxNote = new TextBlock
         {
             Classes = { "caption" },
@@ -262,7 +263,7 @@ public sealed class ThemePanel : StackPanel
         }
 
         Children.Add(new Border { Height = 12 });
-        Children.Add(CollapsibleSection("Тонкая настройка: точные цвета, подсветка, импорт и экспорт", fine));
+        Children.Add(CollapsibleSection(L.T("theme.fine", "Fine-tuning: exact colors, highlighting, import and export"), fine));
 
         RebuildGallery();
         SyncFromColors();
@@ -272,18 +273,18 @@ public sealed class ThemePanel : StackPanel
     public void ShowPalette(DerivedPalette p, int syntaxFailures)
     {
         _derived.Children.Clear();
-        AddDerivedSwatch("Фон окна (за островами)", p.WindowBg);
-        AddDerivedSwatch("Поверхность (наведение, блоки)", p.Surface2);
-        AddDerivedSwatch("Границы", p.Border);
-        AddDerivedSwatch("Приглушённый текст", p.TextMuted);
-        AddDerivedSwatch("Выделение", p.Selection);
+        AddDerivedSwatch(L.T("theme.derived.window", "Window background (behind the islands)"), p.WindowBg);
+        AddDerivedSwatch(L.T("theme.derived.surface", "Surface (hover, blocks)"), p.Surface2);
+        AddDerivedSwatch(L.T("theme.derived.border", "Borders"), p.Border);
+        AddDerivedSwatch(L.T("theme.derived.muted", "Muted text"), p.TextMuted);
+        AddDerivedSwatch(L.T("theme.derived.selection", "Selection"), p.Selection);
 
         var text =
-            $"Контраст текста: {p.TextContrast:F1}:1 — {ThemeEngine.ContrastGrade(p.TextContrast)}\n" +
-            $"Приглушённого: {p.MutedContrast:F1}:1 — {ThemeEngine.ContrastGrade(p.MutedContrast)}";
+            L.T("theme.contrast.text", "Text contrast: {0:F1}:1 — {1}\n", p.TextContrast, ThemeEngine.ContrastGrade(p.TextContrast)) +
+            L.T("theme.contrast.muted", "Muted: {0:F1}:1 — {1}", p.MutedContrast, ThemeEngine.ContrastGrade(p.MutedContrast));
         if (syntaxFailures > 0)
         {
-            text += $"\nНе удалось перекрасить цветов подсветки: {syntaxFailures}";
+            text += L.T("theme.syntaxRecolorFailed", "\nCould not recolor syntax colors: {0}", syntaxFailures);
         }
         _contrastText.Text = text;
 
@@ -348,7 +349,7 @@ public sealed class ThemePanel : StackPanel
 
             _syntaxNote.IsVisible = Colors.TokenColors is not null;
             _syntaxNote.Text = Colors.TokenColors is { } rules
-                ? $"Подсветка взята из темы VS Code целиком ({rules.Count} правил). Цвет группы перекрашивает все её правила, остальное остаётся как в оригинале."
+                ? L.T("theme.vscodeRules", "Highlighting is taken from the VS Code theme as a whole ({0} rules). A group color recolors all its rules; the rest stays as in the original.", rules.Count)
                 : "";
             _radius.Value = Colors.Radius;
             _gap.Value = Colors.Gap;
@@ -381,7 +382,7 @@ public sealed class ThemePanel : StackPanel
 
     private void UpdateName()
     {
-        _nameText.Text = IsModified ? $"{Colors.Name} · изменена" : Colors.Name;
+        _nameText.Text = IsModified ? L.T("theme.modified", "{0} · modified", Colors.Name) : Colors.Name;
         _saveRow.IsVisible = IsModified;
         _saveButton.IsVisible = IsModified && !ThemeStore.Library.IsReserved(Colors.Name) && ThemeStore.Library.Exists(Colors.Name);
 
@@ -436,7 +437,7 @@ public sealed class ThemePanel : StackPanel
                 Padding = new Thickness(6, 2),
                 IsVisible = false,
             };
-            ToolTip.SetTip(delete, $"Удалить тему «{theme.Name}»");
+            ToolTip.SetTip(delete, L.T("theme.delete.tip", "Delete the theme “{0}”", theme.Name));
             delete.Click += (_, e) =>
             {
                 e.Handled = true;
@@ -483,12 +484,12 @@ public sealed class ThemePanel : StackPanel
             var show = !_vsCodeGallery.IsVisible;
             _vsCodeGallery.IsVisible = show;
             _vsCodeNote.IsVisible = show;
-            _vsCodeToggle.Content = show ? "Темы из VS Code ▾" : "Темы из VS Code ▸";
+            _vsCodeToggle.Content = show ? L.T("theme.vscode.open", "Themes from VS Code ▾") : L.T("theme.vscode.closed", "Themes from VS Code ▸");
             return;
         }
 
         _vsCodeLoading = true;
-        _vsCodeToggle.Content = "Темы из VS Code — ищу…";
+        _vsCodeToggle.Content = L.T("theme.vscode.searching", "Themes from VS Code — searching…");
         var clock = System.Diagnostics.Stopwatch.StartNew();
         List<ThemeColors> themes;
         int failed;
@@ -520,8 +521,8 @@ public sealed class ThemePanel : StackPanel
         {
             // Not even the list could be read: say so, and let the button try again later.
             _vsCodeLoading = false;
-            _vsCodeToggle.Content = "Темы из VS Code ▸";
-            _vsCodeNote.Text = $"Не удалось прочитать темы VS Code: {ex.Message}";
+            _vsCodeToggle.Content = L.T("theme.vscode.closed", "Themes from VS Code ▸");
+            _vsCodeNote.Text = L.T("theme.vscode.readFailed", "Could not read VS Code themes: {0}", ex.Message);
             _vsCodeNote.IsVisible = true;
             return;
         }
@@ -535,12 +536,13 @@ public sealed class ThemePanel : StackPanel
         }
 
         _vsCodeNote.Text = themes.Count == 0
-            ? @"VS Code или его темы не найдены (смотрели в %USERPROFILE%\.vscode\extensions и в папке установки VS Code)."
-            : $"Найдено тем: {themes.Count}{(failed > 0 ? $", не прочитано: {failed}" : "")} · {clock.ElapsedMilliseconds} мс. " +
-              "Выбранная тема становится текущей; чтобы она была среди своих, нажмите «Сохранить как новую…».";
+            ? L.T("theme.vscode.notFound", "VS Code or its themes were not found (looked in %USERPROFILE%\\.vscode\\extensions and in the VS Code install folder).")
+            : L.T("theme.vscode.found", "Themes found: {0}{1} · {2} ms. ", themes.Count,
+                  failed > 0 ? L.T("theme.vscode.unread", ", not read: {0}", failed) : "", clock.ElapsedMilliseconds) +
+              L.T("theme.vscode.found.hint", "The chosen theme becomes the current one; to keep it among your own, click “Save as New…”.");
         _vsCodeGallery.IsVisible = true;
         _vsCodeNote.IsVisible = true;
-        _vsCodeToggle.Content = "Темы из VS Code ▾";
+        _vsCodeToggle.Content = L.T("theme.vscode.open", "Themes from VS Code ▾");
         UpdateName();
     }
 
@@ -553,10 +555,10 @@ public sealed class ThemePanel : StackPanel
         }
 
         var library = ThemeStore.Library;
-        var suggested = library.SuggestName(library.IsReserved(Colors.Name) ? "Моя тема" : Colors.Name);
+        var suggested = library.SuggestName(library.IsReserved(Colors.Name) ? L.T("theme.myTheme", "My theme") : Colors.Name);
         while (true)
         {
-            var name = await new InputDialog("Новая тема", "Название", suggested, "Сохранить").ShowDialog<string?>(owner);
+            var name = await new InputDialog(L.T("theme.new.title", "New Theme"), L.T("theme.new.name", "Name"), suggested, L.T("theme.new.save", "Save")).ShowDialog<string?>(owner);
             if (string.IsNullOrWhiteSpace(name))
             {
                 return;
@@ -565,7 +567,7 @@ public sealed class ThemePanel : StackPanel
             name = name.Trim();
             if (library.IsReserved(name))
             {
-                await new MessageDialog("Название занято", $"«{name}» — встроенная тема. Выберите другое название.")
+                await new MessageDialog(L.T("theme.nameTaken.title", "Name Taken"), L.T("theme.nameTaken.text", "“{0}” is a built-in theme. Choose another name.", name))
                     .ShowDialog(owner);
                 suggested = library.SuggestName(name);
                 continue;
@@ -573,7 +575,7 @@ public sealed class ThemePanel : StackPanel
 
             if (library.Exists(name))
             {
-                var answer = await new ConfirmDialog("Тема уже есть", $"Тема «{name}» уже сохранена. Заменить её текущими цветами?", "Заменить", null)
+                var answer = await new ConfirmDialog(L.T("theme.exists.title", "The Theme Exists"), L.T("theme.exists.text", "The theme “{0}” is already saved. Replace it with the current colors?", name), L.T("theme.exists.replace", "Replace"), null)
                     .ShowDialog<ConfirmResult>(owner);
                 if (answer != ConfirmResult.Save)
                 {
@@ -587,7 +589,7 @@ public sealed class ThemePanel : StackPanel
         }
     }
 
-    private static readonly FilePickerFileType JsonFiles = new("Тема (JSON)") { Patterns = ["*.json"] };
+    private static readonly FilePickerFileType JsonFiles = new(L.T("theme.fileType", "Theme (JSON)")) { Patterns = ["*.json"] };
 
     /// <summary>Adds a theme from a file (ours or VS Code's) to the gallery and switches to it.</summary>
     private async Task ImportAsync()
@@ -599,7 +601,7 @@ public sealed class ThemePanel : StackPanel
 
         var files = await owner.StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions
         {
-            Title = "Импорт темы",
+            Title = L.T("theme.import.title", "Import Theme"),
             AllowMultiple = false,
             FileTypeFilter = [JsonFiles, FilePickerFileTypes.All],
         });
@@ -615,7 +617,7 @@ public sealed class ThemePanel : StackPanel
         }
         catch (System.IO.InvalidDataException ex)
         {
-            await new MessageDialog("Не удалось импортировать тему", $"{System.IO.Path.GetFileName(path)}: {ex.Message}.")
+            await new MessageDialog(L.T("theme.import.failed", "Could Not Import the Theme"), $"{System.IO.Path.GetFileName(path)}: {ex.Message}.")
                 .ShowDialog(owner);
             return;
         }
@@ -628,7 +630,7 @@ public sealed class ThemePanel : StackPanel
         }
         catch (Exception ex) when (ex is ArgumentException or System.IO.IOException or UnauthorizedAccessException)
         {
-            _nameText.Text = $"Не удалось сохранить тему: {ex.Message}";
+            _nameText.Text = L.T("theme.saveFailed", "Could not save the theme: {0}", ex.Message);
             return;
         }
 
@@ -645,7 +647,7 @@ public sealed class ThemePanel : StackPanel
 
         var file = await owner.StorageProvider.SaveFilePickerAsync(new FilePickerSaveOptions
         {
-            Title = "Экспорт темы",
+            Title = L.T("theme.export.title", "Export Theme"),
             SuggestedFileName = SafeFileName(Colors.Name) + ".json",
             DefaultExtension = "json",
             FileTypeChoices = [JsonFiles],
@@ -658,11 +660,11 @@ public sealed class ThemePanel : StackPanel
         try
         {
             ThemeTransfer.Write(ThemeStore.ToFile(Colors), path);
-            _nameText.Text = $"{Colors.Name} — сохранена в {System.IO.Path.GetFileName(path)}";
+            _nameText.Text = L.T("theme.exported", "{0} — saved to {1}", Colors.Name, System.IO.Path.GetFileName(path));
         }
         catch (Exception ex) when (ex is System.IO.IOException or UnauthorizedAccessException)
         {
-            _nameText.Text = $"Не удалось сохранить файл: {ex.Message}";
+            _nameText.Text = L.T("theme.fileSaveFailed", "Could not save the file: {0}", ex.Message);
         }
     }
 
@@ -684,7 +686,7 @@ public sealed class ThemePanel : StackPanel
         }
         catch (Exception ex) when (ex is ArgumentException or System.IO.IOException or UnauthorizedAccessException)
         {
-            _nameText.Text = $"Не удалось сохранить тему: {ex.Message}";
+            _nameText.Text = L.T("theme.saveFailed", "Could not save the theme: {0}", ex.Message);
             return;
         }
 
@@ -702,7 +704,7 @@ public sealed class ThemePanel : StackPanel
             return;
         }
 
-        var answer = await new ConfirmDialog("Удалить тему", $"Удалить тему «{theme.Name}»? Встроенные «Тёмная» и «Светлая» останутся.", "Удалить", null)
+        var answer = await new ConfirmDialog(L.T("theme.delete.title", "Delete Theme"), L.T("theme.delete.text", "Delete the theme “{0}”? The built-in “Dark” and “Light” stay.", theme.Name), L.T("theme.delete.button", "Delete"), null)
             .ShowDialog<ConfirmResult>(owner);
         if (answer != ConfirmResult.Save)
         {
@@ -715,7 +717,7 @@ public sealed class ThemePanel : StackPanel
         }
         catch (Exception ex) when (ex is System.IO.IOException or UnauthorizedAccessException)
         {
-            _nameText.Text = $"Не удалось удалить тему: {ex.Message}";
+            _nameText.Text = L.T("theme.deleteFailed", "Could not delete the theme: {0}", ex.Message);
             return;
         }
 

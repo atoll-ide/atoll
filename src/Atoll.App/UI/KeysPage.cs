@@ -7,6 +7,7 @@ using Avalonia.Interactivity;
 using Avalonia.Layout;
 using Avalonia.Media;
 using Atoll.Core.Commands;
+using Atoll.Core.Localization;
 
 namespace Atoll.App.UI;
 
@@ -20,7 +21,7 @@ public sealed class KeysPage : UserControl
     private readonly Action _changed;
     private readonly Action<bool> _setRecording;
     private readonly Func<Key, KeyModifiers, string?> _gestureText;
-    private readonly TextBox _filter = new() { PlaceholderText = "Найти команду или сочетание", Classes = { "sideInput" } };
+    private readonly TextBox _filter = new() { PlaceholderText = L.T("keysPage.filter", "Find a command or a shortcut"), Classes = { "sideInput" } };
     private readonly StackPanel _list = new() { Spacing = 2 };
     private string? _recordingId;
     private TopLevel? _recordingOn;
@@ -32,18 +33,18 @@ public sealed class KeysPage : UserControl
         _setRecording = setRecording;
         _gestureText = gestureText;
 
-        var title = new TextBlock { Text = "Горячие клавиши", FontSize = 18, FontWeight = FontWeight.SemiBold, Margin = new Thickness(0, 0, 0, 6) };
+        var title = new TextBlock { Text = L.T("keysPage.title", "Keyboard Shortcuts"), FontSize = 18, FontWeight = FontWeight.SemiBold, Margin = new Thickness(0, 0, 0, 6) };
         var intro = new TextBlock
         {
-            Text = "«Изменить» — и нажмите новое сочетание (Esc — отмена). Свои назначения хранятся в keybindings.json в папке данных.",
+            Text = L.T("keysPage.intro", "“Change” — then press the new shortcut (Esc — cancel). Your bindings are kept in keybindings.json in the data folder."),
             TextWrapping = TextWrapping.Wrap,
             Margin = new Thickness(0, 0, 0, 10),
         };
         intro.Classes.Add("caption");
 
-        var resetAll = new Button { Content = "Сбросить все" };
+        var resetAll = new Button { Content = L.T("keysPage.resetAll", "Reset All") };
         resetAll.Classes.Add("small");
-        ToolTip.SetTip(resetAll, "Вернуть все сочетания по умолчанию");
+        ToolTip.SetTip(resetAll, L.T("keysPage.resetAll.tip", "Restore all default shortcuts"));
         resetAll.Click += (_, _) =>
         {
             _keymap().ResetAll();
@@ -94,7 +95,7 @@ public sealed class KeysPage : UserControl
         foreach (var (gesture, others) in map.ConflictsOf(command.Id))
         {
             var names = string.Join(", ", others.Select(id => $"«{map.Commands.FirstOrDefault(c => c.Id == id)?.Title ?? id}»"));
-            var conflict = new TextBlock { Text = $"{gesture} также у {names}", TextWrapping = TextWrapping.Wrap };
+            var conflict = new TextBlock { Text = L.T("keysPage.conflict", "{0} is also used by {1}", gesture, names), TextWrapping = TextWrapping.Wrap };
             conflict.Classes.Add("error");
             text.Children.Add(conflict);
         }
@@ -102,7 +103,7 @@ public sealed class KeysPage : UserControl
         var keys = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 4, VerticalAlignment = VerticalAlignment.Center };
         if (_recordingId == command.Id)
         {
-            var wait = new TextBlock { Text = "Нажмите сочетание…", VerticalAlignment = VerticalAlignment.Center, Foreground = this.FindResource("Ide.Accent") as IBrush };
+            var wait = new TextBlock { Text = L.T("keysPage.pressShortcut", "Press a shortcut…"), VerticalAlignment = VerticalAlignment.Center, Foreground = this.FindResource("Ide.Accent") as IBrush };
             keys.Children.Add(wait);
         }
         else if (gestures.Count == 0)
@@ -122,20 +123,20 @@ public sealed class KeysPage : UserControl
         }
 
         var actions = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 4, Margin = new Thickness(12, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center };
-        actions.Children.Add(SmallButton(_recordingId == command.Id ? "Отмена" : "Изменить", () =>
+        actions.Children.Add(SmallButton(_recordingId == command.Id ? L.T("keysPage.cancel", "Cancel") : L.T("keysPage.change", "Change"), () =>
         {
             if (_recordingId == command.Id) StopRecording();
             else StartRecording(command.Id);
         }));
         if (gestures.Count > 0)
         {
-            actions.Children.Add(SmallButton("Убрать", () => Assign(command.Id, Array.Empty<string>())));
+            actions.Children.Add(SmallButton(L.T("keysPage.remove", "Remove"), () => Assign(command.Id, Array.Empty<string>())));
         }
 
         if (map.IsCustom(command.Id))
         {
-            var reset = SmallButton("Сбросить", () => Assign(command.Id, null));
-            ToolTip.SetTip(reset, command.DefaultGestures.Count > 0 ? $"По умолчанию: {string.Join(", ", command.DefaultGestures)}" : "По умолчанию сочетания нет");
+            var reset = SmallButton(L.T("keysPage.reset", "Reset"), () => Assign(command.Id, null));
+            ToolTip.SetTip(reset, command.DefaultGestures.Count > 0 ? L.T("keysPage.default", "Default: {0}", string.Join(", ", command.DefaultGestures)) : L.T("keysPage.noDefault", "No default shortcut"));
             actions.Children.Add(reset);
         }
 

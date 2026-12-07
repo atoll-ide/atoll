@@ -7,6 +7,7 @@ using Avalonia.Interactivity;
 using Atoll.App.Palette;
 using Atoll.Core.Commands;
 using Atoll.Core.Settings;
+using Atoll.Core.Localization;
 
 namespace Atoll.App;
 
@@ -114,7 +115,7 @@ public partial class MainWindow
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
-            StatusText.Text = $"Не удалось сохранить клавиши: {ex.Message}";
+            StatusText.Text = L.T("keys.saveFailed", "Could not save the key bindings: {0}", ex.Message);
         }
     }
 

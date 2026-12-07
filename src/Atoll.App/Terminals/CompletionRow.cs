@@ -2,6 +2,7 @@ using Avalonia.Media;
 using Avalonia.Media.Immutable;
 using Atoll.App.Workspace;
 using Atoll.Core.Terminal;
+using Atoll.Core.Localization;
 
 namespace Atoll.App.Terminals;
 
@@ -24,12 +25,12 @@ public sealed class CompletionRow
         Item = item;
         (Icon, IconBrush, Hint) = item.Kind switch
         {
-            CompletionKind.Folder => (FolderIcon, FileIcons.Folder, "папка"),
-            CompletionKind.File => (FileIcon, FileIcons.For(item.Label), "файл"),
-            CompletionKind.Branch => (BranchIcon, BranchBrush, "ветка"),
+            CompletionKind.Folder => (FolderIcon, FileIcons.Folder, L.T("terminal.completion.folder", "folder")),
+            CompletionKind.File => (FileIcon, FileIcons.For(item.Label), L.T("terminal.completion.file", "file")),
+            CompletionKind.Branch => (BranchIcon, BranchBrush, L.T("terminal.completion.branch", "branch")),
             CompletionKind.RemoteBranch => (BranchIcon, RemoteBrush, item.Detail ?? "remote"),
             CompletionKind.Remote => (BranchIcon, RemoteBrush, "remote"),
-            _ => (TagIcon, TagBrush, "тег"),
+            _ => (TagIcon, TagBrush, L.T("terminal.completion.tag", "tag")),
         };
     }
 

@@ -7,6 +7,7 @@ using Avalonia.Layout;
 using Avalonia.Media;
 using Atoll.Core.Extensions;
 using Atoll.Core.Rpc;
+using Atoll.Core.Localization;
 
 namespace Atoll.App.Extensions;
 
@@ -27,7 +28,7 @@ public sealed class ExtensionView : UserControl
         _viewId = viewId;
         _session = session;
         _setStatus = setStatus;
-        Content = Caption("Загрузка…");
+        Content = Caption(L.T("extension.loading", "Loading…"));
     }
 
     /// <summary>The extension was told it is open (and has not been told it was closed).</summary>
@@ -41,7 +42,7 @@ public sealed class ExtensionView : UserControl
         IsOpen = false;
         if (error is not null)
         {
-            ShowError($"Расширение остановлено: {error.Split('\n')[0]}", "Запустить снова");
+            ShowError(L.T("extension.stopped", "The extension stopped: {0}", error.Split('\n')[0]), L.T("extension.restart", "Start Again"));
         }
     }
 
@@ -80,7 +81,7 @@ public sealed class ExtensionView : UserControl
         }
         catch (Exception ex)
         {
-            ShowError($"вкладку не удалось показать: {ex.Message}");
+            ShowError(L.T("extension.showFailed", "the tab could not be shown: {0}", ex.Message));
         }
     }
 
@@ -107,13 +108,13 @@ public sealed class ExtensionView : UserControl
         }
     }
 
-    private void ShowError(string message, string retryText = "Повторить")
+    private void ShowError(string message, string? retryText = null)
     {
-        var retry = new Button { Content = retryText, HorizontalAlignment = HorizontalAlignment.Left };
+        var retry = new Button { Content = retryText ?? L.T("extension.retry", "Retry"), HorizontalAlignment = HorizontalAlignment.Left };
         retry.Classes.Add("small");
         retry.Click += (_, _) =>
         {
-            Content = Caption("Загрузка…");
+            Content = Caption(L.T("extension.loading", "Loading…"));
             _ = OpenAsync();
         };
         var panel = new StackPanel { Spacing = 8, Margin = new Thickness(12, 8) };

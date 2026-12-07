@@ -9,6 +9,7 @@ using Avalonia.Threading;
 using Atoll.App.Editor;
 using Atoll.Core.Editing;
 using Atoll.Core.Settings;
+using Atoll.Core.Localization;
 
 namespace Atoll.App;
 
@@ -36,10 +37,10 @@ public partial class MainWindow
             }
         };
 
-        Command("editor.wordWrap", "Перенос строк: включить / выключить", "Alt+Z", ToggleWordWrap);
-        Command("editor.zoomIn", "Редактор: крупнее", "Ctrl+=|Ctrl+Num+", () => ZoomEditor(+1));
-        Command("editor.zoomOut", "Редактор: мельче", "Ctrl+-|Ctrl+Num-", () => ZoomEditor(-1));
-        Command("editor.zoomReset", "Редактор: обычный размер", "Ctrl+0|Ctrl+Num0", ResetEditorZoom);
+        Command("editor.wordWrap", L.T("command.editor.wordWrap", "Word Wrap: On / Off"), "Alt+Z", ToggleWordWrap);
+        Command("editor.zoomIn", L.T("command.editor.zoomIn", "Editor: Larger Font"), "Ctrl+=|Ctrl+Num+", () => ZoomEditor(+1));
+        Command("editor.zoomOut", L.T("command.editor.zoomOut", "Editor: Smaller Font"), "Ctrl+-|Ctrl+Num-", () => ZoomEditor(-1));
+        Command("editor.zoomReset", L.T("command.editor.zoomReset", "Editor: Normal Font Size"), "Ctrl+0|Ctrl+Num0", ResetEditorZoom);
 
         ApplyEditorSettings();
     }
@@ -112,7 +113,7 @@ public partial class MainWindow
 
         EditorPrefs.FontSize = size;
         ForEachGroup(() => Editor.FontSize = size);
-        StatusText.Text = $"Размер шрифта редактора: {size:0} · Ctrl+0 — вернуть {EditorSettings.DefaultFontSize:0}";
+        StatusText.Text = L.T("editor.fontSize", "Editor font size: {0:0} · Ctrl+0 — back to {1:0}", size, EditorSettings.DefaultFontSize);
         SaveEditorSettings();
         _editorSettingsPage?.Refresh();
     }
@@ -121,7 +122,7 @@ public partial class MainWindow
     {
         EditorPrefs.FontSize = EditorSettings.DefaultFontSize;
         ForEachGroup(() => Editor.FontSize = EditorSettings.DefaultFontSize);
-        StatusText.Text = $"Размер шрифта редактора: {EditorSettings.DefaultFontSize:0}";
+        StatusText.Text = L.T("editor.fontSizeReset", "Editor font size: {0:0}", EditorSettings.DefaultFontSize);
         SaveEditorSettings();
         _editorSettingsPage?.Refresh();
     }
@@ -130,7 +131,7 @@ public partial class MainWindow
     {
         EditorPrefs.WordWrap = !EditorPrefs.WordWrap;
         ForEachGroup(() => Editor.WordWrap = EditorPrefs.WordWrap);
-        StatusText.Text = EditorPrefs.WordWrap ? "Перенос строк включён (Alt+Z)" : "Перенос строк выключен (Alt+Z)";
+        StatusText.Text = EditorPrefs.WordWrap ? L.T("editor.wordWrapOn", "Word wrap on (Alt+Z)") : L.T("editor.wordWrapOff", "Word wrap off (Alt+Z)");
         SaveEditorSettings();
         _editorSettingsPage?.Refresh();
     }

@@ -17,6 +17,7 @@ using Atoll.Core.Languages;
 using Atoll.Languages;
 using Atoll.Core.Settings;
 using Atoll.Sdk;
+using Atoll.Core.Localization;
 
 namespace Atoll.App;
 
@@ -85,8 +86,8 @@ public partial class MainWindow : IIdeHost
         {
             _settings.DisabledPlugins.Remove(id);
             StatusText.Text = _plugins.Activate(plugin, this)
-                ? $"Плагин «{plugin.Manifest.Name}» включён"
-                : $"Плагин «{plugin.Manifest.Name}» не запустился: {plugin.Error}";
+                ? L.T("plugins.enabled", "Plugin “{0}” enabled", plugin.Manifest.Name)
+                : L.T("plugins.failedToStart", "Plugin “{0}” did not start: {1}", plugin.Manifest.Name, plugin.Error);
         }
         else
         {
@@ -96,7 +97,7 @@ public partial class MainWindow : IIdeHost
             }
 
             _plugins.Deactivate(plugin);
-            StatusText.Text = $"Плагин «{plugin.Manifest.Name}» выключен";
+            StatusText.Text = L.T("plugins.disabled", "Plugin “{0}” disabled", plugin.Manifest.Name);
         }
 
         if (plugin.Manifest.Contributes is not null)
@@ -187,12 +188,14 @@ public partial class MainWindow : IIdeHost
             var row = new StackPanel { Orientation = Avalonia.Layout.Orientation.Horizontal, Spacing = 10 };
             var text = new TextBlock
             {
-                Text = $"Языковой сервер: {server.PackageList} — {(installed ? "установлен" : "не установлен, подсказок нет")}",
+                Text = installed
+                    ? L.T("plugins.server.installed", "Language server: {0} — installed", server.PackageList)
+                    : L.T("plugins.server.missing", "Language server: {0} — not installed, no code intelligence", server.PackageList),
                 VerticalAlignment = Avalonia.Layout.VerticalAlignment.Center,
                 TextWrapping = Avalonia.Media.TextWrapping.Wrap,
             };
             text.Classes.Add("caption");
-            var button = new Button { Content = installed ? "Удалить сервер" : "Установить сервер" };
+            var button = new Button { Content = installed ? L.T("plugins.server.remove", "Remove Server") : L.T("plugins.server.install", "Install Server") };
             button.Classes.Add("chip");
             var target = server;
             button.Click += (_, _) => _ = installed ? host.UninstallAsync(target) : host.InstallAsync(target);

@@ -13,6 +13,7 @@ using Atoll.Core.Plugins;
 using Atoll.Core.Settings;
 using Atoll.Core.Toolchain;
 using Atoll.Sdk;
+using Atoll.Core.Localization;
 
 namespace Atoll.App;
 
@@ -53,7 +54,7 @@ public partial class MainWindow
             _welcomeResult = null;
         }
 
-        ((IIdeHost)this).OpenView(WelcomeViewKey, "Чем занимаетесь?", new ScrollViewer { Content = _welcomeHost });
+        ((IIdeHost)this).OpenView(WelcomeViewKey, L.T("welcome.title", "What do you work on?"), new ScrollViewer { Content = _welcomeHost });
         _catalogIndex ??= Catalog.Cached();
         RefreshWelcome();
         if (CatalogUrl is { } url && !_catalogBusy &&
@@ -94,9 +95,9 @@ public partial class MainWindow
         }
 
         var content = new StackPanel { MaxWidth = 900, Margin = new Thickness(28, 22, 28, 28), Spacing = 10, HorizontalAlignment = HorizontalAlignment.Left };
-        content.Children.Add(new TextBlock { Text = "Чем занимаетесь?", FontSize = 20, FontWeight = FontWeight.SemiBold });
-        content.Children.Add(Caption("Выберите один или несколько наборов — IDE поставит для них плагины: подсветку, подсказки, запуск. "
-                                     + "Ничего лишнего не скачивается, всё можно поменять потом в «Настройки» → «Плагины»."));
+        content.Children.Add(new TextBlock { Text = L.T("welcome.title", "What do you work on?"), FontSize = 20, FontWeight = FontWeight.SemiBold });
+        content.Children.Add(Caption(L.T("welcome.intro.1", "Choose one or more bundles — the IDE will install plugins for them: highlighting, code intelligence, running.")
+                                     + L.T("welcome.intro.2", "Nothing extra is downloaded, and everything can be changed later in Settings → Plugins.")));
 
         var catalog = WelcomeCatalog;
         if (catalog is null || catalog.Bundles.Count == 0)
@@ -134,9 +135,9 @@ public partial class MainWindow
         string text;
         if (CatalogUrl is null)
         {
-            text = "Каталог плагинов ещё не подключён, поэтому выбирать пока не из чего. Можно указать свой каталог "
-                   + "(ссылка на index.json или папка с index.json и архивами) или закрыть эту вкладку — плагины включаются в «Настройки» → «Плагины».";
-            buttons.Children.Add(WelcomeButton("Адрес каталога…", primary: true, async () =>
+            text = L.T("welcome.noCatalog.1", "The plugin catalog is not connected yet, so there is nothing to choose from. You can set your own catalog")
+                   + L.T("welcome.noCatalog.2", "(a link to index.json or a folder with index.json and archives) or close this tab — plugins are enabled in Settings → Plugins.");
+            buttons.Children.Add(WelcomeButton(L.T("catalog.address", "Catalog Address…"), primary: true, async () =>
             {
                 await AskCatalogUrlAsync();
                 RefreshWelcome();
@@ -144,17 +145,18 @@ public partial class MainWindow
         }
         else if (_catalogBusy)
         {
-            text = "Загружаю список плагинов…";
+            text = L.T("catalog.loading", "Loading the list of plugins…");
         }
         else if (catalog is null)
         {
-            text = $"Список плагинов не загружен: {_catalogError ?? "нет ответа"}. Проверьте подключение к интернету.";
-            buttons.Children.Add(WelcomeButton("Повторить", primary: true, () => RefreshCatalogForWelcomeAsync()));
+            text = L.T("welcome.catalogFailed", "The plugin list was not loaded: {0}. Check the internet connection.",
+                _catalogError ?? L.T("welcome.noAnswer", "no answer"));
+            buttons.Children.Add(WelcomeButton(L.T("welcome.retry", "Retry"), primary: true, () => RefreshCatalogForWelcomeAsync()));
         }
         else
         {
-            text = "В каталоге нет наборов — плагины можно выбрать по одному в «Настройки» → «Плагины».";
-            buttons.Children.Add(WelcomeButton("Открыть «Плагины»", primary: true, () =>
+            text = L.T("welcome.noBundles", "The catalog has no bundles — plugins can be chosen one by one in Settings → Plugins.");
+            buttons.Children.Add(WelcomeButton(L.T("welcome.openPlugins", "Open Plugins"), primary: true, () =>
             {
                 CloseWelcome();
                 OpenPluginsPage();
@@ -165,7 +167,7 @@ public partial class MainWindow
         panel.Children.Add(new TextBlock { Text = text, TextWrapping = TextWrapping.Wrap });
         if (!_catalogBusy)
         {
-            buttons.Children.Add(WelcomeButton("Закрыть", primary: false, () =>
+            buttons.Children.Add(WelcomeButton(L.T("welcome.close", "Close"), primary: false, () =>
             {
                 CloseWelcome();
                 return Task.CompletedTask;
@@ -190,9 +192,9 @@ public partial class MainWindow
         }
 
         var what = string.Join(", ", entries.Select(e => e.Name));
-        var state = ready ? "уже установлено"
-            : missing.Count == 0 ? "установлено, включится"
-            : $"скачается {Megabytes(missing.Sum(e => e.Size))}";
+        var state = ready ? L.T("welcome.state.installed", "already installed")
+            : missing.Count == 0 ? L.T("welcome.state.willEnable", "installed, will be enabled")
+            : L.T("welcome.state.download", "{0} to download", Megabytes(missing.Sum(e => e.Size)));
         info.Children.Add(Caption($"{what} · {state}"));
 
         var card = new ToggleButton
@@ -224,9 +226,9 @@ public partial class MainWindow
     private Control WelcomeTools(IReadOnlyList<CatalogTool> tools)
     {
         var panel = new StackPanel { Spacing = 6, Margin = new Thickness(0, 8, 0, 0) };
-        panel.Children.Add(new TextBlock { Text = "ПРОГРАММЫ", Classes = { "header" } });
-        panel.Children.Add(Caption("Ставятся в папку IDE и видны только ей (терминалы, запуск, подсказки), системный PATH не меняется. "
-                                   + "Если подходящая программа уже есть на компьютере, IDE возьмёт её и ничего не скачает."));
+        panel.Children.Add(new TextBlock { Text = L.T("welcome.programs", "PROGRAMS"), Classes = { "header" } });
+        panel.Children.Add(Caption(L.T("welcome.programs.1", "They go into the IDE's folder and are visible only to it (terminals, runs, code intelligence); the system PATH is not changed.")
+                                   + L.T("welcome.programs.2", "If a suitable program is already on the computer, the IDE uses it and downloads nothing.")));
         var platform = ArchiveServer.PlatformKey();
         foreach (var tool in tools)
         {
@@ -234,7 +236,7 @@ public partial class MainWindow
             var size = tool.SizeFor(platform);
             var box = new CheckBox
             {
-                Content = inIde ? $"{tool.Name} — уже установлена" : size > 0 ? $"{tool.Name} · ≈ {Megabytes(size)}" : tool.Name,
+                Content = inIde ? L.T("welcome.program.installed", "{0} — already installed", tool.Name) : size > 0 ? $"{tool.Name} · ≈ {Megabytes(size)}" : tool.Name,
                 IsChecked = inIde || _welcomeTools.Contains(tool.Id),
                 IsEnabled = !inIde && !_bundlesInstalling,
             };
@@ -271,29 +273,29 @@ public partial class MainWindow
         }
         else if (_welcomeBundles.Count == 0)
         {
-            summary = "Выберите набор — или пропустите: плагины можно включить и потом.";
+            summary = L.T("welcome.summary.choose", "Choose a bundle — or skip: plugins can be enabled later too.");
         }
         else if (plan.IsEmpty)
         {
-            summary = "Всё из выбранного уже установлено и включено.";
+            summary = L.T("welcome.summary.allThere", "Everything chosen is already installed and enabled.");
         }
         else
         {
             var parts = new List<string>();
             if (plan.PluginCount > 0)
             {
-                parts.Add($"плагинов: {plan.PluginCount}");
+                parts.Add(L.T("welcome.summary.plugins", "plugins: {0}", plan.PluginCount));
             }
 
             if (plan.Tools.Count > 0)
             {
-                parts.Add($"программ: {plan.Tools.Count}");
+                parts.Add(L.T("welcome.summary.programs", "programs: {0}", plan.Tools.Count));
             }
 
-            var from = Uri.TryCreate(catalog.Source, UriKind.Absolute, out var uri) && !uri.IsFile ? uri.Host : "папки на диске";
-            summary = $"Будет установлено — {string.Join(", ", parts)}"
-                      + (plan.DownloadBytes > 0 ? $", скачается ≈ {Megabytes(plan.DownloadBytes)} с {from}; контрольные суммы проверяются." : ".")
-                      + " Языковые серверы выбранных плагинов докачаются сами.";
+            var from = Uri.TryCreate(catalog.Source, UriKind.Absolute, out var uri) && !uri.IsFile ? uri.Host : L.T("catalog.fromDisk", "a folder on disk");
+            summary = L.T("welcome.summary.install", "To be installed — {0}", string.Join(", ", parts))
+                      + (plan.DownloadBytes > 0 ? L.T("welcome.summary.download", ", ≈ {0} to download from {1}; checksums are verified.", Megabytes(plan.DownloadBytes), from) : ".")
+                      + L.T("welcome.summary.servers", " Language servers of the chosen plugins are downloaded on their own.");
         }
 
         panel.Children.Add(new TextBlock { Text = summary, TextWrapping = TextWrapping.Wrap });
@@ -301,14 +303,14 @@ public partial class MainWindow
         var buttons = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
         if (_welcomeResult is null)
         {
-            var install = WelcomeButton("Установить", primary: true, InstallBundlesAsync);
+            var install = WelcomeButton(L.T("welcome.install", "Install"), primary: true, InstallBundlesAsync);
             install.IsEnabled = !plan.IsEmpty && !_bundlesInstalling && !_catalogBusy;
             buttons.Children.Add(install);
         }
 
         if (!_bundlesInstalling)
         {
-            buttons.Children.Add(WelcomeButton(_welcomeResult is null ? "Пропустить" : "Закрыть", primary: _welcomeResult is not null, () =>
+            buttons.Children.Add(WelcomeButton(_welcomeResult is null ? L.T("welcome.skip", "Skip") : L.T("welcome.close", "Close"), primary: _welcomeResult is not null, () =>
             {
                 CloseWelcome();
                 return Task.CompletedTask;
@@ -355,7 +357,7 @@ public partial class MainWindow
 
         void Progress(string text)
         {
-            _welcomeProgress = $"{++step} из {steps}: {text}";
+            _welcomeProgress = L.T("welcome.step", "{0} of {1}: {2}", ++step, steps, text);
             RefreshWelcome();
         }
 
@@ -364,7 +366,7 @@ public partial class MainWindow
             foreach (var id in plan.Enable)
             {
                 var plugin = _plugins.Plugins.FirstOrDefault(p => p.Manifest.Id == id && !p.IsBroken);
-                Progress($"включаю «{plugin?.Manifest.Name ?? id}»…");
+                Progress(L.T("welcome.step.enable", "enabling “{0}”…", plugin?.Manifest.Name ?? id));
                 if (plugin is not null)
                 {
                     SetPluginEnabled(plugin, true);
@@ -382,7 +384,7 @@ public partial class MainWindow
 
             foreach (var entry in plan.Download)
             {
-                Progress($"скачиваю «{entry.Name}»{(entry.Size > 0 ? $" ({Megabytes(entry.Size)})" : "")}…");
+                Progress(L.T("welcome.step.download", "downloading “{0}”{1}…", entry.Name, (entry.Size > 0 ? $" ({Megabytes(entry.Size)})" : "")));
                 await InstallFromCatalogAsync(entry, askFirst: false);
                 if (_plugins.Plugins.Any(p => p.Manifest.Id == entry.Id && !p.IsBroken))
                 {
@@ -426,15 +428,15 @@ public partial class MainWindow
             _welcomeProgress = null;
         }
 
-        var result = $"Готово: установлено и включено — {done}.";
+        var result = L.T("welcome.done", "Done: installed and enabled — {0}.", done);
         if (present.Count > 0)
         {
-            result += $" Уже есть на компьютере, используется она: {string.Join(", ", present)}.";
+            result += L.T("welcome.done.present", " Already on the computer and used from there: {0}.", string.Join(", ", present));
         }
 
         if (failed.Count > 0)
         {
-            result += $" Не получилось: {string.Join(", ", failed)} — причина в строке состояния; повторить можно в «Настройки» → «Плагины» и «Инструменты».";
+            result += L.T("welcome.done.failed", " Failed: {0} — the reason is in the status bar; retry in Settings → Plugins and Tools.", string.Join(", ", failed));
         }
 
         _welcomeResult = result;

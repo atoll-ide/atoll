@@ -5,6 +5,7 @@ using Avalonia.Controls;
 using Avalonia.Layout;
 using Avalonia.Media;
 using Atoll.Sdk;
+using Atoll.Core.Localization;
 
 namespace Atoll.App;
 
@@ -42,18 +43,18 @@ public partial class MainWindow
         {
             more = new TextBlock { Text = details, TextWrapping = TextWrapping.Wrap, IsVisible = false, Margin = new Thickness(0, 6, 0, 2) };
             more.Classes.Add("caption");
-            var toggle = new Button { Content = "Подробнее" };
+            var toggle = new Button { Content = L.T("banner.more", "More") };
             toggle.Classes.Add("small");
             toggle.Click += (_, _) =>
             {
                 more.IsVisible = !more.IsVisible;
-                toggle.Content = more.IsVisible ? "Скрыть" : "Подробнее";
+                toggle.Content = more.IsVisible ? L.T("banner.less", "Hide") : L.T("banner.more", "More");
             };
             actions.Children.Add(toggle);
         }
 
         var close = new Button { Classes = { "tabClose" }, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(4, 0, 0, 0) };
-        ToolTip.SetTip(close, "Закрыть");
+        ToolTip.SetTip(close, L.T("banner.close", "Close"));
         close.Content = new Avalonia.Controls.Shapes.Path { Data = Geometry.Parse("M 0,0 L 7,7 M 7,0 L 0,7") };
         close.Click += (_, _) => CloseBanner(id, -1);
 

@@ -17,6 +17,7 @@ using TextMateSharp.Internal.Themes.Reader;
 using TextMateSharp.Internal.Types;
 using TextMateSharp.Registry;
 using TextMateSharp.Themes;
+using Atoll.Core.Localization;
 using TextMateInstall = AvaloniaEdit.TextMate.TextMate;
 
 namespace Atoll.App.Editor;
@@ -30,7 +31,7 @@ namespace Atoll.App.Editor;
 /// </summary>
 public sealed class SyntaxHighlighter
 {
-    private const string PlainText = "Текст";
+    private static string PlainText => L.T("language.plainText", "Plain Text");
 
     private readonly TextEditor _editor;
     private RegistryOptions? _options;

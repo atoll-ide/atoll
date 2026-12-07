@@ -11,6 +11,7 @@ using Atoll.App.Palette;
 using Atoll.Core.Editing;
 using Atoll.Core.Search;
 using Atoll.Sdk;
+using Atoll.Core.Localization;
 
 namespace Atoll.App;
 
@@ -29,14 +30,14 @@ public partial class MainWindow
     {
         if (ActiveFile(quiet: true) is not { } active)
         {
-            PaletteHint.Text = "Символы есть у открытого файла с кодом";
+            PaletteHint.Text = L.T("symbols.needFile", "Symbols are available for an open code file");
             return;
         }
 
         // An empty list may be from before the server started: ask again.
         if (ActiveSymbols() is not { Count: > 0 } symbols || _symbols?.Version != active.Document.Version)
         {
-            PaletteHint.Text = "Загружаю символы…";
+            PaletteHint.Text = L.T("symbols.loading", "Loading symbols…");
             if (!_symbolsLoading)
             {
                 _ = LoadSymbolsForPaletteAsync(active.Document);
@@ -52,7 +53,7 @@ public partial class MainWindow
 
         if (symbols.Count == 0)
         {
-            PaletteHint.Text = $"Символов нет: {NoServer}";
+            PaletteHint.Text = L.T("symbols.none", "No symbols: {0}", NoServer);
             return;
         }
 
@@ -73,7 +74,7 @@ public partial class MainWindow
                 (symbol.NameLine + 1).ToString(), SymbolBrush(symbol.Kind), () => GoToSymbol(s)));
         }
 
-        PaletteHint.Text = $"Символы файла: {flat.Count} · ↑↓ Enter Esc";
+        PaletteHint.Text = L.T("symbols.fileCount", "File symbols: {0} · ↑↓ Enter Esc", flat.Count);
     }
 
     private async Task LoadSymbolsForPaletteAsync(IEditorDocument document)
@@ -91,7 +92,7 @@ public partial class MainWindow
 
             if (symbols is not { Count: > 0 } && PaletteLayer.IsVisible && (PaletteInput.Text ?? "").StartsWith(SymbolPrefix))
             {
-                PaletteHint.Text = symbols is null ? $"Символов нет: {NoServer}" : "В файле нет символов";
+                PaletteHint.Text = symbols is null ? L.T("symbols.none", "No symbols: {0}", NoServer) : L.T("symbols.emptyFile", "The file has no symbols");
                 return;
             }
         }
@@ -116,7 +117,7 @@ public partial class MainWindow
     {
         if (query.Length == 0)
         {
-            PaletteHint.Text = "Введите имя класса, функции или переменной · символы ищут языковые серверы открытых файлов";
+            PaletteHint.Text = L.T("symbols.projectHint", "Type the name of a class, function or variable · symbols are found by the language servers of open files");
             return;
         }
 
@@ -128,12 +129,12 @@ public partial class MainWindow
             }
 
             PaletteHint.Text = ready.Items.Count == 0
-                ? "Ничего не найдено"
-                : $"Найдено: {ready.Items.Count}{(ready.Items.Count == MaxSymbolResults ? "+" : "")} · ↑↓ Enter Esc";
+                ? L.T("symbols.nothingFound", "Nothing found")
+                : L.T("symbols.found", "Found: {0}{1} · ↑↓ Enter Esc", ready.Items.Count, (ready.Items.Count == MaxSymbolResults ? "+" : ""));
             return;
         }
 
-        PaletteHint.Text = "Ищу…";
+        PaletteHint.Text = L.T("symbols.searching", "Searching…");
         _ = SearchWorkspaceSymbolsAsync(query);
     }
 
@@ -180,7 +181,7 @@ public partial class MainWindow
                 RefreshPalette();
                 if (results is null)
                 {
-                    PaletteHint.Text = $"Поиск символов недоступен: {NoServer}";
+                    PaletteHint.Text = L.T("symbols.projectUnavailable", "Symbol search is unavailable: {0}", NoServer);
                 }
             }
         }
@@ -196,7 +197,7 @@ public partial class MainWindow
     {
         if (ActiveFile(quiet: true) is null)
         {
-            PaletteHint.Text = "Откройте файл";
+            PaletteHint.Text = L.T("symbols.openFile", "Open a file");
             return;
         }
 
@@ -204,13 +205,13 @@ public partial class MainWindow
         var parts = query.Split(':', ',');
         if (query.Length == 0 || !int.TryParse(parts[0], out var line))
         {
-            PaletteHint.Text = $"Номер строки (1–{document.LineCount}), можно «строка:столбец»";
+            PaletteHint.Text = L.T("symbols.lineHint", "Line number (1–{0}), or “line:column”", document.LineCount);
             return;
         }
 
         var column = parts.Length > 1 && int.TryParse(parts[1], out var c) ? Math.Max(1, c) : 1;
         line = Math.Clamp(line, 1, document.LineCount);
-        _paletteItems.Add(new PaletteItem($"Перейти к строке {line}" + (column > 1 ? $", столбцу {column}" : ""), null, null, CommandIcon,
+        _paletteItems.Add(new PaletteItem(L.T("symbols.goToLine", "Go to line {0}", line) + (column > 1 ? L.T("symbols.goToColumn", ", column {0}", column) : ""), null, null, CommandIcon,
             () =>
             {
                 var target = document.GetLineByNumber(line);
@@ -219,7 +220,7 @@ public partial class MainWindow
                     Editor.TextArea.TextView.Bounds.Height / 2, 0.3);
                 Editor.Focus();
             }));
-        PaletteHint.Text = "Enter — перейти · Esc";
+        PaletteHint.Text = L.T("symbols.goHint", "Enter — go · Esc");
     }
 
     // ---------- Look ----------
@@ -232,28 +233,28 @@ public partial class MainWindow
 
     private static string SymbolKindLabel(SymbolKind kind) => kind switch
     {
-        SymbolKind.File => "файл",
-        SymbolKind.Module or SymbolKind.Package => "модуль",
-        SymbolKind.Namespace => "пространство имён",
-        SymbolKind.Class => "класс",
-        SymbolKind.Method => "метод",
-        SymbolKind.Property => "свойство",
-        SymbolKind.Field => "поле",
-        SymbolKind.Constructor => "конструктор",
-        SymbolKind.Enum => "перечисление",
-        SymbolKind.Interface => "интерфейс",
-        SymbolKind.Function => "функция",
-        SymbolKind.Variable => "переменная",
-        SymbolKind.Constant => "константа",
-        SymbolKind.EnumMember => "значение",
-        SymbolKind.Struct => "структура",
-        SymbolKind.Event => "событие",
-        SymbolKind.Operator => "оператор",
-        SymbolKind.TypeParameter => "параметр типа",
-        SymbolKind.Key => "ключ",
-        SymbolKind.Object => "объект",
-        SymbolKind.Array => "массив",
-        _ => "значение",
+        SymbolKind.File => L.T("symbol.file", "file"),
+        SymbolKind.Module or SymbolKind.Package => L.T("symbol.module", "module"),
+        SymbolKind.Namespace => L.T("symbol.namespace", "namespace"),
+        SymbolKind.Class => L.T("symbol.class", "class"),
+        SymbolKind.Method => L.T("symbol.method", "method"),
+        SymbolKind.Property => L.T("symbol.property", "property"),
+        SymbolKind.Field => L.T("symbol.field", "field"),
+        SymbolKind.Constructor => L.T("symbol.constructor", "constructor"),
+        SymbolKind.Enum => L.T("symbol.enum", "enum"),
+        SymbolKind.Interface => L.T("symbol.interface", "interface"),
+        SymbolKind.Function => L.T("symbol.function", "function"),
+        SymbolKind.Variable => L.T("symbol.variable", "variable"),
+        SymbolKind.Constant => L.T("symbol.constant", "constant"),
+        SymbolKind.EnumMember => L.T("symbol.value", "value"),
+        SymbolKind.Struct => L.T("symbol.struct", "struct"),
+        SymbolKind.Event => L.T("symbol.event", "event"),
+        SymbolKind.Operator => L.T("symbol.operator", "operator"),
+        SymbolKind.TypeParameter => L.T("symbol.typeParameter", "type parameter"),
+        SymbolKind.Key => L.T("symbol.key", "key"),
+        SymbolKind.Object => L.T("symbol.object", "object"),
+        SymbolKind.Array => L.T("symbol.array", "array"),
+        _ => L.T("symbol.value", "value"),
     };
 
     private static readonly IBrush TypeSymbolBrush = new SolidColorBrush(Color.Parse("#4EC9B0"));

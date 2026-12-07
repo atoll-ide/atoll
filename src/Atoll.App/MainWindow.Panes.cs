@@ -7,6 +7,7 @@ using Avalonia.Threading;
 using Atoll.App.Editor;
 using Atoll.App.UI;
 using Atoll.Sdk;
+using Atoll.Core.Localization;
 
 namespace Atoll.App;
 
@@ -32,7 +33,7 @@ public partial class MainWindow
         }
         catch (Exception ex)
         {
-            StatusText.Text = $"Ошибка плагина: {ex.Message}";
+            StatusText.Text = L.T("status.pluginError", "Plugin error: {0}", ex.Message);
         }
     }
 
@@ -155,8 +156,8 @@ public partial class MainWindow
         PaneModePane.IsChecked = mode == EditorPaneMode.Pane;
         if (pane is not null)
         {
-            ToolTip.SetTip(PaneModeSplit, $"Код и {pane.Title.ToLowerInvariant()} рядом");
-            ToolTip.SetTip(PaneModePane, $"{pane.Title} вместо кода");
+            ToolTip.SetTip(PaneModeSplit, L.T("panes.split", "Code and {0} side by side", pane.Title.ToLowerInvariant()));
+            ToolTip.SetTip(PaneModePane, L.T("panes.only", "{0} instead of code", pane.Title));
         }
 
         var columns = CodeGrid.ColumnDefinitions;

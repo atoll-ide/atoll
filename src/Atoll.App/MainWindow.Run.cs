@@ -13,6 +13,7 @@ using Atoll.Core.Running;
 using Atoll.Core.Terminal;
 using Atoll.Core.Toolchain;
 using Atoll.Sdk.UI;
+using Atoll.Core.Localization;
 
 namespace Atoll.App;
 
@@ -42,11 +43,11 @@ public partial class MainWindow
     private void InitRun()
     {
         UpdateRunButton();
-        Command("run.start", "Запустить", "F5", () => _ = StartRunAsync());
-        Command("run.stop", "Остановить запуск", "Shift+F5", StopRun, when: () => IsRunning);
-        Command("run.configure", "Изменить конфигурации запуска (.ide/run.json)", null, () => _ = EditRunConfigurationsAsync());
-        Command("run.nextLocation", "К следующей ошибке из вывода запуска", "F8", () => _ = GoToRunLocationAsync(+1), when: () => _runLocations.Count > 0);
-        Command("run.previousLocation", "К предыдущей ошибке из вывода запуска", "Shift+F8", () => _ = GoToRunLocationAsync(-1), when: () => _runLocations.Count > 0);
+        Command("run.start", L.T("command.run.start", "Run"), "F5", () => _ = StartRunAsync());
+        Command("run.stop", L.T("command.run.stop", "Stop the Run"), "Shift+F5", StopRun, when: () => IsRunning);
+        Command("run.configure", L.T("command.run.configure", "Edit Run Configurations (.ide/run.json)"), null, () => _ = EditRunConfigurationsAsync());
+        Command("run.nextLocation", L.T("command.run.nextLocation", "Next Error from the Run Output"), "F8", () => _ = GoToRunLocationAsync(+1), when: () => _runLocations.Count > 0);
+        Command("run.previousLocation", L.T("command.run.previousLocation", "Previous Error from the Run Output"), "Shift+F8", () => _ = GoToRunLocationAsync(-1), when: () => _runLocations.Count > 0);
     }
 
     /// <summary>Opens the next (or previous) place the last run printed, going round; the status bar shows its message.</summary>
@@ -61,9 +62,9 @@ public partial class MainWindow
         var location = _runLocations[_runLocationIndex];
         var column = Math.Max(0, location.Column - 1);
         await NavigateToAsync(new Atoll.Sdk.SourceLocation(location.Path, location.Line - 1, column, location.Line - 1, column));
-        StatusText.Text = $"{_runLocationIndex + 1} из {_runLocations.Count} · {location}"
+        StatusText.Text = L.T("run.location", "{0} of {1} · {2}", _runLocationIndex + 1, _runLocations.Count, location)
                           + (location.Message.Length > 0 ? $" · {location.Severity}: {location.Message}" : "")
-                          + " · F8 / Shift+F8 — дальше / назад";
+                          + L.T("run.location.keys", " · F8 / Shift+F8 — next / back");
     }
 
     private void OnRunClick(object? sender, RoutedEventArgs e)
@@ -81,9 +82,9 @@ public partial class MainWindow
     private void UpdateRunButton()
     {
         RunButton.Content = IconView.Create(IsRunning ? Icons.Stop : Icons.Play, 17);
-        ToolTip.SetTip(RunButton, IsRunning ? "Остановить (Shift+F5)" : "Запустить (F5)");
-        Avalonia.Automation.AutomationProperties.SetName(RunButton, IsRunning ? "Остановить" : "Запустить");
-        RunTargetText.Text = _runTarget ?? "Текущий файл";
+        ToolTip.SetTip(RunButton, IsRunning ? L.T("run.stop.tip", "Stop (Shift+F5)") : L.T("run.start.tip", "Run (F5)"));
+        Avalonia.Automation.AutomationProperties.SetName(RunButton, IsRunning ? L.T("run.stop", "Stop") : L.T("run.start", "Run"));
+        RunTargetText.Text = _runTarget ?? L.T("run.currentFile", "Current File");
     }
 
     /// <summary>The list under the ▾: the current file, the project's configurations, editing them, stopping.</summary>
@@ -93,7 +94,7 @@ public partial class MainWindow
         var file = _active?.FilePath;
         var current = new MenuItem
         {
-            Header = file is null ? "Текущий файл" : $"Текущий файл · {Path.GetFileName(file)}",
+            Header = file is null ? L.T("run.currentFile", "Current File") : L.T("run.currentFile.named", "Current File · {0}", Path.GetFileName(file)),
             Icon = _runTarget is null ? new TextBlock { Text = "✓" } : null,
         };
         current.Click += (_, _) => SelectRunTarget(null);
@@ -123,18 +124,18 @@ public partial class MainWindow
             }
             catch (RunException ex)
             {
-                menu.Items.Add(new MenuItem { Header = "Ошибка в .ide/run.json: " + ex.Message, IsEnabled = false });
+                menu.Items.Add(new MenuItem { Header = L.T("run.jsonError", "Error in .ide/run.json:") + ex.Message, IsEnabled = false });
             }
         }
 
         menu.Items.Add(new Separator());
-        var edit = new MenuItem { Header = "Изменить конфигурации…", IsEnabled = _tree.RootPath is not null };
-        ToolTip.SetTip(edit, _tree.RootPath is null ? "Конфигурации хранятся в папке проекта — откройте папку" : ".ide/run.json в папке проекта");
+        var edit = new MenuItem { Header = L.T("run.editConfigurations", "Edit Configurations…"), IsEnabled = _tree.RootPath is not null };
+        ToolTip.SetTip(edit, _tree.RootPath is null ? L.T("run.editConfigurations.noFolder", "Configurations live in the project folder — open a folder") : L.T("run.editConfigurations.tip", ".ide/run.json in the project folder"));
         edit.Click += (_, _) => _ = EditRunConfigurationsAsync();
         menu.Items.Add(edit);
         if (IsRunning)
         {
-            var stop = new MenuItem { Header = "Остановить", InputGesture = new Avalonia.Input.KeyGesture(Avalonia.Input.Key.F5, Avalonia.Input.KeyModifiers.Shift) };
+            var stop = new MenuItem { Header = L.T("run.stop", "Stop"), InputGesture = new Avalonia.Input.KeyGesture(Avalonia.Input.Key.F5, Avalonia.Input.KeyModifiers.Shift) };
             stop.Click += (_, _) => StopRun();
             menu.Items.Add(stop);
         }
@@ -153,7 +154,7 @@ public partial class MainWindow
     {
         if (_tree.RootPath is not { } root)
         {
-            StatusText.Text = "Конфигурации запуска хранятся в папке проекта: откройте папку (Ctrl+O)";
+            StatusText.Text = L.T("run.configurations.noFolder", "Run configurations live in the project folder: open a folder (Ctrl+O)");
             return;
         }
 
@@ -173,7 +174,7 @@ public partial class MainWindow
         // A run executes the project's own configurations and build: only in a trusted folder (S3).
         if (TrustTarget() is { } folder && !_settings.IsTrusted(folder))
         {
-            StatusText.Text = "Запуск выключен в ограниченном режиме: сначала доверьте папку";
+            StatusText.Text = L.T("run.restricted", "Run is off in restricted mode: trust the folder first");
             await AskTrustAsync();
             if (!_settings.IsTrusted(folder))
             {
@@ -193,7 +194,7 @@ public partial class MainWindow
         }
         catch (RunException ex)
         {
-            StatusText.Text = "Не запущено: " + ex.Message;
+            StatusText.Text = L.T("run.notStarted", "Not started:") + ex.Message;
             return;
         }
 
@@ -213,7 +214,7 @@ public partial class MainWindow
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
-            StatusText.Text = "Не запущено: " + ex.Message;
+            StatusText.Text = L.T("run.notStarted", "Not started:") + ex.Message;
             return;
         }
 
@@ -235,8 +236,8 @@ public partial class MainWindow
         _runClock.Restart();
         UpdateRunButton();
         StatusText.Text = plan.Steps.Count > 1
-            ? $"Запуск: {plan.Name} ({string.Join(" → ", plan.Steps.Select(s => s.Title))})"
-            : $"Запуск: {plan.Name}";
+            ? L.T("run.starting.steps", "Run: {0} ({1})", plan.Name, string.Join(" → ", plan.Steps.Select(s => s.Title)))
+            : L.T("run.starting", "Run: {0}", plan.Name);
         await session.StartAsync(plan.WorkingDirectory);
     }
 
@@ -248,7 +249,7 @@ public partial class MainWindow
         {
             if (root is null)
             {
-                StatusText.Text = "Не запущено: конфигурации берутся из папки проекта, а она не открыта";
+                StatusText.Text = L.T("run.notStarted.noFolder", "Not started: configurations come from the project folder, and no folder is open");
                 return null;
             }
 
@@ -258,11 +259,11 @@ public partial class MainWindow
             return configured.Compiler switch
             {
                 RunCompiler.Default when projectCompiler is null =>
-                    throw new RunException("нет компилятора C/C++ — установите его в «Настройки» → «Инструменты» → C++"),
+                    throw new RunException(L.T("run.noCompiler", "no C/C++ compiler — install one in Settings → Tools → C++")),
                 RunCompiler.Default => configured with { Setup = projectCompiler == CppCompilers.Msvc ? msvc : null },
                 RunCompiler.Msvc => configured with
                 {
-                    Setup = msvc ?? throw new RunException("этот проект собирается компилятором Microsoft (MSVC), а он не установлен — «Настройки» → «Инструменты» → C++"),
+                    Setup = msvc ?? throw new RunException(L.T("run.needsMsvc", "this project is built with the Microsoft compiler (MSVC), which is not installed — Settings → Tools → C++")),
                 },
                 RunCompiler.Preset => configured with { Setup = msvc },
                 _ => configured,
@@ -271,7 +272,7 @@ public partial class MainWindow
 
         if (_active?.FilePath is not { } file)
         {
-            StatusText.Text = "Нечего запускать: откройте файл или выберите конфигурацию в списке рядом с ▶";
+            StatusText.Text = L.T("run.nothing", "Nothing to run: open a file or choose a configuration in the list next to ▶");
             return null;
         }
 
@@ -289,7 +290,7 @@ public partial class MainWindow
         }
 
         var languageName = _languages.FindById(language)?.Name ?? Path.GetExtension(file);
-        StatusText.Text = $"Не запущено: для «{languageName}» нет запуска — включите плагин языка или опишите конфигурацию («Изменить конфигурации…» у ▶)";
+        StatusText.Text = L.T("run.noRunner", "Not started: there is no way to run “{0}” — enable the language plugin or describe a configuration (“Edit Configurations…” next to ▶)", languageName);
         return null;
     }
 
@@ -304,7 +305,7 @@ public partial class MainWindow
         if (report.CppInstance?.VcVarsAll is { } vcvars)
         {
             var architecture = VisualStudioLocator.VcVarsArchitecture(System.Runtime.InteropServices.RuntimeInformation.OSArchitecture);
-            return (compiler, new RunSetup(vcvars, new[] { architecture }, "Компилятор Microsoft (vcvarsall)"));
+            return (compiler, new RunSetup(vcvars, new[] { architecture }, L.T("run.msvcSetup", "Microsoft compiler (vcvarsall)")));
         }
 
         return (compiler, null);
@@ -357,7 +358,7 @@ public partial class MainWindow
         var captured = await _msvcEnvironment;
         if (captured.Environment is null)
         {
-            StatusText.Text = $"C/C++: окружение компилятора Microsoft не получено ({captured.Error}) — clangd запущен без него";
+            StatusText.Text = L.T("run.msvcEnvFailed", "C/C++: the Microsoft compiler environment was not captured ({0}) — clangd started without it", captured.Error);
             _msvcEnvironment = null; // asked again next time
         }
 
@@ -369,7 +370,7 @@ public partial class MainWindow
         if (_runSession is { HasExited: false } session)
         {
             session.Stop();
-            StatusText.Text = "Останавливаю…";
+            StatusText.Text = L.T("run.stopping", "Stopping…");
         }
     }
 
@@ -377,15 +378,15 @@ public partial class MainWindow
     private void OnRunExited(TerminalSession session, int exitCode)
     {
         var elapsed = _runClock.Elapsed;
-        var time = elapsed.TotalSeconds < 10 ? $"{elapsed.TotalSeconds:0.0} с" : $"{elapsed.TotalSeconds:0} с";
+        var time = elapsed.TotalSeconds < 10 ? L.T("run.seconds.short", "{0:0.0} s", elapsed.TotalSeconds) : L.T("run.seconds", "{0:0} s", elapsed.TotalSeconds);
         var stopped = exitCode == TerminalSession.StoppedExitCode;
-        var how = stopped ? "Остановлено" : exitCode == 0 ? "Завершено" : $"Завершено с кодом {exitCode}";
+        var how = stopped ? L.T("run.stopped", "Stopped") : exitCode == 0 ? L.T("run.finished", "Finished") : L.T("run.finishedWithCode", "Finished with code {0}", exitCode);
         session.WriteNotice($"{how} · {time}");
         session.Title = (stopped ? "■ " : exitCode == 0 ? "✓ " : "✗ ") + session.Profile.Name.TrimStart('▶', ' ');
         if (session == _runSession)
         {
-            StatusText.Text = stopped ? $"Запуск остановлен · {time}"
-                : exitCode == 0 ? $"Запуск завершён · {time}" : $"Запуск завершён с кодом {exitCode} · {time}";
+            StatusText.Text = stopped ? L.T("run.status.stopped", "Run stopped · {0}", time)
+                : exitCode == 0 ? L.T("run.status.finished", "Run finished · {0}", time) : L.T("run.status.finishedWithCode", "Run finished with code {0} · {1}", exitCode, time);
 
             // Compiler errors and tracebacks in the output: F8 goes to them.
             _runLocations = OutputLocations.Find(session.ReadAllLines(), _runFolder ?? Environment.CurrentDirectory);
@@ -393,10 +394,10 @@ public partial class MainWindow
             if (_runLocations.Count > 0)
             {
                 var errors = _runLocations.Count(l => l.IsError);
-                var what = errors == _runLocations.Count ? $"ошибок: {errors}"
-                    : errors == 0 ? $"предупреждений: {_runLocations.Count}"
-                    : $"ошибок: {errors}, предупреждений: {_runLocations.Count - errors}";
-                StatusText.Text += $" · {what} · F8 — к первой";
+                var what = errors == _runLocations.Count ? L.T("run.errors", "errors: {0}", errors)
+                    : errors == 0 ? L.T("run.warnings", "warnings: {0}", _runLocations.Count)
+                    : L.T("run.errorsAndWarnings", "errors: {0}, warnings: {1}", errors, _runLocations.Count - errors);
+                StatusText.Text += L.T("run.locationsHint", " · {0} · F8 — to the first", what);
             }
             DeleteRunScript();
             UpdateRunButton();

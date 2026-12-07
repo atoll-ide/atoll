@@ -7,6 +7,7 @@ using System.Threading.Tasks;
 using Atoll.App.UI;
 using Atoll.Core.Toolchain;
 using Atoll.Languages.Tools;
+using Atoll.Core.Localization;
 
 namespace Atoll.App;
 
@@ -68,17 +69,17 @@ public partial class MainWindow
         {
             var together = requirements.Count == 0
                 ? ""
-                : " Вместе с ним: " + string.Join(", ", requirements.Select(r => $"{r.Name} {r.Version}{SizeText(r, " (≈ {0})")}")) + ".";
+                : L.T("tools.alsoInstalls", " Together with it:") + string.Join(", ", requirements.Select(r => $"{r.Name} {r.Version}{SizeText(r, " (≈ {0})")}")) + ".";
             // A strip with the same id replaces the previous one (that one answers -1).
             var answer = await ShowBanner("tool-" + definition.Id,
-                (reason ?? $"Нужна программа {definition.Name}") + $". Скачать {definition.Name} {definition.Version}{SizeText(definition, " (≈ {0})")} в папку IDE?" + together,
-                new[] { "Установить", "Не сейчас" },
+                (reason ?? L.T("tools.needsProgram", "Needs the program {0}", definition.Name)) + L.T("tools.downloadPrompt", ". Download {0} {1}{2} into the IDE's folder?", definition.Name, definition.Version, SizeText(definition, " (≈ {0})")) + together,
+                new[] { L.T("tools.install", "Install"), L.T("tools.notNow", "Not Now") },
                 ToolDetails(definition));
             if (answer != 0)
             {
                 if (answer == 1)
                 {
-                    StatusText.Text = $"{definition.Name} не установлен · установить можно в «Настройки» → «Инструменты»";
+                    StatusText.Text = L.T("tools.notInstalled.later", "{0} is not installed · it can be installed in Settings → Tools", definition.Name);
                 }
 
                 return false;
@@ -99,7 +100,7 @@ public partial class MainWindow
             {
                 if (!await InstallToolAsync(requirement, askFirst: false))
                 {
-                    StatusText.Text = $"{definition.Name} не установлен: сначала нужен {requirement.Name}";
+                    StatusText.Text = L.T("tools.needsFirst", "{0} is not installed: {1} is needed first", definition.Name, requirement.Name);
                     return false;
                 }
             }
@@ -110,11 +111,11 @@ public partial class MainWindow
             ToolDefinition release;
             if (definition.Releases is not null)
             {
-                StatusText.Text = $"Узнаю последнюю версию {definition.Name} {definition.Version}…";
+                StatusText.Text = L.T("tools.findingLatest", "Finding the latest version of {0} {1}…", definition.Name, definition.Version);
                 var (found, problem) = await ToolInstaller.ResolveAsync(definition, CancellationToken.None);
                 if (found is null)
                 {
-                    StatusText.Text = $"{definition.Name} не установлен: {problem}";
+                    StatusText.Text = L.T("tools.notInstalled", "{0} is not installed: {1}", definition.Name, problem);
                     return false;
                 }
 
@@ -126,9 +127,9 @@ public partial class MainWindow
             }
 
             var total = release.ForThisMachine()?.Size ?? 0;
-            StatusText.Text = $"Скачиваю {release.Name} {release.Version}…";
+            StatusText.Text = L.T("tools.downloading", "Downloading {0} {1}…", release.Name, release.Version);
             var progress = new Progress<long>(bytes => StatusText.Text =
-                $"Скачиваю {release.Name} {release.Version}: {Megabytes(bytes)}" + (total > 0 ? $" из {Megabytes(total)}" : "") + "…");
+                L.T("tools.downloading.bytes", "Downloading {0} {1}: {2}", release.Name, release.Version, Megabytes(bytes)) + (total > 0 ? L.T("tools.downloading.total", " of {0}", Megabytes(total)) : "") + "…");
 
             string? error;
             try
@@ -142,7 +143,7 @@ public partial class MainWindow
 
             if (error is not null)
             {
-                StatusText.Text = $"{release.Name} не установлен: {error}";
+                StatusText.Text = L.T("tools.notInstalled", "{0} is not installed: {1}", release.Name, error);
                 return false;
             }
 
@@ -150,7 +151,7 @@ public partial class MainWindow
             _toolchain = null; // the page's search sees the new copy
             StatusText.Text = await ToolInstaller.VerifyAsync(release, CancellationToken.None) is { } trouble
                 ? trouble
-                : $"{release.Name} {release.Version} установлен · виден в новых терминалах и при запуске";
+                : L.T("tools.installed", "{0} {1} installed · visible in new terminals and runs", release.Name, release.Version);
             return true;
         }
         finally
@@ -199,9 +200,9 @@ public partial class MainWindow
     /// <summary>The user's "Удалить" on the tools page: asks, then deletes the IDE's copy.</summary>
     private async Task RemoveToolAsync(InstalledTool tool)
     {
-        var answer = await new Atoll.Sdk.UI.ConfirmDialog("Удалить программу",
-                $"Удалить {tool.Name} {tool.Version} из папки IDE? Будет удалена папка:\n{tool.Folder}\n\nПрограммы, установленные в системе, не затрагиваются.",
-                "Удалить", null)
+        var answer = await new Atoll.Sdk.UI.ConfirmDialog(L.T("tools.remove.title", "Remove Program"),
+                L.T("tools.remove.text", "Remove {0} {1} from the IDE's folder? This folder will be deleted:\n{2}\n\nPrograms installed in the system are not affected.", tool.Name, tool.Version, tool.Folder),
+                L.T("tools.remove.button", "Remove"), null)
             .ShowDialog<Atoll.Sdk.UI.ConfirmResult>(this);
         if (answer != Atoll.Sdk.UI.ConfirmResult.Save)
         {
@@ -211,7 +212,7 @@ public partial class MainWindow
         // Stop what the tool left running from its folder (dotnet's build servers hold its files).
         if (tool.BeforeRemove.Count > 0)
         {
-            StatusText.Text = $"Останавливаю процессы {tool.Name}…";
+            StatusText.Text = L.T("tools.stopping", "Stopping processes of {0}…", tool.Name);
             var arguments = string.Join(" ", tool.BeforeRemove.Select(a => a.Contains(' ') ? $"\"{a}\"" : a));
             await ToolchainLookup.System.Run(tool.Executable, arguments, TimeSpan.FromSeconds(30), CancellationToken.None);
         }
@@ -225,8 +226,8 @@ public partial class MainWindow
         ApplyToolEnvironment();
         _toolchain = null;
         StatusText.Text = error is null
-            ? $"{name} {version} удалён из папки IDE"
-            : $"{name} не удалён: {error}";
+            ? L.T("tools.removed", "{0} {1} removed from the IDE's folder", name, version)
+            : L.T("tools.removeFailed", "{0} was not removed: {1}", name, error);
         ToolsChanged?.Invoke();
     }
 
@@ -253,8 +254,8 @@ public partial class MainWindow
         foreach (var status in statuses.Where(s => !s.IsUsable && s.CanInstall))
         {
             var reason = status.SystemTooOld
-                ? $"Плагину «{plugin}» нужен {status.Definition.Name} {status.Definition.MinVersion} или новее, на компьютере {status.SystemCopy!.Version}"
-                : $"Плагину «{plugin}» нужна программа {status.Definition.Name}, на компьютере её нет";
+                ? L.T("tools.tooOld", "The plugin “{0}” needs {1} {2} or newer; the computer has {3}", plugin, status.Definition.Name, status.Definition.MinVersion, status.SystemCopy!.Version)
+                : L.T("tools.missing", "The plugin “{0}” needs the program {1}; the computer does not have it", plugin, status.Definition.Name);
             _ = InstallToolAsync(status.Definition, askFirst: true, reason);
         }
     }
@@ -265,20 +266,20 @@ public partial class MainWindow
         var lines = new List<string>();
         if (definition.ForThisMachine() is { } download && Uri.TryCreate(download.Url, UriKind.Absolute, out var uri))
         {
-            var what = Atoll.Languages.Lsp.VerifiedDownload.KindOf(download.Url) == Atoll.Languages.Lsp.ArchiveKind.File ? "Файл проверяется" : "Архив проверяется";
-            lines.Add($"Откуда: {uri.Host}{SizeText(definition, ", {0}")}. {what} по SHA-256.");
+            var what = Atoll.Languages.Lsp.VerifiedDownload.KindOf(download.Url) == Atoll.Languages.Lsp.ArchiveKind.File ? L.T("tools.verify.file", "The file is verified") : L.T("tools.verify.archive", "The archive is verified");
+            lines.Add(L.T("tools.details.from", "From: {0}{1}. {2} with SHA-256.", uri.Host, SizeText(definition, ", {0}"), what));
         }
         else if (definition.Releases is { } releases)
         {
-            lines.Add($"Откуда: последний выпуск {definition.Name} {releases.Channel} с {releases.Host} (≈ {Megabytes(releases.Size)}); "
-                      + $"версия и контрольная сумма {releases.HashName} берутся из официального списка выпусков.");
+            lines.Add(L.T("tools.details.release", "From: the latest release of {0} {1} from {2} (≈ {3});", definition.Name, releases.Channel, releases.Host, Megabytes(releases.Size))
+                      + L.T("tools.details.releaseHash", "the version and the {0} checksum come from the official list of releases.", releases.HashName));
         }
 
-        var folder = definition.Releases is null ? definition.Key : definition.Id + "@<версия>";
-        lines.Add($"Куда: {Path.Combine(ToolStore.DefaultFolder, folder)}. Программа видна только IDE (терминалы, запуск, языковые серверы), системный PATH не меняется.");
+        var folder = definition.Releases is null ? definition.Key : definition.Id + L.T("tools.details.versionSuffix", "@<version>");
+        lines.Add(L.T("tools.details.to", "To: {0}. The program is visible only to the IDE (terminals, runs, language servers); the system PATH is not changed.", Path.Combine(ToolStore.DefaultFolder, folder)));
         if (definition.License is { Length: > 0 } license)
         {
-            lines.Add($"Лицензия: {license}");
+            lines.Add(L.T("tools.details.license", "License: {0}", license));
         }
 
         if (definition.Notice is { Length: > 0 } notice)

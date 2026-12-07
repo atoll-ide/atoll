@@ -7,6 +7,7 @@ using Avalonia.Controls.Primitives;
 using Avalonia.Layout;
 using Avalonia.Media;
 using Atoll.Core.Settings;
+using Atoll.Core.Localization;
 
 namespace Atoll.App.UI;
 
@@ -32,13 +33,13 @@ public sealed class EditorSettingsPage : UserControl
     public void Refresh()
     {
         _content.Children.Clear();
-        _content.Children.Add(new TextBlock { Text = "Редактор", FontSize = 18, FontWeight = FontWeight.SemiBold, Margin = new Thickness(0, 0, 0, 6) });
-        var intro = Caption("Применяется сразу. Отступы, найденные в самом файле, важнее отступов по умолчанию.");
+        _content.Children.Add(new TextBlock { Text = L.T("editorPage.title", "Editor"), FontSize = 18, FontWeight = FontWeight.SemiBold, Margin = new Thickness(0, 0, 0, 6) });
+        var intro = Caption(L.T("editorPage.intro", "Applied at once. Indentation found in the file itself wins over the default."));
         intro.Margin = new Thickness(0, 0, 0, 12);
         _content.Children.Add(intro);
 
         // ---- Font ----
-        _content.Children.Add(Header("ШРИФТ"));
+        _content.Children.Add(Header(L.T("editorPage.font", "FONT")));
         var fonts = new WrapPanel { Orientation = Orientation.Horizontal };
         foreach (var font in InstalledFonts())
         {
@@ -49,35 +50,35 @@ public sealed class EditorSettingsPage : UserControl
         }
 
         _content.Children.Add(fonts);
-        _content.Children.Add(Row("Размер", "Ctrl+колесо мыши, Ctrl+= и Ctrl+− в редакторе; Ctrl+0 — 13.", SizeStepper()));
+        _content.Children.Add(Row(L.T("editorPage.size", "Size"), L.T("editorPage.size.hint", "Ctrl+mouse wheel, Ctrl+= and Ctrl+− in the editor; Ctrl+0 — 13."), SizeStepper()));
 
         // ---- Indentation ----
-        _content.Children.Add(Header("ОТСТУПЫ ПО УМОЛЧАНИЮ", top: 14));
-        _content.Children.Add(Row("Символ", "Для новых файлов и файлов без явных отступов.", Segments(new[]
+        _content.Children.Add(Header(L.T("editorPage.indent", "DEFAULT INDENTATION"), top: 14));
+        _content.Children.Add(Row(L.T("editorPage.indent.char", "Character"), L.T("editorPage.indent.char.hint", "For new files and files without clear indentation."), Segments(new[]
         {
-            ("Пробелы", _prefs.InsertSpaces, (Action)(() => Set(p => p.InsertSpaces = true))),
-            ("Табуляция", !_prefs.InsertSpaces, () => Set(p => p.InsertSpaces = false)),
+            (L.T("editorPage.indent.spaces", "Spaces"), _prefs.InsertSpaces, (Action)(() => Set(p => p.InsertSpaces = true))),
+            (L.T("editorPage.indent.tabs", "Tabs"), !_prefs.InsertSpaces, () => Set(p => p.InsertSpaces = false)),
         })));
-        _content.Children.Add(Row("Ширина", null, Segments(EditorSettings.TabSizes
+        _content.Children.Add(Row(L.T("editorPage.indent.width", "Width"), null, Segments(EditorSettings.TabSizes
             .Select(n => ($"{n}", _prefs.TabSize == n, (Action)(() => Set(p => p.TabSize = n)))).ToList())));
 
         // ---- View ----
-        _content.Children.Add(Header("ВИД", top: 14));
-        _content.Children.Add(Row("Перенос длинных строк", "Alt+Z в редакторе.", Toggle(_prefs.WordWrap, v => Set(p => p.WordWrap = v))));
-        _content.Children.Add(Row("Показывать пробелы и табуляцию", "Точки и стрелки на месте невидимых символов.", Toggle(_prefs.ShowWhitespace, v => Set(p => p.ShowWhitespace = v))));
-        _content.Children.Add(Row("Подсвечивать строку с курсором", null, Toggle(_prefs.HighlightCurrentLine, v => Set(p => p.HighlightCurrentLine = v))));
-        _content.Children.Add(Row("Линейка", "Вертикальная черта на этой колонке — граница длины строки.", Segments(EditorSettings.Rulers
-            .Select(n => (n == 0 ? "Нет" : $"{n}", _prefs.Ruler == n, (Action)(() => Set(p => p.Ruler = n)))).ToList())));
+        _content.Children.Add(Header(L.T("editorPage.view", "VIEW"), top: 14));
+        _content.Children.Add(Row(L.T("editorPage.wordWrap", "Wrap long lines"), L.T("editorPage.wordWrap.hint", "Alt+Z in the editor."), Toggle(_prefs.WordWrap, v => Set(p => p.WordWrap = v))));
+        _content.Children.Add(Row(L.T("editorPage.whitespace", "Show spaces and tabs"), L.T("editorPage.whitespace.hint", "Dots and arrows in place of invisible characters."), Toggle(_prefs.ShowWhitespace, v => Set(p => p.ShowWhitespace = v))));
+        _content.Children.Add(Row(L.T("editorPage.currentLine", "Highlight the line with the cursor"), null, Toggle(_prefs.HighlightCurrentLine, v => Set(p => p.HighlightCurrentLine = v))));
+        _content.Children.Add(Row(L.T("editorPage.ruler", "Ruler"), L.T("editorPage.ruler.hint", "A vertical line at this column — the line length limit."), Segments(EditorSettings.Rulers
+            .Select(n => (n == 0 ? L.T("editorPage.ruler.none", "None") : $"{n}", _prefs.Ruler == n, (Action)(() => Set(p => p.Ruler = n)))).ToList())));
 
         // ---- Saving ----
-        _content.Children.Add(Header("СОХРАНЕНИЕ", top: 14));
-        _content.Children.Add(Row("Автосохранение",
-            "Без форматирования при сохранении. Осторожно с «Отправлять на сервер при сохранении»: каждое автосохранение уйдёт на сервер.",
+        _content.Children.Add(Header(L.T("editorPage.saving", "SAVING"), top: 14));
+        _content.Children.Add(Row(L.T("editorPage.autoSave", "Auto save"),
+            L.T("editorPage.autoSave.hint", "No formatting on save. Careful with “Upload to the server on save”: every auto save goes to the server."),
             Segments(new[]
             {
-                ("Выкл.", _prefs.AutoSave == AutoSaveMode.Off, (Action)(() => Set(p => p.AutoSave = AutoSaveMode.Off))),
-                ($"Через {_prefs.AutoSaveDelaySeconds} с", _prefs.AutoSave == AutoSaveMode.AfterDelay, () => Set(p => p.AutoSave = AutoSaveMode.AfterDelay)),
-                ("При уходе из окна", _prefs.AutoSave == AutoSaveMode.OnFocusLost, () => Set(p => p.AutoSave = AutoSaveMode.OnFocusLost)),
+                (L.T("editorPage.autoSave.off", "Off"), _prefs.AutoSave == AutoSaveMode.Off, (Action)(() => Set(p => p.AutoSave = AutoSaveMode.Off))),
+                (L.T("editorPage.autoSave.delay", "After {0} s", _prefs.AutoSaveDelaySeconds), _prefs.AutoSave == AutoSaveMode.AfterDelay, () => Set(p => p.AutoSave = AutoSaveMode.AfterDelay)),
+                (L.T("editorPage.autoSave.focus", "When leaving the window"), _prefs.AutoSave == AutoSaveMode.OnFocusLost, () => Set(p => p.AutoSave = AutoSaveMode.OnFocusLost)),
             })));
     }
 
@@ -138,7 +139,7 @@ public sealed class EditorSettingsPage : UserControl
 
     private static Control Toggle(bool value, Action<bool> set)
     {
-        var toggle = new ToggleButton { Content = value ? "Включено" : "Выключено", IsChecked = value, MinWidth = 104, HorizontalContentAlignment = HorizontalAlignment.Center };
+        var toggle = new ToggleButton { Content = value ? L.T("editorPage.on", "On") : L.T("editorPage.off", "Off"), IsChecked = value, MinWidth = 104, HorizontalContentAlignment = HorizontalAlignment.Center };
         toggle.Classes.Add("chip");
         toggle.IsCheckedChanged += (_, _) => set(toggle.IsChecked == true);
         return toggle;

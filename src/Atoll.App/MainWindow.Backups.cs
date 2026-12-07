@@ -8,6 +8,7 @@ using AvaloniaEdit.Document;
 using Atoll.App.Editor;
 using Atoll.Core.Files;
 using Atoll.Core.Settings;
+using Atoll.Core.Localization;
 
 namespace Atoll.App;
 
@@ -168,8 +169,8 @@ public partial class MainWindow
         if (!File.Exists(backup.Path))
         {
             var answer = await ShowBanner("restore:" + backup.Path,
-                $"Несохранённые правки «{name}» остались после аварийного закрытия, но самого файла больше нет ({backup.Path}).",
-                ["Создать файл с правками", "Выбросить правки"]);
+                L.T("backups.fileGone", "Unsaved edits of “{0}” were left after a crash, but the file itself is gone ({1}).", name, backup.Path),
+                [L.T("backups.createFile", "Create the File with the Edits"), L.T("backups.discard", "Discard the Edits")]);
             if (answer != 0)
             {
                 return false;
@@ -182,7 +183,7 @@ public partial class MainWindow
             }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
             {
-                StatusText.Text = $"Не удалось создать {name}: {ex.Message}";
+                StatusText.Text = L.T("backups.createFailed", "Could not create {0}: {1}", name, ex.Message);
                 return false;
             }
 
@@ -193,8 +194,8 @@ public partial class MainWindow
         if (backup.DiskChanged)
         {
             var answer = await ShowBanner("restore:" + backup.Path,
-                $"Несохранённые правки «{name}» остались после аварийного закрытия, а файл на диске с тех пор изменился. Что оставить?",
-                ["Мои правки", "Версию с диска"]);
+                L.T("backups.fileChanged", "Unsaved edits of “{0}” were left after a crash, and the file on disk has changed since. What to keep?", name),
+                [L.T("backups.mine", "My Edits"), L.T("backups.disk", "The Version on Disk")]);
             if (answer != 0)
             {
                 return false;

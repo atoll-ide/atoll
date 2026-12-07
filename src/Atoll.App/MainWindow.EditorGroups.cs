@@ -8,6 +8,7 @@ using Avalonia.Input;
 using Avalonia.Interactivity;
 using Atoll.App.Editor;
 using Atoll.App.UI;
+using Atoll.Core.Localization;
 
 namespace Atoll.App;
 
@@ -529,7 +530,7 @@ public partial class MainWindow
     {
         if (_active is not { } tab)
         {
-            StatusText.Text = "Разделить нечего: откройте файл";
+            StatusText.Text = L.T("split.nothing", "Nothing to split: open a file");
             return;
         }
 
@@ -556,8 +557,8 @@ public partial class MainWindow
         if (_groups.Count < 2 && (tab.Group?.Tabs.Count ?? 0) < 2)
         {
             StatusText.Text = tab.Kind == TabKind.File
-                ? "Переносить некуда: рядом нет других вкладок · Ctrl+\\ откроет этот файл и справа"
-                : "Переносить некуда: рядом нет других вкладок";
+                ? L.T("split.nowhere.twin", "Nowhere to move: there are no other tabs · Ctrl+\\ opens this file on the right too")
+                : L.T("split.nowhere", "Nowhere to move: there are no other tabs");
             return;
         }
 
@@ -579,12 +580,12 @@ public partial class MainWindow
 
     private void InitGroupCommands()
     {
-        Command("editor.splitRight", "Разделить редактор: этот файл и справа", "Ctrl+\\", SplitRight);
-        Command("editor.moveToOtherGroup", "Перенести вкладку в другую половину", null, () =>
+        Command("editor.splitRight", L.T("command.editor.splitRight", "Split Editor: This File on the Right Too"), "Ctrl+\\", SplitRight);
+        Command("editor.moveToOtherGroup", L.T("command.editor.moveToOtherGroup", "Move Tab to the Other Half"), null, () =>
         {
             if (_active is { } tab) MoveToOtherGroup(tab);
         });
-        Command("editor.focusFirstGroup", "Перейти в левую половину редактора", "Ctrl+1", () => FocusGroupAt(0));
-        Command("editor.focusSecondGroup", "Перейти в правую половину редактора", "Ctrl+2", () => FocusGroupAt(1));
+        Command("editor.focusFirstGroup", L.T("command.editor.focusFirstGroup", "Go to the Left Half of the Editor"), "Ctrl+1", () => FocusGroupAt(0));
+        Command("editor.focusSecondGroup", L.T("command.editor.focusSecondGroup", "Go to the Right Half of the Editor"), "Ctrl+2", () => FocusGroupAt(1));
     }
 }

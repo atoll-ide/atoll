@@ -8,6 +8,7 @@ using Atoll.Core.Plugins;
 using Atoll.Core.Settings;
 using Atoll.Sdk;
 using Atoll.Sdk.UI;
+using Atoll.Core.Localization;
 
 namespace Atoll.App;
 
@@ -21,9 +22,9 @@ public partial class MainWindow
     {
         var files = await StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions
         {
-            Title = "Установить плагин из файла",
+            Title = L.T("install.pick.title", "Install Plugin from File"),
             AllowMultiple = false,
-            FileTypeFilter = [new FilePickerFileType("Плагин (.zip)") { Patterns = ["*.zip"] }],
+            FileTypeFilter = [new FilePickerFileType(L.T("install.pick.filter", "Plugin (.zip)")) { Patterns = ["*.zip"] }],
         });
         if (files.Count == 0 || files[0].TryGetLocalPath() is not { } path)
         {
@@ -37,27 +38,27 @@ public partial class MainWindow
         }
         catch (InvalidDataException ex)
         {
-            await new MessageDialog("Это не плагин", $"{Path.GetFileName(path)}: {ex.Message}.").ShowDialog(this);
+            await new MessageDialog(L.T("install.notAPlugin", "This Is Not a Plugin"), $"{Path.GetFileName(path)}: {ex.Message}.").ShowDialog(this);
             return;
         }
 
         var existing = _plugins.Plugins.FirstOrDefault(p => p.Manifest.Id == package.Id);
         var what = existing is null
-            ? $"Будет установлен плагин «{package.Name}» {package.Version}"
-            : $"Плагин «{existing.Manifest.Name}» {existing.Manifest.Version} будет заменён версией {package.Version}";
+            ? L.T("install.new", "The plugin “{0}” {1} will be installed", package.Name, package.Version)
+            : L.T("install.replace", "The plugin “{0}” {1} will be replaced with version {2}", existing.Manifest.Name, existing.Manifest.Version, package.Version);
         var code = package.HasCode
-            ? "\n\nВ плагине есть программный код: он будет работать с вашими правами. Ставьте плагины только из источников, которым доверяете."
+            ? L.T("install.hasCode", "\n\nThe plugin contains program code: it will run with your rights. Install plugins only from sources you trust.")
             : package.DeclaredPrograms.Count > 0
-                ? "\n\nСвоего кода в плагине нет, но он объявляет программы — IDE скачает и запустит их, когда вы согласитесь:\n• "
-                  + string.Join("\n• ", package.DeclaredPrograms) + "\nСтавьте плагины только из источников, которым доверяете."
-                : "\n\nПлагин содержит только данные (подсветка, сниппеты, настройки языка) — без программного кода и программ.";
+                ? L.T("install.declaresPrograms", "\n\nThe plugin has no code of its own, but it declares programs — the IDE will download and run them when you agree:\n•")
+                  + string.Join("\n• ", package.DeclaredPrograms) + L.T("install.trustSources", "\nInstall plugins only from sources you trust.")
+                : L.T("install.dataOnly", "\n\nThe plugin contains only data (highlighting, snippets, language settings) — no program code and no programs.");
         if (existing is { IsUserInstalled: false })
         {
-            code += "\n\nЭто встроенный плагин IDE: установленный из файла заменит его и будет работать вместо него.";
+            code += L.T("install.replacesBuiltIn", "\n\nThis is a built-in plugin of the IDE: the one installed from the file replaces it and works instead of it.");
         }
-        var answer = await new ConfirmDialog("Установить плагин",
-                $"{what}.\nФайлов: {package.FileCount:N0}, {Megabytes(package.UnpackedBytes)}, папка: {Path.Combine(UserPluginsFolder, package.Id)}{code}",
-                "Установить", null)
+        var answer = await new ConfirmDialog(L.T("install.title", "Install Plugin"),
+                L.T("install.details", "{0}.\nFiles: {1:N0}, {2}, folder: {3}{4}", what, package.FileCount, Megabytes(package.UnpackedBytes), Path.Combine(UserPluginsFolder, package.Id), code),
+                L.T("install.button", "Install"), null)
             .ShowDialog<ConfirmResult>(this);
         if (answer != ConfirmResult.Save)
         {
@@ -88,7 +89,7 @@ public partial class MainWindow
         }
         catch (Exception ex) when (ex is InvalidDataException or IOException or UnauthorizedAccessException)
         {
-            StatusText.Text = $"Плагин не установлен: {ex.Message}";
+            StatusText.Text = L.T("install.failed", "The plugin was not installed: {0}", ex.Message);
             RestoreAfterFailedInstall(existing, wasEnabled);
             return;
         }
@@ -96,7 +97,7 @@ public partial class MainWindow
         if (result.NeedsRestart)
         {
             RestoreAfterFailedInstall(existing, wasEnabled); // the old version keeps working until then
-            StatusText.Text = $"«{package.Name}» {package.Version} установлен — заработает после перезапуска IDE (старая версия сейчас занята)";
+            StatusText.Text = L.T("install.afterRestart", "“{0}” {1} installed — it starts working after the IDE restarts (the old version is in use now)", package.Name, package.Version);
             return;
         }
 
@@ -114,8 +115,8 @@ public partial class MainWindow
             }
 
             StatusText.Text = plugin.Error is null
-                ? $"Плагин «{plugin.Manifest.Name}» {plugin.Manifest.Version} установлен"
-                : $"Плагин установлен, но не работает: {plugin.Error}";
+                ? L.T("install.done", "The plugin “{0}” {1} installed", plugin.Manifest.Name, plugin.Manifest.Version)
+                : L.T("install.broken", "The plugin is installed but does not work: {0}", plugin.Error);
         }
 
         RebuildLanguages();
@@ -154,9 +155,9 @@ public partial class MainWindow
             return;
         }
 
-        var answer = await new ConfirmDialog("Удалить плагин",
-                $"Удалить «{plugin.Manifest.Name}» {plugin.Manifest.Version}? Его папка будет удалена:\n{plugin.Folder}",
-                "Удалить", null)
+        var answer = await new ConfirmDialog(L.T("uninstall.title", "Remove Plugin"),
+                L.T("uninstall.text", "Remove “{0}” {1}? Its folder will be deleted:\n{2}", plugin.Manifest.Name, plugin.Manifest.Version, plugin.Folder),
+                L.T("uninstall.button", "Remove"), null)
             .ShowDialog<ConfirmResult>(this);
         if (answer != ConfirmResult.Save)
         {
@@ -171,7 +172,7 @@ public partial class MainWindow
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
-            StatusText.Text = $"Не удалось удалить плагин: {ex.Message}";
+            StatusText.Text = L.T("uninstall.failed", "Could not remove the plugin: {0}", ex.Message);
             _pluginsPage?.Refresh();
             return;
         }
@@ -183,8 +184,8 @@ public partial class MainWindow
         }
 
         StatusText.Text = removedNow
-            ? $"Плагин «{plugin.Manifest.Name}» удалён"
-            : $"Плагин «{plugin.Manifest.Name}» выключен и будет удалён при следующем запуске (его код сейчас в памяти)";
+            ? L.T("uninstall.done", "The plugin “{0}” removed", plugin.Manifest.Name)
+            : L.T("uninstall.atRestart", "The plugin “{0}” is disabled and will be removed at the next start (its code is in memory now)", plugin.Manifest.Name);
         RebuildLanguages();
         _pluginsPage?.Refresh();
     }

@@ -3,6 +3,7 @@ using System.IO;
 using Avalonia.Controls;
 using Atoll.Core.Settings;
 using Atoll.Sdk;
+using Atoll.Core.Localization;
 
 namespace Atoll.App;
 
@@ -29,8 +30,8 @@ public partial class MainWindow
 
     private void InitTrust()
     {
-        Command("trust.folder", "Доверять открытой папке", null, () => TrustFolder(TrustTarget()), when: () => TrustTarget() is { } f && !_settings.IsTrusted(f));
-        Command("trust.revoke", "Отозвать доверие к открытой папке", null, RevokeTrust, when: () => _tree.RootPath is { } f && _settings.IsTrusted(f));
+        Command("trust.folder", L.T("command.trust.folder", "Trust the Open Folder"), null, () => TrustFolder(TrustTarget()), when: () => TrustTarget() is { } f && !_settings.IsTrusted(f));
+        Command("trust.revoke", L.T("command.trust.revoke", "Revoke Trust in the Open Folder"), null, RevokeTrust, when: () => _tree.RootPath is { } f && _settings.IsTrusted(f));
         TrustButton.Click += (_, _) => _ = AskTrustAsync();
         _editorService.ActiveChanged += UpdateTrustIndicator; // without a folder, the active file's folder counts
         UpdateTrustIndicator();
@@ -63,11 +64,11 @@ public partial class MainWindow
 
         var name = Path.GetFileName(Path.TrimEndingDirectorySeparator(folder));
         var answer = await ShowBanner(TrustBannerId,
-            $"Ограниченный режим: папка «{name}» открыта впервые. Git, языковые серверы, запуск и ИИ-агент выключены, пока вы ей не доверяете.",
-            ["Доверяю этой папке", "Не сейчас"],
-            "Чужая папка (скачанный архив, чужой репозиторий) может через них выполнить свой код: настройки Git, " +
-            "свой TypeScript, сборку C#-проекта, интерпретатор Python. Правка, подсветка, поиск и терминал работают и так. " +
-            $"Доверие действует на «{folder}» и все её подпапки; отозвать — палитра (Ctrl+Shift+P) → «Отозвать доверие к открытой папке».");
+            L.T("trust.banner", "Restricted mode: the folder “{0}” is opened for the first time. Git, language servers, Run and the AI agent are off until you trust it.", name),
+            [L.T("trust.banner.trust", "I Trust This Folder"), L.T("trust.banner.notNow", "Not Now")],
+            L.T("trust.details.1", "A folder from elsewhere (a downloaded archive, someone else's repository) can run its own code through them: Git settings,") +
+            L.T("trust.details.2", "its own TypeScript, a C# project build, a Python interpreter. Editing, highlighting, search and the terminal work anyway.") +
+            L.T("trust.details.3", "Trust applies to “{0}” and all its subfolders; to revoke it — the palette (Ctrl+Shift+P) → “Revoke Trust in the Open Folder”.", folder));
         if (answer == 0)
         {
             TrustFolder(folder);
@@ -85,7 +86,7 @@ public partial class MainWindow
         SettingsStore.Save(_settings);
         CloseBanner(TrustBannerId, -1);
         UpdateTrustIndicator();
-        StatusText.Text = $"Папке «{Path.GetFileName(Path.TrimEndingDirectorySeparator(folder))}» доверяете: Git, серверы и запуск включены";
+        StatusText.Text = L.T("trust.trusted", "You trust the folder “{0}”: Git, servers and Run are on", Path.GetFileName(Path.TrimEndingDirectorySeparator(folder)));
         TrustChanged?.Invoke();
     }
 
@@ -99,7 +100,7 @@ public partial class MainWindow
         _settings.Untrust(folder);
         SettingsStore.Save(_settings);
         UpdateTrustIndicator();
-        StatusText.Text = "Доверие к папке отозвано: Git, языковые серверы, запуск и ИИ-агент выключены";
+        StatusText.Text = L.T("trust.revoked", "Trust in the folder revoked: Git, language servers, Run and the AI agent are off");
         TrustChanged?.Invoke();
     }
 
@@ -108,6 +109,6 @@ public partial class MainWindow
     {
         var target = TrustTarget();
         TrustButton.IsVisible = target is not null && !_settings.IsTrusted(target);
-        ToolTip.SetTip(TrustButton, "Git, языковые серверы, запуск и ИИ-агент выключены, пока вы не доверяете папке — нажмите, чтобы решить");
+        ToolTip.SetTip(TrustButton, L.T("trust.button.tip", "Git, language servers, Run and the AI agent are off until you trust the folder — click to decide"));
     }
 }

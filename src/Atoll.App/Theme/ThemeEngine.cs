@@ -6,6 +6,7 @@ using Avalonia.Controls;
 using Avalonia.Media;
 using Avalonia.Styling;
 using Atoll.Core.Settings;
+using Atoll.Core.Localization;
 
 namespace Atoll.App.Theme;
 
@@ -205,7 +206,7 @@ public static class ThemeEngine
     {
         >= 7 => "AAA",
         >= 4.5 => "AA",
-        >= 3 => "AA только для крупного текста",
-        _ => "недостаточно"
+        >= 3 => L.T("theme.contrast.aaLarge", "AA for large text only"),
+        _ => L.T("theme.contrast.insufficient", "insufficient")
     };
 }

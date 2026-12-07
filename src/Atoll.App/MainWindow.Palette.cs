@@ -15,6 +15,7 @@ using Atoll.App.Palette;
 using Atoll.App.Theme;
 using Atoll.App.Workspace;
 using Atoll.Core.Search;
+using Atoll.Core.Localization;
 
 namespace Atoll.App;
 
@@ -199,9 +200,9 @@ public partial class MainWindow
         var root = _tree.RootPath;
         if (root is null)
         {
-            _paletteItems.Add(new PaletteItem("Папка не открыта", "Откройте папку, чтобы искать файлы", "Ctrl+O", CommandIcon,
+            _paletteItems.Add(new PaletteItem(L.T("palette.noFolder", "No folder is open"), L.T("palette.noFolder.hint", "Open a folder to search files"), "Ctrl+O", CommandIcon,
                 () => _ = PickFolderAsync()));
-            PaletteHint.Text = "Введите «>», чтобы искать команды";
+            PaletteHint.Text = L.T("palette.typeForCommands", "Type “>” to search commands");
             return;
         }
 
@@ -232,13 +233,13 @@ public partial class MainWindow
         }
 
         PaletteHint.Text = _indexing
-            ? "Индексирую файлы…"
+            ? L.T("palette.indexing", "Indexing files…")
             : query.Length == 0
-                ? $"Файлов в папке: {_fileIndex.Count:N0} · «>» — команды · ↑↓ Enter Esc"
-                : $"Найдено: {_paletteItems.Count}{(_paletteItems.Count == MaxPaletteResults ? "+" : "")} · ↑↓ Enter Esc";
+                ? L.T("palette.filesInFolder", "Files in the folder: {0:N0} · “>” — commands · ↑↓ Enter Esc", _fileIndex.Count)
+                : L.T("palette.found", "Found: {0}{1} · ↑↓ Enter Esc", _paletteItems.Count, (_paletteItems.Count == MaxPaletteResults ? "+" : ""));
         if (query.Length == 0 && !_indexing)
         {
-            PaletteHint.Text += " · «@» символы файла · «#» символы проекта · «:» строка";
+            PaletteHint.Text += L.T("palette.symbolsHint", " · “@” file symbols · “#” project symbols · “:” line");
         }
     }
 
@@ -260,7 +261,7 @@ public partial class MainWindow
             _paletteItems.Add(command);
         }
 
-        PaletteHint.Text = "Команды · сотрите «>», чтобы искать файлы · ↑↓ Enter Esc";
+        PaletteHint.Text = L.T("palette.commandsHint", "Commands · delete “>” to search files · ↑↓ Enter Esc");
     }
 
     private List<PaletteItem> BuildCommands()
@@ -274,7 +275,7 @@ public partial class MainWindow
         foreach (var preset in ThemePresets.All.Concat(ThemeStore.LoadCustom()))
         {
             var p = preset;
-            list.Add(Cmd($"Тема: {p.Name}", null, () => _themePanel.ApplyPreset(p)));
+            list.Add(Cmd(L.T("palette.theme", "Theme: {0}", p.Name), null, () => _themePanel.ApplyPreset(p)));
         }
 
         return list;

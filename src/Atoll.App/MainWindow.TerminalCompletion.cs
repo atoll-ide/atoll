@@ -12,6 +12,7 @@ using Avalonia.Threading;
 using Atoll.App.Terminals;
 using Atoll.Core.Terminal;
 using Atoll.Sdk;
+using Atoll.Core.Localization;
 
 namespace Atoll.App;
 
@@ -128,7 +129,7 @@ public partial class MainWindow
         }
         catch (Exception ex)
         {
-            StatusText.Text = $"Подсказки терминала: {ex.Message}";
+            StatusText.Text = L.T("terminal.completionError", "Terminal completion: {0}", ex.Message);
             return;
         }
 

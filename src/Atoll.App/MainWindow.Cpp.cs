@@ -8,6 +8,7 @@ using System.Threading.Tasks;
 using Atoll.Core.Settings;
 using Atoll.Core.Toolchain;
 using Atoll.Sdk.UI;
+using Atoll.Core.Localization;
 
 namespace Atoll.App;
 
@@ -31,9 +32,9 @@ public partial class MainWindow
         SettingsStore.Save(_settings);
         StatusText.Text = choice switch
         {
-            CppCompilers.Msvc => "C++ по умолчанию: компилятор Microsoft (MSVC)",
-            CppCompilers.Free => "C++ по умолчанию: свободный компилятор (LLVM/Clang + MinGW)",
-            _ => "C++ по умолчанию: свободный, если установлен, иначе MSVC",
+            CppCompilers.Msvc => L.T("cpp.default.msvc", "Default C++: the Microsoft compiler (MSVC)"),
+            CppCompilers.Free => L.T("cpp.default.free", "Default C++: the free compiler (LLVM/Clang + MinGW)"),
+            _ => L.T("cpp.default.auto", "Default C++: the free one if installed, otherwise MSVC"),
         };
         ToolsChanged?.Invoke();
     }
@@ -46,14 +47,14 @@ public partial class MainWindow
             return;
         }
 
-        var answer = await new ConfirmDialog("Компилятор Microsoft (MSVC)",
-                "IDE скачает официальный установщик Build Tools for Visual Studio (около 6 МБ, aka.ms) и откроет его " +
-                "с отмеченной нагрузкой «Разработка классических приложений на C++». Дальше — окно Microsoft: " +
-                "условия, права администратора и кнопка «Установить». На диске займёт несколько гигабайт — " +
-                "точный размер покажет установщик.\n\n" +
-                "Пользоваться Build Tools можно при действующей лицензии Visual Studio. Community бесплатна для частных " +
-                "лиц, открытых проектов и организаций до 5 человек (кроме крупных компаний). Условия — ссылки на странице «Инструменты».",
-                "Продолжить", null)
+        var answer = await new ConfirmDialog(L.T("cpp.msvc.title", "Microsoft Compiler (MSVC)"),
+                L.T("cpp.msvc.confirm.1", "The IDE will download the official Build Tools for Visual Studio installer (about 6 MB, aka.ms) and open it") +
+                L.T("cpp.msvc.confirm.2", "with the “Desktop development with C++” workload checked. Then it is Microsoft's window:") +
+                L.T("cpp.msvc.confirm.3", "the terms, administrator rights and the “Install” button. It takes several gigabytes of disk —") +
+                L.T("cpp.msvc.confirm.4", "the installer shows the exact size.\n\n") +
+                L.T("cpp.msvc.confirm.5", "Build Tools may be used with a valid Visual Studio license. Community is free for individuals,") +
+                L.T("cpp.msvc.confirm.6", "open-source projects and organizations of up to 5 people (except large companies). The terms are linked on the Tools page."),
+                L.T("cpp.msvc.continue", "Continue"), null)
             .ShowDialog<ConfirmResult>(this);
         if (answer != ConfirmResult.Save)
         {
@@ -65,7 +66,7 @@ public partial class MainWindow
         var bootstrapper = Path.Combine(Path.GetTempPath(), $"atoll-vs_buildtools-{Environment.ProcessId}.exe");
         try
         {
-            StatusText.Text = "Скачиваю установщик Build Tools с aka.ms…";
+            StatusText.Text = L.T("cpp.msvc.downloading", "Downloading the Build Tools installer from aka.ms…");
             try
             {
                 await using var download = await Atoll.Languages.Lsp.VerifiedDownload.Http.GetStreamAsync(MsvcSetup.BootstrapperUrl);
@@ -74,18 +75,18 @@ public partial class MainWindow
             }
             catch (Exception ex) when (ex is System.Net.Http.HttpRequestException or IOException or TaskCanceledException)
             {
-                StatusText.Text = "Компилятор Microsoft: не удалось скачать установщик: " + ex.Message;
+                StatusText.Text = L.T("cpp.msvc.downloadFailed", "Microsoft compiler: could not download the installer:") + ex.Message;
                 return;
             }
 
             // Microsoft publishes no checksum for the bootstrapper: its Authenticode signature is checked instead.
             if (Authenticode.Check(bootstrapper, "Microsoft Corporation") is { } problem)
             {
-                StatusText.Text = "Компилятор Microsoft: установщик не прошёл проверку — " + problem + ". Он не запущен.";
+                StatusText.Text = L.T("cpp.msvc.notVerified", "Microsoft compiler: the installer failed verification —") + problem + L.T("cpp.msvc.notStarted", ". It was not started.");
                 return;
             }
 
-            StatusText.Text = "Компилятор Microsoft: открыт установщик Microsoft — подтвердите права администратора и нажмите «Установить»…";
+            StatusText.Text = L.T("cpp.msvc.opened", "Microsoft compiler: the Microsoft installer is open — confirm administrator rights and click “Install”…");
             var info = new ProcessStartInfo(bootstrapper)
             {
                 Arguments = string.Join(" ", MsvcSetup.Arguments(RuntimeInformation.OSArchitecture)),
@@ -98,7 +99,7 @@ public partial class MainWindow
                 using var process = Process.Start(info);
                 if (process is null)
                 {
-                    StatusText.Text = "Компилятор Microsoft: установщик не запустился";
+                    StatusText.Text = L.T("cpp.msvc.didNotStart", "Microsoft compiler: the installer did not start");
                     return;
                 }
 
@@ -107,12 +108,12 @@ public partial class MainWindow
             }
             catch (Win32Exception ex) when (ex.NativeErrorCode == 1223)
             {
-                StatusText.Text = "Компилятор Microsoft: права администратора не даны, установка не начата";
+                StatusText.Text = L.T("cpp.msvc.noAdmin", "Microsoft compiler: administrator rights were not given, the installation did not start");
                 return;
             }
 
             var (success, text) = MsvcSetup.Describe(exitCode);
-            StatusText.Text = "Компилятор Microsoft: " + text;
+            StatusText.Text = L.T("cpp.msvc.prefix", "Microsoft compiler:") + text;
             if (success)
             {
                 _toolchain = null; // the next search finds the new Build Tools

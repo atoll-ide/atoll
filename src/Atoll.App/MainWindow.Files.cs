@@ -17,6 +17,7 @@ using Atoll.App.Workspace;
 using Atoll.Core.Editing;
 using Atoll.Core.Files;
 using Atoll.Core.Settings;
+using Atoll.Core.Localization;
 
 namespace Atoll.App;
 
@@ -128,7 +129,7 @@ public partial class MainWindow
     {
         var folders = await StorageProvider.OpenFolderPickerAsync(new FolderPickerOpenOptions
         {
-            Title = "Открыть папку",
+            Title = L.T("files.pickFolder.title", "Open Folder"),
             AllowMultiple = false
         });
 
@@ -144,7 +145,7 @@ public partial class MainWindow
     {
         var files = await StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions
         {
-            Title = "Открыть файл",
+            Title = L.T("files.pickFile.title", "Open File"),
             AllowMultiple = true
         });
 
@@ -173,7 +174,7 @@ public partial class MainWindow
         ProjectName.Text = name;
         ToolTip.SetTip(ProjectButton, path);
         _settings.RememberFolder(path);
-        WorkspaceText.Text = $"{name} — поиск файлов и команд";
+        WorkspaceText.Text = L.T("files.searchBox", "{0} — search files and commands", name);
         TreePlaceholder.IsVisible = false;
 
         _fileIndex = new();
@@ -334,8 +335,8 @@ public partial class MainWindow
             // Before plugins hear of the file: what they report on opening (a file too large for the
             // language server) must not be replaced by this line.
             StatusText.Text = info.Length > LargeFileThreshold
-                ? $"{tab.Title}: большой файл, подсветка выключена · {sw.ElapsedMilliseconds} мс"
-                : $"Открыт {tab.Title} · {sw.ElapsedMilliseconds} мс";
+                ? L.T("files.opened.large", "{0}: large file, highlighting is off · {1} ms", tab.Title, sw.ElapsedMilliseconds)
+                : L.T("files.opened", "{0} opened · {1} ms", tab.Title, sw.ElapsedMilliseconds);
 
             AddTab(tab);
             _editorService.NotifyOpened(tab.EditorDocument);
@@ -350,7 +351,7 @@ public partial class MainWindow
         }
         catch (Exception ex)
         {
-            StatusText.Text = $"Не удалось открыть {Path.GetFileName(path)}: {ex.Message}";
+            StatusText.Text = L.T("files.openFailed", "Could not open {0}: {1}", Path.GetFileName(path), ex.Message);
         }
     }
 
@@ -581,8 +582,8 @@ public partial class MainWindow
         if (tab is { IsDirty: true, Twin: null })
         {
             var answer = await new ConfirmDialog(
-                "Сохранить изменения?",
-                $"Файл «{tab.Title}» изменён. Сохранить перед закрытием?").ShowDialog<ConfirmResult>(this);
+                L.T("files.saveChanges.title", "Save changes?"),
+                L.T("files.saveChanges.text", "“{0}” has changed. Save it before closing?", tab.Title)).ShowDialog<ConfirmResult>(this);
 
             if (answer == ConfirmResult.Cancel)
             {
@@ -673,7 +674,7 @@ public partial class MainWindow
 
         if (dirty.Count > 0)
         {
-            StatusText.Text = $"Сохранено файлов: {dirty.Count}";
+            StatusText.Text = L.T("files.savedMany", "Files saved: {0}", dirty.Count);
         }
     }
 
@@ -712,13 +713,13 @@ public partial class MainWindow
             await Task.Run(() => TextFile.Save(path, text, format));
             tab.Document.UndoStack.MarkAsOriginalFile();
             SetDirty(tab.Document, false);
-            StatusText.Text = $"Сохранено: {tab.Title}";
+            StatusText.Text = L.T("files.saved", "Saved: {0}", tab.Title);
             FileSaved?.Invoke(path);
             return true;
         }
         catch (Exception ex)
         {
-            StatusText.Text = $"Не удалось сохранить {tab.Title}: {ex.Message}";
+            StatusText.Text = L.T("files.saveFailed", "Could not save {0}: {1}", tab.Title, ex.Message);
             return false;
         }
     }
@@ -744,9 +745,9 @@ public partial class MainWindow
         var names = string.Join(", ", dirty.Take(5).Select(t => t.Title)) + (dirty.Count > 5 ? "…" : "");
 
         var answer = await new ConfirmDialog(
-            "Есть несохранённые файлы",
-            $"Изменены: {names}. Сохранить перед выходом?",
-            saveText: "Сохранить все").ShowDialog<ConfirmResult>(this);
+            L.T("files.unsavedOnExit.title", "There are unsaved files"),
+            L.T("files.unsavedOnExit.text", "Changed: {0}. Save them before exiting?", names),
+            saveText: L.T("files.saveAll", "Save All")).ShowDialog<ConfirmResult>(this);
 
         if (answer == ConfirmResult.Cancel)
         {

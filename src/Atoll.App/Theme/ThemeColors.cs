@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Atoll.Core.Localization;
 using Avalonia.Media;
 using Atoll.Core.Settings;
 
@@ -110,7 +111,7 @@ public static class ThemePresets
 {
     public static readonly ThemeColors Dark = new()
     {
-        Name = "Тёмная",
+        Name = L.T("theme.dark", "Dark"),
         Background = Color.Parse("#1F2028"),
         Text = Color.Parse("#DADCE5"),
         Accent = Color.Parse("#7B93FF"),
@@ -124,7 +125,7 @@ public static class ThemePresets
 
     public static readonly ThemeColors Light = new()
     {
-        Name = "Светлая",
+        Name = L.T("theme.light", "Light"),
         Background = Color.Parse("#FBFBFC"),
         Text = Color.Parse("#1F2328"),
         Accent = Color.Parse("#3D6FE0"),

@@ -8,6 +8,7 @@ using AvaloniaEdit;
 using AvaloniaEdit.Folding;
 using Atoll.App.Editor;
 using Atoll.App.UI;
+using Atoll.Core.Localization;
 
 namespace Atoll.App;
 
@@ -43,11 +44,11 @@ public partial class MainWindow
         var view = new EditorView(editor, overlay);
         view.Highlighter = new SyntaxHighlighter(editor);
         view.Highlighter.ThemeApplied += ApplyEditorBrushes;
-        view.Highlighter.Error += ex => StatusText.Text = $"Ошибка подсветки: {ex.Message}";
+        view.Highlighter.Error += ex => StatusText.Text = L.T("status.highlightError", "Highlighting error: {0}", ex.Message);
 
         view.Completion = new CodeCompletionController(editor, CodeCompletionPopup, CodeCompletionList, _editorService,
             view.Highlighter.ScopesAt, new CompletionDocsView(CodeCompletionDocs, CodeCompletionDocsContent));
-        view.Completion.Error += ex => StatusText.Text = $"Ошибка автодополнения: {ex.Message}";
+        view.Completion.Error += ex => StatusText.Text = L.T("status.completionError", "Completion error: {0}", ex.Message);
         view.Typing = new TypingAssist(editor, TypingContextAt, () => view.Completion.IsOpen);
         view.Diagnostics = new DiagnosticsView(editor, DiagnosticsText, ShowProblemText);
 
@@ -166,7 +167,7 @@ public partial class MainWindow
                 VerticalAlignment = VerticalAlignment.Center,
             },
         };
-        ToolTip.SetTip(view.Bulb, "Быстрые исправления (Ctrl+.)");
+        ToolTip.SetTip(view.Bulb, L.T("editor.quickFixes", "Quick Fixes (Ctrl+.)"));
         view.Bulb.PointerPressed += (_, e) =>
         {
             e.Handled = true;

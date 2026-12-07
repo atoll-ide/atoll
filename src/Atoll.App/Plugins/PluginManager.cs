@@ -8,6 +8,7 @@ using System.Text.Json;
 using Atoll.App.Extensions;
 using Atoll.Core.Plugins;
 using Atoll.Sdk;
+using Atoll.Core.Localization;
 
 namespace Atoll.App.Plugins;
 
@@ -142,43 +143,43 @@ public sealed class PluginManager
         try
         {
             var manifest = JsonSerializer.Deserialize<PluginManifest>(File.ReadAllText(manifestPath), JsonOptions)
-                           ?? throw new InvalidDataException("пустой plugin.json");
+                           ?? throw new InvalidDataException(L.T("plugin.manifest.empty", "empty plugin.json"));
             if (manifest.Id.Length == 0)
             {
-                throw new InvalidDataException("в plugin.json нет id");
+                throw new InvalidDataException(L.T("plugin.manifest.noId", "plugin.json has no id"));
             }
 
             if (manifest.Assembly.Length > 0 && manifest.EntryType.Length == 0)
             {
-                throw new InvalidDataException("в plugin.json есть assembly, но нет entryType");
+                throw new InvalidDataException(L.T("plugin.manifest.noEntryType", "plugin.json has assembly but no entryType"));
             }
 
             if (manifest.Process is { } process)
             {
                 if (manifest.Assembly.Length > 0)
                 {
-                    throw new InvalidDataException("в plugin.json есть и assembly, и process — нужно что-то одно");
+                    throw new InvalidDataException(L.T("plugin.manifest.assemblyAndProcess", "plugin.json has both assembly and process — it needs one of them"));
                 }
 
                 if (string.IsNullOrWhiteSpace(process.Command))
                 {
-                    throw new InvalidDataException("в plugin.json в process нет command");
+                    throw new InvalidDataException(L.T("plugin.manifest.noCommand", "plugin.json has no command in process"));
                 }
 
                 if (manifest.ApiVersion < 2)
                 {
-                    throw new InvalidDataException("для process нужна apiVersion 2");
+                    throw new InvalidDataException(L.T("plugin.manifest.processApi", "process needs apiVersion 2"));
                 }
             }
 
             if (!manifest.HasCode && manifest.Contributes is null or { IsEmpty: true })
             {
-                throw new InvalidDataException("в plugin.json нет ни assembly, ни contributes");
+                throw new InvalidDataException(L.T("plugin.manifest.nothing", "plugin.json has neither assembly nor contributes"));
             }
 
             if (manifest.ApiVersion > IdeApi.Version)
             {
-                throw new InvalidDataException($"плагину нужна более новая версия IDE (API {manifest.ApiVersion}, эта IDE знает до {IdeApi.Version})");
+                throw new InvalidDataException(L.T("plugin.manifest.newerIde", "the plugin needs a newer IDE (API {0}; this IDE knows up to {1})", manifest.ApiVersion, IdeApi.Version));
             }
 
             if (manifest.Name.Length == 0)
@@ -197,7 +198,7 @@ public sealed class PluginManager
         {
             info = new PluginInfo(new PluginManifest { Id = name, Name = name }, dir)
             {
-                Error = $"Не удалось прочитать plugin.json: {ex.Message}",
+                Error = L.T("plugin.manifest.unreadable", "Could not read plugin.json: {0}", ex.Message),
                 IsBroken = true,
                 IsUserInstalled = user,
             };
@@ -273,7 +274,7 @@ public sealed class PluginManager
                 var assembly = AssemblyLoadContext.Default.LoadFromAssemblyPath(path);
                 var type = assembly.GetType(plugin.Manifest.EntryType, throwOnError: true)!;
                 plugin.Instance = (IIdePlugin)(Activator.CreateInstance(type)
-                                               ?? throw new InvalidOperationException($"не удалось создать {type.FullName}"));
+                                               ?? throw new InvalidOperationException(L.T("plugin.createFailed", "could not create {0}", type.FullName)));
             }
 
             plugin.Instance.Activate(host);
@@ -314,7 +315,7 @@ public sealed class PluginManager
         }
         catch (Exception ex)
         {
-            plugin.Error = $"Ошибка при выключении: {ex.Message}";
+            plugin.Error = L.T("plugin.deactivateError", "Error while disabling: {0}", ex.Message);
         }
     }
 

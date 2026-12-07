@@ -7,6 +7,7 @@ using Avalonia.Controls.Primitives;
 using Avalonia.Layout;
 using Avalonia.Media;
 using Atoll.App.Plugins;
+using Atoll.Core.Localization;
 
 namespace Atoll.App.UI;
 
@@ -38,8 +39,8 @@ public sealed class PluginsPage : UserControl
 
         var intro = new TextBlock
         {
-            Text = "Git, синхронизация с сервером, поддержка языков и ИИ-чат — отдельные плагины. "
-                   + "Выключенный плагин не загружается при запуске и не тратит память и время.",
+            Text = L.T("pluginsPage.intro.1", "Git, server sync, language support and the AI chat are separate plugins.")
+                   + L.T("pluginsPage.intro.2", "A disabled plugin is not loaded at startup and takes no memory or time."),
             TextWrapping = TextWrapping.Wrap,
             Margin = new Thickness(0, 0, 0, 12),
         };
@@ -48,7 +49,7 @@ public sealed class PluginsPage : UserControl
         var content = new StackPanel { MaxWidth = 720, Margin = new Thickness(28, 22, 28, 28) };
         content.Children.Add(new TextBlock
         {
-            Text = "Плагины",
+            Text = L.T("pluginsPage.title", "Plugins"),
             FontSize = 18,
             FontWeight = FontWeight.SemiBold,
             Margin = new Thickness(0, 0, 0, 6),
@@ -56,8 +57,8 @@ public sealed class PluginsPage : UserControl
         content.Children.Add(intro);
         if (installFromFile is not null)
         {
-            var install = new Button { Content = "Установить из файла…", Margin = new Thickness(0, 0, 0, 14) };
-            ToolTip.SetTip(install, "Плагин в архиве .zip (в корне архива — plugin.json). Перед установкой будет показано, что это за плагин.");
+            var install = new Button { Content = L.T("pluginsPage.installFromFile", "Install from File…"), Margin = new Thickness(0, 0, 0, 14) };
+            ToolTip.SetTip(install, L.T("pluginsPage.installFromFile.tip", "A plugin in a .zip archive (plugin.json at the archive's root). Before installing, the IDE shows what plugin it is."));
             install.Click += (_, _) => installFromFile();
             content.Children.Add(install);
         }
@@ -81,7 +82,7 @@ public sealed class PluginsPage : UserControl
         {
             var empty = new TextBlock
             {
-                Text = $"Плагины не найдены. IDE ищет их в папке {manager.Folder}",
+                Text = L.T("pluginsPage.noPlugins", "No plugins found. The IDE looks for them in {0}", manager.Folder),
                 TextWrapping = TextWrapping.Wrap,
             };
             empty.Classes.Add("caption");
@@ -89,10 +90,10 @@ public sealed class PluginsPage : UserControl
             return;
         }
 
-        AddGroup("Установленные: возможности IDE", null, Sorted(manager.Plugins.Where(p => !p.Manifest.IsLanguagePack)));
-        AddGroup("Установленные: языки",
-            "Каждый язык — отдельный плагин: подсветка, сниппеты, языковой сервер (автодополнение, ошибки). "
-            + "Без плагина файл подсвечивается встроенной базовой подсветкой.",
+        AddGroup(L.T("pluginsPage.group.features", "Installed: IDE features"), null, Sorted(manager.Plugins.Where(p => !p.Manifest.IsLanguagePack)));
+        AddGroup(L.T("pluginsPage.group.languages", "Installed: languages"),
+            L.T("pluginsPage.languages.hint.1", "Each language is a separate plugin: highlighting, snippets, a language server (completion, errors).")
+            + L.T("pluginsPage.languages.hint.2", "Without the plugin, a file gets the built-in basic highlighting."),
             Sorted(manager.Plugins.Where(p => p.Manifest.IsLanguagePack)));
     }
 
@@ -150,7 +151,7 @@ public sealed class PluginsPage : UserControl
 
         var state = new TextBlock
         {
-            Text = StateText(plugin) + (plugin.IsUserInstalled ? " · установлен вами" : ""),
+            Text = StateText(plugin) + (plugin.IsUserInstalled ? L.T("pluginsPage.userInstalled", " · installed by you") : ""),
             TextWrapping = TextWrapping.Wrap,
         };
         state.Classes.Add("caption");
@@ -162,7 +163,7 @@ public sealed class PluginsPage : UserControl
 
         var toggle = new ToggleButton
         {
-            Content = plugin.IsActive ? "Включён" : "Выключен",
+            Content = plugin.IsActive ? L.T("pluginsPage.on", "Enabled") : L.T("pluginsPage.off", "Disabled"),
             IsChecked = plugin.IsActive,
             MinWidth = 96,
             HorizontalContentAlignment = HorizontalAlignment.Center,
@@ -179,7 +180,7 @@ public sealed class PluginsPage : UserControl
         {
             var remove = new Button
             {
-                Content = "Удалить",
+                Content = L.T("pluginsPage.remove", "Remove"),
                 MinWidth = 96,
                 HorizontalContentAlignment = HorizontalAlignment.Center,
                 Margin = new Thickness(16, 0, 0, 0),
@@ -203,28 +204,28 @@ public sealed class PluginsPage : UserControl
     {
         if (plugin.Error is { } error)
         {
-            return $"Ошибка: {error}";
+            return L.T("pluginsPage.error", "Error: {0}", error);
         }
 
         if (plugin.IsActive && plugin.Instance is Atoll.App.Extensions.ProcessPlugin { Session: { } session })
         {
             return session.State switch
             {
-                Atoll.Core.Extensions.ExtensionState.Running => session.ProcessId is { } pid ? $"Работает · отдельный процесс {pid}" : "Работает · отдельный процесс",
-                Atoll.Core.Extensions.ExtensionState.Starting => "Запускается…",
-                Atoll.Core.Extensions.ExtensionState.Crashed => $"Остановлено: ошибка — {session.Error}. Запустится снова при обращении",
-                Atoll.Core.Extensions.ExtensionState.Failed => $"Не работает: {session.Error}",
-                _ => "Включено · процесс запустится при обращении",
+                Atoll.Core.Extensions.ExtensionState.Running => session.ProcessId is { } pid ? L.T("pluginsPage.running.pid", "Running · separate process {0}", pid) : L.T("pluginsPage.running.process", "Running · separate process"),
+                Atoll.Core.Extensions.ExtensionState.Starting => L.T("pluginsPage.starting", "Starting…"),
+                Atoll.Core.Extensions.ExtensionState.Crashed => L.T("pluginsPage.crashed", "Stopped: error — {0}. It starts again when used", session.Error),
+                Atoll.Core.Extensions.ExtensionState.Failed => L.T("pluginsPage.failed", "Not working: {0}", session.Error),
+                _ => L.T("pluginsPage.processIdle", "Enabled · the process starts when used"),
             };
         }
 
         if (plugin.IsActive)
         {
-            return "Работает";
+            return L.T("pluginsPage.running", "Running");
         }
 
         return plugin.NeedsRestartToFreeMemory
-            ? "Выключен. Память освободится после перезапуска IDE"
-            : "Выключен, не загружен";
+            ? L.T("pluginsPage.offNeedsRestart", "Disabled. Memory is freed after the IDE restarts")
+            : L.T("pluginsPage.offNotLoaded", "Disabled, not loaded");
     }
 }

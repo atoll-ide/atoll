@@ -21,6 +21,7 @@ using Atoll.Core.Editing;
 using Atoll.Core.Search;
 using Atoll.Sdk;
 using Atoll.Sdk.UI;
+using Atoll.Core.Localization;
 
 namespace Atoll.App;
 
@@ -82,19 +83,19 @@ public partial class MainWindow
             _ = RefreshDocumentInfoAsync();
         };
 
-        Command("editor.format", "Форматировать документ (или выделение)", "Shift+Alt+F", () => _ = FormatActiveAsync());
-        Command("editor.rename", "Переименовать символ", "F2", () => _ = RenameAtCaretAsync());
-        Command("nav.references", "Найти все использования", "Shift+F12", () => _ = FindAtCaretAsync(NavigationKind.References));
-        Command("nav.implementation", "Перейти к реализации", "Ctrl+F12", () => _ = FindAtCaretAsync(NavigationKind.Implementation));
-        Command("nav.typeDefinition", "Перейти к определению типа", null, () => _ = FindAtCaretAsync(NavigationKind.TypeDefinition));
-        Command("editor.codeActions", "Быстрые исправления и рефакторинг", "Ctrl+.", () => _ = ShowCodeActionsAsync());
-        Command("palette.fileSymbols", "Перейти к символу в файле", "Ctrl+R", () => OpenPalette(SymbolPrefix));
-        Command("palette.projectSymbols", "Перейти к символу в проекте", "Ctrl+T", () => OpenPalette(WorkspaceSymbolPrefix));
-        Command("palette.goToLine", "Перейти к строке", "Ctrl+G", () => OpenPalette(LinePrefix));
-        Command("editor.fold", "Свернуть блок", "Ctrl+Shift+[", () => FoldAtCaret(fold: true));
-        Command("editor.unfold", "Развернуть блок", "Ctrl+Shift+]", () => FoldAtCaret(fold: false));
-        Command("editor.foldAll", "Свернуть всё", null, () => FoldAll(fold: true));
-        Command("editor.unfoldAll", "Развернуть всё", null, () => FoldAll(fold: false));
+        Command("editor.format", L.T("command.editor.format", "Format Document (or Selection)"), "Shift+Alt+F", () => _ = FormatActiveAsync());
+        Command("editor.rename", L.T("command.editor.rename", "Rename Symbol"), "F2", () => _ = RenameAtCaretAsync());
+        Command("nav.references", L.T("command.nav.references", "Find All References"), "Shift+F12", () => _ = FindAtCaretAsync(NavigationKind.References));
+        Command("nav.implementation", L.T("command.nav.implementation", "Go to Implementation"), "Ctrl+F12", () => _ = FindAtCaretAsync(NavigationKind.Implementation));
+        Command("nav.typeDefinition", L.T("command.nav.typeDefinition", "Go to Type Definition"), null, () => _ = FindAtCaretAsync(NavigationKind.TypeDefinition));
+        Command("editor.codeActions", L.T("command.editor.codeActions", "Quick Fixes and Refactoring"), "Ctrl+.", () => _ = ShowCodeActionsAsync());
+        Command("palette.fileSymbols", L.T("command.palette.fileSymbols", "Go to Symbol in File"), "Ctrl+R", () => OpenPalette(SymbolPrefix));
+        Command("palette.projectSymbols", L.T("command.palette.projectSymbols", "Go to Symbol in Project"), "Ctrl+T", () => OpenPalette(WorkspaceSymbolPrefix));
+        Command("palette.goToLine", L.T("command.palette.goToLine", "Go to Line"), "Ctrl+G", () => OpenPalette(LinePrefix));
+        Command("editor.fold", L.T("command.editor.fold", "Fold Block"), "Ctrl+Shift+[", () => FoldAtCaret(fold: true));
+        Command("editor.unfold", L.T("command.editor.unfold", "Unfold Block"), "Ctrl+Shift+]", () => FoldAtCaret(fold: false));
+        Command("editor.foldAll", L.T("command.editor.foldAll", "Fold All"), null, () => FoldAll(fold: true));
+        Command("editor.unfoldAll", L.T("command.editor.unfoldAll", "Unfold All"), null, () => FoldAll(fold: false));
     }
 
     /// <summary>Palette commands of this area.</summary>
@@ -102,8 +103,8 @@ public partial class MainWindow
     {
         // The title says what the command will do now, so it is not a registered (rebindable) command.
         yield return new PaletteItem(_settings.FormatOnSave
-            ? "Форматирование при сохранении: выключить"
-            : "Форматирование при сохранении: включить", null, null, CommandIcon, ToggleFormatOnSave);
+            ? L.T("command.editor.formatOnSave.off", "Format on Save: Turn Off")
+            : L.T("command.editor.formatOnSave.on", "Format on Save: Turn On"), null, null, CommandIcon, ToggleFormatOnSave);
     }
 
     /// <summary>The active file tab with its document for plugins, or null (with a message why).</summary>
@@ -116,13 +117,13 @@ public partial class MainWindow
 
         if (!quiet)
         {
-            StatusText.Text = "Откройте файл с кодом";
+            StatusText.Text = L.T("language.openCodeFile", "Open a code file");
         }
 
         return null;
     }
 
-    private const string NoServer = "для этого файла нет языкового сервера (или он ещё запускается)";
+    private static string NoServer => L.T("language.noServer", "there is no language server for this file (or it is still starting)");
 
     // ---------- Applying edits ----------
 
@@ -184,8 +185,8 @@ public partial class MainWindow
         _settings.FormatOnSave = !_settings.FormatOnSave;
         SaveSession();
         StatusText.Text = _settings.FormatOnSave
-            ? "Форматирование при сохранении включено"
-            : "Форматирование при сохранении выключено";
+            ? L.T("language.formatOnSave.on", "Format on save is on")
+            : L.T("language.formatOnSave.off", "Format on save is off");
     }
 
     private async Task FormatActiveAsync()
@@ -199,9 +200,9 @@ public partial class MainWindow
         var result = await FormatAsync(active.Tab, active.Document, selection, FeatureTimeout);
         StatusText.Text = result switch
         {
-            null => $"Форматирование недоступно: {NoServer}",
-            0 => "Форматировать нечего: код уже в порядке",
-            _ => $"Отформатировано: изменений {result}",
+            null => L.T("language.format.unavailable", "Formatting is unavailable: {0}", NoServer),
+            0 => L.T("language.format.nothing", "Nothing to format: the code is already fine"),
+            _ => L.T("language.format.done", "Formatted: {0} changes", result),
         };
     }
 
@@ -223,12 +224,12 @@ public partial class MainWindow
         }
         catch (OperationCanceledException)
         {
-            StatusText.Text = "Форматирование не успело: сервер не ответил вовремя";
+            StatusText.Text = L.T("language.format.timeout", "Formatting did not finish: the server did not answer in time");
             return 0;
         }
         catch (LanguageFeatureException ex)
         {
-            StatusText.Text = $"Форматирование: {ex.Message}";
+            StatusText.Text = L.T("language.format.error", "Formatting: {0}", ex.Message);
             return 0;
         }
 
@@ -273,22 +274,22 @@ public partial class MainWindow
         }
         catch (LanguageFeatureException ex)
         {
-            StatusText.Text = $"Переименовать нельзя: {ex.Message}";
+            StatusText.Text = L.T("language.rename.cannot", "Cannot rename: {0}", ex.Message);
             return;
         }
         catch (OperationCanceledException)
         {
-            StatusText.Text = "Сервер не ответил вовремя";
+            StatusText.Text = L.T("language.serverTimeout", "The server did not answer in time");
             return;
         }
 
         if (target is null)
         {
-            StatusText.Text = $"Переименование недоступно: {NoServer}";
+            StatusText.Text = L.T("language.rename.unavailable", "Rename is unavailable: {0}", NoServer);
             return;
         }
 
-        var newName = await new InputDialog("Переименовать", $"Новое имя для «{target.Placeholder}»:", target.Placeholder, "Переименовать")
+        var newName = await new InputDialog(L.T("language.rename.title", "Rename"), L.T("language.rename.prompt", "New name for “{0}”:", target.Placeholder), target.Placeholder, L.T("language.rename.button", "Rename"))
             .ShowDialog<string?>(this);
         Editor.Focus();
         if (string.IsNullOrWhiteSpace(newName) || newName == target.Placeholder)
@@ -304,24 +305,24 @@ public partial class MainWindow
         }
         catch (LanguageFeatureException ex)
         {
-            StatusText.Text = $"Переименовать не удалось: {ex.Message}";
+            StatusText.Text = L.T("language.rename.failed", "Rename failed: {0}", ex.Message);
             return;
         }
         catch (OperationCanceledException)
         {
-            StatusText.Text = "Сервер не ответил вовремя";
+            StatusText.Text = L.T("language.serverTimeout", "The server did not answer in time");
             return;
         }
 
         if (edit is not { Edits.Count: > 0 })
         {
-            StatusText.Text = "Сервер не нашёл, что переименовать";
+            StatusText.Text = L.T("language.rename.nothing", "The server found nothing to rename");
             return;
         }
 
         var files = await ApplyWorkspaceEditAsync(edit);
-        StatusText.Text = $"«{target.Placeholder}» → «{newName.Trim()}»: правок {edit.Edits.Count}, файлов {files}"
-                          + (files > 1 || TabForPath(edit.Files[0]) is { IsDirty: true } ? " · не сохранено (Ctrl+Alt+S — сохранить все)" : "");
+        StatusText.Text = L.T("language.rename.done", "“{0}” → “{1}”: {2} edits, {3} files", target.Placeholder, newName.Trim(), edit.Edits.Count, files)
+                          + (files > 1 || TabForPath(edit.Files[0]) is { IsDirty: true } ? L.T("language.rename.unsaved", " · not saved (Ctrl+Alt+S — save all)") : "");
     }
 
     // ---------- References, implementations ----------
@@ -338,12 +339,12 @@ public partial class MainWindow
         var name = WordAt(Editor.Document, offset, document.LanguageId);
         var what = kind switch
         {
-            NavigationKind.References => "Использования",
-            NavigationKind.Implementation => "Реализации",
-            _ => "Определение типа",
+            NavigationKind.References => L.T("language.references", "References"),
+            NavigationKind.Implementation => L.T("language.implementations", "Implementations"),
+            _ => L.T("language.typeDefinition", "Type definition"),
         };
 
-        StatusText.Text = $"{what}: ищу…";
+        StatusText.Text = L.T("language.nav.searching", "{0}: searching…", what);
         IReadOnlyList<SourceLocation>? locations;
         try
         {
@@ -352,13 +353,13 @@ public partial class MainWindow
         }
         catch (Exception ex) when (ex is LanguageFeatureException or OperationCanceledException)
         {
-            StatusText.Text = ex is OperationCanceledException ? "Сервер не ответил вовремя" : ex.Message;
+            StatusText.Text = ex is OperationCanceledException ? L.T("language.serverTimeout", "The server did not answer in time") : ex.Message;
             return;
         }
 
         if (locations is null)
         {
-            StatusText.Text = $"{what} недоступны: {NoServer}";
+            StatusText.Text = L.T("language.nav.unavailable", "{0} are unavailable: {1}", what, NoServer);
             return;
         }
 
@@ -370,7 +371,7 @@ public partial class MainWindow
 
         if (locations.Count == 0)
         {
-            StatusText.Text = $"{what}{(name.Length > 0 ? $" «{name}»" : "")}: ничего не найдено";
+            StatusText.Text = L.T("language.nav.nothing", "{0}{1}: nothing found", what, (name.Length > 0 ? $" «{name}»" : ""));
             return;
         }
 
@@ -441,7 +442,7 @@ public partial class MainWindow
         }
 
         var fileCount = matches.Select(m => m.FilePath).Distinct(StringComparer.OrdinalIgnoreCase).Count();
-        SearchStatus.Text = $"{title}: {matches.Count} · файлов: {fileCount}";
+        SearchStatus.Text = L.T("language.nav.results", "{0}: {1} · files: {2}", title, matches.Count, fileCount);
         StatusText.Text = SearchStatus.Text;
     }
 
@@ -638,7 +639,7 @@ public partial class MainWindow
             {
                 if (await AskWithProviderAsync(f => f.GetCodeActionsAsync(document, start, end, cts.Token)) is not { } found)
                 {
-                    StatusText.Text = $"Быстрые исправления недоступны: {NoServer}";
+                    StatusText.Text = L.T("language.quickFixes.unavailable", "Quick fixes are unavailable: {0}", NoServer);
                     return;
                 }
 
@@ -646,7 +647,7 @@ public partial class MainWindow
             }
             catch (Exception ex) when (ex is OperationCanceledException or LanguageFeatureException)
             {
-                StatusText.Text = ex is OperationCanceledException ? "Сервер не ответил вовремя" : ex.Message;
+                StatusText.Text = ex is OperationCanceledException ? L.T("language.serverTimeout", "The server did not answer in time") : ex.Message;
                 return;
             }
         }
@@ -658,7 +659,7 @@ public partial class MainWindow
             .ToList();
         if (available.Count == 0)
         {
-            StatusText.Text = "Здесь нет быстрых исправлений";
+            StatusText.Text = L.T("language.quickFixes.none", "No quick fixes here");
             return;
         }
 
@@ -666,7 +667,7 @@ public partial class MainWindow
             .Select(a => new PaletteItem(a.Title, ActionKindLabel(a.Kind), a.IsPreferred ? "★" : null,
                 a.IsQuickFix ? QuickFixIcon : CommandIcon, () => _ = RunCodeActionAsync(provider, a)))
             .ToList();
-        OpenPaletteList(items, "Быстрые исправления и рефакторинг · ↑↓ Enter Esc");
+        OpenPaletteList(items, L.T("language.quickFixes.title", "Quick Fixes and Refactoring · ↑↓ Enter Esc"));
     }
 
     private static readonly IBrush QuickFixIcon = new SolidColorBrush(Color.Parse("#E5B045"));
@@ -674,9 +675,9 @@ public partial class MainWindow
     private static string ActionKindLabel(string? kind) => kind switch
     {
         null or "" => "",
-        _ when kind.StartsWith("quickfix", StringComparison.Ordinal) => "исправление",
-        _ when kind.StartsWith("refactor", StringComparison.Ordinal) => "рефакторинг",
-        _ when kind.StartsWith("source", StringComparison.Ordinal) => "весь файл",
+        _ when kind.StartsWith("quickfix", StringComparison.Ordinal) => L.T("language.action.quickfix", "fix"),
+        _ when kind.StartsWith("refactor", StringComparison.Ordinal) => L.T("language.action.refactor", "refactoring"),
+        _ when kind.StartsWith("source", StringComparison.Ordinal) => L.T("language.action.source", "whole file"),
         _ => kind,
     };
 
@@ -687,15 +688,15 @@ public partial class MainWindow
         {
             using var cts = new CancellationTokenSource(RenameTimeout);
             var error = await provider.RunCodeActionAsync(action, cts.Token);
-            StatusText.Text = error ?? $"Выполнено: {action.Title}";
+            StatusText.Text = error ?? L.T("language.action.done", "Done: {0}", action.Title);
         }
         catch (OperationCanceledException)
         {
-            StatusText.Text = "Сервер не ответил вовремя";
+            StatusText.Text = L.T("language.serverTimeout", "The server did not answer in time");
         }
         catch (Exception ex)
         {
-            StatusText.Text = $"Не удалось: {ex.Message}";
+            StatusText.Text = L.T("language.action.failed", "Failed: {0}", ex.Message);
         }
 
         Editor.Focus();

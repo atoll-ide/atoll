@@ -16,6 +16,7 @@ using Atoll.App.Theme;
 using Atoll.Core.Settings;
 using Atoll.Core.Terminal;
 using Atoll.Sdk;
+using Atoll.Core.Localization;
 
 namespace Atoll.App;
 
@@ -129,7 +130,7 @@ public partial class MainWindow
         profile ??= ShellDetector.PickDefault(_shells, _settings.TerminalShell);
         if (profile is null)
         {
-            StatusText.Text = "Не найдено ни одной оболочки (PowerShell, cmd, Git Bash, WSL)";
+            StatusText.Text = L.T("terminal.noShells", "No shell found (PowerShell, cmd, Git Bash, WSL)");
             return;
         }
 
@@ -268,8 +269,8 @@ public partial class MainWindow
             return;
         }
 
-        session.WriteNotice($"Процесс завершился с кодом {exitCode}");
-        session.Title = $"{session.Profile.Name} · завершён";
+        session.WriteNotice(L.T("terminal.exited", "The process exited with code {0}", exitCode));
+        session.Title = L.T("terminal.exitedTitle", "{0} · exited", session.Profile.Name);
     }
 
     private void DisposeTerminals()
@@ -288,7 +289,7 @@ public partial class MainWindow
         var menu = new MenuFlyout();
         if (_shells.Count == 0)
         {
-            menu.Items.Add(new MenuItem { Header = "Оболочки не найдены", IsEnabled = false });
+            menu.Items.Add(new MenuItem { Header = L.T("terminal.noShellsMenu", "No shells found"), IsEnabled = false });
         }
 
         foreach (var shell in _shells)

@@ -12,6 +12,7 @@ using Avalonia.VisualTree;
 using Atoll.Sdk.UI;
 using Atoll.App.Editor;
 using Atoll.Core.Extensions;
+using Atoll.Core.Localization;
 
 namespace Atoll.App.Extensions;
 
@@ -274,7 +275,7 @@ public static class ViewRenderer
 
             // Cut by the limit: say so under the list.
             var dock = new DockPanel();
-            var note = new TextBlock { Text = $"Показаны первые {ViewParser.MaxRows} из {node.Total}", Margin = new Thickness(6, 4) };
+            var note = new TextBlock { Text = L.T("extension.firstRows", "Showing the first {0} of {1}", ViewParser.MaxRows, node.Total), Margin = new Thickness(6, 4) };
             note.Classes.Add("caption");
             DockPanel.SetDock(note, Dock.Bottom);
             dock.Children.Add(note);

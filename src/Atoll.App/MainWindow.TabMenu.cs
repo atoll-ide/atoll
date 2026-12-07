@@ -7,6 +7,7 @@ using Avalonia.Input;
 using Avalonia.Input.Platform;
 using Atoll.App.Editor;
 using Atoll.Core.Editing;
+using Atoll.Core.Localization;
 
 namespace Atoll.App;
 
@@ -17,7 +18,7 @@ public partial class MainWindow
 
     private void InitTabMenu()
     {
-        Command("tabs.reopen", "Открыть закрытую вкладку", "Ctrl+Shift+T", () => _ = ReopenClosedTabAsync());
+        Command("tabs.reopen", L.T("command.tabs.reopen", "Reopen Closed Tab"), "Ctrl+Shift+T", () => _ = ReopenClosedTabAsync());
     }
 
     /// <summary>Called by CloseTabAsync just before a file tab goes away.</summary>
@@ -34,7 +35,7 @@ public partial class MainWindow
     {
         if (_closedTabs.Pop(File.Exists) is not { } closed)
         {
-            StatusText.Text = "Закрытых вкладок нет";
+            StatusText.Text = L.T("tabs.noClosed", "No closed tabs");
             return;
         }
 
@@ -64,33 +65,35 @@ public partial class MainWindow
             menu.Items.Add(item);
         }
 
-        Item("Закрыть", "Ctrl+W", () => _ = CloseTabAsync(tab));
-        Item("Закрыть остальные", null, () => _ = CloseTabsAsync(strip.Where(t => !ReferenceEquals(t, tab)).ToList()), strip.Count > 1);
-        Item("Закрыть справа", null, () => _ = CloseTabsAsync(strip.Skip(index + 1).ToList()), index < strip.Count - 1);
-        Item("Закрыть все", null, () => _ = CloseAllTabsAsync());
+        Item(L.T("tabs.close", "Close"), "Ctrl+W", () => _ = CloseTabAsync(tab));
+        Item(L.T("tabs.closeOthers", "Close Others"), null, () => _ = CloseTabsAsync(strip.Where(t => !ReferenceEquals(t, tab)).ToList()), strip.Count > 1);
+        Item(L.T("tabs.closeRight", "Close to the Right"), null, () => _ = CloseTabsAsync(strip.Skip(index + 1).ToList()), index < strip.Count - 1);
+        Item(L.T("tabs.closeAll", "Close All"), null, () => _ = CloseAllTabsAsync());
 
         menu.Items.Add(new Separator());
-        var otherSide = _groups.Count < 2 ? "справа" : "в другой половине";
+        var openTwin = _groups.Count < 2
+            ? L.T("tabs.openRightToo", "Open on the Right Too")
+            : L.T("tabs.openInOtherHalfToo", "Open in the Other Half Too");
         if (tab.Kind == TabKind.File)
         {
-            Item($"Открыть и {otherSide}", null, () => OpenInOtherGroup(tab), tab.Twin is null);
+            Item(openTwin, null, () => OpenInOtherGroup(tab), tab.Twin is null);
         }
 
-        Item("Перенести в другую половину", null, () => MoveToOtherGroup(tab), _groups.Count > 1 || strip.Count > 1);
+        Item(L.T("tabs.moveToOtherHalf", "Move to the Other Half"), null, () => MoveToOtherGroup(tab), _groups.Count > 1 || strip.Count > 1);
 
         if (tab.FilePath is { } path)
         {
             menu.Items.Add(new Separator());
-            Item("Копировать путь", null, () => _ = CopyTextAsync(path));
+            Item(L.T("tabs.copyPath", "Copy Path"), null, () => _ = CopyTextAsync(path));
             if (_tree.RootPath is { } root && !Path.GetRelativePath(root, path).StartsWith("..", StringComparison.Ordinal))
             {
-                Item("Копировать путь от проекта", null, () => _ = CopyTextAsync(Path.GetRelativePath(root, path).Replace('\\', '/')));
-                Item("Показать в дереве", null, () => RevealInTree(path));
+                Item(L.T("tabs.copyRelativePath", "Copy Relative Path"), null, () => _ = CopyTextAsync(Path.GetRelativePath(root, path).Replace('\\', '/')));
+                Item(L.T("tabs.revealInTree", "Reveal in File Tree"), null, () => RevealInTree(path));
             }
         }
 
         menu.Items.Add(new Separator());
-        Item("Открыть закрытую вкладку", "Ctrl+Shift+T", () => _ = ReopenClosedTabAsync(), _closedTabs.Count > 0);
+        Item(L.T("command.tabs.reopen", "Reopen Closed Tab"), "Ctrl+Shift+T", () => _ = ReopenClosedTabAsync(), _closedTabs.Count > 0);
         menu.Open(anchor);
     }
 
@@ -112,7 +115,7 @@ public partial class MainWindow
         if (Clipboard is { } clipboard)
         {
             await clipboard.SetTextAsync(text);
-            StatusText.Text = $"Скопировано: {text}";
+            StatusText.Text = L.T("status.copied", "Copied: {0}", text);
         }
     }
 

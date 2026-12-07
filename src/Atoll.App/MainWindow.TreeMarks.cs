@@ -7,6 +7,7 @@ using Atoll.App.Common;
 using Atoll.App.UI;
 using Atoll.App.Workspace;
 using Atoll.Sdk;
+using Atoll.Core.Localization;
 
 namespace Atoll.App;
 
@@ -67,9 +68,9 @@ public partial class MainWindow
                 kind switch
                 {
                     null => null,
-                    FileDecorationKind.Ignored => "Игнорируется (.gitignore)",
-                    FileDecorationKind.Conflict => "Внутри есть конфликты",
-                    _ => "Внутри есть изменения",
+                    FileDecorationKind.Ignored => L.T("tree.ignored", "Ignored (.gitignore)"),
+                    FileDecorationKind.Conflict => L.T("tree.hasConflicts", "Has conflicts inside"),
+                    _ => L.T("tree.hasChanges", "Has changes inside"),
                 });
             return;
         }

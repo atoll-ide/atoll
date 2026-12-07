@@ -11,6 +11,7 @@ using Atoll.Core.Plugins;
 using Atoll.Core.Settings;
 using Atoll.Sdk;
 using Atoll.Sdk.UI;
+using Atoll.Core.Localization;
 
 namespace Atoll.App;
 
@@ -57,7 +58,7 @@ public partial class MainWindow
 
         _catalogBusy = true;
         _catalogError = null;
-        _catalogProgress = "Загружаю список плагинов…";
+        _catalogProgress = L.T("catalog.loading", "Loading the list of plugins…");
         _pluginsPage?.Refresh();
         try
         {
@@ -82,29 +83,29 @@ public partial class MainWindow
         var header = new DockPanel();
         var buttons = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 6 };
         DockPanel.SetDock(buttons, Dock.Right);
-        var refresh = new Button { Content = "Обновить список", IsEnabled = CatalogUrl is not null && !_catalogBusy };
+        var refresh = new Button { Content = L.T("catalog.refresh", "Refresh List"), IsEnabled = CatalogUrl is not null && !_catalogBusy };
         refresh.Classes.Add("small");
         refresh.Click += (_, _) => _ = RefreshCatalogAsync();
-        var address = new Button { Content = "Адрес каталога…" };
+        var address = new Button { Content = L.T("catalog.address", "Catalog Address…") };
         address.Classes.Add("small");
-        ToolTip.SetTip(address, "Откуда брать список плагинов: ссылка на index.json (например, в репозитории GitHub) или папка на диске");
+        ToolTip.SetTip(address, L.T("catalog.address.tip", "Where to take the plugin list from: a link to index.json (for example, in a GitHub repository) or a folder on disk"));
         address.Click += (_, _) => _ = AskCatalogUrlAsync();
-        var bundles = new Button { Content = "Наборы…" };
+        var bundles = new Button { Content = L.T("catalog.bundles", "Bundles…") };
         bundles.Classes.Add("small");
-        ToolTip.SetTip(bundles, "«Чем занимаетесь?»: готовые наборы плагинов для веба, PHP, C#, C++, Python, Unity, Unreal");
+        ToolTip.SetTip(bundles, L.T("catalog.bundles.tip", "“What do you work on?”: ready plugin bundles for the web, PHP, C#, C++, Python, Unity, Unreal"));
         bundles.Click += (_, _) => OpenWelcome();
         buttons.Children.Add(bundles);
         buttons.Children.Add(refresh);
         buttons.Children.Add(address);
         header.Children.Add(buttons);
-        header.Children.Add(new TextBlock { Text = "Доступные", FontSize = 14, FontWeight = FontWeight.SemiBold, VerticalAlignment = VerticalAlignment.Center });
+        header.Children.Add(new TextBlock { Text = L.T("catalog.available", "Available"), FontSize = 14, FontWeight = FontWeight.SemiBold, VerticalAlignment = VerticalAlignment.Center });
         section.Children.Add(header);
 
         string? note = null;
         if (CatalogUrl is null)
         {
-            note = "Каталог плагинов ещё не подключён. Когда появится репозиторий с плагинами, его адрес будет здесь по умолчанию; "
-                   + "пока можно указать свой — «Адрес каталога…» (ссылка на index.json или папка с index.json и архивами).";
+            note = L.T("catalog.notConnected.1", "The plugin catalog is not connected yet. When a repository with plugins appears, its address will be here by default;")
+                   + L.T("catalog.notConnected.2", "for now you can set your own — “Catalog Address…” (a link to index.json or a folder with index.json and archives).");
         }
         else if (_catalogProgress is not null)
         {
@@ -112,7 +113,7 @@ public partial class MainWindow
         }
         else if (_catalogError is not null)
         {
-            note = $"Список не обновлён: {_catalogError}" + (_catalogIndex?.Source == CatalogUrl ? " Показан прошлый." : "");
+            note = L.T("catalog.notRefreshed", "The list was not refreshed: {0}", _catalogError) + (_catalogIndex?.Source == CatalogUrl ? L.T("catalog.showingPrevious", " Showing the previous one.") : "");
         }
 
         if (note is not null)
@@ -142,7 +143,7 @@ public partial class MainWindow
 
         if (offered == 0)
         {
-            section.Children.Add(Caption($"Всё из каталога уже установлено ({index.Plugins.Count} плагинов)."));
+            section.Children.Add(Caption(L.T("catalog.allInstalled", "Everything in the catalog is already installed ({0} plugins).", index.Plugins.Count)));
         }
 
         return section;
@@ -164,7 +165,7 @@ public partial class MainWindow
         var size = entry.Size > 0 ? $" · {Megabytes(entry.Size)}" : "";
         var button = new Button
         {
-            Content = !compatible ? "Нужна новая IDE" : installedVersion is null ? $"Установить{size}" : $"Обновить{size}",
+            Content = !compatible ? L.T("catalog.needsNewerIde", "Needs a Newer IDE") : installedVersion is null ? L.T("catalog.install", "Install{0}", size) : L.T("catalog.update", "Update{0}", size),
             IsEnabled = compatible && !_catalogBusy,
             MinWidth = 96,
             HorizontalContentAlignment = HorizontalAlignment.Center,
@@ -193,14 +194,16 @@ public partial class MainWindow
         }
 
         var installed = _plugins.Plugins.FirstOrDefault(p => p.Manifest.Id == entry.Id);
-        var from = Uri.TryCreate(entry.Url, UriKind.Absolute, out var uri) && !uri.IsFile ? uri.Host : "папки на диске";
-        var answer = !askFirst ? ConfirmResult.Save : await new ConfirmDialog(installed is null ? "Установить плагин" : "Обновить плагин",
+        var from = Uri.TryCreate(entry.Url, UriKind.Absolute, out var uri) && !uri.IsFile ? uri.Host : L.T("catalog.fromDisk", "a folder on disk");
+        var answer = !askFirst ? ConfirmResult.Save : await new ConfirmDialog(installed is null ? L.T("catalog.installPlugin.title", "Install Plugin") : L.T("catalog.updatePlugin.title", "Update Plugin"),
                 (installed is null
-                    ? $"Будет скачан и установлен «{entry.Name}» {entry.Version}"
-                    : $"«{installed.Manifest.Name}» {installed.Manifest.Version} будет заменён версией {entry.Version}")
-                + $".\nСкачается {(entry.Size > 0 ? Megabytes(entry.Size) : "архив")} с {from}; контрольная сумма будет проверена."
-                + (installed is { IsUserInstalled: false } ? "\n\nЭто встроенный плагин IDE: скачанный заменит его и будет работать вместо него." : ""),
-                installed is null ? "Установить" : "Обновить", null)
+                    ? L.T("catalog.installPlugin.text", "“{0}” {1} will be downloaded and installed", entry.Name, entry.Version)
+                    : L.T("catalog.updatePlugin.text", "“{0}” {1} will be replaced with version {2}", installed.Manifest.Name, installed.Manifest.Version, entry.Version))
+                + (entry.Size > 0
+                ? L.T("catalog.download.size", ".\n{0} will be downloaded from {1}; the checksum will be verified.", Megabytes(entry.Size), from)
+                : L.T("catalog.download.archive", ".\nAn archive will be downloaded from {0}; the checksum will be verified.", from))
+                + (installed is { IsUserInstalled: false } ? L.T("catalog.replacesBuiltIn", "\n\nThis is a built-in plugin of the IDE: the downloaded one replaces it and works instead of it.") : ""),
+                installed is null ? L.T("catalog.installButton", "Install") : L.T("catalog.updateButton", "Update"), null)
             .ShowDialog<ConfirmResult>(this);
         if (answer != ConfirmResult.Save)
         {
@@ -208,7 +211,7 @@ public partial class MainWindow
         }
 
         _catalogBusy = true;
-        _catalogProgress = $"Скачиваю «{entry.Name}»…";
+        _catalogProgress = L.T("catalog.downloading", "Downloading “{0}”…", entry.Name);
         _pluginsPage?.Refresh();
         string? file = null;
         try
@@ -216,8 +219,8 @@ public partial class MainWindow
             var progress = new Progress<long>(bytes =>
             {
                 StatusText.Text = entry.Size > 0
-                    ? $"Скачиваю «{entry.Name}»: {bytes * 100 / entry.Size}%"
-                    : $"Скачиваю «{entry.Name}»: {Megabytes(bytes)}";
+                    ? L.T("catalog.downloading.percent", "Downloading “{0}”: {1}%", entry.Name, bytes * 100 / entry.Size)
+                    : L.T("catalog.downloading.bytes", "Downloading “{0}”: {1}", entry.Name, Megabytes(bytes));
             });
             file = await Catalog.DownloadAsync(entry, Path.Combine(SettingsStore.Folder, "catalog", "downloads"), progress, CancellationToken.None);
 
@@ -233,7 +236,7 @@ public partial class MainWindow
         }
         catch (InvalidDataException ex)
         {
-            StatusText.Text = $"«{entry.Name}» не установлен: {ex.Message}";
+            StatusText.Text = L.T("catalog.installFailed", "“{0}” was not installed: {1}", entry.Name, ex.Message);
         }
         finally
         {
@@ -251,9 +254,9 @@ public partial class MainWindow
     private async Task AskCatalogUrlAsync()
     {
         var current = _settings.PluginCatalogUrl ?? DefaultCatalogUrl ?? "";
-        var text = await new InputDialog("Адрес каталога плагинов",
-                "Ссылка на index.json (https://…) или папка с index.json и архивами. Пусто — каталог проекта по умолчанию.",
-                current, "Сохранить") { AllowEmpty = true }
+        var text = await new InputDialog(L.T("catalog.address.title", "Plugin Catalog Address"),
+                L.T("catalog.address.prompt", "A link to index.json (https://…) or a folder with index.json and archives. Empty — the project's default catalog."),
+                current, L.T("catalog.address.save", "Save")) { AllowEmpty = true }
             .ShowDialog<string?>(this);
         if (text is null)
         {
@@ -274,7 +277,7 @@ public partial class MainWindow
         _pluginsPage?.Refresh();
     }
 
-    private static string Megabytes(long bytes) => bytes < 1 << 20 ? $"{Math.Max(1, bytes / 1024)} КБ" : $"{bytes / 1024.0 / 1024.0:N1} МБ";
+    private static string Megabytes(long bytes) => bytes < 1 << 20 ? L.T("size.kb", "{0} KB", Math.Max(1, bytes / 1024)) : L.T("size.mb", "{0:N1} MB", bytes / 1024.0 / 1024.0);
 
     private static TextBlock Caption(string text)
     {

@@ -12,6 +12,7 @@ using AvaloniaEdit.Document;
 using AvaloniaEdit.Editing;
 using AvaloniaEdit.Rendering;
 using Atoll.Core.Editing;
+using Atoll.Core.Localization;
 
 namespace Atoll.App.Editor;
 
@@ -130,7 +131,7 @@ public sealed class MultiCursorController
         }
         else
         {
-            _status("Больше вхождений нет");
+            _status(L.T("multiCursor.noMore", "No more occurrences"));
         }
     }
 
@@ -151,7 +152,7 @@ public sealed class MultiCursorController
                 Activated?.Invoke();
             }
 
-            _status($"Курсоров: {_carets.Count} · Esc — оставить один");
+            _status(L.T("multiCursor.count", "Cursors: {0} · Esc — keep one", _carets.Count));
         }
     }
 

@@ -12,6 +12,7 @@ using Atoll.App.Editor;
 using Atoll.App.Palette;
 using Atoll.App.Workspace;
 using Atoll.Sdk;
+using Atoll.Core.Localization;
 
 namespace Atoll.App;
 
@@ -36,10 +37,10 @@ public partial class MainWindow
         MarkdownView.Colorizer = (code, language) => _highlighter.Colorize(code, language);
         _editorService.Colorizer = MarkdownView.Colorizer;
 
-        Command("nav.definition", "Перейти к определению", "F12", () => _ = GoToDefinitionAsync(Editor.CaretOffset));
-        Command("nav.back", "Назад (к прошлому месту в коде)", "Alt+Left", () => _ = NavigateHistoryAsync(back: true));
-        Command("nav.forward", "Вперёд", "Alt+Right", () => _ = NavigateHistoryAsync(back: false));
-        Command("editor.parameterHints", "Подсказка параметров", "Ctrl+Shift+Space", () => _signatureController.Trigger());
+        Command("nav.definition", L.T("command.nav.definition", "Go to Definition"), "F12", () => _ = GoToDefinitionAsync(Editor.CaretOffset));
+        Command("nav.back", L.T("command.nav.back", "Go Back (to the previous place in the code)"), "Alt+Left", () => _ = NavigateHistoryAsync(back: true));
+        Command("nav.forward", L.T("command.nav.forward", "Go Forward"), "Alt+Right", () => _ = NavigateHistoryAsync(back: false));
+        Command("editor.parameterHints", L.T("command.editor.parameterHints", "Parameter Hints"), "Ctrl+Shift+Space", () => _signatureController.Trigger());
     }
 
     /// <summary>The active tab changed: hover and hints belong to the previous file.</summary>
@@ -82,14 +83,14 @@ public partial class MainWindow
 
         if (_editorService.DefinitionProviders.Count == 0)
         {
-            StatusText.Text = "Переход к определению: нет языковых плагинов";
+            StatusText.Text = L.T("nav.noLanguagePlugins", "Go to definition: no language plugins");
             return;
         }
 
         _definitionRequest?.Cancel();
         var cts = _definitionRequest = new CancellationTokenSource();
         var clock = System.Diagnostics.Stopwatch.StartNew();
-        StatusText.Text = "Ищу определение…";
+        StatusText.Text = L.T("nav.searching", "Looking for the definition…");
 
         IReadOnlyList<SourceLocation> locations = Array.Empty<SourceLocation>();
         foreach (var provider in _editorService.DefinitionProviders.ToList())
@@ -129,11 +130,11 @@ public partial class MainWindow
             .ToList();
         if (distinct.Count == 0)
         {
-            StatusText.Text = $"Определение не найдено ({tab.LanguageName}) · {clock.ElapsedMilliseconds} мс";
+            StatusText.Text = L.T("nav.notFound", "Definition not found ({0}) · {1} ms", tab.LanguageName, clock.ElapsedMilliseconds);
             return;
         }
 
-        StatusText.Text = $"Определение найдено · {clock.ElapsedMilliseconds} мс";
+        StatusText.Text = L.T("nav.found", "Definition found · {0} ms", clock.ElapsedMilliseconds);
         if (distinct.Count == 1)
         {
             await NavigateToAsync(distinct[0]);
@@ -152,7 +153,7 @@ public partial class MainWindow
                 FileIcons.For(location.FilePath), () => _ = NavigateToAsync(target)));
         }
 
-        OpenPaletteList(items, $"Определений: {distinct.Count} · ↑↓ Enter Esc");
+        OpenPaletteList(items, L.T("nav.definitions", "Definitions: {0} · ↑↓ Enter Esc", distinct.Count));
     }
 
     private static string ReadLine(string path, int line)
@@ -191,7 +192,7 @@ public partial class MainWindow
         var to = back ? _navigationForward : _navigationBack;
         if (from.Count == 0)
         {
-            StatusText.Text = back ? "Назад некуда" : "Вперёд некуда";
+            StatusText.Text = back ? L.T("nav.noBack", "Nowhere to go back") : L.T("nav.noForward", "Nowhere to go forward");
             return;
         }
 

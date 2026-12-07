@@ -4,6 +4,7 @@ using System.Text.Json;
 using System.Collections.Generic;
 using System.Linq;
 using Avalonia.Media;
+using Atoll.Core.Localization;
 using Atoll.Core.Settings;
 
 namespace Atoll.App.Theme;
@@ -111,12 +112,23 @@ public static class ThemeStore
         Density = c.Density,
     };
 
+    /// <summary>
+    /// The built-in themes are saved by name, and the name is in the UI language of the time: "Тёмная" saved in
+    /// Russian is "Dark" after switching to English (and back), so the thumbnail still shows it as current.
+    /// </summary>
+    private static string BuiltInName(string name) => name switch
+    {
+        "Dark" or "Тёмная" => ThemePresets.Dark.Name,
+        "Light" or "Светлая" => ThemePresets.Light.Name,
+        _ => name,
+    };
+
     public static ThemeColors FromFile(ThemeFile file)
     {
         var d = ThemePresets.Dark;
         return new ThemeColors
         {
-            Name = string.IsNullOrWhiteSpace(file.Name) ? "Своя" : file.Name.Trim(),
+            Name = string.IsNullOrWhiteSpace(file.Name) ? L.T("theme.custom", "Custom") : BuiltInName(file.Name.Trim()),
             Background = ParseOr(file.Background, d.Background),
             Text = ParseOr(file.Text, d.Text),
             Accent = ParseOr(file.Accent, d.Accent),
