@@ -25,6 +25,16 @@ public partial class MainWindow
     private const string ToolsSection = "tools";
     private const string EditorSection = "editor";
     private const string KeysSection = "keys";
+    private const string AboutSection = "about";
+
+    private void OpenLogsFolder()
+    {
+        var folder = Path.Combine(SettingsStore.Folder, "logs");
+        Directory.CreateDirectory(folder);
+        // By its full path, not by name (docs/SECURITY.md, S9).
+        var explorer = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Windows), "explorer.exe");
+        System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(explorer, $"\"{folder}\"") { UseShellExecute = false });
+    }
 
     private KeysPage? _keysPage;
 
@@ -35,6 +45,9 @@ public partial class MainWindow
     private void InitTopBar()
     {
         SettingsButton.Content = IconView.Create(Icons.Settings, 17);
+        Command("help.about", L.T("command.help.about", "About Atoll"), null, () => OpenSettings(AboutSection));
+        Command("help.report", L.T("command.help.report", "Report a Problem…"), null, () => OpenSettings(AboutSection));
+        Command("help.updates", L.T("command.help.updates", "Check for Updates"), null, () => _ = CheckForUpdatesAsync(TimeSpan.Zero, fromUser: true));
     }
 
     // ---------- Project ----------
@@ -119,6 +132,18 @@ public partial class MainWindow
                 _pluginsPage!.Refresh();
             }),
             new SettingsSection(ToolsSection, L.T("settings.tools", "Tools"), Icons.Tools, () => EnsureToolsPage()),
+            new SettingsSection(AboutSection, L.T("settings.about", "About"), Icons.Info, () => new ScrollViewer
+            {
+                Content = new AboutPage(AppVersion, () => _settings.CheckForUpdates,
+                    on =>
+                    {
+                        _settings.CheckForUpdates = on;
+                        SettingsStore.Save(_settings);
+                    },
+                    () => _ = CheckForUpdatesAsync(TimeSpan.Zero, fromUser: true),
+                    OpenInBrowser,
+                    OpenLogsFolder),
+            }),
         });
         var tab = _tabs.FirstOrDefault(t => t.Kind == TabKind.Settings);
         if (tab is null)

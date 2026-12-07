@@ -198,6 +198,15 @@ public sealed class AppSettings
     /// <summary>Plugins the user asked not to be offered when a file they handle is opened ("Не предлагать").</summary>
     public List<string> DismissedPluginSuggestions { get; set; } = new();
 
+    /// <summary>Look for a newer Atoll on GitHub once a day (Atoll.Core.Updates.UpdateCheck).</summary>
+    public bool CheckForUpdates { get; set; } = true;
+
+    /// <summary>When GitHub was last asked about a newer Atoll.</summary>
+    public DateTime? LastUpdateCheckUtc { get; set; }
+
+    /// <summary>A version the user chose to skip: not offered again (a newer one is).</summary>
+    public string? SkippedVersion { get; set; }
+
     /// <summary>Where the plugin catalog's index.json is (a web address or a path); null — the project's catalog.</summary>
     public string? PluginCatalogUrl { get; set; }
 
