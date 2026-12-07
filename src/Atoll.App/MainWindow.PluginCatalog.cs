@@ -63,6 +63,7 @@ public partial class MainWindow
         try
         {
             _catalogIndex = await Catalog.RefreshAsync(url, CancellationToken.None);
+            OfferUiLanguagePack(); // on the first run the catalog is read only now
         }
         catch (InvalidDataException ex)
         {

@@ -90,11 +90,15 @@ public sealed class PluginsPage : UserControl
             return;
         }
 
-        AddGroup(L.T("pluginsPage.group.features", "Installed: IDE features"), null, Sorted(manager.Plugins.Where(p => !p.Manifest.IsLanguagePack)));
+        AddGroup(L.T("pluginsPage.group.features", "Installed: IDE features"), null,
+            Sorted(manager.Plugins.Where(p => !p.Manifest.IsLanguagePack && !p.Manifest.IsUiLanguagePack)));
         AddGroup(L.T("pluginsPage.group.languages", "Installed: languages"),
             L.T("pluginsPage.languages.hint.1", "Each language is a separate plugin: highlighting, snippets, a language server (completion, errors).")
             + L.T("pluginsPage.languages.hint.2", "Without the plugin, a file gets the built-in basic highlighting."),
             Sorted(manager.Plugins.Where(p => p.Manifest.IsLanguagePack)));
+        AddGroup(L.T("pluginsPage.group.uiLanguages", "Installed: interface languages"),
+            L.T("pluginsPage.uiLanguages.hint", "The language is chosen in Settings → Appearance and applies after a restart."),
+            Sorted(manager.Plugins.Where(p => p.Manifest.IsUiLanguagePack)));
     }
 
     // By id, as the folders are read at start: a plugin installed by the user (found first) or just now

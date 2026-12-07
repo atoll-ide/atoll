@@ -36,7 +36,7 @@ Stages 1–6 of the plan are done (editor and languages, Git, terminal, SFTP/FTP
 ## Missing before "comfortable to use"
 
 ### P0 — needed before handing it to people
-- [ ] **English UI and localization plugins** (the UI strings are Russian for now): English by default, other languages as language-pack plugins.
+- [x] **English UI and localization plugins:** English by default, other languages as language-pack plugins (`plugins/locale-ru` — Russian); plugin.json texts are translated by keys built from the manifest. Writing a pack: `docs/extensions.md`.
 - [ ] **Releases and updates:** a portable archive or an installer, signed builds (Authenticode, or at least SHA-256 on the release page), an update check in the IDE — otherwise security fixes do not reach people.
 - [ ] **Speed budget:** window in ≤ 0.8 s and ≤ 150 MB working set without a project. ReadyToRun brings the window to ~0.46 s; memory is ~207 MB, most of it the graphics driver.
 - [ ] **Security leftovers:** pinned npm dependencies (S6), signed builds (S12).
