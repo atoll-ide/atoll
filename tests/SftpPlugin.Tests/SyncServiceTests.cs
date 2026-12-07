@@ -49,7 +49,7 @@ public sealed class SyncServiceTests : IDisposable
         Assert.Equal(["index.php", "robots.txt"], preview.Plan.Actions.Select(a => a.Path));
 
         var result = await _service.RunAsync(_profile, preview.Plan.Actions, allowDeletes: false, null, default);
-        Assert.Equal("отправлено 1, скачано 1", SyncService.Summary(result));
+        Assert.Equal("uploaded 1, downloaded 1", SyncService.Summary(result));
         Assert.True(File.Exists(_store.BaseFileOf(_profile)));
         Assert.False(_remote.Files.ContainsKey("wp-content/uploads/big.jpg"));
 
@@ -65,7 +65,7 @@ public sealed class SyncServiceTests : IDisposable
 
         var preview = await _service.CompareAsync(_profile, SyncDirection.Both, default);
         var result = await _service.RunAsync(_profile, preview.Plan.Actions, false, null, default);
-        Assert.Equal("отправлено 1, ошибок 1", SyncService.Summary(result));
+        Assert.Equal("uploaded 1, errors 1", SyncService.Summary(result));
         Assert.Equal(["b.txt"], (await _service.CompareAsync(_profile, SyncDirection.Both, default)).Plan.Actions.Select(a => a.Path));
     }
 
@@ -78,7 +78,7 @@ public sealed class SyncServiceTests : IDisposable
     }
 
     [Fact]
-    public void Summary_of_nothing() => Assert.Equal("нечего делать", SyncService.Summary(new SyncResult()));
+    public void Summary_of_nothing() => Assert.Equal("nothing to do", SyncService.Summary(new SyncResult()));
 
     [Fact]
     public void Session_password_wins_and_is_not_remembered()
@@ -106,23 +106,23 @@ public sealed class ConflictDiffTests
     public void Server_lines_are_minus_local_lines_are_plus()
     {
         var diff = SyncService.DiffText("wp-config.php", B("<?php\ndefine('DB', 'old');\n"), true, B("<?php\r\ndefine('DB', 'new');\r\n"), true);
-        Assert.Equal("--- на сервере: wp-config.php\n+++ у вас: wp-config.php\n@@ -1,2 +1,2 @@\n <?php\n-define('DB', 'old');\n+define('DB', 'new');\n", diff);
+        Assert.Equal("--- on the server: wp-config.php\n+++ yours: wp-config.php\n@@ -1,2 +1,2 @@\n <?php\n-define('DB', 'old');\n+define('DB', 'new');\n", diff);
     }
 
     [Fact]
     public void Missing_side_shows_the_whole_file()
     {
         var diff = SyncService.DiffText("a.txt", [], false, B("x\ny\n"), true);
-        Assert.StartsWith("--- на сервере: (файла нет)\n+++ у вас: a.txt\n@@ -0,0 +1,2 @@", diff);
+        Assert.StartsWith("--- on the server: (no file)\n+++ yours: a.txt\n@@ -0,0 +1,2 @@", diff);
     }
 
     [Fact]
     public void Only_line_endings_differ() =>
-        Assert.StartsWith("Текст одинаковый", SyncService.DiffText("a.txt", B("a\nb\n"), true, B("a\r\nb\r\n"), true));
+        Assert.StartsWith("The text is the same", SyncService.DiffText("a.txt", B("a\nb\n"), true, B("a\r\nb\r\n"), true));
 
     [Fact]
     public void Binary_files_are_not_compared_by_lines() =>
-        Assert.StartsWith("Двоичный файл", SyncService.DiffText("logo.png", [0x89, 0x50, 0, 1], true, [0x89, 0x50, 0, 2], true));
+        Assert.StartsWith("A binary file", SyncService.DiffText("logo.png", [0x89, 0x50, 0, 1], true, [0x89, 0x50, 0, 2], true));
 
     [Fact]
     public async Task Server_version_is_downloaded_into_memory_only()

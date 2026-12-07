@@ -1,5 +1,6 @@
 using System;
 using System.IO;
+using Atoll.Core.Localization;
 
 namespace SftpPlugin.Core;
 
@@ -46,7 +47,7 @@ public static class SyncPaths
     {
         if (!IsSafe(relativePath))
         {
-            throw new ArgumentException($"недопустимый путь: {relativePath}", nameof(relativePath));
+            throw new ArgumentException(L.T("sftp.badPath", "invalid path: {0}", relativePath), nameof(relativePath));
         }
 
         return Path.Combine(root, relativePath.Replace('/', Path.DirectorySeparatorChar));

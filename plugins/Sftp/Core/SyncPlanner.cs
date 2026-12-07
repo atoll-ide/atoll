@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using Atoll.Core.Files;
+using Atoll.Core.Localization;
 
 namespace SftpPlugin.Core;
 
@@ -64,7 +65,7 @@ public sealed record SyncAction(SyncActionKind Kind, string Path, FileState? Loc
     {
         if (Kind != SyncActionKind.Conflict)
         {
-            throw new InvalidOperationException("это не конфликт");
+            throw new InvalidOperationException(L.T("sftp.notAConflict", "this is not a conflict"));
         }
 
         var kind = choice == ConflictChoice.KeepLocal

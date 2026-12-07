@@ -3,6 +3,7 @@ using System.Threading.Tasks;
 using Avalonia.Threading;
 using Atoll.Sdk.UI;
 using SftpPlugin.Core;
+using Atoll.Core.Localization;
 
 namespace SftpPlugin.Views;
 
@@ -28,9 +29,9 @@ internal sealed class LoginFlow
         {
             if (profile.Auth == SyncAuth.Password && (refused is not null || _plugin.Secrets.Get(profile.SecretKey) is null))
             {
-                var message = refused ?? $"Пароль пользователя {profile.User} на {profile.Host}.";
+                var message = refused ?? L.T("sftp.login.passwordFor", "The password of the user {0} on {1}.", profile.User, profile.Host);
                 var answer = await Dispatcher.UIThread.InvokeAsync(() =>
-                    new PasswordDialog($"Вход: {profile.Name}", message, _plugin.Secrets.IsRemembered(profile.SecretKey) || refused is null)
+                    new PasswordDialog(L.T("sftp.login.title", "Sign-in: {0}", profile.Name), message, _plugin.Secrets.IsRemembered(profile.SecretKey) || refused is null)
                         .ShowDialog<PasswordDialog.Answer?>(_plugin.Host.Window));
                 if (answer is null)
                 {
@@ -53,7 +54,7 @@ internal sealed class LoginFlow
             }
             catch (LoginFailedException ex) when (profile.Auth == SyncAuth.Password)
             {
-                refused = $"{char.ToUpper(ex.Message[0])}{ex.Message[1..]}. Введите пароль ещё раз.";
+                refused = L.T("sftp.login.refused", "{0}{1}. Enter the password again.", char.ToUpper(ex.Message[0]), ex.Message[1..]);
             }
         }
     }
@@ -65,24 +66,24 @@ internal sealed class LoginFlow
         string[] choices;
         if (ex.Trust == HostTrust.Changed)
         {
-            title = "Ключ сервера изменился";
-            message = $"Внимание: {ex.Server} показывает не тот ключ, что при прошлом подключении.\n\n"
-                      + "Так бывает после переустановки сервера или переезда хостинга — но так же выглядит и подмена сервера, "
-                      + "чтобы перехватить пароль. Если не уверены, отмените и спросите хостинг.\n\n"
-                      + $"Новый отпечаток:\n{ex.Fingerprint}\n{ex.Details}";
-            choices = ["Отмена", "Доверять новому ключу"];
+            title = L.T("sftp.login.keyChanged.title", "The Server Key Has Changed");
+            message = L.T("sftp.login.keyChanged.1", "Warning: {0} shows a different key than at the previous connection.\n\n", ex.Server)
+                      + L.T("sftp.login.keyChanged.2", "This happens after the server is reinstalled or the hosting moves — but a server replaced")
+                      + L.T("sftp.login.keyChanged.3", "to steal the password looks the same. If you are not sure, cancel and ask the hosting.\n\n")
+                      + L.T("sftp.login.keyChanged.4", "New fingerprint:\n{0}\n{1}", ex.Fingerprint, ex.Details);
+            choices = [L.T("sftp.login.cancel", "Cancel"), L.T("sftp.login.trustNew", "Trust the New Key")];
         }
         else
         {
-            title = "Новый сервер";
-            message = $"Первое подключение к {ex.Server}. Сверьте отпечаток с тем, что показывает хостинг (панель управления или поддержка), "
-                      + "и запомните сервер. Пароль ещё не отправлен.\n\n"
+            title = L.T("sftp.login.new.title", "New Server");
+            message = L.T("sftp.login.new.1", "The first connection to {0}. Compare the fingerprint with what the hosting shows (its control panel or support),", ex.Server)
+                      + L.T("sftp.login.new.2", "and remember the server. The password has not been sent yet.\n\n")
                       + $"{ex.Fingerprint}\n{ex.Details}";
-            choices = ["Доверять и подключиться", "Отмена"];
+            choices = [L.T("sftp.login.trustConnect", "Trust and Connect"), L.T("sftp.login.cancel", "Cancel")];
         }
 
         var answer = await new ChoiceDialog(title, message, choices).ShowDialog<string?>(_plugin.Host.Window);
-        if (answer is "Доверять и подключиться" or "Доверять новому ключу")
+        if (answer == L.T("sftp.login.trustConnect", "Trust and Connect") || answer == L.T("sftp.login.trustNew", "Trust the New Key"))
         {
             _plugin.KnownHosts.Trust(ex.Server, ex.Fingerprint);
             return true;

@@ -199,11 +199,11 @@ public sealed class SaveUploadTests : IDisposable
     {
         var uploaded = new SaveUploadResult();
         uploaded.Uploaded.Add("css/style.css");
-        Assert.Equal("↑ Отправлено на «test»: style.css (120 мс)", SaveUploader.Describe(_profile, uploaded, TimeSpan.FromMilliseconds(120)));
+        Assert.Equal("↑ Uploaded to “test”: style.css (120 ms)", SaveUploader.Describe(_profile, uploaded, TimeSpan.FromMilliseconds(120)));
 
         var conflict = new SaveUploadResult();
         conflict.Conflicts.Add(new SyncAction(SyncActionKind.Conflict, "wp-config.php", null, null, ConflictKind.BothChanged));
-        Assert.Equal("wp-config.php не отправлен на «test»: изменён и на сервере. «Сервер» → «Сравнить», чтобы решить.", SaveUploader.Describe(_profile, conflict, TimeSpan.Zero));
+        Assert.Equal("wp-config.php was not uploaded to “test”: changed on the server too. Server → Compare to decide.", SaveUploader.Describe(_profile, conflict, TimeSpan.Zero));
 
         Assert.Null(SaveUploader.Describe(_profile, new SaveUploadResult(), TimeSpan.Zero));
     }

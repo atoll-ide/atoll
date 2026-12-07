@@ -12,6 +12,7 @@ using FluentFTP;
 using FluentFTP.Exceptions;
 using Atoll.Core.Files;
 using SftpPlugin.Core;
+using Atoll.Core.Localization;
 
 namespace SftpPlugin.Transport;
 
@@ -65,7 +66,7 @@ public sealed class FtpsConnector : IRemoteConnector
             if (!e.Accept)
             {
                 untrusted ??= new UntrustedServerException(_profile.ServerKey, fingerprint, trust,
-                    $"сертификат: {certificate.Subject}\nвыдан: {certificate.Issuer}\nдействует: {certificate.NotBefore:dd.MM.yyyy} — {certificate.NotAfter:dd.MM.yyyy}\n{CertificateProblems.Describe(e.PolicyErrors)}");
+                    L.T("sftp.cert.details", "certificate: {0}\nissued by: {1}\nvalid: {2:dd.MM.yyyy} — {3:dd.MM.yyyy}\n{4}", certificate.Subject, certificate.Issuer, certificate.NotBefore, certificate.NotAfter, CertificateProblems.Describe(e.PolicyErrors)));
             }
         };
 
@@ -83,15 +84,15 @@ public sealed class FtpsConnector : IRemoteConnector
 
             if (ex is FtpAuthenticationException)
             {
-                throw new LoginFailedException("сервер не принял пользователя или пароль", ex);
+                throw new LoginFailedException(L.T("sftp.loginRejected", "the server did not accept the user or password"), ex);
             }
 
             throw new IOException(ex switch
             {
-                FtpAuthenticationException => "сервер не принял пользователя или пароль",
-                FtpSecurityNotAvailableException => "сервер не поддерживает FTPS (TLS) — без шифрования подключаться не будем",
-                System.Net.Sockets.SocketException s => $"не удалось подключиться: {s.Message}",
-                TimeoutException or OperationCanceledException => "сервер не отвечает",
+                FtpAuthenticationException => L.T("sftp.loginRejected", "the server did not accept the user or password"),
+                FtpSecurityNotAvailableException => L.T("sftp.noTls", "the server does not support FTPS (TLS) — we will not connect without encryption"),
+                System.Net.Sockets.SocketException s => L.T("sftp.cannotConnect", "could not connect: {0}", s.Message),
+                TimeoutException or OperationCanceledException => L.T("sftp.noAnswer", "the server does not answer"),
                 _ => ex.Message,
             }, ex);
         }
@@ -114,20 +115,20 @@ internal static class CertificateProblems
         var lines = new List<string>();
         if (errors.HasFlag(SslPolicyErrors.RemoteCertificateNotAvailable))
         {
-            lines.Add("сервер не прислал сертификат");
+            lines.Add(L.T("sftp.cert.none", "the server sent no certificate"));
         }
 
         if (errors.HasFlag(SslPolicyErrors.RemoteCertificateNameMismatch))
         {
-            lines.Add("имя в сертификате не совпадает с адресом сервера");
+            lines.Add(L.T("sftp.cert.nameMismatch", "the name in the certificate does not match the server address"));
         }
 
         if (errors.HasFlag(SslPolicyErrors.RemoteCertificateChainErrors))
         {
-            lines.Add("сертификат не подписан известным центром (самоподписанный) или просрочен");
+            lines.Add(L.T("sftp.cert.untrusted", "the certificate is not signed by a known authority (self-signed) or has expired"));
         }
 
-        return lines.Count == 0 ? "" : "почему спрашиваем: " + string.Join("; ", lines);
+        return lines.Count == 0 ? "" : L.T("sftp.cert.why", "why we ask:") + string.Join("; ", lines);
     }
 }
 
@@ -179,7 +180,7 @@ internal sealed class FtpsRemote : IRemoteFiles, IRemoteBrowser
             // Many FTP servers answer a missing folder with an empty listing.
             if (entries.Count == 0 && absolutePath != "/" && !await _client.DirectoryExists(absolutePath, cancellation).ConfigureAwait(false))
             {
-                throw new IOException($"нет такой папки: {absolutePath}");
+                throw new IOException(L.T("sftp.noFolder", "no such folder: {0}", absolutePath));
             }
 
             return RemoteBrowsing.Sorted(entries);
@@ -216,7 +217,7 @@ internal sealed class FtpsRemote : IRemoteFiles, IRemoteBrowser
             }
 
             throw new IOException(reason is FtpCommandException { CompletionCode: "550" or "553" } || reason.Message.Contains("denied", StringComparison.OrdinalIgnoreCase)
-                ? $"нет прав на сервере ({reason.Message.Trim()})"
+                ? L.T("sftp.noRights", "no rights on the server ({0})", reason.Message.Trim())
                 : reason.Message.Trim(), ex);
         }
     }
@@ -291,7 +292,7 @@ internal sealed class FtpsRemote : IRemoteFiles, IRemoteBrowser
         var reply = await _client.GetReply(cancellation).ConfigureAwait(false);
         if (!reply.Success)
         {
-            throw new IOException(reply.Code is "550" or "553" ? $"нет прав на сервере ({reply.Message.Trim()})" : $"сервер не принял файл ({reply.Code} {reply.Message.Trim()})");
+            throw new IOException(reply.Code is "550" or "553" ? L.T("sftp.noRights", "no rights on the server ({0})", reply.Message.Trim()) : L.T("sftp.fileRejected", "the server did not accept the file ({0} {1})", reply.Code, reply.Message.Trim()));
         }
 
         try
@@ -299,7 +300,7 @@ internal sealed class FtpsRemote : IRemoteFiles, IRemoteBrowser
             var written = await _client.GetFileSize(temp, -1, cancellation).ConfigureAwait(false);
             if (written >= 0 && written != sent)
             {
-                throw new IOException($"сервер получил {written} байт из {sent}");
+                throw new IOException(L.T("sftp.partialUpload", "the server got {0} bytes out of {1}", written, sent));
             }
 
             if (mode > 0)
@@ -325,7 +326,7 @@ internal sealed class FtpsRemote : IRemoteFiles, IRemoteBrowser
         }
 
         return await StatCoreAsync(path, cancellation).ConfigureAwait(false)
-               ?? throw new IOException("файл не появился на сервере после отправки");
+               ?? throw new IOException(L.T("sftp.notOnServer", "the file did not appear on the server after uploading"));
     }
 
     private readonly HashSet<string> _madeFolders = new(StringComparer.Ordinal);
@@ -385,7 +386,7 @@ internal sealed class FtpsRemote : IRemoteFiles, IRemoteBrowser
     {
         if (!await _client.DownloadStream(destination, Full(path), 0, null, cancellation).ConfigureAwait(false))
         {
-            throw new IOException("не удалось скачать файл");
+            throw new IOException(L.T("sftp.downloadFailed", "could not download the file"));
         }
     }
 

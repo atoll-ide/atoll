@@ -7,6 +7,7 @@ using System.Linq;
 using System.Text;
 using Renci.SshNet;
 using Renci.SshNet.Security;
+using Atoll.Core.Localization;
 
 namespace SftpPlugin.Transport;
 
@@ -68,7 +69,7 @@ public sealed class SshAgentClient
         catch (Exception ex) when (ex is TimeoutException or IOException)
         {
             pipe.Dispose();
-            throw new SshAgentException("ssh-agent не запущен (служба «OpenSSH Authentication Agent» в Windows по умолчанию выключена)", ex);
+            throw new SshAgentException(L.T("sftp.agent.notRunning", "ssh-agent is not running (the “OpenSSH Authentication Agent” service is off by default in Windows)"), ex);
         }
     }
 
@@ -77,7 +78,7 @@ public sealed class SshAgentClient
         var answer = Exchange([RequestIdentities]);
         if (answer[0] != IdentitiesAnswer)
         {
-            throw new SshAgentException($"ssh-agent не выдал список ключей (ответ {answer[0]})");
+            throw new SshAgentException(L.T("sftp.agent.noList", "ssh-agent did not give the list of keys (answer {0})", answer[0]));
         }
 
         var offset = 1;
@@ -105,12 +106,12 @@ public sealed class SshAgentClient
         var answer = Exchange(request.ToArray());
         if (answer[0] == Failure)
         {
-            throw new SshAgentException("ssh-agent отказался подписать (ключ удалён из агента или требует подтверждения)");
+            throw new SshAgentException(L.T("sftp.agent.refused", "ssh-agent refused to sign (the key was removed from the agent or needs a confirmation)"));
         }
 
         if (answer[0] != SignResponse)
         {
-            throw new SshAgentException($"ssh-agent ответил не подписью (ответ {answer[0]})");
+            throw new SshAgentException(L.T("sftp.agent.notSignature", "ssh-agent did not answer with a signature (answer {0})", answer[0]));
         }
 
         return ReadString(answer, 1, out _) ?? throw Broken();
@@ -145,11 +146,11 @@ public sealed class SshAgentClient
         }
         catch (EndOfStreamException ex)
         {
-            throw new SshAgentException("ssh-agent закрыл соединение, не ответив", ex);
+            throw new SshAgentException(L.T("sftp.agent.closed", "ssh-agent closed the connection without answering"), ex);
         }
     }
 
-    private static SshAgentException Broken() => new("ssh-agent прислал повреждённый ответ");
+    private static SshAgentException Broken() => new(L.T("sftp.agent.broken", "ssh-agent sent a damaged answer"));
 
     internal static byte[]? ReadString(byte[] data, int offset, out int next)
     {
@@ -221,7 +222,7 @@ public sealed class AgentKeySource : IPrivateKeySource
         var keys = agent.ListIdentities();
         if (keys.Count == 0)
         {
-            throw new SshAgentException("в ssh-agent нет ключей — добавьте ключ командой ssh-add");
+            throw new SshAgentException(L.T("sftp.agent.noKeys", "ssh-agent has no keys — add one with ssh-add"));
         }
 
         return keys.Select(k => new AgentKeySource(agent, k)).ToArray();

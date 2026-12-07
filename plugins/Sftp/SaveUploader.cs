@@ -7,6 +7,7 @@ using System.Threading.Tasks;
 using Avalonia.Threading;
 using SftpPlugin.Core;
 using SftpPlugin.Transport;
+using Atoll.Core.Localization;
 
 namespace SftpPlugin;
 
@@ -107,7 +108,7 @@ internal sealed class SaveUploader : IAsyncDisposable
                 _running = false;
             }
 
-            Status($"Отправка при сохранении: {ex.Message}");
+            Status(L.T("sftp.save.error", "Upload on save: {0}", ex.Message));
         }
     }
 
@@ -124,7 +125,7 @@ internal sealed class SaveUploader : IAsyncDisposable
         {
             // The password or trust question was cancelled: do not ask on every save.
             _off[profile.Id] = true;
-            Status($"Отправка на «{profile.Name}» при сохранении выключена до перезапуска IDE (вход отменён). «Сервер» → «Отправить» — вручную.");
+            Status(L.T("sftp.save.off", "Upload to “{0}” on save is off until the IDE restarts (the sign-in was cancelled). Server → Upload — by hand.", profile.Name));
             return;
         }
         catch (OperationCanceledException)
@@ -133,7 +134,7 @@ internal sealed class SaveUploader : IAsyncDisposable
         }
         catch (Exception ex)
         {
-            Status($"Не отправлено на «{profile.Name}»: {ex.Message}");
+            Status(L.T("sftp.save.notSent", "Not uploaded to “{0}”: {1}", profile.Name, ex.Message));
             return;
         }
 
@@ -150,24 +151,24 @@ internal sealed class SaveUploader : IAsyncDisposable
         if (result.Conflicts.Count > 0)
         {
             var first = result.Conflicts[0];
-            var more = result.Conflicts.Count > 1 ? $" (и ещё {result.Conflicts.Count - 1})" : "";
-            return $"{Name(first.Path)}{more} не отправлен на «{profile.Name}»: {SyncService.ConflictReason(first)}. «Сервер» → «Сравнить», чтобы решить.";
+            var more = result.Conflicts.Count > 1 ? L.T("sftp.save.more", " (and {0} more)", result.Conflicts.Count - 1) : "";
+            return L.T("sftp.save.conflict", "{0}{1} was not uploaded to “{2}”: {3}. Server → Compare to decide.", Name(first.Path), more, profile.Name, SyncService.ConflictReason(first));
         }
 
         if (result.Failed.Count > 0)
         {
             var first = result.Failed[0];
-            return $"Не отправлен на «{profile.Name}»: {Name(first.Action.Path)} — {first.Reason}";
+            return L.T("sftp.save.failed", "Not uploaded to “{0}”: {1} — {2}", profile.Name, Name(first.Action.Path), first.Reason);
         }
 
         if (result.Uploaded.Count > 0)
         {
-            var what = result.Uploaded.Count == 1 ? Name(result.Uploaded[0]) : $"файлов: {result.Uploaded.Count}";
-            var time = elapsed.TotalSeconds < 1 ? $"{elapsed.TotalMilliseconds:0} мс" : $"{elapsed.TotalSeconds:0.0} с";
-            return $"↑ Отправлено на «{profile.Name}»: {what} ({time})";
+            var what = result.Uploaded.Count == 1 ? Name(result.Uploaded[0]) : L.T("sftp.save.files", "files: {0}", result.Uploaded.Count);
+            var time = elapsed.TotalSeconds < 1 ? L.T("sftp.save.ms", "{0:0} ms", elapsed.TotalMilliseconds) : L.T("sftp.save.s", "{0:0.0} s", elapsed.TotalSeconds);
+            return L.T("sftp.save.done", "↑ Uploaded to “{0}”: {1} ({2})", profile.Name, what, time);
         }
 
-        return result.Same.Count > 0 ? $"{Name(result.Same[0])} уже такой же на «{profile.Name}»" : null;
+        return result.Same.Count > 0 ? L.T("sftp.save.same", "{0} is already the same on “{1}”", Name(result.Same[0]), profile.Name) : null;
     }
 
     /// <summary>One kept connection per profile; a new one when the profile's server settings change.</summary>

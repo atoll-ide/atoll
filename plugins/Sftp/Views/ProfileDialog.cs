@@ -13,6 +13,7 @@ using Avalonia.Media;
 using Avalonia.Platform.Storage;
 using Atoll.Sdk.UI;
 using SftpPlugin.Core;
+using Atoll.Core.Localization;
 
 namespace SftpPlugin.Views;
 
@@ -34,14 +35,14 @@ public sealed class ProfileDialog : IdeDialog
     private readonly SyncProfile _profile;
     private readonly LayeredSecretStore _secrets;
 
-    private readonly TextBox _name = Input("Например: сайт на хостинге");
-    private readonly TextBox _host = Input("example.com или 192.168.1.10");
+    private readonly TextBox _name = Input(L.T("sftp.profile.name.placeholder", "For example: a site on the hosting"));
+    private readonly TextBox _host = Input(L.T("sftp.profile.host.placeholder", "example.com or 192.168.1.10"));
     private readonly TextBox _port = Input("22");
     private readonly TextBox _user = Input("");
     private readonly TextBox _password = new() { Classes = { "sideInput" }, PasswordChar = '•', RevealPassword = false };
-    private readonly CheckBox _remember = new() { Content = "Запомнить пароль (в «Учётных данных Windows»)", IsChecked = true };
+    private readonly CheckBox _remember = new() { Content = L.T("sftp.profile.remember", "Remember the password (in Windows Credential Manager)"), IsChecked = true };
     private readonly TextBox _keyFile = Input("C:\\Users\\…\\.ssh\\id_ed25519");
-    private readonly TextBox _remoteRoot = Input("/var/www/site или public_html");
+    private readonly TextBox _remoteRoot = Input(L.T("sftp.profile.remoteRoot.placeholder", "/var/www/site or public_html"));
     private readonly TextBox _localRoot = Input("");
     private readonly TextBox _excludes = new()
     {
@@ -54,7 +55,7 @@ public sealed class ProfileDialog : IdeDialog
     };
 
     private readonly TextBox _parallel = Input("4");
-    private readonly CheckBox _uploadOnSave = new() { Content = "Отправлять файл на сервер при сохранении", Margin = new Thickness(0, 10, 0, 0) };
+    private readonly CheckBox _uploadOnSave = new() { Content = L.T("sftp.profile.uploadOnSave", "Upload a file to the server when it is saved"), Margin = new Thickness(0, 10, 0, 0) };
     private readonly TextBlock _problem;
     private readonly List<Button> _protocolButtons = new();
     private readonly List<Button> _authButtons = new();
@@ -89,7 +90,7 @@ public sealed class ProfileDialog : IdeDialog
 
     private ProfileDialog(SyncProfile profile, bool isNew, LayeredSecretStore secrets, Func<SyncProfile, CancellationToken, Task<IRemoteFiles>> connect,
         StackPanel header, StackPanel body, TextBlock problem)
-        : base(isNew ? "Новый сервер для синхронизации" : $"Сервер: {profile.Name}", Layout(header, body, problem))
+        : base(isNew ? L.T("sftp.profile.newTitle", "New Server for Sync") : L.T("sftp.profile.title", "Server: {0}", profile.Name), Layout(header, body, problem))
     {
         _problem = problem;
         _profile = profile;
@@ -110,7 +111,7 @@ public sealed class ProfileDialog : IdeDialog
         _uploadOnSave.IsChecked = profile.UploadOnSave;
         if (!isNew && secrets.Get(profile.SecretKey) is not null)
         {
-            _password.PlaceholderText = "сохранён — оставьте пустым, чтобы не менять";
+            _password.PlaceholderText = L.T("sftp.profile.password.saved", "saved — leave empty to keep it");
         }
 
         _remember.IsChecked = isNew || secrets.IsRemembered(profile.SecretKey) || secrets.Get(profile.SecretKey) is null;
@@ -118,53 +119,53 @@ public sealed class ProfileDialog : IdeDialog
         // ---- tabs, as in JetBrains: connection | folders and exclusions ----
         header.Margin = new Thickness(0, 0, 0, 6);
         header.Children.Add(Segments(_tabButtons,
-            ("Подключение", "Сервер, порт, пользователь и вход", () => ShowTab(0)),
-            ("Папки и исключения", "Папка на сервере, локальная папка, что не синхронизировать", () => ShowTab(1))));
+            (L.T("sftp.profile.tab.connection", "Connection"), L.T("sftp.profile.tab.connection.tip", "Server, port, user and sign-in"), () => ShowTab(0)),
+            (L.T("sftp.profile.tab.folders", "Folders and Exclusions"), L.T("sftp.profile.tab.folders.tip", "The folder on the server, the local folder, what not to sync"), () => ShowTab(1))));
         body.Children.Add(_connectionPage);
         body.Children.Add(_foldersPage);
 
         // ---- connection ----
         var c = _connectionPage;
-        c.Children.Add(Label("Название"));
+        c.Children.Add(Label(L.T("sftp.profile.name", "Name")));
         c.Children.Add(_name);
 
-        c.Children.Add(Label("Протокол"));
+        c.Children.Add(Label(L.T("sftp.profile.protocol", "Protocol")));
         c.Children.Add(Segments(_protocolButtons,
-            ("SFTP", "Файлы через SSH, порт 22. Лучший выбор, если хостинг даёт SSH", () => SetProtocol(SyncProtocol.Sftp)),
-            ("FTPS", "FTP с шифрованием TLS (AUTH TLS), порт 21", () => SetProtocol(SyncProtocol.Ftps)),
-            ("FTPS неявный", "FTP внутри TLS с первого байта, порт 990", () => SetProtocol(SyncProtocol.FtpsImplicit))));
+            ("SFTP", L.T("sftp.profile.sftp.tip", "Files over SSH, port 22. The best choice if the hosting gives SSH"), () => SetProtocol(SyncProtocol.Sftp)),
+            ("FTPS", L.T("sftp.profile.ftps.tip", "FTP with TLS encryption (AUTH TLS), port 21"), () => SetProtocol(SyncProtocol.Ftps)),
+            (L.T("sftp.profile.ftpsImplicit", "FTPS implicit"), L.T("sftp.profile.ftpsImplicit.tip", "FTP inside TLS from the first byte, port 990"), () => SetProtocol(SyncProtocol.FtpsImplicit))));
 
         var hostRow = new Grid { ColumnDefinitions = new ColumnDefinitions("*,8,80") };
-        hostRow.Children.Add(Column(Labeled("Сервер", _host), 0));
-        hostRow.Children.Add(Column(Labeled("Порт", _port), 2));
+        hostRow.Children.Add(Column(Labeled(L.T("sftp.profile.host", "Server"), _host), 0));
+        hostRow.Children.Add(Column(Labeled(L.T("sftp.profile.port", "Port"), _port), 2));
         c.Children.Add(hostRow);
 
-        c.Children.Add(Label("Пользователь"));
+        c.Children.Add(Label(L.T("sftp.profile.user", "User")));
         c.Children.Add(_user);
 
         _authRow = new StackPanel { Spacing = 4 };
-        _authRow.Children.Add(Label("Вход"));
+        _authRow.Children.Add(Label(L.T("sftp.profile.auth", "Sign-in")));
         _authRow.Children.Add(Segments(_authButtons,
-            ("Пароль", "Пароль пользователя на сервере", () => SetAuth(SyncAuth.Password)),
-            ("Ключ SSH", "Файл закрытого ключа (OpenSSH, PuTTY .ppk, PEM)", () => SetAuth(SyncAuth.PrivateKey)),
-            ("ssh-agent", "Ключи, добавленные в агент OpenSSH Windows (ssh-add): пароль не нужен и не хранится", () => SetAuth(SyncAuth.Agent))));
+            (L.T("sftp.profile.password", "Password"), L.T("sftp.profile.password.tip", "The user's password on the server"), () => SetAuth(SyncAuth.Password)),
+            (L.T("sftp.profile.key", "SSH Key"), L.T("sftp.profile.key.tip", "A private key file (OpenSSH, PuTTY .ppk, PEM)"), () => SetAuth(SyncAuth.PrivateKey)),
+            ("ssh-agent", L.T("sftp.profile.agent.tip", "Keys added to the Windows OpenSSH agent (ssh-add): no password is needed or stored"), () => SetAuth(SyncAuth.Agent))));
         c.Children.Add(_authRow);
 
         _keyRow = new StackPanel { Spacing = 4 };
-        _keyRow.Children.Add(Label("Файл ключа"));
+        _keyRow.Children.Add(Label(L.T("sftp.profile.keyFile", "Key file")));
         _keyRow.Children.Add(WithBrowse(_keyFile, PickKeyAsync));
         c.Children.Add(_keyRow);
 
         _passwordRow = new StackPanel { Spacing = 4 };
-        _passwordRow.Children.Add(Label("Пароль"));
+        _passwordRow.Children.Add(Label(L.T("sftp.profile.password", "Password")));
         _passwordRow.Children.Add(_password);
         _passwordRow.Children.Add(_remember);
         c.Children.Add(_passwordRow);
-        _agentHint = Hint("Подпишет ssh-agent Windows (служба «OpenSSH Authentication Agent»); ключ добавляется командой ssh-add. Сервер пробует ключи по очереди — держите в агенте немного ключей.");
+        _agentHint = Hint(L.T("sftp.profile.agent.hint", "Signed by the Windows ssh-agent (the “OpenSSH Authentication Agent” service); a key is added with ssh-add. The server tries the keys in turn — keep few keys in the agent."));
         c.Children.Add(_agentHint);
 
-        var connectButton = new Button { Content = "Подключиться →", Classes = { "primary" }, Margin = new Thickness(0, 16, 0, 0) };
-        ToolTip.SetTip(connectButton, "Подключиться и выбрать папку на сервере");
+        var connectButton = new Button { Content = L.T("sftp.profile.connect", "Connect →"), Classes = { "primary" }, Margin = new Thickness(0, 16, 0, 0) };
+        ToolTip.SetTip(connectButton, L.T("sftp.profile.connect.tip", "Connect and choose a folder on the server"));
         connectButton.Click += (_, _) => ShowTab(1);
         c.Children.Add(connectButton);
 
@@ -186,59 +187,59 @@ public sealed class ProfileDialog : IdeDialog
         _remoteRoot.LostFocus += (_, _) => _ = ShowExclusionsAsync();
 
         var f = _foldersPage;
-        f.Children.Add(Label("Папка на сервере"));
+        f.Children.Add(Label(L.T("sftp.profile.remoteFolder", "Folder on the server")));
         f.Children.Add(_remoteRoot);
         f.Children.Add(_folderTree);
-        f.Children.Add(Hint("Выберите в дереве (двойной щелчок раскрывает) или впишите путь. Пусто — папка, в которую попадаете после входа."));
+        f.Children.Add(Hint(L.T("sftp.profile.remoteFolder.hint", "Choose it in the tree (double click expands) or type the path. Empty — the folder you land in after signing in.")));
 
-        f.Children.Add(Label("Локальная папка"));
+        f.Children.Add(Label(L.T("sftp.profile.localFolder", "Local folder")));
         f.Children.Add(WithBrowse(_localRoot, PickFolderAsync));
 
         var excludesHeader = new DockPanel { Margin = new Thickness(0, 12, 0, 0) };
         var wordpress = new Button { Classes = { "flat", "small" }, Content = "+ WordPress" };
-        ToolTip.SetTip(wordpress, "Не синхронизировать uploads, кэш и бэкапы WordPress");
+        ToolTip.SetTip(wordpress, L.T("sftp.profile.wordpress.tip", "Do not sync uploads, cache and backups of WordPress"));
         wordpress.Click += (_, _) => AddExcludes(SyncDefaults.WordPress);
         DockPanel.SetDock(wordpress, Dock.Right);
         excludesHeader.Children.Add(wordpress);
-        excludesHeader.Children.Add(new TextBlock { Text = "Что синхронизировать", VerticalAlignment = VerticalAlignment.Center });
+        excludesHeader.Children.Add(new TextBlock { Text = L.T("sftp.profile.whatToSync", "What to sync"), VerticalAlignment = VerticalAlignment.Center });
         f.Children.Add(excludesHeader);
-        f.Children.Add(Hint("Снимите галочку — файл или папка не будут ни отправляться, ни скачиваться."));
+        f.Children.Add(Hint(L.T("sftp.profile.whatToSync.hint", "Uncheck — the file or folder is neither uploaded nor downloaded.")));
         f.Children.Add(_excludeTree);
 
-        var manualToggle = new Button { Classes = { "flat", "small" }, Content = "▸ Правила вручную", Margin = new Thickness(0, 6, 0, 0) };
-        ToolTip.SetTip(manualToggle, "Шаблоны вроде «*.log» — для того, чего нет в дереве");
+        var manualToggle = new Button { Classes = { "flat", "small" }, Content = L.T("sftp.profile.manualRules.closed", "▸ Manual rules"), Margin = new Thickness(0, 6, 0, 0) };
+        ToolTip.SetTip(manualToggle, L.T("sftp.profile.manualRules.tip", "Patterns like “*.log” — for what is not in the tree"));
         manualToggle.Click += (_, _) =>
         {
             _manualRules.IsVisible = !_manualRules.IsVisible;
-            manualToggle.Content = (_manualRules.IsVisible ? "▾" : "▸") + " Правила вручную";
+            manualToggle.Content = (_manualRules.IsVisible ? "▾" : "▸") + L.T("sftp.profile.manualRules", " Manual rules");
         };
         f.Children.Add(manualToggle);
         _manualRules.Children.Add(_excludes);
-        _manualRules.Children.Add(Hint("Как в .gitignore: по строке, «папка/», «*.log», «/только/от/корня», «!вернуть». Галочки в дереве пишут сюда же."));
+        _manualRules.Children.Add(Hint(L.T("sftp.profile.manualRules.hint", "As in .gitignore: one per line, “folder/”, “*.log”, “/only/from/root”, “!bring back”. The check boxes in the tree write here too.")));
         f.Children.Add(_manualRules);
 
         var parallelRow = new DockPanel { Margin = new Thickness(0, 12, 0, 0) };
         _parallel.Width = 60;
         DockPanel.SetDock(_parallel, Dock.Right);
         parallelRow.Children.Add(_parallel);
-        parallelRow.Children.Add(new TextBlock { Text = "Подключений одновременно (1–8)", VerticalAlignment = VerticalAlignment.Center });
+        parallelRow.Children.Add(new TextBlock { Text = L.T("sftp.profile.parallel", "Connections at once (1–8)"), VerticalAlignment = VerticalAlignment.Center });
         f.Children.Add(parallelRow);
 
         f.Children.Add(_uploadOnSave);
-        f.Children.Add(Hint("Только если на сервере файл не менялся с прошлой синхронизации; иначе — сообщение, и решаете через «Сравнить». Удаления так не отправляются."));
+        f.Children.Add(Hint(L.T("sftp.profile.uploadOnSave.hint", "Only if the file on the server has not changed since the last sync; otherwise — a message, and you decide through “Compare”. Deletions are not sent this way.")));
 
         if (!isNew)
         {
-            AddButton("Удалить", primary: false, () => _ = DeleteAsync());
+            AddButton(L.T("sftp.profile.delete", "Delete"), primary: false, () => _ = DeleteAsync());
         }
 
-        AddButton("Сохранить", primary: true, Save);
-        AddButton("Отмена", primary: false, Cancel);
+        AddButton(L.T("sftp.profile.save", "Save"), primary: true, Save);
+        AddButton(L.T("sftp.profile.cancel", "Cancel"), primary: false, Cancel);
 
         SetProtocol(_protocol);
         SetAuth(_auth);
-        _folderTree.ShowMessage("Подключитесь — здесь появятся папки сервера.");
-        _excludeTree.ShowMessage("Подключитесь — здесь появятся файлы выбранной папки.");
+        _folderTree.ShowMessage(L.T("sftp.profile.folders.connect", "Connect — the server's folders appear here."));
+        _excludeTree.ShowMessage(L.T("sftp.profile.files.connect", "Connect — the files of the chosen folder appear here."));
 
         // A new server starts with the connection; an existing one connects and shows its folders.
         var startTab = isNew || profile.Problem() is not null ? 0 : 1;
@@ -291,10 +292,10 @@ public sealed class ProfileDialog : IdeDialog
         var filled = Filled();
         filled.RemoteRoot = ""; // browse from the login folder; the chosen folder is only a selection
         var problem = filled.Problem();
-        if (problem is not null && problem != "не указана локальная папка")
+        if (problem is not null && problem != L.T("sftp.profile.noLocalFolder", "no local folder is set"))
         {
             ShowProblem(problem);
-            _folderTree.ShowMessage($"Не подключиться: {problem}. Исправьте на вкладке «Подключение».");
+            _folderTree.ShowMessage(L.T("sftp.profile.cannotConnect", "Cannot connect: {0}. Fix it on the Connection tab.", problem));
             _excludeTree.ShowMessage("");
             return;
         }
@@ -303,7 +304,7 @@ public sealed class ProfileDialog : IdeDialog
             && string.IsNullOrEmpty(_password.Text) && _secrets.Get(filled.SecretKey) is null)
         {
             ShowTab(0);
-            ShowProblem("Введите пароль — потом «Подключиться →».");
+            ShowProblem(L.T("sftp.profile.enterPassword", "Enter the password — then “Connect →”."));
             _password.Focus();
             return;
         }
@@ -319,9 +320,9 @@ public sealed class ProfileDialog : IdeDialog
         _connecting = new CancellationTokenSource();
         var token = _connecting.Token;
         StoreSecret(filled);
-        ShowProblem("Подключаюсь…", isError: false);
-        _folderTree.ShowMessage("Подключаюсь…");
-        _excludeTree.ShowMessage("Подключаюсь…");
+        ShowProblem(L.T("sftp.profile.connecting", "Connecting…"), isError: false);
+        _folderTree.ShowMessage(L.T("sftp.profile.connecting", "Connecting…"));
+        _excludeTree.ShowMessage(L.T("sftp.profile.connecting", "Connecting…"));
         try
         {
             var connection = await _connect(filled, token);
@@ -336,20 +337,20 @@ public sealed class ProfileDialog : IdeDialog
         }
         catch (OperationCanceledException)
         {
-            ShowProblem("Подключение отменено.", isError: false);
-            _folderTree.ShowMessage("Подключение отменено. Вернитесь на эту вкладку, чтобы попробовать снова.");
+            ShowProblem(L.T("sftp.profile.cancelled", "The connection was cancelled."), isError: false);
+            _folderTree.ShowMessage(L.T("sftp.profile.cancelled.retry", "The connection was cancelled. Come back to this tab to try again."));
             _excludeTree.ShowMessage("");
             return;
         }
         catch (Exception ex)
         {
             ShowProblem(ex.Message);
-            _folderTree.ShowMessage($"Не удалось подключиться: {ex.Message}");
-            _excludeTree.ShowMessage("Путь к папке и правила можно вписать и без подключения.");
+            _folderTree.ShowMessage(L.T("sftp.profile.connectFailed", "Could not connect: {0}", ex.Message));
+            _excludeTree.ShowMessage(L.T("sftp.profile.offlineHint", "The folder path and the rules can be typed without connecting too."));
             return;
         }
 
-        ShowProblem($"Подключено. Папка входа: {Browser?.Root}", isError: false);
+        ShowProblem(L.T("sftp.profile.connected", "Connected. Sign-in folder: {0}", Browser?.Root), isError: false);
         _shownRemoteRoot = null;
         await _folderTree.ShowAsync("/", ResolvedRemoteRoot());
         await ShowExclusionsAsync();
@@ -390,7 +391,7 @@ public sealed class ProfileDialog : IdeDialog
         await _browsing.WaitAsync(cancellation);
         try
         {
-            var browser = Browser ?? throw new IOException("нет подключения");
+            var browser = Browser ?? throw new IOException(L.T("sftp.profile.notConnected", "not connected"));
             return await Task.Run(() => browser.ListFolderAsync(path, cancellation), cancellation);
         }
         finally
@@ -461,7 +462,7 @@ public sealed class ProfileDialog : IdeDialog
         _keyRow.IsVisible = auth == SyncAuth.PrivateKey;
         _passwordRow.IsVisible = auth != SyncAuth.Agent;
         _agentHint.IsVisible = auth == SyncAuth.Agent;
-        ((TextBlock)_passwordRow.Children[0]).Text = auth == SyncAuth.PrivateKey ? "Пароль ключа (если есть)" : "Пароль";
+        ((TextBlock)_passwordRow.Children[0]).Text = auth == SyncAuth.PrivateKey ? L.T("sftp.profile.keyPassword", "Key password (if any)") : L.T("sftp.profile.password", "Password");
     }
 
     private void AddExcludes(IEnumerable<string> rules)
@@ -529,9 +530,9 @@ public sealed class ProfileDialog : IdeDialog
 
     private async Task DeleteAsync()
     {
-        var answer = await new ConfirmDialog("Удалить сервер?",
-            $"«{_profile.Name}» пропадёт из списка, вместе с ним — сохранённый пароль и память о прошлой синхронизации. Файлы на сервере и у вас не трогаются.",
-            "Удалить", null).ShowDialog<ConfirmResult>(this);
+        var answer = await new ConfirmDialog(L.T("sftp.profile.deleteConfirm.title", "Delete the Server?"),
+            L.T("sftp.profile.deleteConfirm.text", "“{0}” disappears from the list, together with its saved password and the memory of the previous sync. Files on the server and on your side are not touched.", _profile.Name),
+            L.T("sftp.profile.delete", "Delete"), null).ShowDialog<ConfirmResult>(this);
         if (answer == ConfirmResult.Save)
         {
             Close(ProfileDialogResult.Deleted);
@@ -555,7 +556,7 @@ public sealed class ProfileDialog : IdeDialog
     {
         var folders = await StorageProvider.OpenFolderPickerAsync(new FolderPickerOpenOptions
         {
-            Title = "Локальная папка сайта",
+            Title = L.T("sftp.profile.pickLocal", "Local Folder of the Site"),
             AllowMultiple = false,
         });
         if (folders.Count > 0 && folders[0].TryGetLocalPath() is { } path)
@@ -569,7 +570,7 @@ public sealed class ProfileDialog : IdeDialog
         var start = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), ".ssh");
         var files = await StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions
         {
-            Title = "Файл закрытого ключа",
+            Title = L.T("sftp.profile.pickKey", "Private Key File"),
             AllowMultiple = false,
             SuggestedStartLocation = Directory.Exists(start) ? await StorageProvider.TryGetFolderFromPathAsync(start) : null,
         });
@@ -637,7 +638,7 @@ public sealed class ProfileDialog : IdeDialog
     private static Control WithBrowse(TextBox input, Func<TextBox, Task> pick)
     {
         var row = new DockPanel();
-        var browse = new Button { Classes = { "flat" }, Content = "Обзор…", Margin = new Thickness(6, 0, 0, 0) };
+        var browse = new Button { Classes = { "flat" }, Content = L.T("sftp.profile.browse", "Browse…"), Margin = new Thickness(6, 0, 0, 0) };
         browse.Click += (_, _) => _ = pick(input);
         DockPanel.SetDock(browse, Dock.Right);
         row.Children.Add(browse);

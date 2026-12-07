@@ -31,8 +31,8 @@ public sealed class ProfileAndTransportTests : IDisposable
         var text = CertificateProblems.Describe(
             System.Net.Security.SslPolicyErrors.RemoteCertificateNameMismatch | System.Net.Security.SslPolicyErrors.RemoteCertificateChainErrors);
 
-        Assert.Contains("имя в сертификате не совпадает", text);
-        Assert.Contains("самоподписанный", text);
+        Assert.Contains("the name in the certificate does not match", text);
+        Assert.Contains("self-signed", text);
         Assert.DoesNotContain("Remote", text);
         Assert.Equal("", CertificateProblems.Describe(System.Net.Security.SslPolicyErrors.None));
     }
@@ -51,11 +51,11 @@ public sealed class ProfileAndTransportTests : IDisposable
     public void Problems_are_explained()
     {
         Assert.Null(Valid().Problem());
-        Assert.Equal("не указан сервер", Valid().Let(p => p.Host = " ").Problem());
-        Assert.Equal("не указан пользователь", Valid().Let(p => p.User = "").Problem());
-        Assert.Equal("вход по ключу есть только у SFTP", Valid(SyncProtocol.Ftps).Let(p => p.Auth = SyncAuth.PrivateKey).Problem());
-        Assert.Equal("файл ключа не найден", Valid().Let(p => { p.Auth = SyncAuth.PrivateKey; p.KeyFile = "nope"; }).Problem());
-        Assert.Equal("не указана локальная папка", Valid().Let(p => p.LocalRoot = "relative").Problem());
+        Assert.Equal("no server is set", Valid().Let(p => p.Host = " ").Problem());
+        Assert.Equal("no user is set", Valid().Let(p => p.User = "").Problem());
+        Assert.Equal("key sign-in is SFTP only", Valid(SyncProtocol.Ftps).Let(p => p.Auth = SyncAuth.PrivateKey).Problem());
+        Assert.Equal("the key file was not found", Valid().Let(p => { p.Auth = SyncAuth.PrivateKey; p.KeyFile = "nope"; }).Problem());
+        Assert.Equal("no local folder is set", Valid().Let(p => p.LocalRoot = "relative").Problem());
     }
 
     [Fact]
@@ -140,7 +140,7 @@ public sealed class ProfileAndTransportTests : IDisposable
         Assert.Equal(HostTrust.Unknown, reloaded.Check("sftp://a:2222", "SHA256:x"));
 
         var changed = new UntrustedServerException("sftp://a:22", "SHA256:y", HostTrust.Changed, "ssh-ed25519");
-        Assert.Contains("подмена", changed.Message);
+        Assert.Contains("replaced", changed.Message);
     }
 
     [Fact]

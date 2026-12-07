@@ -6,6 +6,7 @@ using System.Linq;
 using System.Security.Cryptography;
 using System.Threading;
 using System.Threading.Tasks;
+using Atoll.Core.Localization;
 
 namespace SftpPlugin.Core;
 
@@ -62,7 +63,7 @@ public sealed class SyncExecutor
             switch (action.Kind)
             {
                 case SyncActionKind.Conflict:
-                    result.Failed.Add(new SyncFailure(action, "конфликт не разрешён"));
+                    result.Failed.Add(new SyncFailure(action, L.T("sftp.exec.unresolved", "the conflict is not resolved")));
                     break;
                 case SyncActionKind.Forget:
                     _base.Remove(action.Path);
@@ -164,7 +165,7 @@ public sealed class SyncExecutor
         result.Cancelled = cancellation.IsCancellationRequested;
         while (work.TryDequeue(out var left))
         {
-            result.Failed.Add(new SyncFailure(left, result.Cancelled ? "отменено" : $"нет подключения к серверу: {connectError}"));
+            result.Failed.Add(new SyncFailure(left, result.Cancelled ? L.T("sftp.exec.cancelled", "cancelled") : L.T("sftp.exec.noConnection", "no connection to the server: {0}", connectError)));
         }
 
         return result;
@@ -231,7 +232,7 @@ public sealed class SyncExecutor
                 return null;
 
             default:
-                throw new InvalidOperationException($"нельзя выполнить: {action.Kind}");
+                throw new InvalidOperationException(L.T("sftp.exec.cannotRun", "cannot run: {0}", action.Kind));
         }
     }
 
@@ -254,7 +255,7 @@ public sealed class SyncExecutor
             }
 
             var state = expected ?? await remote.StatAsync(path, cancellation).ConfigureAwait(false)
-                ?? throw new IOException("файл пропал с сервера");
+                ?? throw new IOException(L.T("sftp.exec.goneFromServer", "the file disappeared from the server"));
             File.SetLastWriteTimeUtc(temp, state.Modified.UtcDateTime);
             File.Move(temp, full, overwrite: true);
             return (Convert.ToHexStringLower(sha.GetHashAndReset()), state);
@@ -273,7 +274,7 @@ public sealed class SyncExecutor
         {
             if (info.Exists)
             {
-                throw new SkippedException("файл появился после предпросмотра — пропущен");
+                throw new SkippedException(L.T("sftp.exec.appeared", "the file appeared after the preview — skipped"));
             }
 
             return;
@@ -281,13 +282,13 @@ public sealed class SyncExecutor
 
         if (!info.Exists)
         {
-            throw new SkippedException("файл удалён после предпросмотра — пропущен");
+            throw new SkippedException(L.T("sftp.exec.deleted", "the file was deleted after the preview — skipped"));
         }
 
         var now = LocalFiles.StateOf(info);
         if (now.Size != planned.Value.Size || (now.Modified - planned.Value.Modified).Duration() > TimeSpan.FromMilliseconds(1))
         {
-            throw new SkippedException("файл изменён после предпросмотра — пропущен");
+            throw new SkippedException(L.T("sftp.exec.changed", "the file changed after the preview — skipped"));
         }
     }
 

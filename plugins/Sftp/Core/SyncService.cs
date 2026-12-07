@@ -6,6 +6,7 @@ using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using Atoll.Core.Files;
+using Atoll.Core.Localization;
 
 namespace SftpPlugin.Core;
 
@@ -223,9 +224,9 @@ public sealed class SyncService
     /// <summary>Why a saved file was not sent, for the status line.</summary>
     public static string ConflictReason(SyncAction conflict) => conflict.Conflict switch
     {
-        ConflictKind.LocalChangedRemoteDeleted => "удалён на сервере",
-        ConflictKind.BothNew => "на сервере уже есть другой файл с этим именем",
-        _ => "изменён и на сервере",
+        ConflictKind.LocalChangedRemoteDeleted => L.T("sftp.conflict.remoteDeleted", "deleted on the server"),
+        ConflictKind.BothNew => L.T("sftp.conflict.bothNew", "the server already has another file with this name"),
+        _ => L.T("sftp.conflict.bothChanged", "changed on the server too"),
     };
 
     /// <summary>Files larger than this are not compared line by line.</summary>
@@ -243,7 +244,7 @@ public sealed class SyncService
         var remoteSize = action.Remote?.Size ?? -1;
         if (localSize > MaxDiffBytes || remoteSize > MaxDiffBytes)
         {
-            return $"Файл больше {MaxDiffBytes / 1024 / 1024} МБ — построчно не сравниваю.\nУ вас: {Size(localSize)}, на сервере: {Size(remoteSize)}.";
+            return L.T("sftp.diff.tooBig", "The file is larger than {0} MB — not compared line by line.\nYours: {1}, on the server: {2}.", MaxDiffBytes / 1024 / 1024, Size(localSize), Size(remoteSize));
         }
 
         var local = localSize >= 0 ? await File.ReadAllBytesAsync(localPath, cancellation).ConfigureAwait(false) : [];
@@ -264,7 +265,7 @@ public sealed class SyncService
     {
         if (IsBinary(remote) || IsBinary(local))
         {
-            return $"Двоичный файл — построчно не сравнивается.\nУ вас: {Size(localExists ? local.Length : -1)}, на сервере: {Size(remoteExists ? remote.Length : -1)}.";
+            return L.T("sftp.diff.binary", "A binary file — not compared line by line.\nYours: {0}, on the server: {1}.", Size(localExists ? local.Length : -1), Size(remoteExists ? remote.Length : -1));
         }
 
         var remoteText = remoteExists ? Atoll.Core.Files.TextFile.Decode(remote).Text : "";
@@ -272,20 +273,20 @@ public sealed class SyncService
         var lines = Atoll.Core.Editing.LineDiff.Compare(Atoll.Core.Editing.LineDiff.SplitLines(remoteText), Atoll.Core.Editing.LineDiff.SplitLines(localText));
         if (lines is null)
         {
-            return "Версии различаются больше чем в 2000 строках — построчное сравнение ничего не покажет.";
+            return L.T("sftp.diff.tooDifferent", "The versions differ in more than 2000 lines — a line-by-line comparison would show nothing.");
         }
 
         var diff = Atoll.Core.Editing.LineDiff.Unified(lines,
-            remoteExists ? $"на сервере: {path}" : "на сервере: (файла нет)",
-            localExists ? $"у вас: {path}" : "у вас: (файла нет)");
+            remoteExists ? L.T("sftp.diff.server", "on the server: {0}", path) : L.T("sftp.diff.serverMissing", "on the server: (no file)"),
+            localExists ? L.T("sftp.diff.local", "yours: {0}", path) : L.T("sftp.diff.localMissing", "yours: (no file)"));
         return diff.Length > 0
             ? diff
-            : "Текст одинаковый — отличаются только окончания строк, кодировка или BOM.";
+            : L.T("sftp.diff.sameText", "The text is the same — only the line endings, the encoding or the BOM differ.");
     }
 
     private static bool IsBinary(byte[] bytes) => Array.IndexOf(bytes, (byte)0, 0, Math.Min(bytes.Length, 8000)) >= 0;
 
-    private static string Size(long bytes) => bytes < 0 ? "нет файла" : bytes < 1024 ? $"{bytes} байт" : $"{bytes / 1024.0:0.#} КБ";
+    private static string Size(long bytes) => bytes < 0 ? L.T("sftp.size.none", "no file") : bytes < 1024 ? L.T("sftp.size.bytes", "{0} bytes", bytes) : L.T("sftp.size.kb", "{0:0.#} KB", bytes / 1024.0);
 
     /// <summary>"отправлено 3, скачано 2, удалено 1" for the status line.</summary>
     public static string Summary(SyncResult result)
@@ -300,30 +301,30 @@ public sealed class SyncService
             }
         }
 
-        Add(SyncActionKind.Upload, "отправлено");
-        Add(SyncActionKind.Download, "скачано");
+        Add(SyncActionKind.Upload, L.T("sftp.summary.uploaded", "uploaded"));
+        Add(SyncActionKind.Download, L.T("sftp.summary.downloaded", "downloaded"));
         var deleted = result.Done.Count(a => a.IsDelete);
         if (deleted > 0)
         {
-            parts.Add($"удалено {deleted}");
+            parts.Add(L.T("sftp.summary.deleted", "deleted {0}", deleted));
         }
 
-        Add(SyncActionKind.Verify, "совпало");
+        Add(SyncActionKind.Verify, L.T("sftp.summary.same", "matched"));
         if (result.NewConflicts.Count > 0)
         {
-            parts.Add($"различаются {result.NewConflicts.Count}");
+            parts.Add(L.T("sftp.summary.differ", "differ {0}", result.NewConflicts.Count));
         }
 
         if (result.Failed.Count > 0)
         {
-            parts.Add($"ошибок {result.Failed.Count}");
+            parts.Add(L.T("sftp.summary.errors", "errors {0}", result.Failed.Count));
         }
 
         if (result.SkippedDeletes.Count > 0)
         {
-            parts.Add($"удаления пропущены {result.SkippedDeletes.Count}");
+            parts.Add(L.T("sftp.summary.deletesSkipped", "deletions skipped {0}", result.SkippedDeletes.Count));
         }
 
-        return parts.Count == 0 ? "нечего делать" : string.Join(", ", parts);
+        return parts.Count == 0 ? L.T("sftp.summary.nothing", "nothing to do") : string.Join(", ", parts);
     }
 }

@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Text.Json;
+using Atoll.Core.Localization;
 
 namespace SftpPlugin.Core;
 
@@ -70,8 +71,8 @@ public sealed class KnownHosts
 /// </summary>
 public sealed class UntrustedServerException(string server, string fingerprint, HostTrust trust, string details)
     : Exception(trust == HostTrust.Changed
-        ? $"{server}: ключ сервера изменился с прошлого подключения — возможна подмена сервера"
-        : $"{server}: сервер ещё не проверен")
+        ? L.T("sftp.hostKey.changed", "{0}: the server key has changed since the previous connection — the server may have been replaced", server)
+        : L.T("sftp.hostKey.unknown", "{0}: the server has not been checked yet", server))
 {
     public string Server { get; } = server;
 

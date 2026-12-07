@@ -307,7 +307,7 @@ public sealed class SyncTests : IDisposable
         Write("a.txt", "saved in the editor meanwhile");
         var result = await RunAsync(plan.Actions);
 
-        Assert.Contains("после предпросмотра", Assert.Single(result.Failed).Reason);
+        Assert.Contains("after the preview", Assert.Single(result.Failed).Reason);
         Assert.Equal("saved in the editor meanwhile", Read("a.txt"));
     }
 

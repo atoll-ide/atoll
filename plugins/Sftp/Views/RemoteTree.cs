@@ -9,6 +9,7 @@ using Avalonia.Input;
 using Avalonia.Layout;
 using Avalonia.Media;
 using SftpPlugin.Core;
+using Atoll.Core.Localization;
 
 namespace SftpPlugin.Views;
 
@@ -155,7 +156,7 @@ internal sealed class RemoteTree : UserControl
     private async Task LoadChildrenAsync(Node? parent, string path, int depth, CancellationToken token)
     {
         var index = parent is null ? 0 : _visible.IndexOf(parent) + 1;
-        var loading = new Node(path + "/…", "загрузка…", false, depth) { IsMessage = true };
+        var loading = new Node(path + "/…", L.T("sftp.tree.loading", "loading…"), false, depth) { IsMessage = true };
         Insert(index, loading);
         IReadOnlyList<RemoteEntry> entries;
         try
@@ -195,11 +196,11 @@ internal sealed class RemoteTree : UserControl
 
         if (shown.Count > MaxShown)
         {
-            Insert(index, new Node(path + "/+", $"… и ещё {shown.Count - MaxShown}", false, depth) { IsMessage = true });
+            Insert(index, new Node(path + "/+", L.T("sftp.tree.more", "… and {0} more", shown.Count - MaxShown), false, depth) { IsMessage = true });
         }
         else if (shown.Count == 0)
         {
-            Insert(index, new Node(path + "/0", _mode == TreeMode.PickFolder ? "(папок нет)" : "(пусто)", false, depth) { IsMessage = true });
+            Insert(index, new Node(path + "/0", _mode == TreeMode.PickFolder ? L.T("sftp.tree.noFolders", "(no folders)") : L.T("sftp.tree.empty", "(empty)"), false, depth) { IsMessage = true });
         }
     }
 
@@ -379,7 +380,7 @@ internal sealed class RemoteTree : UserControl
         if (_mode == TreeMode.Exclusions)
         {
             var tick = new CheckBox { VerticalAlignment = VerticalAlignment.Center, MinWidth = 0, Margin = new Thickness(0, 0, 4, 0) };
-            ToolTip.SetTip(tick, "Снимите галочку, чтобы не синхронизировать");
+            ToolTip.SetTip(tick, L.T("sftp.tree.tick.tip", "Uncheck so it is not synced"));
             tick.IsCheckedChanged += (_, _) =>
             {
                 if (!_updatingTicks && tick.IsEnabled && IsExcluded is not null)

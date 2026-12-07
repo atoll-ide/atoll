@@ -140,7 +140,7 @@ public sealed class SshAgentTests
         agent.AddEcdsaKey("k");
         agent.RefuseToSign = true;
         var algorithm = AgentKeySource.All(agent.Client())[0].HostKeyAlgorithms.First();
-        Assert.Contains("отказался", Assert.Throws<SshAgentException>(() => algorithm.Sign([1, 2, 3])).Message);
+        Assert.Contains("refused", Assert.Throws<SshAgentException>(() => algorithm.Sign([1, 2, 3])).Message);
     }
 
     [Fact]
@@ -169,7 +169,7 @@ public sealed class SshAgentTests
         try
         {
             Assert.Equal(name, SshAgentClient.PipeName());
-            Assert.Contains("не запущен", Assert.Throws<SshAgentException>(() => SshAgentClient.Windows().ListIdentities()).Message);
+            Assert.Contains("not running", Assert.Throws<SshAgentException>(() => SshAgentClient.Windows().ListIdentities()).Message);
         }
         finally
         {

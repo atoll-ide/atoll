@@ -13,6 +13,7 @@ using Avalonia.Layout;
 using Avalonia.Media;
 using Atoll.Sdk.UI;
 using SftpPlugin.Core;
+using Atoll.Core.Localization;
 
 namespace SftpPlugin.Views;
 
@@ -53,27 +54,27 @@ public sealed class SyncPanel : UserControl
             Padding = new Thickness(6, 4),
             Content = _profileName,
         };
-        ToolTip.SetTip(_profileButton, "Сервер: выбрать, добавить");
+        ToolTip.SetTip(_profileButton, L.T("sftp.panel.profile.tip", "Server: choose, add"));
         _profileButton.Click += (_, _) => OpenProfileMenu();
 
-        var edit = IconButton("⚙", "Настройки сервера", () => _ = EditProfileAsync(_profile));
+        var edit = IconButton("⚙", L.T("sftp.panel.settings", "Server settings"), () => _ = EditProfileAsync(_profile));
         var header = new DockPanel();
         DockPanel.SetDock(edit, Dock.Right);
         header.Children.Add(edit);
         header.Children.Add(_profileButton);
 
         _actions = new WrapPanel { Margin = new Thickness(0, 4, 0, 0) };
-        _actions.Children.Add(Flat("⇅ Сравнить", "Что изменилось у вас и на сервере — в обе стороны. Ничего не меняется, пока не нажмёте «Выполнить»", () => _ = CompareAsync(SyncDirection.Both)));
-        _actions.Children.Add(Flat("↑ Отправить", "Только ваши изменения — на сервер (с предпросмотром)", () => _ = CompareAsync(SyncDirection.Upload)));
-        _actions.Children.Add(Flat("↓ Забрать", "Только изменения с сервера — к вам (с предпросмотром)", () => _ = CompareAsync(SyncDirection.Download)));
+        _actions.Children.Add(Flat(L.T("sftp.panel.compare", "⇅ Compare"), L.T("sftp.panel.compare.tip", "What changed on your side and on the server — both ways. Nothing changes until you click “Run”"), () => _ = CompareAsync(SyncDirection.Both)));
+        _actions.Children.Add(Flat(L.T("sftp.panel.upload", "↑ Upload"), L.T("sftp.panel.upload.tip", "Only your changes — to the server (with a preview)"), () => _ = CompareAsync(SyncDirection.Upload)));
+        _actions.Children.Add(Flat(L.T("sftp.panel.download", "↓ Download"), L.T("sftp.panel.download.tip", "Only the changes from the server — to you (with a preview)"), () => _ = CompareAsync(SyncDirection.Download)));
 
-        _addFirst = new Button { Classes = { "primary" }, Content = "Добавить сервер…", HorizontalAlignment = HorizontalAlignment.Stretch, HorizontalContentAlignment = HorizontalAlignment.Center, Margin = new Thickness(0, 8, 0, 0) };
+        _addFirst = new Button { Classes = { "primary" }, Content = L.T("sftp.panel.addServer", "Add Server…"), HorizontalAlignment = HorizontalAlignment.Stretch, HorizontalContentAlignment = HorizontalAlignment.Center, Margin = new Thickness(0, 8, 0, 0) };
         _addFirst.Click += (_, _) => _ = EditProfileAsync(null);
 
         _message = new TextBlock { Classes = { "caption" }, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(2, 6) };
 
         _progress = new ProgressBar { Height = 4, MinHeight = 4, IsVisible = false, Margin = new Thickness(2, 0, 2, 4) };
-        _cancel = new Button { Classes = { "flat", "small" }, Content = "Отмена", IsVisible = false, HorizontalAlignment = HorizontalAlignment.Left };
+        _cancel = new Button { Classes = { "flat", "small" }, Content = L.T("sftp.panel.cancel", "Cancel"), IsVisible = false, HorizontalAlignment = HorizontalAlignment.Left };
         _cancel.Click += (_, _) => _work?.Cancel();
 
         _list = new ListBox
@@ -84,8 +85,8 @@ public sealed class SyncPanel : UserControl
         };
         ScrollViewer.SetHorizontalScrollBarVisibility(_list, Avalonia.Controls.Primitives.ScrollBarVisibility.Disabled);
 
-        _allowDeletes = new CheckBox { Content = "Удалять файлы", IsVisible = false };
-        ToolTip.SetTip(_allowDeletes, "Без этой галочки удаления пропускаются: файлы остаются с обеих сторон");
+        _allowDeletes = new CheckBox { Content = L.T("sftp.panel.allowDeletes", "Delete files"), IsVisible = false };
+        ToolTip.SetTip(_allowDeletes, L.T("sftp.panel.allowDeletes.tip", "Without this check box deletions are skipped: the files stay on both sides"));
         _allowDeletes.IsCheckedChanged += (_, _) => UpdateRunButton();
         _run = new Button { Classes = { "primary" }, HorizontalAlignment = HorizontalAlignment.Stretch, HorizontalContentAlignment = HorizontalAlignment.Center };
         _run.Click += (_, _) => _ = RunAsync();
@@ -125,19 +126,19 @@ public sealed class SyncPanel : UserControl
         }
 
         var hasFolder = _plugin.Host.RootFolder is not null;
-        _profileName.Text = _profile?.Name ?? (hasFolder ? "Сервер не настроен" : "Папка не открыта");
+        _profileName.Text = _profile?.Name ?? (hasFolder ? L.T("sftp.panel.noServer", "No server set up") : L.T("sftp.panel.noFolder", "No folder is open"));
         _profileButton.IsEnabled = hasFolder;
         _actions.IsVisible = _profile is not null;
         _addFirst.IsVisible = hasFolder && _profile is null;
         if (_profile is null && _work is null)
         {
             _message.Text = hasFolder
-                ? "Укажите сервер сайта (SFTP или FTPS): дальше туда и обратно будут ходить только изменённые файлы. Перед любой передачей — список, что именно произойдёт."
-                : "Откройте папку сайта, чтобы синхронизировать её с сервером.";
+                ? L.T("sftp.panel.intro", "Set up the site's server (SFTP or FTPS): from then on only changed files travel there and back. Before any transfer — a list of exactly what will happen.")
+                : L.T("sftp.panel.openFolder", "Open the site's folder to sync it with a server.");
         }
         else if (_profile is not null && _preview is null && _work is null)
         {
-            _message.Text = $"{Describe(_profile)}. «Сравнить» покажет, что изменилось.";
+            _message.Text = L.T("sftp.panel.ready", "{0}. “Compare” shows what has changed.", Describe(_profile));
         }
     }
 
@@ -173,7 +174,7 @@ public sealed class SyncPanel : UserControl
             menu.Items.Add(new Separator());
         }
 
-        var add = new MenuItem { Header = "Добавить сервер…" };
+        var add = new MenuItem { Header = L.T("sftp.panel.addServerMenu", "Add Server…") };
         add.Click += (_, _) => _ = EditProfileAsync(null);
         menu.Items.Add(add);
         menu.ShowAt(_profileButton);
@@ -251,21 +252,21 @@ public sealed class SyncPanel : UserControl
 
         if (profile.Problem() is { } problem)
         {
-            _message.Text = $"Настройки сервера: {problem}.";
+            _message.Text = L.T("sftp.panel.settingsProblem", "Server settings: {0}.", problem);
             return;
         }
 
         if (!Directory.Exists(profile.LocalRoot))
         {
-            _message.Text = $"Нет локальной папки {profile.LocalRoot}.";
+            _message.Text = L.T("sftp.panel.noLocal", "There is no local folder {0}.", profile.LocalRoot);
             return;
         }
 
         if (_plugin.Host.HasUnsavedFiles)
         {
-            var answer = await new ConfirmDialog("Есть несохранённые файлы",
-                "Несохранённые правки не попадут на сервер. Сохранить все файлы перед сравнением?",
-                "Сохранить все", "Продолжить без сохранения").ShowDialog<ConfirmResult>(_plugin.Host.Window);
+            var answer = await new ConfirmDialog(L.T("sftp.panel.unsaved.title", "There Are Unsaved Files"),
+                L.T("sftp.panel.unsaved.text", "Unsaved edits do not reach the server. Save all files before comparing?"),
+                L.T("sftp.panel.unsaved.saveAll", "Save All"), L.T("sftp.panel.unsaved.continue", "Continue Without Saving")).ShowDialog<ConfirmResult>(_plugin.Host.Window);
             if (answer == ConfirmResult.Cancel)
             {
                 return;
@@ -278,7 +279,7 @@ public sealed class SyncPanel : UserControl
         }
 
         ClearPreview();
-        var preview = await WorkAsync("Сравниваю с сервером…", token => _plugin.Login.RunAsync(profile, () => _plugin.Service.CompareAsync(profile, direction, token)));
+        var preview = await WorkAsync(L.T("sftp.panel.comparing", "Comparing with the server…"), token => _plugin.Login.RunAsync(profile, () => _plugin.Service.CompareAsync(profile, direction, token)));
         if (preview is null)
         {
             return;
@@ -310,26 +311,26 @@ public sealed class SyncPanel : UserControl
             }
         }
 
-        Group("Конфликты: выберите, чья версия", plan.Of(SyncActionKind.Conflict));
-        Group("Отправится на сервер", plan.Of(SyncActionKind.Upload));
-        Group("Скачается с сервера", plan.Of(SyncActionKind.Download));
-        Group("Сравнить содержимое", plan.Of(SyncActionKind.Verify));
-        Group("Удалится на сервере", plan.Of(SyncActionKind.DeleteRemote));
-        Group("Удалится у вас", plan.Of(SyncActionKind.DeleteLocal));
+        Group(L.T("sftp.group.conflicts", "Conflicts: choose whose version"), plan.Of(SyncActionKind.Conflict));
+        Group(L.T("sftp.group.upload", "To be uploaded to the server"), plan.Of(SyncActionKind.Upload));
+        Group(L.T("sftp.group.download", "To be downloaded from the server"), plan.Of(SyncActionKind.Download));
+        Group(L.T("sftp.group.verify", "Compare the contents"), plan.Of(SyncActionKind.Verify));
+        Group(L.T("sftp.group.deleteRemote", "To be deleted on the server"), plan.Of(SyncActionKind.DeleteRemote));
+        Group(L.T("sftp.group.deleteLocal", "To be deleted on your side"), plan.Of(SyncActionKind.DeleteLocal));
 
         var deletes = plan.Actions.Count(a => a.IsDelete);
         _allowDeletes.IsVisible = deletes > 0;
         _allowDeletes.IsChecked = false;
-        _allowDeletes.Content = $"Удалять файлы ({deletes}) — без галочки пропускаются";
+        _allowDeletes.Content = L.T("sftp.panel.allowDeletes.count", "Delete files ({0}) — skipped without the check box", deletes);
 
         var direction = preview.Direction switch
         {
-            SyncDirection.Upload => " (только отправка)",
-            SyncDirection.Download => " (только забрать)",
+            SyncDirection.Upload => L.T("sftp.direction.upload", " (upload only)"),
+            SyncDirection.Download => L.T("sftp.direction.download", " (download only)"),
             _ => "",
         };
         var unsafeNote = plan.UnsafeRemotePaths.Count > 0
-            ? $" Пропущено имён с сервера, недопустимых в Windows: {plan.UnsafeRemotePaths.Count} (например, {plan.UnsafeRemotePaths[0]})."
+            ? L.T("sftp.panel.unsafeNames", " Names from the server not allowed in Windows were skipped: {0} (for example, {1}).", plan.UnsafeRemotePaths.Count, plan.UnsafeRemotePaths[0])
             : "";
         var forget = plan.Of(SyncActionKind.Forget).Count();
         if (plan.Actions.Count == forget)
@@ -342,15 +343,15 @@ public sealed class SyncPanel : UserControl
             _rows.Clear();
             // After a run the preview's counts and time are out of date: only the summary.
             _message.Text = last is null
-                ? $"Всё совпадает{direction}. Файлов у вас: {preview.LocalFiles}, на сервере: {preview.RemoteFiles}; {preview.Elapsed.TotalSeconds:0.0} с.{unsafeNote}"
-                : $"Готово: {SyncService.Summary(last)}.{unsafeNote}";
+                ? L.T("sftp.panel.allSame", "Everything matches{0}. Files on your side: {1}, on the server: {2}; {3:0.0} s.{4}", direction, preview.LocalFiles, preview.RemoteFiles, preview.Elapsed.TotalSeconds, unsafeNote)
+                : L.T("sftp.panel.done", "Done: {0}.{1}", SyncService.Summary(last), unsafeNote);
             _runArea.IsVisible = false;
             return;
         }
 
         _message.Text = last is null
-            ? $"Предпросмотр{direction}. Файлов у вас: {preview.LocalFiles}, на сервере: {preview.RemoteFiles}; сравнение {preview.Elapsed.TotalSeconds:0.0} с. Ничего не изменится, пока не нажмёте «Выполнить».{unsafeNote}"
-            : $"Сделано: {SyncService.Summary(last)}. Ниже — что не выполнено; «Выполнить» попробует ещё раз.{unsafeNote}";
+            ? L.T("sftp.panel.preview", "Preview{0}. Files on your side: {1}, on the server: {2}; compared in {3:0.0} s. Nothing changes until you click “Run”.{4}", direction, preview.LocalFiles, preview.RemoteFiles, preview.Elapsed.TotalSeconds, unsafeNote)
+            : L.T("sftp.panel.partly", "Done: {0}. Below — what was not done; “Run” tries again.{1}", SyncService.Summary(last), unsafeNote);
         _runArea.IsVisible = true;
         UpdateRunButton();
     }
@@ -364,7 +365,7 @@ public sealed class SyncPanel : UserControl
     private void UpdateRunButton()
     {
         var chosen = ChosenActions().Count(a => a.Kind != SyncActionKind.Forget);
-        _run.Content = chosen == 0 ? "Нечего выполнять" : $"Выполнить ({chosen})";
+        _run.Content = chosen == 0 ? L.T("sftp.panel.nothingToRun", "Nothing to Run") : L.T("sftp.panel.run", "Run ({0})", chosen);
         _run.IsEnabled = chosen > 0 && _work is null;
     }
 
@@ -389,9 +390,9 @@ public sealed class SyncPanel : UserControl
             _progress.IsIndeterminate = false;
             _progress.Maximum = Math.Max(1, p.Total);
             _progress.Value = p.Done;
-            _message.Text = $"Выполняю: {p.Done} из {p.Total} — {p.Path}";
+            _message.Text = L.T("sftp.panel.running", "Running: {0} of {1} — {2}", p.Done, p.Total, p.Path);
         });
-        var result = await WorkAsync($"Выполняю: 0 из {total}…", token =>
+        var result = await WorkAsync(L.T("sftp.panel.running.start", "Running: 0 of {0}…", total), token =>
             _plugin.Login.RunAsync(preview.Profile, () => _plugin.Service.RunAsync(preview.Profile, actions, allowDeletes, progress, token)));
         if (result is null)
         {
@@ -420,7 +421,7 @@ public sealed class SyncPanel : UserControl
             RemoteFiles = preview.RemoteFiles,
             Elapsed = preview.Elapsed,
         }, result);
-        _plugin.Host.SetStatus($"Синхронизация «{preview.Profile.Name}»: {SyncService.Summary(result)}");
+        _plugin.Host.SetStatus(L.T("sftp.panel.status", "Sync “{0}”: {1}", preview.Profile.Name, SyncService.Summary(result)));
     }
 
     /// <summary>Runs a server operation with progress, cancel and errors in the message line.</summary>
@@ -439,7 +440,7 @@ public sealed class SyncPanel : UserControl
         }
         catch (OperationCanceledException)
         {
-            _message.Text = "Отменено.";
+            _message.Text = L.T("sftp.panel.cancelled", "Cancelled.");
             return null;
         }
         catch (Exception ex)
@@ -467,12 +468,12 @@ public sealed class SyncPanel : UserControl
         }
 
         var keep = _message.Text;
-        var text = await WorkAsync("Скачиваю серверную версию для сравнения…", token =>
+        var text = await WorkAsync(L.T("sftp.panel.downloadingForDiff", "Downloading the server version to compare…"), token =>
             _plugin.Login.RunAsync(profile, () => _plugin.Service.ConflictDiffAsync(profile, action, token)));
         _message.Text = keep;
         if (text is not null)
         {
-            _plugin.Host.OpenDiff($"sync-diff:{profile.Id}:{action.Path}", $"{row.FileName} — сервер ↔ у вас",
+            _plugin.Host.OpenDiff($"sync-diff:{profile.Id}:{action.Path}", L.T("sftp.panel.diffTitle", "{0} — server ↔ yours", row.FileName),
                 SyncPaths.ToLocal(profile.LocalRoot, action.Path), text);
         }
     }
@@ -519,25 +520,25 @@ public sealed class SyncPanel : UserControl
         Grid.SetColumn(name, 1);
         grid.Children.Add(glyph);
         grid.Children.Add(name);
-        var hint = row.IsConflict ? "\nДвойной клик — различия версий" : "\nДвойной клик — открыть";
-        ToolTip.SetTip(grid, (row.Error is null ? $"{row.Action!.Path}\n{row.Tip}" : $"{row.Action!.Path}\n{row.Tip}\nОшибка: {row.Error}") + hint);
+        var hint = row.IsConflict ? L.T("sftp.row.hint.conflict", "\nDouble click — the differences") : L.T("sftp.row.hint.open", "\nDouble click — open");
+        ToolTip.SetTip(grid, (row.Error is null ? $"{row.Action!.Path}\n{row.Tip}" : L.T("sftp.row.tip.error", "{0}\n{1}\nError: {2}", row.Action!.Path, row.Tip, row.Error)) + hint);
 
         if (row.IsConflict)
         {
             var choice = new Button { Classes = { "flat", "small" }, Content = row.ChoiceText, Padding = new Thickness(6, 0), Height = 20 };
-            ToolTip.SetTip(choice, "Чья версия останется");
+            ToolTip.SetTip(choice, L.T("sftp.row.choice.tip", "Whose version stays"));
             choice.Click += (_, _) =>
             {
                 var menu = new MenuFlyout();
-                var compare = new MenuItem { Header = "Показать различия" };
+                var compare = new MenuItem { Header = L.T("sftp.row.showDiff", "Show the Differences") };
                 compare.Click += (_, _) => _ = ShowDiffAsync(row);
                 menu.Items.Add(compare);
                 menu.Items.Add(new Separator());
                 foreach (var (value, text) in new (ConflictChoice?, string)[]
                          {
-                             (ConflictChoice.KeepLocal, row.Action!.Local is null ? "Оставить мою (удалить на сервере)" : "Оставить мою (отправить)"),
-                             (ConflictChoice.KeepRemote, row.Action.Remote is null ? "Взять с сервера (удалить у меня)" : "Взять с сервера (скачать)"),
-                             (null, "Не трогать"),
+                             (ConflictChoice.KeepLocal, row.Action!.Local is null ? L.T("sftp.row.keepMine.delete", "Keep Mine (delete on the server)") : L.T("sftp.row.keepMine.upload", "Keep Mine (upload)")),
+                             (ConflictChoice.KeepRemote, row.Action.Remote is null ? L.T("sftp.row.takeServer.delete", "Take the Server's (delete on my side)") : L.T("sftp.row.takeServer.download", "Take the Server's (download)")),
+                             (null, L.T("sftp.row.leave", "Leave Alone")),
                          })
                 {
                     var item = new MenuItem { Header = text };
@@ -579,11 +580,11 @@ public sealed class SyncPanel : UserControl
         var protocol = profile.Protocol switch
         {
             SyncProtocol.Sftp => "SFTP",
-            SyncProtocol.FtpsImplicit => "FTPS неявный",
+            SyncProtocol.FtpsImplicit => L.T("sftp.profile.ftpsImplicit", "FTPS implicit"),
             _ => "FTPS",
         };
         var root = profile.RemoteRoot.Length == 0 ? "" : ":" + profile.RemoteRoot;
-        return $"{protocol} {profile.User}@{profile.Host}{root}" + (profile.UploadOnSave ? ", отправка при сохранении" : "");
+        return $"{protocol} {profile.User}@{profile.Host}{root}" + (profile.UploadOnSave ? L.T("sftp.panel.uploadOnSave", ", upload on save") : "");
     }
 
     private static Button Flat(string text, string tip, Action click)

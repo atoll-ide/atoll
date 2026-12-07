@@ -8,6 +8,7 @@ using Atoll.Sdk;
 using SftpPlugin.Core;
 using SftpPlugin.Transport;
 using SftpPlugin.Views;
+using Atoll.Core.Localization;
 
 namespace SftpPlugin;
 
@@ -53,7 +54,7 @@ public sealed class SyncPluginEntry : IIdePlugin
                 }
                 catch (Exception ex)
                 {
-                    Host.SetStatus($"Синхронизация: не удалось прочитать profiles.json — {ex.Message}");
+                    Host.SetStatus(L.T("sftp.profilesUnreadable", "Sync: could not read profiles.json — {0}", ex.Message));
                 }
             }
 
@@ -75,15 +76,15 @@ public sealed class SyncPluginEntry : IIdePlugin
         _host = host;
         _side = host.AddSidePanel(new SidePanelOptions
         {
-            Id = "sftp", Title = "Сервер", ToolTip = "синхронизация по SFTP / FTPS", Icon = Atoll.Sdk.UI.Icons.Server, DefaultSide = SidePanelSide.Right,
+            Id = "sftp", Title = L.T("sftp.panel.title", "Server"), ToolTip = L.T("sftp.panel.tip", "sync over SFTP / FTPS"), Icon = Atoll.Sdk.UI.Icons.Server, DefaultSide = SidePanelSide.Right,
             CreateContent = () => EnsurePanel(), Shown = () => EnsurePanel().Refresh(),
         });
         _registrations.Add(_side);
 
-        _registrations.Add(host.AddCommand("Синхронизация: сравнить с сервером", null, () => Run(p => _ = p.CompareFromCommandAsync(SyncDirection.Both))));
-        _registrations.Add(host.AddCommand("Синхронизация: отправить изменения на сервер", null, () => Run(p => _ = p.CompareFromCommandAsync(SyncDirection.Upload))));
-        _registrations.Add(host.AddCommand("Синхронизация: забрать изменения с сервера", null, () => Run(p => _ = p.CompareFromCommandAsync(SyncDirection.Download))));
-        _registrations.Add(host.AddCommand("Синхронизация: добавить сервер…", null, () => Run(p => _ = p.AddProfileFromCommandAsync())));
+        _registrations.Add(host.AddCommand("sftp.compare", L.T("sftp.command.compare", "Sync: Compare with the Server"), null, () => Run(p => _ = p.CompareFromCommandAsync(SyncDirection.Both))));
+        _registrations.Add(host.AddCommand("sftp.upload", L.T("sftp.command.upload", "Sync: Upload Changes to the Server"), null, () => Run(p => _ = p.CompareFromCommandAsync(SyncDirection.Upload))));
+        _registrations.Add(host.AddCommand("sftp.download", L.T("sftp.command.download", "Sync: Download Changes from the Server"), null, () => Run(p => _ = p.CompareFromCommandAsync(SyncDirection.Download))));
+        _registrations.Add(host.AddCommand("sftp.add", L.T("sftp.command.add", "Sync: Add Server…"), null, () => Run(p => _ = p.AddProfileFromCommandAsync())));
 
         host.RootFolderChanged += OnRootFolderChanged;
         host.FileSaved += OnFileSaved;

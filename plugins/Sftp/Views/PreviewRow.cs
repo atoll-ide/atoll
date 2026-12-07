@@ -1,6 +1,7 @@
 using Avalonia.Media;
 using Avalonia.Media.Immutable;
 using SftpPlugin.Core;
+using Atoll.Core.Localization;
 
 namespace SftpPlugin.Views;
 
@@ -39,9 +40,9 @@ public sealed class PreviewRow
 
     public string ChoiceText => Choice switch
     {
-        ConflictChoice.KeepLocal => "оставить мою",
-        ConflictChoice.KeepRemote => "взять с сервера",
-        _ => "не трогать",
+        ConflictChoice.KeepLocal => L.T("sftp.choice.keepMine", "keep mine"),
+        ConflictChoice.KeepRemote => L.T("sftp.choice.takeServer", "take the server's"),
+        _ => L.T("sftp.choice.leave", "leave alone"),
     };
 
     /// <summary>The step to run, or null (an unresolved conflict).</summary>
@@ -58,11 +59,11 @@ public sealed class PreviewRow
     {
         var (glyph, brush, tip) = action.Kind switch
         {
-            SyncActionKind.Upload => ("↑", UploadBrush, action.Remote is null ? "Новый файл: отправится на сервер" : "Изменён у вас: отправится на сервер"),
-            SyncActionKind.Download => ("↓", DownloadBrush, action.Local is null ? "Новый на сервере: скачается" : "Изменён на сервере: скачается"),
-            SyncActionKind.DeleteRemote => ("✕", DeleteBrush, "Удалён у вас: удалится на сервере"),
-            SyncActionKind.DeleteLocal => ("✕", DeleteBrush, "Удалён на сервере: удалится у вас"),
-            SyncActionKind.Verify => ("≟", VerifyBrush, "Одинаковый размер с обеих сторон: скачается для сравнения, ничего не перезапишется"),
+            SyncActionKind.Upload => ("↑", UploadBrush, action.Remote is null ? L.T("sftp.action.uploadNew", "New file: will be uploaded to the server") : L.T("sftp.action.uploadChanged", "Changed on your side: will be uploaded to the server")),
+            SyncActionKind.Download => ("↓", DownloadBrush, action.Local is null ? L.T("sftp.action.downloadNew", "New on the server: will be downloaded") : L.T("sftp.action.downloadChanged", "Changed on the server: will be downloaded")),
+            SyncActionKind.DeleteRemote => ("✕", DeleteBrush, L.T("sftp.action.deleteRemote", "Deleted on your side: will be deleted on the server")),
+            SyncActionKind.DeleteLocal => ("✕", DeleteBrush, L.T("sftp.action.deleteLocal", "Deleted on the server: will be deleted on your side")),
+            SyncActionKind.Verify => ("≟", VerifyBrush, L.T("sftp.action.verify", "The same size on both sides: will be downloaded to compare, nothing is overwritten")),
             SyncActionKind.Conflict => ("!", ConflictBrush, ConflictTip(action.Conflict)),
             _ => ("·", Brushes.Gray, ""),
         };
@@ -71,11 +72,11 @@ public sealed class PreviewRow
 
     private static string ConflictTip(ConflictKind kind) => kind switch
     {
-        ConflictKind.BothChanged => "Изменён и у вас, и на сервере",
-        ConflictKind.BothNew => "Есть с обеих сторон, содержимое разное, раньше не синхронизировался",
-        ConflictKind.LocalChangedRemoteDeleted => "Изменён у вас, а на сервере удалён",
-        ConflictKind.LocalDeletedRemoteChanged => "Удалён у вас, а на сервере изменён",
-        _ => "Конфликт",
+        ConflictKind.BothChanged => L.T("sftp.conflictKind.bothChanged", "Changed both on your side and on the server"),
+        ConflictKind.BothNew => L.T("sftp.conflictKind.bothNew", "Exists on both sides with different contents, never synced before"),
+        ConflictKind.LocalChangedRemoteDeleted => L.T("sftp.conflictKind.localChanged", "Changed on your side and deleted on the server"),
+        ConflictKind.LocalDeletedRemoteChanged => L.T("sftp.conflictKind.localDeleted", "Deleted on your side and changed on the server"),
+        _ => L.T("sftp.conflictKind.other", "Conflict"),
     };
 
     private static IBrush Brush(string hex) => new ImmutableSolidColorBrush(Color.Parse(hex));

@@ -4,6 +4,7 @@ using Avalonia.Input;
 using Avalonia.Layout;
 using Avalonia.Media;
 using Atoll.Sdk.UI;
+using Atoll.Core.Localization;
 
 namespace SftpPlugin.Views;
 
@@ -25,8 +26,8 @@ public sealed class PasswordDialog : IdeDialog
     {
         _password = password;
         _remember = remember;
-        AddButton("Подключиться", primary: true, Accept);
-        AddButton("Отмена", primary: false, Cancel);
+        AddButton(L.T("sftp.password.connect", "Connect"), primary: true, Accept);
+        AddButton(L.T("sftp.login.cancel", "Cancel"), primary: false, Cancel);
         KeyDown += (_, e) =>
         {
             if (e.Key == Key.Enter && !e.Handled)
@@ -46,9 +47,9 @@ public sealed class PasswordDialog : IdeDialog
     /// </summary>
     private static CheckBox RememberBox(bool remember)
     {
-        var box = new CheckBox { Content = "Запомнить (в «Учётных данных Windows»)", IsChecked = remember };
-        ToolTip.SetTip(box, "Пароль хранится зашифрованным для вашей учётной записи Windows. Прочитать его может любая программа, "
-                            + "запущенная от вашего имени. Не запоминайте, если на компьютере работают программы, которым вы не доверяете.");
+        var box = new CheckBox { Content = L.T("sftp.password.remember", "Remember (in Windows Credential Manager)"), IsChecked = remember };
+        ToolTip.SetTip(box, L.T("sftp.password.remember.tip.1", "The password is stored encrypted for your Windows account. Any program")
+                            + L.T("sftp.password.remember.tip.2", "running as you can read it. Do not remember it if programs you do not trust run on the computer."));
         return box;
     }
 

@@ -9,6 +9,7 @@ using Atoll.Core.Files;
 using Renci.SshNet;
 using Renci.SshNet.Common;
 using SftpPlugin.Core;
+using Atoll.Core.Localization;
 
 namespace SftpPlugin.Transport;
 
@@ -45,7 +46,7 @@ public sealed class SftpConnector : IRemoteConnector
             e.CanTrust = trust == HostTrust.Trusted;
             if (!e.CanTrust)
             {
-                untrusted = new UntrustedServerException(_profile.ServerKey, fingerprint, trust, $"{e.HostKeyName}, {e.KeyLength} бит");
+                untrusted = new UntrustedServerException(_profile.ServerKey, fingerprint, trust, L.T("sftp.keyInfo", "{0}, {1} bits", e.HostKeyName, e.KeyLength));
             }
         };
 
@@ -115,11 +116,11 @@ public sealed class SftpConnector : IRemoteConnector
 
     private static string Describe(Exception ex) => ex switch
     {
-        SshAuthenticationException => "сервер не принял пароль или ключ",
-        SshPassPhraseNullOrEmptyException => "ключ защищён паролем — укажите его",
-        InvalidOperationException when ex.Message.Contains("passphrase", StringComparison.OrdinalIgnoreCase) => "неверный пароль ключа",
-        System.Net.Sockets.SocketException s => $"не удалось подключиться: {s.Message}",
-        OperationCanceledException or SshOperationTimeoutException => "сервер не отвечает",
+        SshAuthenticationException => L.T("sftp.loginRejected.key", "the server did not accept the password or the key"),
+        SshPassPhraseNullOrEmptyException => L.T("sftp.keyNeedsPassphrase", "the key is protected with a password — enter it"),
+        InvalidOperationException when ex.Message.Contains("passphrase", StringComparison.OrdinalIgnoreCase) => L.T("sftp.badPassphrase", "wrong key password"),
+        System.Net.Sockets.SocketException s => L.T("sftp.cannotConnect", "could not connect: {0}", s.Message),
+        OperationCanceledException or SshOperationTimeoutException => L.T("sftp.noAnswer", "the server does not answer"),
         _ => ex.Message,
     };
 }
@@ -174,11 +175,11 @@ internal sealed class SftpRemote : IRemoteFiles, IRemoteBrowser
         }
         catch (SftpPermissionDeniedException ex)
         {
-            throw new IOException($"нет прав на сервере ({ex.Message.Trim()})", ex);
+            throw new IOException(L.T("sftp.noRights", "no rights on the server ({0})", ex.Message.Trim()), ex);
         }
         catch (SftpPathNotFoundException ex)
         {
-            throw new IOException($"нет такой папки: {absolutePath}", ex);
+            throw new IOException(L.T("sftp.noFolder", "no such folder: {0}", absolutePath), ex);
         }
 
         return RemoteBrowsing.Sorted(entries);
@@ -260,11 +261,11 @@ internal sealed class SftpRemote : IRemoteFiles, IRemoteBrowser
         }
         catch (SftpPermissionDeniedException ex)
         {
-            throw new IOException($"нет прав на сервере ({ex.Message.Trim()})", ex);
+            throw new IOException(L.T("sftp.noRights", "no rights on the server ({0})", ex.Message.Trim()), ex);
         }
 
         return await StatAsync(path, cancellation).ConfigureAwait(false)
-               ?? throw new IOException("файл не появился на сервере после отправки");
+               ?? throw new IOException(L.T("sftp.notOnServer", "the file did not appear on the server after uploading"));
     }
 
     private bool _posixRename = true;

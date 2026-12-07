@@ -5,6 +5,7 @@ using System.IO;
 using System.Linq;
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using Atoll.Core.Localization;
 
 namespace SftpPlugin.Core;
 
@@ -98,32 +99,32 @@ public sealed class SyncProfile
     {
         if (Host.Trim().Length == 0)
         {
-            return "не указан сервер";
+            return L.T("sftp.profile.noHost", "no server is set");
         }
 
         if (User.Trim().Length == 0)
         {
-            return "не указан пользователь";
+            return L.T("sftp.profile.noUser", "no user is set");
         }
 
         if (Port is < 0 or > 65535)
         {
-            return "порт должен быть от 1 до 65535";
+            return L.T("sftp.profile.badPort", "the port must be from 1 to 65535");
         }
 
         if (Auth is SyncAuth.PrivateKey or SyncAuth.Agent && Protocol != SyncProtocol.Sftp)
         {
-            return "вход по ключу есть только у SFTP";
+            return L.T("sftp.profile.keyOnlySftp", "key sign-in is SFTP only");
         }
 
         if (Auth == SyncAuth.PrivateKey && !File.Exists(KeyFile))
         {
-            return "файл ключа не найден";
+            return L.T("sftp.profile.noKeyFile", "the key file was not found");
         }
 
         if (LocalRoot.Length == 0 || !Path.IsPathFullyQualified(LocalRoot))
         {
-            return "не указана локальная папка";
+            return L.T("sftp.profile.noLocalFolder", "no local folder is set");
         }
 
         return null;
