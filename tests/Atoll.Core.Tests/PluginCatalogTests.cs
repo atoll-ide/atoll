@@ -77,9 +77,9 @@ public sealed class PluginCatalogTests : IDisposable
     [Fact]
     public void NewerFormatOrNotACatalogIsExplained()
     {
-        Assert.Contains("обновите IDE", Assert.Throws<InvalidDataException>(() => PluginCatalog.Parse("""{ "format": 2, "plugins": [] }""", "x")).Message);
-        Assert.Contains("нет списка", Assert.Throws<InvalidDataException>(() => PluginCatalog.Parse("""{ "a": 1 }""", "x")).Message);
-        Assert.Contains("не JSON", Assert.Throws<InvalidDataException>(() => PluginCatalog.Parse("<html>", "x")).Message);
+        Assert.Contains("update the IDE", Assert.Throws<InvalidDataException>(() => PluginCatalog.Parse("""{ "format": 2, "plugins": [] }""", "x")).Message);
+        Assert.Contains("no plugins list", Assert.Throws<InvalidDataException>(() => PluginCatalog.Parse("""{ "a": 1 }""", "x")).Message);
+        Assert.Contains("not JSON", Assert.Throws<InvalidDataException>(() => PluginCatalog.Parse("<html>", "x")).Message);
     }
 
     [Fact]
@@ -114,11 +114,11 @@ public sealed class PluginCatalogTests : IDisposable
         var downloads = Path.Combine(_root, "downloads");
 
         var wrong = new CatalogEntry("lang-demo", "Demo", "", "1.0.0", 1, true, "https://x/y.zip", Sha(bytes), 0);
-        Assert.Contains("контрольная сумма", (await Assert.ThrowsAsync<InvalidDataException>(() =>
+        Assert.Contains("checksum", (await Assert.ThrowsAsync<InvalidDataException>(() =>
             catalog.DownloadAsync(wrong, downloads, null, CancellationToken.None))).Message);
 
         var tooBig = wrong with { Size = 3 };
-        Assert.Contains("больше", (await Assert.ThrowsAsync<InvalidDataException>(() =>
+        Assert.Contains("larger than", (await Assert.ThrowsAsync<InvalidDataException>(() =>
             catalog.DownloadAsync(tooBig, downloads, null, CancellationToken.None))).Message);
 
         Assert.Empty(Directory.GetFiles(downloads));
@@ -131,7 +131,7 @@ public sealed class PluginCatalogTests : IDisposable
 
         var error = await Assert.ThrowsAsync<InvalidDataException>(() => catalog.RefreshAsync("https://x/index.json", CancellationToken.None));
 
-        Assert.Contains("не удалось получить список плагинов", error.Message);
+        Assert.Contains("could not get the plugin list", error.Message);
         Assert.Null(catalog.Cached());
     }
 
@@ -153,7 +153,7 @@ public sealed class PluginCatalogTests : IDisposable
 
         Assert.Null(PluginCatalog.Mismatch(entry, Package("lang-yaml", "1.0.1")));
         Assert.Null(PluginCatalog.Mismatch(entry, Package("lang-yaml", "v1.0.1")));
-        Assert.Contains("каталог обещал «lang-yaml»", PluginCatalog.Mismatch(entry, Package("lang-json", "1.0.1")));
-        Assert.Contains("в архиве версия 1.0.0, а каталог обещал 1.0.1", PluginCatalog.Mismatch(entry, Package("lang-yaml", "1.0.0")));
+        Assert.Contains("the catalog promised “lang-yaml”", PluginCatalog.Mismatch(entry, Package("lang-json", "1.0.1")));
+        Assert.Contains("the archive has version 1.0.0, but the catalog promised 1.0.1", PluginCatalog.Mismatch(entry, Package("lang-yaml", "1.0.0")));
     }
 }

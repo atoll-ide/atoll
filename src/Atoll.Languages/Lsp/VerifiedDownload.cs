@@ -7,6 +7,7 @@ using System.Net.Http;
 using System.Security.Cryptography;
 using System.Threading;
 using System.Threading.Tasks;
+using Atoll.Core.Localization;
 
 namespace Atoll.Languages.Lsp;
 
@@ -86,7 +87,7 @@ public static class VerifiedDownload
         if (await HashAsync(path, expectedSha256.Trim().Length, cancellationToken) != expectedSha256.Trim().ToLowerInvariant())
         {
             File.Delete(path);
-            return "архив повреждён или подменён: контрольная сумма не совпала";
+            return L.T("download.checksumMismatch", "the archive is damaged or was replaced: the checksum does not match");
         }
 
         return null;
@@ -274,8 +275,8 @@ public static class VerifiedDownload
                 }
             }
 
-            throw new IOException("файлы сервера заняты запущенным процессом (возможно, сервер остался от прошлого запуска IDE). " +
-                                  "Закройте его или перезагрузите компьютер и повторите установку", ex);
+            throw new IOException(L.T("download.filesInUse.1", "the server's files are in use by a running process (perhaps a server left from the previous IDE run).") +
+                                  L.T("download.filesInUse.2", "Close it or restart the computer and install again"), ex);
         }
 
         if (Directory.Exists(trash))

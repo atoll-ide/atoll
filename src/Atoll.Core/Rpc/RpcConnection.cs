@@ -104,7 +104,7 @@ public sealed class RpcConnection : IDisposable
     public Func<string, JsonElement, object?>? RequestHandler { get; set; }
 
     /// <summary>The message requests fail with once the other side has gone.</summary>
-    public string StoppedMessage { get; set; } = "процесс остановлен";
+    public string StoppedMessage { get; set; } = "the process stopped";
 
     public bool HasExited => _exitRaised == 1 || (_process?.HasExited ?? false);
 
@@ -140,7 +140,7 @@ public sealed class RpcConnection : IDisposable
             }
         }
 
-        var process = Process.Start(info) ?? throw new InvalidOperationException($"не удалось запустить {fileName}");
+        var process = Process.Start(info) ?? throw new InvalidOperationException($"could not start {fileName}");
         ChildProcessJob.Add(process); // ends with the IDE, even after a crash
         return new RpcConnection(process.StandardOutput.BaseStream, process.StandardInput.BaseStream, process, framing);
     }
@@ -275,8 +275,8 @@ public sealed class RpcConnection : IDisposable
             if (!_logHeaderWritten)
             {
                 _logHeaderWritten = true;
-                text = $"# {DateTime.Now:yyyy-MM-dd HH:mm} журнал IDE_LSP_LOG: весь обмен с языковыми серверами, расширениями и агентами — " +
-                       $"в нём тексты ваших файлов. Не публикуйте его и удалите, когда он больше не нужен.{Environment.NewLine}" + text;
+                text = $"# {DateTime.Now:yyyy-MM-dd HH:mm} IDE_LSP_LOG: all traffic with language servers, extensions and agents — " +
+                       $"it contains the text of your files. Do not publish it, and delete it when it is no longer needed.{Environment.NewLine}" + text;
             }
 
             try

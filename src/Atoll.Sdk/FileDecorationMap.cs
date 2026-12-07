@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using Atoll.Core.Localization;
 
 namespace Atoll.Sdk;
 
@@ -77,7 +78,7 @@ public sealed class FileDecorationMap
         return _folders.TryGetValue(key, out var kind) ? kind : null;
     }
 
-    private static readonly FileDecoration IgnoredMark = new(FileDecorationKind.Ignored, "", "Не отслеживается (игнорируется)");
+    private static readonly FileDecoration IgnoredMark = new(FileDecorationKind.Ignored, "", L.T("tree.untracked", "Not tracked (ignored)"));
 
     private bool IsIgnored(string key)
     {

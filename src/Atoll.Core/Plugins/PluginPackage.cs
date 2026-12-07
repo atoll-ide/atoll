@@ -5,6 +5,7 @@ using System.IO.Compression;
 using System.Linq;
 using System.Text.Json;
 using System.Text.RegularExpressions;
+using Atoll.Core.Localization;
 
 namespace Atoll.Core.Plugins;
 
@@ -69,11 +70,11 @@ public static partial class PluginPackage
         }
         catch (InvalidDataException)
         {
-            throw new InvalidDataException("это не архив .zip или он повреждён");
+            throw new InvalidDataException(L.T("package.notZip", "this is not a .zip archive, or it is damaged"));
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException)
         {
-            throw new InvalidDataException($"не удалось открыть файл: {e.Message}");
+            throw new InvalidDataException(L.T("package.cannotOpen", "could not open the file: {0}", e.Message));
         }
     }
 
@@ -82,12 +83,12 @@ public static partial class PluginPackage
         var files = zip.Entries.Where(e => !IsFolderEntry(e)).ToList();
         if (files.Count == 0)
         {
-            throw new InvalidDataException("архив пуст");
+            throw new InvalidDataException(L.T("package.empty", "the archive is empty"));
         }
 
         if (files.Count > MaxFiles)
         {
-            throw new InvalidDataException($"в архиве больше {MaxFiles:N0} файлов");
+            throw new InvalidDataException(L.T("package.tooManyFiles", "the archive has more than {0:N0} files", MaxFiles));
         }
 
         var unpacked = 0L;
@@ -99,7 +100,7 @@ public static partial class PluginPackage
 
         if (unpacked > MaxUnpackedBytes)
         {
-            throw new InvalidDataException($"после распаковки больше {MaxUnpackedBytes / (1 << 20):N0} МБ");
+            throw new InvalidDataException(L.T("package.tooBig", "more than {0:N0} MB after unpacking", MaxUnpackedBytes / (1 << 20)));
         }
 
         var top = ManifestPrefix(files);
@@ -107,7 +108,7 @@ public static partial class PluginPackage
         var manifestEntry = files.First(e => Normalize(e.FullName) == top + "plugin.json");
         if (manifestEntry.Length > 1 << 20)
         {
-            throw new InvalidDataException("plugin.json слишком большой");
+            throw new InvalidDataException(L.T("package.manifestTooBig", "plugin.json is too large"));
         }
 
         JsonDocument manifest;
@@ -122,7 +123,7 @@ public static partial class PluginPackage
         }
         catch (JsonException e)
         {
-            throw new InvalidDataException($"plugin.json — не JSON ({e.Message})");
+            throw new InvalidDataException(L.T("package.manifestNotJson", "plugin.json is not JSON ({0})", e.Message));
         }
 
         using (manifest)
@@ -130,32 +131,32 @@ public static partial class PluginPackage
             var root = manifest.RootElement;
             if (root.ValueKind != JsonValueKind.Object)
             {
-                throw new InvalidDataException("plugin.json — не объект");
+                throw new InvalidDataException(L.T("package.manifestNotObject", "plugin.json is not an object"));
             }
 
             var id = Str(root, "id") ?? "";
             if (!IsValidId(id))
             {
                 throw new InvalidDataException(id.Length == 0
-                    ? "в plugin.json нет id"
-                    : $"id «{id}» не подходит: только строчные латинские буквы, цифры, точка и дефис");
+                    ? L.T("plugin.manifest.noId", "plugin.json has no id")
+                    : L.T("package.badId", "the id “{0}” does not fit: only lowercase Latin letters, digits, dot and hyphen", id));
             }
 
             var api = root.TryGetProperty("apiVersion", out var apiValue) && apiValue.TryGetInt32(out var parsed) ? parsed : 1;
             if (api > supportedApi)
             {
-                throw new InvalidDataException($"плагину нужна более новая версия IDE (API {api}, эта IDE знает до {supportedApi})");
+                throw new InvalidDataException(L.T("plugin.manifest.newerIde", "the plugin needs a newer IDE (API {0}; this IDE knows up to {1})", api, supportedApi));
             }
 
             if (api < 1)
             {
-                throw new InvalidDataException($"неверная apiVersion: {api}");
+                throw new InvalidDataException(L.T("package.badApi", "invalid apiVersion: {0}", api));
             }
 
             var assembly = Str(root, "assembly") ?? "";
             if (assembly.Length > 0 && files.All(e => Normalize(e.FullName) != top + Normalize(assembly)))
             {
-                throw new InvalidDataException($"в архиве нет {assembly}, указанного в plugin.json");
+                throw new InvalidDataException(L.T("package.noAssembly", "the archive has no {0} named in plugin.json", assembly));
             }
 
             return new PackageInfo(id, Str(root, "name") is { Length: > 0 } name ? name : id, Str(root, "version") ?? "",
@@ -179,7 +180,7 @@ public static partial class PluginPackage
         {
             foreach (var server in servers.EnumerateArray().Where(s => s.ValueKind == JsonValueKind.Object))
             {
-                var name = Str(server, "name") ?? Str(server, "id") ?? "сервер";
+                var name = Str(server, "name") ?? Str(server, "id") ?? L.T("package.server", "server");
                 string? source = null;
                 if (server.TryGetProperty("npm", out var npm) && npm.TryGetProperty("packages", out var packages) && packages.ValueKind == JsonValueKind.Array)
                 {
@@ -191,10 +192,10 @@ public static partial class PluginPackage
                 }
                 else if (server.TryGetProperty("archive", out var archive))
                 {
-                    source = "архив " + (Str(archive, "package") ?? "");
+                    source = L.T("package.archive", "archive") + (Str(archive, "package") ?? "");
                 }
 
-                programs.Add(source is null ? $"языковой сервер «{name}»" : $"языковой сервер «{name}» ({source})");
+                programs.Add(source is null ? L.T("package.languageServer", "language server “{0}”", name) : L.T("package.languageServerFrom", "language server “{0}” ({1})", name, source));
             }
         }
 
@@ -202,7 +203,7 @@ public static partial class PluginPackage
         {
             foreach (var tool in tools.EnumerateArray().Where(t => t.ValueKind == JsonValueKind.Object))
             {
-                programs.Add($"программа «{Str(tool, "name") ?? Str(tool, "id") ?? "?"}» {Str(tool, "version") ?? ""}".TrimEnd());
+                programs.Add(L.T("package.program", "program “{0}” {1}", Str(tool, "name") ?? Str(tool, "id") ?? "?", Str(tool, "version") ?? "").TrimEnd());
             }
         }
 
@@ -329,7 +330,7 @@ public static partial class PluginPackage
             var path = Path.GetFullPath(Path.Combine(staging, relative));
             if (!path.StartsWith(root, StringComparison.OrdinalIgnoreCase))
             {
-                throw new InvalidDataException($"файл «{entry.FullName}» вне папки плагина");
+                throw new InvalidDataException(L.T("package.outsideFolder", "the file “{0}” is outside the plugin folder", entry.FullName));
             }
 
             if (IsFolderEntry(entry))
@@ -358,7 +359,7 @@ public static partial class PluginPackage
             return tops[0] + "/";
         }
 
-        throw new InvalidDataException("в архиве нет plugin.json (он должен лежать в корне архива)");
+        throw new InvalidDataException(L.T("package.noManifest", "the archive has no plugin.json (it must be at the root of the archive)"));
     }
 
     /// <summary>A relative path inside the plugin's folder; throws for anything that could land elsewhere.</summary>
@@ -368,7 +369,7 @@ public static partial class PluginPackage
         var parts = normalized.Split('/', StringSplitOptions.RemoveEmptyEntries);
         if (normalized.StartsWith('/') || normalized.Contains(':') || parts.Any(p => p is ".." or "."))
         {
-            throw new InvalidDataException($"в архиве недопустимый путь «{name}»");
+            throw new InvalidDataException(L.T("package.badPath", "the archive has an invalid path “{0}”", name));
         }
 
         return Path.Combine(parts);

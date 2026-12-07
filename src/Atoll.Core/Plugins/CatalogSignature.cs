@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Security.Cryptography;
 using System.Text.Json;
+using Atoll.Core.Localization;
 
 namespace Atoll.Core.Plugins;
 
@@ -62,12 +63,12 @@ public static class CatalogSignature
         }
         catch (JsonException)
         {
-            return "файл подписи повреждён";
+            return L.T("signature.damaged", "the signature file is damaged");
         }
 
         if (file is null || file.Format != 1 || file.Algorithm != Algorithm || string.IsNullOrEmpty(file.Signature))
         {
-            return "файл подписи в неизвестном формате";
+            return L.T("signature.unknownFormat", "the signature file has an unknown format");
         }
 
         byte[] signature;
@@ -77,7 +78,7 @@ public static class CatalogSignature
         }
         catch (FormatException)
         {
-            return "файл подписи повреждён";
+            return L.T("signature.damaged", "the signature file is damaged");
         }
 
         foreach (var trusted in trustedKeys)
@@ -109,12 +110,12 @@ public static class CatalogSignature
 
             return key.VerifyData(index, signature, HashAlgorithmName.SHA256, DSASignatureFormat.IeeeP1363FixedFieldConcatenation)
                 ? null
-                : "подпись не сходится: список плагинов изменён после подписи";
+                : L.T("signature.mismatch", "the signature does not match: the plugin list was changed after signing");
         }
 
         return trustedKeys.Count == 0
-            ? "в этой сборке IDE нет ключа каталога"
-            : "каталог подписан незнакомым ключом";
+            ? L.T("signature.noKey", "this IDE build has no catalog key")
+            : L.T("signature.unknownKey", "the catalog is signed with an unknown key");
     }
 
     /// <summary>The public key of <paramref name="key"/> as it goes into <see cref="TrustedKeys"/>.</summary>

@@ -44,7 +44,7 @@ public class CppCompilersTests
         Assert.False(string.IsNullOrWhiteSpace(text));
         if (code == 3010)
         {
-            Assert.Contains("перезагрузите", text);
+            Assert.Contains("restart the computer", text);
         }
     }
 

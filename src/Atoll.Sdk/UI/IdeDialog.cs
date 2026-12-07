@@ -4,6 +4,7 @@ using Avalonia.Controls.Shapes;
 using Avalonia.Input;
 using Avalonia.Layout;
 using Avalonia.Media;
+using Atoll.Core.Localization;
 
 namespace Atoll.Sdk.UI;
 
@@ -46,7 +47,7 @@ public abstract class IdeDialog : Window
             Margin = new Thickness(12, -4, -8, 0),
             Content = new Path { Data = Geometry.Parse("M 0,0 L 8,8 M 8,0 L 0,8") },
         };
-        ToolTip.SetTip(close, "Закрыть (Esc)");
+        ToolTip.SetTip(close, L.T("find.close", "Close (Esc)"));
         close.Click += (_, _) => Cancel();
 
         var heading = new TextBlock

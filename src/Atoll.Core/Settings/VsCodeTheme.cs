@@ -4,6 +4,7 @@ using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Text.Json;
+using Atoll.Core.Localization;
 
 namespace Atoll.Core.Settings;
 
@@ -52,13 +53,13 @@ public sealed class VsCodeTheme
         }
         catch (Exception e) when (e is ArgumentException or NotSupportedException or PathTooLongException)
         {
-            throw new InvalidDataException($"не путь к файлу: {path}");
+            throw new InvalidDataException(L.T("vstheme.notAPath", "not a file path: {0}", path));
         }
 
         theme.Read(full, depth: 0);
         if (theme.Rules.Count == 0 && theme.Colors.Count == 0)
         {
-            throw new InvalidDataException("в файле нет ни цветов, ни правил подсветки");
+            throw new InvalidDataException(L.T("vstheme.empty", "the file has neither colors nor highlighting rules"));
         }
 
         return theme;
@@ -68,7 +69,7 @@ public sealed class VsCodeTheme
     {
         if (depth > 8)
         {
-            throw new InvalidDataException("темы включают друг друга по кругу");
+            throw new InvalidDataException(L.T("vstheme.cycle", "the themes include each other in a circle"));
         }
 
         JsonDocument document;
@@ -78,12 +79,12 @@ public sealed class VsCodeTheme
         }
         catch (JsonException e)
         {
-            throw new InvalidDataException($"{Path.GetFileName(path)}: не JSON ({e.Message})");
+            throw new InvalidDataException(L.T("vstheme.notJson", "{0}: not JSON ({1})", Path.GetFileName(path), e.Message));
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException)
         {
             // Every problem with the file comes out as one kind of error, with words for the user.
-            throw new InvalidDataException($"{Path.GetFileName(path)}: не удалось прочитать ({e.Message})");
+            throw new InvalidDataException(L.T("vstheme.unreadable", "{0}: could not read it ({1})", Path.GetFileName(path), e.Message));
         }
 
         using (document)
@@ -91,7 +92,7 @@ public sealed class VsCodeTheme
             var root = document.RootElement;
             if (root.ValueKind != JsonValueKind.Object)
             {
-                throw new InvalidDataException($"{Path.GetFileName(path)}: не тема VS Code");
+                throw new InvalidDataException(L.T("vstheme.notTheme", "{0}: not a VS Code theme", Path.GetFileName(path)));
             }
 
             // The base theme first: this file's colors and rules override it.
@@ -105,7 +106,7 @@ public sealed class VsCodeTheme
                 }
                 catch (Exception e) when (e is ArgumentException or NotSupportedException or PathTooLongException)
                 {
-                    throw new InvalidDataException($"базовая тема «{relative}» — не путь к файлу");
+                    throw new InvalidDataException(L.T("vstheme.baseNotAPath", "the base theme “{0}” is not a file path", relative));
                 }
 
                 Read(basePath, depth + 1);
@@ -136,7 +137,7 @@ public sealed class VsCodeTheme
             {
                 if (tokens.ValueKind == JsonValueKind.String)
                 {
-                    throw new InvalidDataException("правила подсветки в формате .tmTheme пока не поддерживаются");
+                    throw new InvalidDataException(L.T("vstheme.tmTheme", "highlighting rules in the .tmTheme format are not supported yet"));
                 }
 
                 if (tokens.ValueKind == JsonValueKind.Array)

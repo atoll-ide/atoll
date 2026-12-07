@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using Atoll.Core.Localization;
 
 namespace Atoll.Core.Terminal;
 
@@ -62,7 +63,7 @@ public static class ShellDetector
                   ?? Existing(lookup, System.IO.Path.Combine(system32, "cmd.exe"));
         if (cmd is not null)
         {
-            result.Add(new ShellProfile("cmd", "Командная строка", cmd, Array.Empty<string>(), ShellKind.Cmd));
+            result.Add(new ShellProfile("cmd", L.T("terminal.cmd", "Command Prompt"), cmd, Array.Empty<string>(), ShellKind.Cmd));
         }
 
         var gitBash = FindGitBash(lookup, programFiles);

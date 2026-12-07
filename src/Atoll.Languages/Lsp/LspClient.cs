@@ -9,6 +9,7 @@ using Avalonia.Threading;
 using Atoll.Core.Editing;
 using Atoll.Core.Rpc;
 using Atoll.Sdk;
+using Atoll.Core.Localization;
 
 namespace Atoll.Languages.Lsp;
 
@@ -100,7 +101,7 @@ public sealed class LspClient : IDisposable
         IReadOnlyDictionary<string, string>? environment = null)
     {
         var connection = RpcConnection.Start(fileName, arguments, rootPath, environment);
-        connection.StoppedMessage = "языковой сервер остановлен";
+        connection.StoppedMessage = L.T("lsp.stopped", "the language server stopped");
         var client = new LspClient(connection, name, settings);
         try
         {
@@ -412,7 +413,7 @@ public sealed class LspClient : IDisposable
         }
         catch (RpcException ex) when (ex.Code != RpcException.RequestCancelled)
         {
-            throw new LanguageFeatureException(ex.Message.Length > 0 ? ex.Message : $"сервер не смог ({method})");
+            throw new LanguageFeatureException(ex.Message.Length > 0 ? ex.Message : L.T("lsp.failed", "the server could not do it ({0})", method));
         }
     }
 
@@ -447,7 +448,7 @@ public sealed class LspClient : IDisposable
         }
 
         var result = await AskAsync("textDocument/prepareRename", PositionParams(document, offset), cancellationToken);
-        return LspFeatureMapping.ToRenameTarget(result) ?? throw new LanguageFeatureException("здесь нечего переименовывать");
+        return LspFeatureMapping.ToRenameTarget(result) ?? throw new LanguageFeatureException(L.T("lsp.nothingToRename", "there is nothing to rename here"));
     }
 
     public async Task<WorkspaceEdit> RenameAsync(IEditorDocument document, int offset, string newName, CancellationToken cancellationToken)

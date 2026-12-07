@@ -7,6 +7,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using Atoll.Core.Toolchain;
 using Atoll.Languages.Lsp;
+using Atoll.Core.Localization;
 
 namespace Atoll.Languages.Tools;
 
@@ -58,7 +59,7 @@ public sealed class ToolInstaller
         }
         catch (Exception ex) when (ex is HttpRequestException or JsonException or InvalidOperationException or PlatformNotSupportedException)
         {
-            return (null, $"не удалось узнать последнюю версию {definition.Name}: {ex.Message}");
+            return (null, L.T("tool.latestFailed", "could not find the latest version of {0}: {1}", definition.Name, ex.Message));
         }
     }
 
@@ -68,7 +69,7 @@ public sealed class ToolInstaller
     {
         if (!definition.IsValid)
         {
-            return "в описании программы ошибка";
+            return L.T("tool.badDefinition", "the program's description has an error");
         }
 
         if (_store.IsInstalled(definition))
@@ -78,7 +79,7 @@ public sealed class ToolInstaller
 
         if (definition.ForThisMachine() is not { } download)
         {
-            return $"{definition.Name} не выпускается для этой системы";
+            return L.T("tool.noPlatform", "{0} is not released for this system", definition.Name);
         }
 
         var folder = _store.FolderOf(definition);
@@ -99,7 +100,7 @@ public sealed class ToolInstaller
 
             if (!File.Exists(Path.Combine(folder, definition.Executable)))
             {
-                return $"в архиве нет {definition.Executable}";
+                return L.T("tool.notInArchive", "the archive has no {0}", definition.Executable);
             }
 
             WriteExtras(definition, folder);
@@ -170,7 +171,7 @@ public sealed class ToolInstaller
             return null;
         }
 
-        var reason = output is null ? "не запустился" : $"завершился с кодом 0x{output.ExitCode:X8}";
-        return $"{definition.Name} установлен, но {reason}" + (definition.Notice is { Length: > 0 } notice ? ". " + notice : "");
+        var reason = output is null ? L.T("tool.didNotStart", "did not start") : L.T("tool.exitCode", "exited with code 0x{0:X8}", output.ExitCode);
+        return L.T("tool.installedBut", "{0} is installed, but {1}", definition.Name, reason) + (definition.Notice is { Length: > 0 } notice ? ". " + notice : "");
     }
 }

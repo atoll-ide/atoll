@@ -204,7 +204,7 @@ public sealed class ServerSetupTests : IDisposable
             Npm = new NpmServer { Packages = { "basedpyright@1.40.2" }, BinPackage = "basedpyright", Bin = "basedpyright-langserver",
                 Args = { "--stdio", "--log=${pluginDir}" } },
         };
-        Assert.Equal("нет Node.js IDE", installer.FindLaunch(definition).Problem);
+        Assert.Equal("the IDE's Node.js is missing", installer.FindLaunch(definition).Problem);
 
         var nodeFolder = Path.Combine(_dir, "runtime", "v26.13.1");
         Directory.CreateDirectory(nodeFolder);
@@ -405,7 +405,7 @@ public sealed class ArchiveServerTests : IDisposable
 
         var error = await installer.InstallAsync(definition, CancellationToken.None);
 
-        Assert.Contains("контрольная сумма", error);
+        Assert.Contains("checksum", error);
         Assert.False(installer.IsInstalled(definition));
         Assert.False(File.Exists(Path.Combine(installer.FolderOf(definition), "bin", "clangd.exe")));
         Assert.False(File.Exists(installer.FolderOf(definition) + ".download"));

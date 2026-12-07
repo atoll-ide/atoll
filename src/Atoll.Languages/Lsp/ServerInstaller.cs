@@ -9,6 +9,7 @@ using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
 using Atoll.Core.Languages;
+using Atoll.Core.Localization;
 
 namespace Atoll.Languages.Lsp;
 
@@ -344,12 +345,12 @@ public sealed class ServerInstaller
         {
             if (_node.NodePath is not { } node)
             {
-                return (null, "нет Node.js IDE");
+                return (null, L.T("installer.noNode", "the IDE's Node.js is missing"));
             }
 
             if (FindBinScript(definition) is not { } script)
             {
-                return (null, "сервер не найден, установите его заново");
+                return (null, L.T("installer.serverMissing", "the server was not found, install it again"));
             }
 
             var arguments = new List<string> { script };
@@ -361,14 +362,14 @@ public sealed class ServerInstaller
         {
             if (FindArchiveExecutable(definition) is not { } program)
             {
-                return (null, "сервер не найден, установите его заново");
+                return (null, L.T("installer.serverMissing", "the server was not found, install it again"));
             }
 
             if (archive.Host.Count > 0)
             {
                 return FindHost(archive.Host) is { } host
                     ? (new ServerLaunch(host, definition.ArgsFor(folder, DataFolderOf(definition))), null)
-                    : (null, "не найдена программа для запуска: " + string.Join(" или ", archive.Host.Select(Path.GetFileName).Distinct()));
+                    : (null, L.T("installer.noProgram", "no program to start was found:") + string.Join(L.T("installer.or", " or"), archive.Host.Select(Path.GetFileName).Distinct()));
             }
 
             return (new ServerLaunch(Startable(program), definition.ArgsFor(folder, DataFolderOf(definition))), null);
@@ -376,7 +377,7 @@ public sealed class ServerInstaller
 
         if (FindToolExecutable(definition) is not { } executable)
         {
-            return (null, "сервер не найден, установите его заново");
+            return (null, L.T("installer.serverMissing", "the server was not found, install it again"));
         }
 
         // A framework-dependent tool's entry point is a .dll: run it with dotnet.
@@ -384,7 +385,7 @@ public sealed class ServerInstaller
         {
             if (FindDotnet() is not { } dotnet)
             {
-                return (null, "не найден .NET SDK");
+                return (null, L.T("installer.noDotnet", "the .NET SDK was not found"));
             }
 
             var withDll = new List<string> { executable };
@@ -644,7 +645,7 @@ public sealed class ServerInstaller
         {
             if (_node.NodePath is not { } node || _node.NpmCliPath is not { } npmCli)
             {
-                return "нет Node.js IDE";
+                return L.T("installer.noNode", "the IDE's Node.js is missing");
             }
 
             // A package.json of our own keeps npm from walking up into other folders.
@@ -660,7 +661,7 @@ public sealed class ServerInstaller
         {
             if (FindDotnet() is not { } dotnet)
             {
-                return "не найден .NET SDK";
+                return L.T("installer.noDotnet", "the .NET SDK was not found");
             }
 
             // "update" installs the tool when it is not there yet, and moves an old one to the asked version.
@@ -684,7 +685,7 @@ public sealed class ServerInstaller
         }
         else
         {
-            return "в описании сервера не сказано, как его ставить";
+            return L.T("installer.noHow", "the server description does not say how to install it");
         }
 
         if (error is not null)
@@ -694,7 +695,7 @@ public sealed class ServerInstaller
 
         if (!HasFiles(definition))
         {
-            return "пакеты установлены, но файл запуска сервера не найден";
+            return L.T("installer.noEntry", "the packages are installed, but the server's start file was not found");
         }
 
         EnsureAfterInstall(definition);
@@ -709,7 +710,7 @@ public sealed class ServerInstaller
     {
         if (archive.ForThisMachine() is not { } download)
         {
-            return "сервер не выпускается для этой системы";
+            return L.T("installer.noPlatform", "the server is not released for this system");
         }
 
         var file = folder + ".download";
@@ -762,7 +763,7 @@ public sealed class ServerInstaller
         using var process = Process.Start(info);
         if (process is null)
         {
-            return $"не удалось запустить {what}";
+            return L.T("installer.cannotRun", "could not start {0}", what);
         }
 
         var stdout = process.StandardOutput.ReadToEndAsync(cancellationToken);
@@ -776,7 +777,7 @@ public sealed class ServerInstaller
         catch (OperationCanceledException)
         {
             try { process.Kill(entireProcessTree: true); } catch (InvalidOperationException) { }
-            return $"{what} не уложился в 10 минут";
+            return L.T("installer.timeout", "{0} did not finish within 10 minutes", what);
         }
 
         var errors = new StringBuilder(await stderr);
@@ -792,7 +793,7 @@ public sealed class ServerInstaller
             text = output.Trim();
         }
 
-        return text.Length == 0 ? $"{what} завершился с кодом {process.ExitCode}" : LastLines(text, 4);
+        return text.Length == 0 ? L.T("installer.exitCode", "{0} exited with code {1}", what, process.ExitCode) : LastLines(text, 4);
     }
 
     private static string LastLines(string text, int count) =>

@@ -6,6 +6,7 @@ using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
 using Atoll.Core.Rpc;
+using Atoll.Core.Localization;
 
 namespace Atoll.Core.Extensions;
 
@@ -129,12 +130,12 @@ public sealed class ExtensionSession : IDisposable
 
             if (_disposed)
             {
-                throw new RpcException(RpcException.Stopped, "расширение выключено");
+                throw new RpcException(RpcException.Stopped, L.T("extension.disabled", "the extension is disabled"));
             }
 
             if (State == ExtensionState.Failed)
             {
-                throw new RpcException(RpcException.Stopped, Error ?? "расширение остановлено после нескольких падений подряд");
+                throw new RpcException(RpcException.Stopped, Error ?? L.T("extension.gaveUp", "the extension was stopped after several crashes in a row"));
             }
 
             SetState(ExtensionState.Starting, null);
@@ -146,11 +147,11 @@ public sealed class ExtensionSession : IDisposable
             }
             catch (Exception ex) when (ex is not RpcException)
             {
-                SetState(ExtensionState.Failed, $"не удалось запустить {_start.Process.Command}: {ex.Message}");
+                SetState(ExtensionState.Failed, L.T("extension.cannotStart", "could not start {0}: {1}", _start.Process.Command, ex.Message));
                 throw new RpcException(RpcException.Stopped, Error!);
             }
 
-            connection.StoppedMessage = "расширение остановлено";
+            connection.StoppedMessage = L.T("extension.stoppedShort", "the extension stopped");
             connection.RequestHandler = (method, p) => Handle(method, p, request: true);
             connection.NotificationReceived += (method, p) => Handle(method, p, request: false);
             connection.Exited += () => OnExited(connection);
@@ -178,7 +179,7 @@ public sealed class ExtensionSession : IDisposable
             }
             catch (Exception ex)
             {
-                var why = ex is OperationCanceledException ? "не ответило на initialize за 10 с" : ex.Message;
+                var why = ex is OperationCanceledException ? L.T("extension.noInitialize", "did not answer initialize within 10 s") : ex.Message;
                 lock (_lock)
                 {
                     _stopping = true;
@@ -205,7 +206,7 @@ public sealed class ExtensionSession : IDisposable
     {
         await EnsureStartedAsync(cancellationToken);
         Touch();
-        var connection = _connection ?? throw new RpcException(RpcException.Stopped, "расширение остановлено");
+        var connection = _connection ?? throw new RpcException(RpcException.Stopped, L.T("extension.stoppedShort", "the extension stopped"));
         try
         {
             return await connection.RequestAsync(method, parameters, cancellationToken);
@@ -375,10 +376,10 @@ public sealed class ExtensionSession : IDisposable
 
         ProcessId = null;
         var stderr = connection.StderrTail;
-        var why = stderr.Length > 0 ? $"процесс завершился сам\n{stderr}" : "процесс завершился сам";
+        var why = stderr.Length > 0 ? L.T("extension.exited.stderr", "the process exited by itself\n{0}", stderr) : L.T("extension.exited", "the process exited by itself");
         if (_quickCrashes >= MaxCrashes)
         {
-            SetState(ExtensionState.Failed, $"{why}\nПадало {_quickCrashes} раза подряд — больше не запускается, пока его не выключат и не включат снова.");
+            SetState(ExtensionState.Failed, L.T("extension.crashedTimes", "{0}\nIt crashed {1} times in a row — it is not started again until it is disabled and enabled.", why, _quickCrashes));
         }
         else
         {
@@ -434,7 +435,7 @@ public sealed class ExtensionSession : IDisposable
                 _host.UpdateView(Required(p, "view"), p.TryGetProperty("content", out var content) ? content.Clone() : default);
                 return null;
             case "editor/openDiff":
-                _host.OpenDiff(Str(p, "title") ?? "Изменения", Required(p, "path"), Str(p, "diff") ?? "");
+                _host.OpenDiff(Str(p, "title") ?? L.T("extension.diffTitle", "Changes"), Required(p, "path"), Str(p, "diff") ?? "");
                 return null;
             case "editor/activeFile":
                 return new { path = _host.ActiveFile };
@@ -459,7 +460,7 @@ public sealed class ExtensionSession : IDisposable
             default:
                 if (request)
                 {
-                    throw new RpcException(RpcException.MethodNotFound, $"IDE не знает метод «{method}»");
+                    throw new RpcException(RpcException.MethodNotFound, L.T("extension.unknownMethod", "the IDE does not know the method “{0}”", method));
                 }
 
                 return null;
@@ -473,7 +474,7 @@ public sealed class ExtensionSession : IDisposable
         p.ValueKind == JsonValueKind.Object && p.TryGetProperty(name, out var v) && v.ValueKind == JsonValueKind.String ? v.GetString() : null;
 
     private static string Required(JsonElement p, string name) =>
-        Str(p, name) ?? throw new RpcException(RpcException.InvalidParams, $"нет параметра «{name}»");
+        Str(p, name) ?? throw new RpcException(RpcException.InvalidParams, L.T("extension.missingParam", "the parameter “{0}” is missing", name));
 
     private static int Int(JsonElement p, string name) =>
         p.ValueKind == JsonValueKind.Object && p.TryGetProperty(name, out var v) && v.TryGetInt32(out var n) && n >= 0 ? n : 0;
@@ -484,7 +485,7 @@ public sealed class ExtensionSession : IDisposable
         var local = Path.GetFullPath(Path.Combine(start.Folder, command));
         if (!local.StartsWith(Path.GetFullPath(start.Folder), StringComparison.OrdinalIgnoreCase))
         {
-            throw new InvalidDataException("команда указывает за пределы папки плагина");
+            throw new InvalidDataException(L.T("extension.commandOutside", "the command points outside the plugin folder"));
         }
 
         var fileName = File.Exists(local) ? local : command;

@@ -75,8 +75,8 @@ public class ViewParserTests
     }
 
     [Theory]
-    [InlineData("""{ "type": "chart" }""", "Неизвестный элемент «chart»")]
-    [InlineData("""{ "text": "без типа" }""", "Элемент без type")]
+    [InlineData("""{ "type": "chart" }""", "Unknown element “chart”")]
+    [InlineData("""{ "text": "без типа" }""", "An element without type")]
     public void Nonsense_becomes_an_error_text(string json, string message)
     {
         var text = Assert.IsType<TextNode>(Parse(json));
@@ -92,6 +92,6 @@ public class ViewParserTests
 
         var deep = string.Concat(Enumerable.Repeat("[", ViewParser.MaxDepth + 5)) + string.Concat(Enumerable.Repeat("]", ViewParser.MaxDepth + 5));
         var error = Assert.IsType<TextNode>(Parse(deep));
-        Assert.Contains("вложенность", error.Text);
+        Assert.Contains("nesting", error.Text);
     }
 }

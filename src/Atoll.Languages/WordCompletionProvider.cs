@@ -6,6 +6,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using Atoll.Core.Editing;
 using Atoll.Sdk;
+using Atoll.Core.Localization;
 
 namespace Atoll.Languages;
 
@@ -70,7 +71,7 @@ public sealed class WordCompletionProvider : ICodeCompletionProvider
 
             if (_cache.TryGetValue(document, out var cached) && cached.Version == document.Version)
             {
-                sets.Add((cached.Words, "слово"));
+                sets.Add((cached.Words, L.T("completion.word", "word")));
             }
             else if (isCurrent || document.Length <= MaxOtherDocumentLength)
             {
@@ -97,7 +98,7 @@ public sealed class WordCompletionProvider : ICodeCompletionProvider
             var files = currentText is null ? refs.Files : ReferencedFiles.Find(currentText, path, root, File.Exists);
             var fileSets = files
                 .Where(f => !openPaths.Contains(f)) // an open file is read from the editor, with unsaved changes
-                .Select(f => (Words: WordsOfFile(f), Source: "из " + Path.GetFileName(f)))
+                .Select(f => (Words: WordsOfFile(f), Source: L.T("completion.from", "from") + Path.GetFileName(f)))
                 .Where(s => s.Words is not null)
                 .Select(s => (s.Words!, s.Source))
                 .ToList();
@@ -107,7 +108,7 @@ public sealed class WordCompletionProvider : ICodeCompletionProvider
         foreach (var (document, docVersion, words) in scanned)
         {
             _cache[document] = (docVersion, words);
-            sets.Add((words, "слово"));
+            sets.Add((words, L.T("completion.word", "word")));
         }
 
         _references[current] = (version, referenced.Files);
@@ -124,7 +125,7 @@ public sealed class WordCompletionProvider : ICodeCompletionProvider
                 _cache[document] = cached;
             }
 
-            sets.Add((cached.Words, "из " + Path.GetFileName(document.FilePath)));
+            sets.Add((cached.Words, L.T("completion.from", "from") + Path.GetFileName(document.FilePath)));
         }
 
         sets.AddRange(referenced.Sets);
@@ -135,9 +136,9 @@ public sealed class WordCompletionProvider : ICodeCompletionProvider
         var first = char.ToLowerInvariant(request.Prefix[0]);
         var result = new List<CodeCompletionItem>();
         var seen = new HashSet<string>(StringComparer.Ordinal);
-        foreach (var (words, source) in sets.OrderBy(s => s.Source == "слово" ? 1 : 0))
+        foreach (var (words, source) in sets.OrderBy(s => s.Source == L.T("completion.word", "word") ? 1 : 0))
         {
-            var kind = source == "слово" ? CodeCompletionKind.Word : CodeCompletionKind.ContextWord;
+            var kind = source == L.T("completion.word", "word") ? CodeCompletionKind.Word : CodeCompletionKind.ContextWord;
             foreach (var word in words)
             {
                 if (char.ToLowerInvariant(word[0]) == first && seen.Add(word))

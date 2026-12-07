@@ -6,6 +6,7 @@ using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
 using Atoll.Core.Toolchain;
+using Atoll.Core.Localization;
 
 namespace Atoll.Languages.Tools;
 
@@ -81,7 +82,7 @@ public static class PythonReleases
     public static async Task<(PythonRelease Release, long Size)> FindLatestAsync(HttpClient http, string branch, CancellationToken cancellationToken)
     {
         var architecture = ArchitectureSuffix(RuntimeInformation.OSArchitecture)
-                           ?? throw new PlatformNotSupportedException("неизвестная архитектура");
+                           ?? throw new PlatformNotSupportedException(L.T("python.unknownArch", "unknown architecture"));
         var url = IndexUrl;
         var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         for (var page = 0; page < 3 && seen.Add(url); page++)
@@ -112,7 +113,7 @@ public static class PythonReleases
             url = nextUri.AbsoluteUri;
         }
 
-        throw new InvalidOperationException($"в индексе python.org нет Python {branch} для этой системы");
+        throw new InvalidOperationException(L.T("python.noBuild", "the python.org index has no Python {0} for this system", branch));
     }
 
     private static string? Text(JsonElement element, string name) =>

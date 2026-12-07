@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using Atoll.Core.Localization;
 
 namespace Atoll.Core.Settings;
 
@@ -30,17 +31,17 @@ public static class SyntaxGroups
 
     public static string Title(SyntaxGroup group) => group switch
     {
-        SyntaxGroup.Keyword => "Ключевые слова",
-        SyntaxGroup.String => "Строки",
-        SyntaxGroup.Comment => "Комментарии",
-        SyntaxGroup.Function => "Функции",
-        SyntaxGroup.Type => "Типы",
-        SyntaxGroup.Number => "Числа и константы",
-        SyntaxGroup.Variable => "Переменные",
-        SyntaxGroup.Property => "Свойства",
-        SyntaxGroup.Parameter => "Параметры",
-        SyntaxGroup.Tag => "Теги",
-        SyntaxGroup.Attribute => "Атрибуты",
+        SyntaxGroup.Keyword => L.T("syntax.keyword", "Keywords"),
+        SyntaxGroup.String => L.T("syntax.string", "Strings"),
+        SyntaxGroup.Comment => L.T("syntax.comment", "Comments"),
+        SyntaxGroup.Function => L.T("syntax.function", "Functions"),
+        SyntaxGroup.Type => L.T("syntax.type", "Types"),
+        SyntaxGroup.Number => L.T("syntax.number", "Numbers and constants"),
+        SyntaxGroup.Variable => L.T("syntax.variable", "Variables"),
+        SyntaxGroup.Property => L.T("syntax.property", "Properties"),
+        SyntaxGroup.Parameter => L.T("syntax.parameter", "Parameters"),
+        SyntaxGroup.Tag => L.T("syntax.tag", "Tags"),
+        SyntaxGroup.Attribute => L.T("syntax.attribute", "Attributes"),
         _ => group.ToString(),
     };
 

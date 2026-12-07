@@ -10,18 +10,18 @@ namespace Atoll.Core.Running;
 /// <summary>
 /// Configurations the IDE offers by itself when it recognizes the project (the user writes nothing):
 /// <list type="bullet">
-/// <item>CMakeLists.txt — "CMake: настроить" (Ninja, Debug, compile_commands.json for clangd, the default
-/// compiler, into build/) and "CMake: собрать"; with CMakePresets.json also one pair per preset, the
+/// <item>CMakeLists.txt — "CMake: configure" (Ninja, Debug, compile_commands.json for clangd, the default
+/// compiler, into build/) and "CMake: build"; with CMakePresets.json also one pair per preset, the
 /// preset naming its own compiler;</item>
-/// <item>a .sln / .slnx — with C++ projects (.vcxproj) "MSBuild: собрать" in MSVC's environment, otherwise
-/// "dotnet: собрать".</item>
+/// <item>a .sln / .slnx — with C++ projects (.vcxproj) "MSBuild: build" in MSVC's environment, otherwise
+/// "dotnet: build".</item>
 /// </list>
 /// A run.json configuration with the same name replaces one of these, and run.json ones can name them in "before".
 /// </summary>
 public static class ProjectConfigurations
 {
-    public const string CMakeConfigure = "CMake: настроить";
-    public const string CMakeBuild = "CMake: собрать";
+    public const string CMakeConfigure = "CMake: configure";
+    public const string CMakeBuild = "CMake: build";
 
     public static List<RunConfiguration> Detect(string root, string? compiler)
     {
@@ -81,13 +81,13 @@ public static class ProjectConfigurations
 
         foreach (var (preset, buildPreset) in Presets(root))
         {
-            var configureName = $"CMake ({preset}): настроить";
+            var configureName = $"CMake ({preset}): configure";
             found.Add(new RunConfiguration { Name = configureName, Command = "cmake", Args = { "--preset", preset }, Compiler = RunCompiler.Preset });
             if (buildPreset is not null)
             {
                 found.Add(new RunConfiguration
                 {
-                    Name = $"CMake ({preset}): собрать",
+                    Name = $"CMake ({preset}): build",
                     Command = "cmake",
                     Args = { "--build", "--preset", buildPreset },
                     Before = configureName,
@@ -182,12 +182,12 @@ public static class ProjectConfigurations
         return text.Contains(".vcxproj", StringComparison.OrdinalIgnoreCase)
             ? new RunConfiguration
             {
-                Name = $"MSBuild: собрать {name}",
+                Name = $"MSBuild: build {name}",
                 Command = "msbuild",
                 Args = { solution, "/m", "/nologo", "/v:minimal", "/p:Configuration=Debug" },
                 Compiler = RunCompiler.Msvc,
             }
-            : new RunConfiguration { Name = $"dotnet: собрать {name}", Command = "dotnet", Args = { "build", solution } };
+            : new RunConfiguration { Name = $"dotnet: build {name}", Command = "dotnet", Args = { "build", solution } };
     }
 
     private static IEnumerable<JsonElement> Array(JsonElement root, string name) =>

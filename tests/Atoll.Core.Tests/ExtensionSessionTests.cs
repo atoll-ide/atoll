@@ -154,11 +154,11 @@ public sealed class ExtensionSessionTests : IDisposable
             _started[i - 1].Side.Dispose(); // the process dies
             var expected = i < ExtensionSession.MaxCrashes ? ExtensionState.Crashed : ExtensionState.Failed;
             await WaitFor(() => session.State == expected);
-            Assert.Contains("завершился сам", session.Error);
+            Assert.Contains("exited by itself", session.Error);
         }
 
         var error = await Assert.ThrowsAsync<RpcException>(() => session.ExecuteCommandAsync("todo.refresh").WaitAsync(Wait));
-        Assert.Contains("выключат и не включат", error.Message);
+        Assert.Contains("disabled and enabled", error.Message);
         Assert.Equal(ExtensionSession.MaxCrashes, Starts);
     }
 

@@ -6,6 +6,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using Atoll.Core.Editing;
 using Atoll.Sdk;
+using Atoll.Core.Localization;
 
 namespace Atoll.Languages.Lsp;
 
@@ -41,7 +42,7 @@ public sealed partial class LanguageServerManager : ILanguageFeatures
 
         if (word.End <= word.Start)
         {
-            throw new LanguageFeatureException("поставьте курсор на имя");
+            throw new LanguageFeatureException(L.T("lsp.putCaretOnName", "put the cursor on a name"));
         }
 
         var text = document.GetText(word.Start, word.End - word.Start);
@@ -107,7 +108,7 @@ public sealed partial class LanguageServerManager : ILanguageFeatures
     {
         if (action.Token is not ActionToken { Client: var client, Action: var codeAction })
         {
-            return "это действие от другого источника";
+            return L.T("lsp.otherSource", "this action comes from another source");
         }
 
         try

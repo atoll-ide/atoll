@@ -1,4 +1,5 @@
 using Avalonia.Input;
+using Atoll.Core.Localization;
 
 namespace Atoll.Sdk.UI;
 
@@ -13,17 +14,27 @@ public enum ConfirmResult
 /// <summary>"Save changes?" dialog in the IDE style: Save / Don't save / Cancel.</summary>
 public sealed class ConfirmDialog : IdeDialog
 {
+    /// <summary>The default of <c>discardText</c>: "Don't Save" in the UI language (null already means "no such button").</summary>
+    public const string DefaultDiscard = "\0default";
+
+    /// <param name="saveText">Text of the main button; null — "Save".</param>
     /// <param name="discardText">Text of the middle button; null hides it (plain "OK / Cancel" dialog).</param>
-    public ConfirmDialog(string title, string message, string saveText = "Сохранить", string? discardText = "Не сохранять")
+    public ConfirmDialog(string title, string message, string? saveText = null, string? discardText = DefaultDiscard)
         : base(title, Message(message))
     {
+        saveText ??= L.T("dialog.save", "Save");
+        if (discardText == DefaultDiscard)
+        {
+            discardText = L.T("dialog.dontSave", "Don't Save");
+        }
+
         // Least destructive first from the right: Cancel, then Don't save, then the main action.
         var save = AddButton(saveText, primary: true, () => Close(ConfirmResult.Save));
         if (discardText is not null)
         {
             AddButton(discardText, primary: false, () => Close(ConfirmResult.Discard));
         }
-        AddButton("Отмена", primary: false, Cancel);
+        AddButton(L.T("dialog.cancel", "Cancel"), primary: false, Cancel);
 
         KeyDown += (_, e) =>
         {

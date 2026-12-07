@@ -35,8 +35,8 @@ public sealed class RunPlannerTests : IDisposable
     public void Variables(string text, string expected) => Assert.Equal(expected, RunVariables.Expand(text, Context));
 
     [Theory]
-    [InlineData("${nope}", "неизвестная")]
-    [InlineData("${file", "не закрыта")]
+    [InlineData("${nope}", "unknown")]
+    [InlineData("${file", "unclosed")]
     public void Variables_Errors(string text, string message) =>
         Assert.Contains(message, Assert.Throws<RunException>(() => RunVariables.Expand(text, Context)).Message);
 
@@ -44,8 +44,8 @@ public sealed class RunPlannerTests : IDisposable
     public void Variables_FileNeeded_WithoutFile()
     {
         var context = new RunContext(null, @"C:\proj");
-        Assert.Contains("нет файла", Assert.Throws<RunException>(() => RunVariables.Expand("${file}", context)).Message);
-        Assert.Contains("не открыта", Assert.Throws<RunException>(() => RunVariables.Expand("${workspaceFolder}", new RunContext(null, null))).Message);
+        Assert.Contains("no file", Assert.Throws<RunException>(() => RunVariables.Expand("${file}", context)).Message);
+        Assert.Contains("no project folder is open", Assert.Throws<RunException>(() => RunVariables.Expand("${workspaceFolder}", new RunContext(null, null))).Message);
     }
 
     [Fact]
@@ -94,7 +94,7 @@ public sealed class RunPlannerTests : IDisposable
         };
         var plan = RunPlanner.ForFile(@"C:\p\hello.c", "c", new[] { runner }, new RunContext(null, null))!;
 
-        Assert.Equal(new[] { "Сборка", "hello.c" }, plan.Steps.Select(s => s.Title));
+        Assert.Equal(new[] { "Build", "hello.c" }, plan.Steps.Select(s => s.Title));
         Assert.Equal(new[] { @"C:\p\hello.c", "-o", "hello.exe" }, plan.Steps[0].Arguments);
         Assert.Equal(@"C:\p/hello.exe", plan.Steps[1].Program);
     }
@@ -123,7 +123,7 @@ public sealed class RunPlannerTests : IDisposable
         Assert.Equal("cl", msvc.Steps[0].Program);
         Assert.Contains(@"/Fe:C:\p\main.exe", msvc.Steps[0].Arguments);
 
-        Assert.Contains("нет компилятора", Assert.Throws<RunException>(() => RunPlanner.ForFile(@"C:\p\main.cpp", "cpp", runners, context)).Message);
+        Assert.Contains("no C/C++ compiler", Assert.Throws<RunException>(() => RunPlanner.ForFile(@"C:\p\main.cpp", "cpp", runners, context)).Message);
         Assert.Contains("gcc-13", Assert.Throws<RunException>(() => RunPlanner.ForFile(@"C:\p\main.cpp", "cpp", runners, context, "gcc-13")).Message);
         Assert.True(RunPlanner.RunnerFor("CPP", runners)!.NeedsCompiler);
     }
@@ -131,7 +131,7 @@ public sealed class RunPlannerTests : IDisposable
     [Fact]
     public void Script_SetupIsCalledFirst_Quietly()
     {
-        var plan = new RunPlan("main.cpp", new[] { new RunStep("Сборка", "cl", new[] { "/nologo" }, @"C:\p") }, new Dictionary<string, string>())
+        var plan = new RunPlan("main.cpp", new[] { new RunStep("Build", "cl", new[] { "/nologo" }, @"C:\p") }, new Dictionary<string, string>())
         {
             Setup = new RunSetup(@"C:\Program Files\VS\VC\Auxiliary\Build\vcvarsall.bat", new[] { "x64" }, "MSVC (vcvarsall)"),
         };
@@ -181,8 +181,8 @@ public sealed class RunPlannerTests : IDisposable
 
         WriteRunJson("""{ "configurations": [ { "name": "A", "command": "a", "before": "B" }, { "name": "B", "command": "b", "before": "A" } ] }""");
         var loop = RunPlanner.Load(_dir);
-        Assert.Contains("круг", Assert.Throws<RunException>(() => RunPlanner.ForConfiguration(loop, "A", new RunContext(null, _dir))).Message);
-        Assert.Contains("нет конфигурации «C»", Assert.Throws<RunException>(() => RunPlanner.ForConfiguration(loop, "C", new RunContext(null, _dir))).Message);
+        Assert.Contains("circle", Assert.Throws<RunException>(() => RunPlanner.ForConfiguration(loop, "A", new RunContext(null, _dir))).Message);
+        Assert.Contains("has no configuration “C”", Assert.Throws<RunException>(() => RunPlanner.ForConfiguration(loop, "C", new RunContext(null, _dir))).Message);
 
         WriteRunJson("{ \"configurations\": [ { \"name\": \"A\" \"command\": \"a\" } ] }");
         Assert.Contains("run.json", Assert.Throws<RunException>(() => RunPlanner.Load(_dir)).Message);

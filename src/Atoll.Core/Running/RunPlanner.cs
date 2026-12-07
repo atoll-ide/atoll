@@ -4,6 +4,7 @@ using System.IO;
 using System.Linq;
 using System.Text;
 using System.Text.Json;
+using Atoll.Core.Localization;
 
 namespace Atoll.Core.Running;
 
@@ -40,7 +41,7 @@ public static class RunPlanner
         }
         catch (JsonException ex)
         {
-            var where = ex.LineNumber is { } line ? $", строка {line + 1}" : "";
+            var where = ex.LineNumber is { } line ? L.T("run.jsonLine", ", line {0}", line + 1) : "";
             throw new RunException($".ide/run.json{where}: {ex.Message.Split('.')[0]}");
         }
     }
@@ -94,17 +95,17 @@ public static class RunPlanner
         {
             if (compiler is null)
             {
-                throw new RunException("нет компилятора C/C++ — установите его в «Настройки» → «Инструменты» → C++");
+                throw new RunException(L.T("run.noCompiler", "no C/C++ compiler — install one in Settings → Tools → C++"));
             }
 
             build = runner.Compilers.TryGetValue(compiler, out var forCompiler)
                 ? forCompiler
-                : throw new RunException($"плагин не умеет собирать этот файл компилятором «{compiler}»");
+                : throw new RunException(L.T("run.compilerUnsupported", "the plugin cannot build this file with the compiler “{0}”", compiler));
         }
 
         if (build is not null)
         {
-            steps.Add(Step("Сборка", build.Command, build.Args, build.Cwd, folder, fileContext));
+            steps.Add(Step(L.T("run.buildStep", "Build"), build.Command, build.Args, build.Cwd, folder, fileContext));
         }
 
         steps.Add(Step(Path.GetFileName(file), runner.Command, runner.Args, runner.Cwd, folder, fileContext));
@@ -121,7 +122,7 @@ public static class RunPlanner
         {
             if (!seen.Add(current.Name))
             {
-                throw new RunException($"«before» замыкается в круг: {string.Join(" → ", chain.Select(c => c.Name).Append(current.Name))}");
+                throw new RunException(L.T("run.beforeCycle", "“before” forms a circle: {0}", string.Join(" → ", chain.Select(c => c.Name).Append(current.Name))));
             }
 
             chain.Insert(0, current);
@@ -153,7 +154,7 @@ public static class RunPlanner
 
     private static RunConfiguration Find(RunFile file, string name) =>
         file.Configurations.FirstOrDefault(c => string.Equals(c.Name, name, StringComparison.OrdinalIgnoreCase))
-        ?? throw new RunException($"в .ide/run.json нет конфигурации «{name}»");
+        ?? throw new RunException(L.T("run.noConfiguration", ".ide/run.json has no configuration “{0}”", name));
 
     private static RunStep Step(string title, string command, IEnumerable<string> args, string? cwd, string defaultFolder, RunContext context)
     {
@@ -187,7 +188,7 @@ public static class RunScript
         {
             // vcvarsall prints a banner and may change the folder: quiet, and the steps cd themselves.
             script.AppendLine("call " + string.Join(" ", new[] { setup.Batch }.Concat(setup.Arguments).Select(w => Quote(w, called: true))) + " >nul");
-            script.AppendLine($"if errorlevel 1 (echo {EscapeEcho(setup.Title)}: не удалось подготовить окружение& exit /b 1)");
+            script.AppendLine($"if errorlevel 1 (echo {EscapeEcho(L.T("run.setupFailed", "{0}: could not prepare the environment", setup.Title))}& exit /b 1)");
         }
 
         foreach (var (key, value) in plan.Environment)

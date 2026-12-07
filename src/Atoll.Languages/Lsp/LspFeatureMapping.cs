@@ -4,6 +4,7 @@ using System.Linq;
 using System.Text.Json;
 using Atoll.Core.Editing;
 using static Atoll.Languages.Lsp.LspMapping;
+using Atoll.Core.Localization;
 
 namespace Atoll.Languages.Lsp;
 
@@ -226,7 +227,7 @@ public static class LspFeatureMapping
             }
 
             var disabled = item.TryGetProperty("disabled", out var d) && d.ValueKind == JsonValueKind.Object
-                ? Str(d, "reason") ?? "недоступно"
+                ? Str(d, "reason") ?? L.T("lsp.unavailable", "unavailable")
                 : null;
             var preferred = item.TryGetProperty("isPreferred", out var p) && p.ValueKind == JsonValueKind.True;
             list.Add(new LspCodeAction(title, Str(item, "kind"), preferred, disabled, item.Clone()));

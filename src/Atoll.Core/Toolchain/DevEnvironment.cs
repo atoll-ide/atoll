@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
+using Atoll.Core.Localization;
 
 namespace Atoll.Core.Toolchain;
 
@@ -25,7 +26,7 @@ public sealed record DevEnvironment(string VcVarsAll, string Architecture, IRead
         var output = await lookup.Run(cmd, args, TimeSpan.FromSeconds(60), cancel).ConfigureAwait(false);
         if (output is null)
         {
-            return DevEnvironmentResult.Fail("vcvarsall.bat не ответил за 60 с");
+            return DevEnvironmentResult.Fail(L.T("vcvars.timeout", "vcvarsall.bat did not answer within 60 s"));
         }
 
         var before = Snapshot();
@@ -74,7 +75,7 @@ public sealed record DevEnvironment(string VcVarsAll, string Architecture, IRead
         var text = lines.Where(l => l.Contains("ERROR", StringComparison.OrdinalIgnoreCase) || l.Contains("ошибк", StringComparison.OrdinalIgnoreCase))
             .Select(l => l.Trim())
             .FirstOrDefault();
-        return text ?? "vcvarsall.bat не настроил окружение компилятора";
+        return text ?? L.T("vcvars.noEnv", "vcvarsall.bat did not set up the compiler environment");
     }
 
     private static Dictionary<string, string> Snapshot()

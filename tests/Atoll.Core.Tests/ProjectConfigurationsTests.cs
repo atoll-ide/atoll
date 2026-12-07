@@ -58,12 +58,12 @@ public sealed class ProjectConfigurationsTests : IDisposable
 
         Assert.Equal(new[] { ("x64-debug", (string?)"build-x64-debug"), ("clang-release", (string?)null) }, ProjectConfigurations.Presets(_dir));
         var names = ProjectConfigurations.Detect(_dir, CppCompilers.Free).Select(c => c.Name).ToList();
-        Assert.Contains("CMake (x64-debug): собрать", names);
-        Assert.Contains("CMake (clang-release): настроить", names);
-        Assert.DoesNotContain("CMake (clang-release): собрать", names); // no build preset for it
+        Assert.Contains("CMake (x64-debug): build", names);
+        Assert.Contains("CMake (clang-release): configure", names);
+        Assert.DoesNotContain("CMake (clang-release): build", names); // no build preset for it
         Assert.DoesNotContain(names, n => n.Contains("base", StringComparison.Ordinal));
 
-        var build = ProjectConfigurations.Detect(_dir, null).Single(c => c.Name == "CMake (x64-debug): собрать");
+        var build = ProjectConfigurations.Detect(_dir, null).Single(c => c.Name == "CMake (x64-debug): build");
         Assert.Equal(new[] { "--build", "--preset", "build-x64-debug" }, build.Args);
         Assert.Equal(RunCompiler.Preset, build.Compiler);
 
@@ -76,14 +76,14 @@ public sealed class ProjectConfigurationsTests : IDisposable
     {
         File.WriteAllText(Path.Combine(_dir, "Game.sln"), "Project(\"{8BC9CEB8}\") = \"Game\", \"Game\\Game.vcxproj\", \"{1}\"");
         var cpp = Assert.Single(ProjectConfigurations.Detect(_dir, CppCompilers.Free));
-        Assert.Equal("MSBuild: собрать Game.sln", cpp.Name);
+        Assert.Equal("MSBuild: build Game.sln", cpp.Name);
         Assert.Equal("msbuild", cpp.Command);
         Assert.Equal(RunCompiler.Msvc, cpp.Compiler);
 
         File.Delete(Path.Combine(_dir, "Game.sln"));
         File.WriteAllText(Path.Combine(_dir, "App.slnx"), "<Solution><Project Path=\"App/App.csproj\" /></Solution>");
         var dotnet = Assert.Single(ProjectConfigurations.Detect(_dir, null));
-        Assert.Equal("dotnet: собрать App.slnx", dotnet.Name);
+        Assert.Equal("dotnet: build App.slnx", dotnet.Name);
         Assert.Equal(new[] { "build", Path.Combine(_dir, "App.slnx") }, dotnet.Args);
         Assert.Equal(RunCompiler.None, dotnet.Compiler);
     }

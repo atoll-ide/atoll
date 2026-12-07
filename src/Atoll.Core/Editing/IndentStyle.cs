@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using Atoll.Core.Localization;
 
 namespace Atoll.Core.Editing;
 
@@ -12,7 +13,7 @@ public readonly record struct IndentStyle(bool UseTabs, int Size)
     public string Unit => UseTabs ? "\t" : new string(' ', Size);
 
     /// <summary>For the status bar.</summary>
-    public string Label => UseTabs ? "Табы" : $"Пробелы: {Size}";
+    public string Label => UseTabs ? L.T("indent.tabs", "Tabs") : L.T("indent.spaces", "Spaces: {0}", Size);
 
     /// <summary>
     /// Guesses the indentation of existing text from its first lines: tabs or spaces by majority,

@@ -1,6 +1,7 @@
 using System;
 using System.IO;
 using System.Text;
+using Atoll.Core.Localization;
 
 namespace Atoll.Core.Files;
 
@@ -30,7 +31,7 @@ public sealed record TextFileFormat(Encoding Encoding, bool HasBom, LineEnding L
         LineEnding.CrLf => "CRLF",
         LineEnding.Lf => "LF",
         LineEnding.Cr => "CR",
-        LineEnding.Mixed => "Смешанные",
+        LineEnding.Mixed => L.T("lineEnding.mixed", "Mixed"),
         _ => "—"
     };
 }

@@ -4,6 +4,7 @@ using System.IO;
 using System.Linq;
 using System.Text;
 using System.Text.Json.Serialization;
+using Atoll.Core.Localization;
 
 namespace Atoll.Core.Running;
 
@@ -157,7 +158,7 @@ public static class RunVariables
             var end = text.IndexOf('}', start + 2);
             if (end < 0)
             {
-                throw new RunException($"не закрыта подстановка в «{text}»");
+                throw new RunException(L.T("run.var.unclosed", "an unclosed variable in “{0}”", text));
             }
 
             result.Append(text, i, start - i);
@@ -177,11 +178,11 @@ public static class RunVariables
 
         if (name == "workspaceFolder")
         {
-            return context.WorkspaceFolder ?? throw new RunException("${workspaceFolder}: папка проекта не открыта");
+            return context.WorkspaceFolder ?? throw new RunException(L.T("run.var.noFolder", "${workspaceFolder}: no project folder is open"));
         }
 
         var file = context.File;
-        string Need() => file ?? throw new RunException($"${{{name}}}: нет файла — откройте файл, который нужно запустить");
+        string Need() => file ?? throw new RunException(L.T("run.var.noFile", "${{{0}}}: no file — open the file to run", name));
         return name switch
         {
             "file" => Need(),
@@ -190,7 +191,7 @@ public static class RunVariables
             "fileBasenameNoExtension" => Path.GetFileNameWithoutExtension(Need()),
             "fileExtname" => Path.GetExtension(Need()),
             "relativeFile" => context.WorkspaceFolder is { } root ? Path.GetRelativePath(root, Need()) : Need(),
-            _ => throw new RunException($"неизвестная подстановка ${{{name}}}"),
+            _ => throw new RunException(L.T("run.var.unknown", "unknown variable ${{{0}}}", name)),
         };
     }
 }

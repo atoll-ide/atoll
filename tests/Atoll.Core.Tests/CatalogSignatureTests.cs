@@ -57,7 +57,7 @@ public sealed class CatalogSignatureTests : IDisposable
     {
         var catalog = Remote(new() { [IndexUrl] = Bytes(Index) });
         var error = await Assert.ThrowsAsync<InvalidDataException>(() => catalog.RefreshAsync(IndexUrl, CancellationToken.None));
-        Assert.Contains("не подписан", error.Message);
+        Assert.Contains("not signed", error.Message);
     }
 
     [Fact]
@@ -68,7 +68,7 @@ public sealed class CatalogSignatureTests : IDisposable
         var catalog = Remote(new() { [IndexUrl] = changed, [IndexUrl + ".sig"] = signature });
 
         var error = await Assert.ThrowsAsync<InvalidDataException>(() => catalog.RefreshAsync(IndexUrl, CancellationToken.None));
-        Assert.Contains("не сходится", error.Message);
+        Assert.Contains("does not match", error.Message);
     }
 
     [Fact]
@@ -78,7 +78,7 @@ public sealed class CatalogSignatureTests : IDisposable
         var catalog = Remote(new() { [IndexUrl] = index, [IndexUrl + ".sig"] = Bytes(CatalogSignature.Create(index, _otherKey)) });
 
         var error = await Assert.ThrowsAsync<InvalidDataException>(() => catalog.RefreshAsync(IndexUrl, CancellationToken.None));
-        Assert.Contains("незнакомым ключом", error.Message);
+        Assert.Contains("unknown key", error.Message);
     }
 
     [Fact]
@@ -110,6 +110,6 @@ public sealed class CatalogSignatureTests : IDisposable
     public void A_build_without_keys_says_so()
     {
         var index = Bytes(Index);
-        Assert.Equal("в этой сборке IDE нет ключа каталога", CatalogSignature.Verify(index, CatalogSignature.Create(index, _key), []));
+        Assert.Equal("this IDE build has no catalog key", CatalogSignature.Verify(index, CatalogSignature.Create(index, _key), []));
     }
 }

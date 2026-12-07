@@ -5,6 +5,7 @@ using System.Linq;
 using System.Text.RegularExpressions;
 using System.Threading;
 using System.Threading.Tasks;
+using Atoll.Core.Localization;
 
 namespace Atoll.Core.Toolchain;
 
@@ -31,13 +32,13 @@ public static class ExternalTools
 {
     public static IReadOnlyList<ToolSpec> Known { get; } = new[]
     {
-        new ToolSpec("python", "Python", new[] { "python.exe", "py.exe" }, "--version", "запуск .py"),
-        new ToolSpec("node", "Node.js", new[] { "node.exe" }, "--version", "запуск .js"),
-        new ToolSpec("php", "PHP", new[] { "php.exe" }, "--version", "запуск .php"),
-        new ToolSpec("pwsh", "PowerShell 7", new[] { "pwsh.exe" }, "--version", "запуск .ps1"),
-        new ToolSpec("cmake", "CMake", new[] { "cmake.exe" }, "--version", "сборка C++"),
-        new ToolSpec("ninja", "Ninja", new[] { "ninja.exe" }, "--version", "сборка C++"),
-        new ToolSpec("clangd", "clangd", new[] { "clangd.exe" }, "--version", "подсказки C++"),
+        new ToolSpec("python", "Python", new[] { "python.exe", "py.exe" }, "--version", L.T("tools.purpose.py", "running .py")),
+        new ToolSpec("node", "Node.js", new[] { "node.exe" }, "--version", L.T("tools.purpose.js", "running .js")),
+        new ToolSpec("php", "PHP", new[] { "php.exe" }, "--version", L.T("tools.purpose.php", "running .php")),
+        new ToolSpec("pwsh", "PowerShell 7", new[] { "pwsh.exe" }, "--version", L.T("tools.purpose.ps1", "running .ps1")),
+        new ToolSpec("cmake", "CMake", new[] { "cmake.exe" }, "--version", L.T("tools.purpose.cppBuild", "building C++")),
+        new ToolSpec("ninja", "Ninja", new[] { "ninja.exe" }, "--version", L.T("tools.purpose.cppBuild", "building C++")),
+        new ToolSpec("clangd", "clangd", new[] { "clangd.exe" }, "--version", L.T("tools.purpose.cppHints", "C++ code intelligence")),
         new ToolSpec("git", "Git", new[] { "git.exe" }, "--version", "git"),
     };
 

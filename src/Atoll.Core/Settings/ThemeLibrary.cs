@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Text.Json;
+using Atoll.Core.Localization;
 
 namespace Atoll.Core.Settings;
 
@@ -148,12 +149,12 @@ public sealed class ThemeLibrary
         var name = theme.Name.Trim();
         if (name.Length == 0)
         {
-            throw new ArgumentException("У темы должно быть название.");
+            throw new ArgumentException(L.T("themeLibrary.noName", "A theme needs a name."));
         }
 
         if (IsReserved(name))
         {
-            throw new ArgumentException($"«{name}» — встроенная тема, выберите другое название.");
+            throw new ArgumentException(L.T("themeLibrary.reserved", "“{0}” is a built-in theme; choose another name.", name));
         }
 
         Directory.CreateDirectory(_folder);
@@ -181,7 +182,7 @@ public sealed class ThemeLibrary
     public string SuggestName(string wanted)
     {
         var taken = LoadAll().Select(t => t.Name).Concat(_reserved).ToList();
-        var stem = wanted.Trim().Length > 0 ? wanted.Trim() : "Моя тема";
+        var stem = wanted.Trim().Length > 0 ? wanted.Trim() : L.T("theme.myTheme", "My theme");
         if (!taken.Any(t => Same(t, stem)))
         {
             return stem;
@@ -264,7 +265,7 @@ public static class ThemeTransfer
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException)
         {
-            throw new InvalidDataException($"не удалось прочитать файл: {e.Message}");
+            throw new InvalidDataException(L.T("themeLibrary.unreadable", "could not read the file: {0}", e.Message));
         }
 
         bool vsCode;
@@ -275,7 +276,7 @@ public static class ThemeTransfer
         }
         catch (JsonException e)
         {
-            throw new InvalidDataException($"это не JSON ({e.Message})");
+            throw new InvalidDataException(L.T("themeLibrary.notJson", "this is not JSON ({0})", e.Message));
         }
 
         var fallbackName = NameFromFile(path);
@@ -295,12 +296,12 @@ public static class ThemeTransfer
         }
         catch (JsonException e)
         {
-            throw new InvalidDataException($"файл не похож на тему ({e.Message})");
+            throw new InvalidDataException(L.T("themeLibrary.notTheme", "the file does not look like a theme ({0})", e.Message));
         }
 
         if (theme?.Background is null || theme.Text is null)
         {
-            throw new InvalidDataException("в файле нет цветов темы (ни нашей, ни VS Code)");
+            throw new InvalidDataException(L.T("themeLibrary.noColors", "the file has no theme colors (neither ours nor VS Code's)"));
         }
 
         theme.Modified = false;
@@ -320,7 +321,7 @@ public static class ThemeTransfer
             .Replace('-', ' ')
             .Replace('_', ' ')
             .Trim();
-        return name.Length == 0 ? "Тема" : char.ToUpper(name[0]) + name[1..];
+        return name.Length == 0 ? L.T("themeLibrary.defaultName", "Theme") : char.ToUpper(name[0]) + name[1..];
     }
 
     /// <summary>Writes the theme in our format (the same as a file in the themes folder).</summary>

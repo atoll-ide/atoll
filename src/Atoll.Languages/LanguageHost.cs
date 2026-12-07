@@ -7,6 +7,7 @@ using Atoll.Core.Languages;
 using Atoll.Core.Settings;
 using Atoll.Languages.Lsp;
 using Atoll.Sdk;
+using Atoll.Core.Localization;
 
 namespace Atoll.Languages;
 
@@ -52,12 +53,12 @@ public sealed class LanguageHost : IDisposable
         _registrations.Add(host.Editor.AddLanguageFeatures(_servers));
         AddServerCommands();
 
-        _registrations.Add(host.AddCommand("Сниппеты: перечитать свои и из плагинов", null, () =>
+        _registrations.Add(host.AddCommand(L.T("command.snippets.reload", "Snippets: Reload Your Own and Plugins' Snippets"), null, () =>
         {
             _snippets.Reload();
-            host.SetStatus($"Сниппеты перечитаны · свои лежат в {UserSnippetsFolder}");
+            host.SetStatus(L.T("snippets.reloaded", "Snippets reloaded · yours are in {0}", UserSnippetsFolder));
         }));
-        _registrations.Add(host.AddCommand("Сниппеты: открыть папку своих сниппетов", null, OpenUserSnippetsFolder));
+        _registrations.Add(host.AddCommand(L.T("command.snippets.openFolder", "Snippets: Open the Folder of Your Snippets"), null, OpenUserSnippetsFolder));
     }
 
     /// <summary>The language servers of a plugin (for the plugins page).</summary>
@@ -111,9 +112,9 @@ public sealed class LanguageHost : IDisposable
         _serverCommands.Clear();
         foreach (var definition in _servers.Definitions)
         {
-            _serverCommands.Add(_host.AddCommand($"Языки: установить или обновить сервер {definition.Name}", null,
+            _serverCommands.Add(_host.AddCommand(L.T("command.languages.installServer", "Languages: Install or Update the Server {0}", definition.Name), null,
                 () => _ = _servers.InstallAsync(definition, askFirst: true, fromUser: true)));
-            _serverCommands.Add(_host.AddCommand($"Языки: удалить сервер {definition.Name}", null,
+            _serverCommands.Add(_host.AddCommand(L.T("command.languages.removeServer", "Languages: Remove the Server {0}", definition.Name), null,
                 () => _ = _servers.UninstallAsync(definition)));
         }
     }
@@ -147,11 +148,11 @@ public sealed class LanguageHost : IDisposable
         {
             Directory.CreateDirectory(UserSnippetsFolder);
             Process.Start(new ProcessStartInfo(UserSnippetsFolder) { UseShellExecute = true });
-            _host.SetStatus("Файл <язык>.json в формате сниппетов VS Code, например javascript.json или global.json");
+            _host.SetStatus(L.T("snippets.hint", "A <language>.json file in the VS Code snippet format, for example javascript.json or global.json"));
         }
         catch (Exception ex)
         {
-            _host.SetStatus($"Не удалось открыть папку {UserSnippetsFolder}: {ex.Message}");
+            _host.SetStatus(L.T("snippets.openFailed", "Could not open the folder {0}: {1}", UserSnippetsFolder, ex.Message));
         }
     }
 }

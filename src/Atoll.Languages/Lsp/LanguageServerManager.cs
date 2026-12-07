@@ -10,6 +10,7 @@ using Atoll.Core.Editing;
 using Atoll.Core.Languages;
 using Atoll.Sdk;
 using Atoll.Sdk.UI;
+using Atoll.Core.Localization;
 
 namespace Atoll.Languages.Lsp;
 
@@ -174,8 +175,8 @@ public sealed partial class LanguageServerManager : ICodeCompletionProvider, ICo
 
         if (document.Length > MaxServerDocumentLength)
         {
-            _host.SetStatus($"{System.IO.Path.GetFileName(document.FilePath)}: файл больше {MaxServerDocumentLength / 1_000_000} млн символов — " +
-                            "языковой сервер для него не запускается (подсказки, ошибки, переименование недоступны)");
+            _host.SetStatus(L.T("lsp.fileTooLarge.1", "{0}: the file is larger than {1} million characters —", System.IO.Path.GetFileName(document.FilePath), MaxServerDocumentLength / 1_000_000) +
+                            L.T("lsp.fileTooLarge.2", "no language server is started for it (hints, errors and rename are unavailable)"));
             return;
         }
 
@@ -295,7 +296,7 @@ public sealed partial class LanguageServerManager : ICodeCompletionProvider, ICo
         {
             entry.Ready.TrySetResult(null);
             _servers.Remove(entry.Key);
-            _host.SetStatus($"{definition.Name}: {problem}, подсказки языка выключены");
+            _host.SetStatus(L.T("lsp.cannotStart", "{0}: {1}, language hints are off", definition.Name, problem));
             return;
         }
 
@@ -323,14 +324,14 @@ public sealed partial class LanguageServerManager : ICodeCompletionProvider, ICo
             client.Exited += OnServerExited;
             client.ApplyEdit = async edit => await _host.Editor.ApplyEditAsync(edit) > 0 || edit.Edits.Count == 0;
             client.AskUser = (message, _, choices) =>
-                new Atoll.Sdk.UI.ChoiceDialog($"Сервер {definition.Name}", message, choices).ShowDialog<string?>(_host.Window);
+                new Atoll.Sdk.UI.ChoiceDialog(L.T("lsp.serverTitle", "Server {0}", definition.Name), message, choices).ShowDialog<string?>(_host.Window);
             foreach (var document in entry.Documents)
             {
                 client.DidOpen(document);
                 entry.Opened.Add(document);
             }
 
-            _host.SetStatus($"{definition.Name}: языковой сервер запущен");
+            _host.SetStatus(L.T("lsp.started", "{0}: the language server is running", definition.Name));
             entry.Ready.TrySetResult(client);
             foreach (var document in entry.Documents.ToList())
             {
@@ -352,7 +353,7 @@ public sealed partial class LanguageServerManager : ICodeCompletionProvider, ICo
                 _documents.Remove(document);
             }
 
-            _host.SetStatus($"{definition.Name}: сервер не запустился: {ex.Message}");
+            _host.SetStatus(L.T("lsp.startFailed", "{0}: the server did not start: {1}", definition.Name, ex.Message));
         }
     }
 
@@ -397,11 +398,11 @@ public sealed partial class LanguageServerManager : ICodeCompletionProvider, ICo
         _restarts[entry.Definition.Id] = restarts;
         if (restarts > MaxRestarts)
         {
-            _host.SetStatus($"{entry.Definition.Name}: сервер падает, подсказки выключены до перезапуска IDE. {LastLine(client.StderrTail)}");
+            _host.SetStatus(L.T("lsp.crashing", "{0}: the server keeps crashing, hints are off until the IDE restarts. {1}", entry.Definition.Name, LastLine(client.StderrTail)));
             return;
         }
 
-        _host.SetStatus($"{entry.Definition.Name}: сервер остановился, запускаю снова");
+        _host.SetStatus(L.T("lsp.restarting", "{0}: the server stopped, starting it again", entry.Definition.Name));
         foreach (var document in documents.Where(d => _host.Editor.OpenDocuments.Contains(d)))
         {
             OnDocumentOpened(document);
@@ -730,10 +731,10 @@ public sealed partial class LanguageServerManager : ICodeCompletionProvider, ICo
                 var names = string.Join(", ", withoutDotnet.Select(d => d.Name));
                 // Not awaited: the strip stays until the user reacts, the other servers go on.
                 _ = _host.ShowBannerAsync("lsp-dotnet",
-                        $"Подсказки {names}: сервер работает через .NET SDK, а он не найден. Пока работает дополнение по словам и сниппетам.",
-                        new[] { "Открыть dot.net" },
-                        "Поставьте .NET SDK 10 в папку IDE — «Настройки» → «Инструменты» (без прав администратора, видна только IDE) — " +
-                        "или установщиком с dot.net, затем снова откройте файл C#.")
+                        L.T("lsp.noDotnet", "Hints for {0}: the server runs on the .NET SDK, which was not found. Word and snippet completion work meanwhile.", names),
+                        new[] { L.T("lsp.openDotnet", "Open dot.net") },
+                        L.T("lsp.noDotnet.details.1", "Put .NET SDK 10 into the IDE's folder — Settings → Tools (no administrator rights, visible only to the IDE) —") +
+                        L.T("lsp.noDotnet.details.2", "or use the installer from dot.net, then open the C# file again."))
                     .ContinueWith(t =>
                     {
                         if (t.Result == 0)
@@ -753,7 +754,7 @@ public sealed partial class LanguageServerManager : ICodeCompletionProvider, ICo
             var unsupported = definitions.Where(d => d.Archive is { } a && a.ForThisMachine() is null).ToList();
             if (unsupported.Count > 0)
             {
-                _host.SetStatus($"Сервер {string.Join(", ", unsupported.Select(d => d.Name))} не выпускается для этой системы ({ArchiveServer.PlatformKey() ?? "неизвестной"})");
+                _host.SetStatus(L.T("lsp.noPlatform", "The server {0} is not released for this system ({1})", string.Join(", ", unsupported.Select(d => d.Name)), ArchiveServer.PlatformKey() ?? L.T("lsp.unknownSystem", "unknown")));
                 definitions = definitions.Except(unsupported).ToList();
                 if (definitions.Count == 0)
                 {
@@ -771,7 +772,7 @@ public sealed partial class LanguageServerManager : ICodeCompletionProvider, ICo
                 }
                 catch (Exception ex)
                 {
-                    _host.SetStatus($"Не удалось узнать версию Node.js на nodejs.org: {ex.Message}");
+                    _host.SetStatus(L.T("lsp.nodeVersionFailed", "Could not find out the Node.js version on nodejs.org: {0}", ex.Message));
                     return;
                 }
             }
@@ -782,7 +783,7 @@ public sealed partial class LanguageServerManager : ICodeCompletionProvider, ICo
             {
                 var anyOutdated = definitions.Any(_installer.IsOutdated);
                 var answer = await _host.ShowBannerAsync("lsp-install", InstallOffer(definitions, nodeSize),
-                    new[] { definitions.Count > 1 ? "Установить все" : anyOutdated ? "Обновить" : "Установить", "Не сейчас", "Не спрашивать" },
+                    new[] { definitions.Count > 1 ? L.T("lsp.installAll", "Install All") : anyOutdated ? L.T("lsp.update", "Update") : L.T("lsp.install", "Install"), L.T("lsp.notNow", "Not Now"), L.T("lsp.dontAsk", "Don't Ask") },
                     InstallQuestion(definitions, nodeRelease, nodeSize));
                 if (answer == 2)
                 {
@@ -792,24 +793,24 @@ public sealed partial class LanguageServerManager : ICodeCompletionProvider, ICo
                     }
 
                     _settings.Save();
-                    _host.SetStatus("Установить позже: «Плагины» → кнопка «Установить сервер» у языка, или палитра команд");
+                    _host.SetStatus(L.T("lsp.installLater", "Install later: Plugins → “Install Server” next to the language, or the command palette"));
                     return;
                 }
 
                 if (answer != 0)
                 {
-                    _host.SetStatus("Серверы не установлены · установить можно на странице «Плагины» или из палитры команд");
+                    _host.SetStatus(L.T("lsp.notInstalled", "Servers are not installed · they can be installed on the Plugins page or from the command palette"));
                     return;
                 }
             }
 
             if (nodeRelease is not null)
             {
-                _host.SetStatus($"Скачиваю Node.js {nodeRelease.Version} для языковых серверов…");
+                _host.SetStatus(L.T("lsp.downloadingNode", "Downloading Node.js {0} for the language servers…", nodeRelease.Version));
                 var nodeError = await _installer.Node.InstallAsync(Http, nodeRelease, CancellationToken.None);
                 if (nodeError is not null)
                 {
-                    _host.SetStatus($"Node.js не установлен: {nodeError}");
+                    _host.SetStatus(L.T("lsp.nodeFailed", "Node.js was not installed: {0}", nodeError));
                     return;
                 }
             }
@@ -828,7 +829,7 @@ public sealed partial class LanguageServerManager : ICodeCompletionProvider, ICo
                 string? error = null;
                 if (!_installer.IsInstalled(definition))
                 {
-                    _host.SetStatus($"{definition.Name}: устанавливаю языковой сервер ({definition.StoreKind switch { "npm" => "npm", "archive" => "архив", _ => "dotnet tool" }})…");
+                    _host.SetStatus(L.T("lsp.installing", "{0}: installing the language server ({1})…", definition.Name, definition.StoreKind switch { "npm" => "npm", "archive" => L.T("lsp.kind.archive", "archive"), _ => "dotnet tool" }));
                     error = await _installer.InstallAsync(definition, CancellationToken.None);
                 }
 
@@ -851,10 +852,10 @@ public sealed partial class LanguageServerManager : ICodeCompletionProvider, ICo
 
             _settings.Save();
             ServersChanged?.Invoke();
-            var summary = done.Count > 0 ? $"Серверы установлены: {string.Join(", ", done)} · {clock.Elapsed.TotalSeconds:0} с" : "";
+            var summary = done.Count > 0 ? L.T("lsp.installed", "Servers installed: {0} · {1:0} s", string.Join(", ", done), clock.Elapsed.TotalSeconds) : "";
             if (failed.Count > 0)
             {
-                summary += (summary.Length > 0 ? " · " : "") + $"не удалось: {string.Join("; ", failed)}";
+                summary += (summary.Length > 0 ? " · " : "") + L.T("lsp.installFailed", "failed: {0}", string.Join("; ", failed));
             }
 
             _host.SetStatus(summary);
@@ -944,7 +945,7 @@ public sealed partial class LanguageServerManager : ICodeCompletionProvider, ICo
 
             var documents = entry.Documents.ToList();
             StopServer(entry);
-            _host.SetStatus($"{entry.Definition.Name}: компилятор сменился, перезапускаю языковой сервер");
+            _host.SetStatus(L.T("lsp.compilerChanged", "{0}: the compiler changed, restarting the language server", entry.Definition.Name));
             foreach (var document in documents.Where(d => _host.Editor.OpenDocuments.Contains(d)))
             {
                 OnDocumentOpened(document);
@@ -968,18 +969,18 @@ public sealed partial class LanguageServerManager : ICodeCompletionProvider, ICo
     private string InstallOffer(IReadOnlyList<ServerDefinition> definitions, long? nodeSize)
     {
         var names = definitions.Select(d => d.Name).ToList();
-        var list = names.Count == 1 ? names[0] : string.Join(", ", names.Take(names.Count - 1)) + " и " + names[^1];
+        var list = names.Count == 1 ? names[0] : string.Join(", ", names.Take(names.Count - 1)) + L.T("lsp.and", " and") + names[^1];
         var missing = definitions.Where(d => !_installer.IsInstalled(d)).ToList();
-        var what = missing.Count == 0 ? "нужна Node.js для языковых серверов"
-            : missing.Count == 1 && _installer.IsOutdated(missing[0]) ? "языковой сервер нужно обновить"
-            : missing.Count == 1 ? "нужен языковой сервер" : "нужны языковые серверы";
+        var what = missing.Count == 0 ? L.T("lsp.needs.node", "Node.js is needed for the language servers")
+            : missing.Count == 1 && _installer.IsOutdated(missing[0]) ? L.T("lsp.needs.update", "the language server needs an update")
+            : missing.Count == 1 ? L.T("lsp.needs.server", "a language server is needed") : L.T("lsp.needs.servers", "language servers are needed");
 
         // Only archives and Node.js know their size; npm and .NET packages are counted when downloaded.
         long known = (nodeSize ?? 0) + missing
             .Where(d => !_installer.IsInStore(d))
             .Sum(d => d.Archive?.ForThisMachine()?.Size ?? 0);
-        var size = known > 0 ? $" (≈ {known / 1024.0 / 1024.0:0} МБ)" : "";
-        return $"Подсказки {list}: {what}{size}. В систему ничего не ставится.";
+        var size = known > 0 ? L.T("lsp.size", " (≈ {0:0} MB)", known / 1024.0 / 1024.0) : "";
+        return L.T("lsp.banner", "Hints for {0}: {1}{2}. Nothing is installed into the system.", list, what, size);
     }
 
     private string InstallQuestion(IReadOnlyList<ServerDefinition> definitions, NodeRelease? nodeRelease, long? nodeSize)
@@ -988,49 +989,49 @@ public sealed partial class LanguageServerManager : ICodeCompletionProvider, ICo
         var missing = definitions.Where(d => !_installer.IsInstalled(d)).ToList();
         if (missing.Count == 0)
         {
-            text.Append("Языковые серверы работают на своей Node.js IDE, а её ещё нет.");
+            text.Append(L.T("lsp.details.node", "The language servers run on the IDE's own Node.js, and it is not there yet."));
         }
         else if (missing.Count == 1 && _installer.IsOutdated(missing[0]))
         {
-            text.Append($"Языковой сервер нужно обновить: плагин языка теперь использует {missing[0].PackageList}.");
+            text.Append(L.T("lsp.details.update", "The language server needs an update: the language plugin now uses {0}.", missing[0].PackageList));
         }
         else
         {
             text.Append(missing.Count == 1
-                ? "Для подсказок, автодополнения и проверки ошибок нужен языковой сервер."
-                : $"Для подсказок, автодополнения и проверки ошибок в открытых файлах нужны языковые серверы ({missing.Count}).");
+                ? L.T("lsp.details.one", "Hints, completion and error checking need a language server.")
+                : L.T("lsp.details.many", "Hints, completion and error checking in the open files need language servers ({0}).", missing.Count));
         }
 
-        text.Append("\n\nБудет скачано:");
+        text.Append(L.T("lsp.details.download", "\n\nTo be downloaded:"));
         foreach (var definition in missing)
         {
             if (_installer.IsInStore(definition))
             {
-                text.Append($"\n• {definition.Name}: {definition.PackageList} — уже скачан для другого плагина, используется та же копия");
+                text.Append(L.T("lsp.details.shared", "\n• {0}: {1} — already downloaded for another plugin, the same copy is used", definition.Name, definition.PackageList));
                 continue;
             }
 
             text.Append(definition.StoreKind switch
             {
-                "npm" => $"\n• {definition.Name}: npm-пакеты {definition.PackageList}",
+                "npm" => L.T("lsp.details.npm", "\n• {0}: npm packages {1}", definition.Name, definition.PackageList),
                 "archive" => $"\n• {definition.Name}: {ArchiveLine(definition.Archive!)}",
-                _ => $"\n• {definition.Name}: .NET-инструмент {definition.PackageList}, ставится через dotnet tool",
+                _ => L.T("lsp.details.dotnetTool", "\n• {0}: .NET tool {1}, installed with dotnet tool", definition.Name, definition.PackageList),
             });
         }
 
         if (nodeRelease is not null)
         {
-            var size = nodeSize is { } bytes ? $", {bytes / 1024.0 / 1024.0:0} МБ" : "";
-            text.Append($"\n• Node.js {nodeRelease.Version} с nodejs.org{size}, проверяется по SHA-256 — один раз, общий для языковых плагинов");
+            var size = nodeSize is { } bytes ? L.T("lsp.details.nodeSize", ", {0:0} MB", bytes / 1024.0 / 1024.0) : "";
+            text.Append(L.T("lsp.details.nodeItem", "\n• Node.js {0} from nodejs.org{1}, verified with SHA-256 — once, shared by the language plugins", nodeRelease.Version, size));
         }
 
-        text.Append($"\n\nОдинаковые пакеты хранятся один раз на все плагины: {Path.GetDirectoryName(Path.GetDirectoryName(_installer.FolderOf(definitions[0])))}");
+        text.Append(L.T("lsp.details.store", "\n\nIdentical packages are kept once for all plugins: {0}", Path.GetDirectoryName(Path.GetDirectoryName(_installer.FolderOf(definitions[0])))));
         foreach (var notice in missing.Select(d => d.Notice).Where(n => !string.IsNullOrEmpty(n)))
         {
             text.Append("\n\n").Append(notice);
         }
 
-        text.Append("\n\nВ систему ничего не ставится. Выключили плагин — сервер остановлен; удалить сервер можно на странице «Плагины».");
+        text.Append(L.T("lsp.details.footer", "\n\nNothing is installed into the system. Disable the plugin — the server stops; the server can be removed on the Plugins page."));
         return text.ToString();
     }
 
@@ -1045,8 +1046,8 @@ public sealed partial class LanguageServerManager : ICodeCompletionProvider, ICo
 
         var uri = Uri.TryCreate(download.Url, UriKind.Absolute, out var parsed) ? parsed : null;
         var file = uri is null ? download.Url : Path.GetFileName(uri.AbsolutePath);
-        var size = download.Size > 0 ? $", {download.Size / 1024.0 / 1024.0:0} МБ" : "";
-        return $"{archive.Package} {archive.Version} — {file} с {uri?.Host ?? "?"}{size}, проверяется по SHA-256";
+        var size = download.Size > 0 ? L.T("lsp.details.nodeSize", ", {0:0} MB", download.Size / 1024.0 / 1024.0) : "";
+        return L.T("lsp.details.archive", "{0} {1} — {2} from {3}{4}, verified with SHA-256", archive.Package, archive.Version, file, uri?.Host ?? "?", size);
     }
 
     /// <summary>Stops the server and deletes its files from the plugin's folder (after asking).</summary>
@@ -1054,17 +1055,17 @@ public sealed partial class LanguageServerManager : ICodeCompletionProvider, ICo
     {
         if (!_installer.IsInstalled(definition) && !_installer.IsOutdated(definition))
         {
-            _host.SetStatus($"{definition.Name}: сервер не установлен");
+            _host.SetStatus(L.T("lsp.serverNotInstalled", "{0}: the server is not installed", definition.Name));
             return;
         }
 
         var others = _installer.OtherUsersOf(definition);
         var what = others.Count > 0
-            ? $"Файлы {definition.PackageList} останутся: ими пользуются ещё {string.Join(", ", others)}. Удалятся данные плагина {_installer.DataFolderOf(definition)}."
-            : $"Будут удалены {_installer.FolderOf(definition)} и данные плагина {_installer.DataFolderOf(definition)}.";
-        var answer = await new ConfirmDialog($"Удалить сервер {definition.Name}?",
-                what + " Подсказки языка выключатся, пока сервер не установлен снова.",
-                saveText: "Удалить", discardText: null)
+            ? L.T("lsp.remove.shared", "The files of {0} stay: {1} still use them. The plugin data {2} will be deleted.", definition.PackageList, string.Join(", ", others), _installer.DataFolderOf(definition))
+            : L.T("lsp.remove.all", "{0} and the plugin data {1} will be deleted.", _installer.FolderOf(definition), _installer.DataFolderOf(definition));
+        var answer = await new ConfirmDialog(L.T("lsp.remove.title", "Remove the server {0}?", definition.Name),
+                what + L.T("lsp.remove.hintsOff", " Language hints stay off until the server is installed again."),
+                saveText: L.T("lsp.remove.button", "Remove"), discardText: null)
             .ShowDialog<ConfirmResult>(_host.Window);
         if (answer != ConfirmResult.Save)
         {
@@ -1074,7 +1075,7 @@ public sealed partial class LanguageServerManager : ICodeCompletionProvider, ICo
         StopServersOf(definition);
         await Task.Delay(500); // the process lets go of its files
         var error = _installer.Uninstall(definition);
-        _host.SetStatus(error is null ? $"{definition.Name}: сервер удалён" : $"{definition.Name}: не удалось удалить: {error}");
+        _host.SetStatus(error is null ? L.T("lsp.removed", "{0}: the server is removed", definition.Name) : L.T("lsp.removeFailed", "{0}: could not remove: {1}", definition.Name, error));
         ServersChanged?.Invoke();
     }
 

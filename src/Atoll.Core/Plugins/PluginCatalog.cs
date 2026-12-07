@@ -8,6 +8,7 @@ using System.Security.Cryptography;
 using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
+using Atoll.Core.Localization;
 
 namespace Atoll.Core.Plugins;
 
@@ -99,7 +100,7 @@ public sealed class PluginCatalog
         // a catalog and its packages come over https or from the disk (docs/SECURITY.md, S4).
         if (Uri.TryCreate(location, UriKind.Absolute, out var uri) && uri.Scheme == "http")
         {
-            throw new InvalidDataException("каталог плагинов и пакеты загружаются только по https");
+            throw new InvalidDataException(L.T("catalog.httpsOnly", "the plugin catalog and packages are downloaded over https only"));
         }
 
         if (uri is { Scheme: "https" })
@@ -152,14 +153,14 @@ public sealed class PluginCatalog
     /// <exception cref="InvalidDataException">The index could not be fetched, read or trusted; the message is for the user.</exception>
     public async Task<CatalogIndex> RefreshAsync(string indexUrl, CancellationToken cancellationToken)
     {
-        var bytes = await FetchAsync(indexUrl, MaxIndexBytes, "список плагинов больше 5 МБ — это не похоже на каталог", cancellationToken)
-                    ?? throw new InvalidDataException("не удалось получить список плагинов: его нет по этому адресу");
+        var bytes = await FetchAsync(indexUrl, MaxIndexBytes, L.T("catalog.indexTooBig", "the plugin list is larger than 5 MB — that does not look like a catalog"), cancellationToken)
+                    ?? throw new InvalidDataException(L.T("catalog.indexMissing", "could not get the plugin list: there is none at this address"));
 
         var remote = CatalogSignature.IsRemote(indexUrl);
         byte[]? signature;
         try
         {
-            signature = await FetchAsync(indexUrl + CatalogSignature.Suffix, CatalogSignature.MaxSignatureBytes, "файл подписи слишком большой", cancellationToken);
+            signature = await FetchAsync(indexUrl + CatalogSignature.Suffix, CatalogSignature.MaxSignatureBytes, L.T("catalog.signatureTooBig", "the signature file is too large"), cancellationToken);
         }
         catch (InvalidDataException) when (!remote)
         {
@@ -170,12 +171,12 @@ public sealed class PluginCatalog
         {
             if (remote)
             {
-                throw new InvalidDataException("каталог не подписан — плагины из него не ставятся (docs/SECURITY.md, S4)");
+                throw new InvalidDataException(L.T("catalog.unsigned", "the catalog is not signed — plugins are not installed from it (docs/SECURITY.md, S4)"));
             }
         }
         else if (CatalogSignature.Verify(bytes, System.Text.Encoding.UTF8.GetString(signature), _trustedKeys) is { } problem)
         {
-            throw new InvalidDataException($"каталогу нельзя доверять: {problem}");
+            throw new InvalidDataException(L.T("catalog.untrusted", "the catalog cannot be trusted: {0}", problem));
         }
 
         var text = System.Text.Encoding.UTF8.GetString(bytes);
@@ -240,7 +241,7 @@ public sealed class PluginCatalog
                 throw;
             }
 
-            throw new InvalidDataException($"не удалось получить список плагинов: {e.Message}");
+            throw new InvalidDataException(L.T("catalog.fetchFailed", "could not get the plugin list: {0}", e.Message));
         }
     }
 
@@ -258,7 +259,7 @@ public sealed class PluginCatalog
         }
         catch (JsonException e)
         {
-            throw new InvalidDataException($"список плагинов — не JSON ({e.Message})");
+            throw new InvalidDataException(L.T("catalog.notJson", "the plugin list is not JSON ({0})", e.Message));
         }
 
         using (document)
@@ -266,12 +267,12 @@ public sealed class PluginCatalog
             var root = document.RootElement;
             if (root.ValueKind != JsonValueKind.Object || !root.TryGetProperty("plugins", out var plugins) || plugins.ValueKind != JsonValueKind.Array)
             {
-                throw new InvalidDataException("это не каталог плагинов: нет списка plugins");
+                throw new InvalidDataException(L.T("catalog.notCatalog", "this is not a plugin catalog: there is no plugins list"));
             }
 
             if (root.TryGetProperty("format", out var format) && format.TryGetInt32(out var f) && f > Format)
             {
-                throw new InvalidDataException("каталог в новом формате — обновите IDE");
+                throw new InvalidDataException(L.T("catalog.newerFormat", "the catalog has a newer format — update the IDE"));
             }
 
             var result = new List<CatalogEntry>();
@@ -465,7 +466,7 @@ public sealed class PluginCatalog
                     total += read;
                     if (total > limit)
                     {
-                        throw new InvalidDataException("файл больше, чем обещает каталог");
+                        throw new InvalidDataException(L.T("catalog.fileTooBig", "the file is larger than the catalog promises"));
                     }
 
                     sha.TransformBlock(buffer, 0, read, null, 0);
@@ -478,7 +479,7 @@ public sealed class PluginCatalog
             var actual = Convert.ToHexString(sha.Hash!).ToLowerInvariant();
             if (actual != entry.Sha256)
             {
-                throw new InvalidDataException("файл повреждён или подменён: контрольная сумма не совпала");
+                throw new InvalidDataException(L.T("catalog.checksumMismatch", "the file is damaged or was replaced: the checksum does not match"));
             }
 
             return path;
@@ -491,7 +492,7 @@ public sealed class PluginCatalog
                 throw;
             }
 
-            throw e is InvalidDataException ? e : new InvalidDataException($"не удалось скачать: {e.Message}");
+            throw e is InvalidDataException ? e : new InvalidDataException(L.T("catalog.downloadFailed", "could not download: {0}", e.Message));
         }
     }
 
@@ -503,12 +504,12 @@ public sealed class PluginCatalog
     {
         if (package.Id != entry.Id)
         {
-            return $"в архиве плагин «{package.Id}», а каталог обещал «{entry.Id}»";
+            return L.T("catalog.wrongPlugin", "the archive has the plugin “{0}”, but the catalog promised “{1}”", package.Id, entry.Id);
         }
 
         if (CompareVersions(package.Version, entry.Version) != 0)
         {
-            return $"в архиве версия {package.Version}, а каталог обещал {entry.Version}";
+            return L.T("catalog.wrongVersion", "the archive has version {0}, but the catalog promised {1}", package.Version, entry.Version);
         }
 
         return null;

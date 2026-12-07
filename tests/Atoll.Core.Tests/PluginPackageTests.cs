@@ -50,7 +50,7 @@ public sealed class PluginPackageTests : IDisposable
         var info = PluginPackage.Inspect(Zip(("plugin.json", manifest)), supportedApi: 1);
 
         Assert.False(info.HasCode);
-        Assert.Equal(["языковой сервер «Demo LS» (npm: demo-ls@1.2.3)", "языковой сервер «Net LS» (NuGet: net-ls)", "программа «PHP» 8.4.14"],
+        Assert.Equal(["language server “Demo LS” (npm: demo-ls@1.2.3)", "language server “Net LS” (NuGet: net-ls)", "program “PHP” 8.4.14"],
             info.DeclaredPrograms);
         Assert.Empty(PluginPackage.Inspect(Zip(("plugin.json", Manifest)), supportedApi: 1).DeclaredPrograms);
     }
@@ -76,7 +76,7 @@ public sealed class PluginPackageTests : IDisposable
 
         Assert.True(PluginPackage.Inspect(zip, supportedApi: 2).HasCode);
         var old = Assert.Throws<InvalidDataException>(() => PluginPackage.Inspect(zip, supportedApi: 1));
-        Assert.Contains("более новая версия IDE", old.Message);
+        Assert.Contains("needs a newer IDE", old.Message);
     }
 
     [Fact]
@@ -103,17 +103,17 @@ public sealed class PluginPackageTests : IDisposable
         var zip = Zip(("plugin.json", Manifest), (name, "x"));
 
         var error = Assert.Throws<InvalidDataException>(() => PluginPackage.Install(zip, _plugins, 1));
-        Assert.Contains("недопустимый путь", error.Message);
+        Assert.Contains("invalid path", error.Message);
         Assert.False(Directory.Exists(Path.Combine(_plugins, "lang-demo")));
         Assert.False(File.Exists(Path.Combine(_root, "evil.txt")));
     }
 
     [Theory]
-    [InlineData("""{ "name": "No id" }""", "нет id")]
-    [InlineData("""{ "id": "Bad Id!" }""", "не подходит")]
-    [InlineData("""{ "id": "x", "apiVersion": 2 }""", "более новая версия IDE")]
-    [InlineData("""{ "id": "x", "assembly": "X.dll", "entryType": "X.Entry" }""", "нет X.dll")]
-    [InlineData("not json", "не JSON")]
+    [InlineData("""{ "name": "No id" }""", "has no id")]
+    [InlineData("""{ "id": "Bad Id!" }""", "does not fit")]
+    [InlineData("""{ "id": "x", "apiVersion": 2 }""", "needs a newer IDE")]
+    [InlineData("""{ "id": "x", "assembly": "X.dll", "entryType": "X.Entry" }""", "has no X.dll")]
+    [InlineData("not json", "not JSON")]
     public void ExplainsWhatIsWrongWithTheManifest(string manifest, string expected)
     {
         var error = Assert.Throws<InvalidDataException>(() => PluginPackage.Inspect(Zip(("plugin.json", manifest)), 1));
@@ -127,7 +127,7 @@ public sealed class PluginPackageTests : IDisposable
         File.WriteAllText(text, "hello");
 
         Assert.Contains(".zip", Assert.Throws<InvalidDataException>(() => PluginPackage.Inspect(text, 1)).Message);
-        Assert.Contains("нет plugin.json", Assert.Throws<InvalidDataException>(() =>
+        Assert.Contains("has no plugin.json", Assert.Throws<InvalidDataException>(() =>
             PluginPackage.Inspect(Zip(("readme.txt", "hi")), 1)).Message);
     }
 

@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text.Json;
+using Atoll.Core.Localization;
 
 namespace Atoll.Core.Extensions;
 
@@ -76,7 +77,7 @@ public static class ViewParser
         }
         catch (InvalidOperationException ex)
         {
-            return new TextNode($"Вкладку не удалось прочитать: {ex.Message}", TextStyles.Error);
+            return new TextNode(L.T("view.unreadable", "The tab could not be read: {0}", ex.Message), TextStyles.Error);
         }
     }
 
@@ -89,7 +90,7 @@ public static class ViewParser
     {
         if (depth > MaxDepth)
         {
-            throw new InvalidOperationException($"вложенность больше {MaxDepth}");
+            throw new InvalidOperationException(L.T("view.tooDeep", "nesting deeper than {0}", MaxDepth));
         }
 
         if (e.ValueKind == JsonValueKind.String)
@@ -104,7 +105,7 @@ public static class ViewParser
 
         if (e.ValueKind != JsonValueKind.Object)
         {
-            return new TextNode("Пустая вкладка", TextStyles.Caption);
+            return new TextNode(L.T("view.empty", "Empty tab"), TextStyles.Caption);
         }
 
         var type = Str(e, "type") ?? "";
@@ -136,7 +137,7 @@ public static class ViewParser
                 double? value = e.TryGetProperty("value", out var v) && v.ValueKind == JsonValueKind.Number ? Math.Clamp(v.GetDouble(), 0, 1) : null;
                 return new ProgressNode(value, Str(e, "label"));
             default:
-                return new TextNode(type.Length == 0 ? "Элемент без type" : $"Неизвестный элемент «{type}»", TextStyles.Error);
+                return new TextNode(type.Length == 0 ? L.T("view.noType", "An element without type") : L.T("view.unknownType", "Unknown element “{0}”", type), TextStyles.Error);
         }
     }
 

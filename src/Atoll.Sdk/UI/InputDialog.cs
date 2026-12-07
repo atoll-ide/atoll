@@ -1,5 +1,6 @@
 using Avalonia.Controls;
 using Avalonia.Input;
+using Atoll.Core.Localization;
 
 namespace Atoll.Sdk.UI;
 
@@ -18,7 +19,7 @@ public sealed class InputDialog : IdeDialog
     {
         _input = input;
         AddButton(okText, primary: true, Accept);
-        AddButton("Отмена", primary: false, Cancel);
+        AddButton(L.T("dialog.cancel", "Cancel"), primary: false, Cancel);
 
         KeyDown += (_, e) =>
         {

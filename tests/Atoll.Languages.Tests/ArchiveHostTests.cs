@@ -72,7 +72,7 @@ public sealed class ArchiveHostTests : IDisposable
         using (new FileStream(Path.Combine(target, "B", "lib.dll"), FileMode.Open, FileAccess.Read, FileShare.Read))
         {
             var error = Assert.Throws<IOException>(() => VerifiedDownload.Unpack(zip, ArchiveKind.Zip, target, "server.exe"));
-            Assert.Contains("заняты", error.Message);
+            Assert.Contains("in use", error.Message);
         }
 
         foreach (var name in new[] { "A/a.txt", "B/lib.dll", "server.exe" })

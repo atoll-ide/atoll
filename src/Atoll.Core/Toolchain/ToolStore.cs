@@ -4,6 +4,7 @@ using System.IO;
 using System.Linq;
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using Atoll.Core.Localization;
 
 namespace Atoll.Core.Toolchain;
 
@@ -102,7 +103,7 @@ public sealed class ToolStore
     {
         if (!ToolDefinition.IsSafeName(id) || !ToolDefinition.IsSafeName(version))
         {
-            return "неверное имя программы";
+            return L.T("toolStore.badName", "invalid program name");
         }
 
         var folder = Path.Combine(Folder, $"{id}@{version}");
@@ -125,7 +126,7 @@ public sealed class ToolStore
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
-            return "файлы программы заняты (она сейчас запущена?): " + ex.Message;
+            return L.T("toolStore.inUse", "the program's files are in use (is it running now?):") + ex.Message;
         }
     }
 

@@ -1,4 +1,5 @@
 using System;
+using Atoll.Core.Localization;
 
 namespace Atoll.Core.Settings;
 
@@ -27,9 +28,9 @@ public static class UiDensity
     /// <summary>Names for the switch, from compact to spacious.</summary>
     public static readonly (int Value, string Title)[] Choices =
     [
-        (Compact, "Компактно"),
-        (Normal, "Обычно"),
-        (Spacious, "Просторно"),
+        (Compact, L.T("density.compact", "Compact")),
+        (Normal, L.T("density.normal", "Normal")),
+        (Spacious, L.T("density.spacious", "Spacious")),
     ];
 
     public static int Clamp(int density) => Math.Clamp(density, Compact, Spacious);

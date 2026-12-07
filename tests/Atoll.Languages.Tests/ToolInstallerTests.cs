@@ -85,7 +85,7 @@ public sealed class ToolInstallerTests : IDisposable
         var store = new ToolStore(Path.Combine(_dir, "tools"));
         var error = await new ToolInstaller(store, new HttpClient(new FakeServer(zip))).InstallAsync(Cmake(new string('0', 64)), null, CancellationToken.None);
 
-        Assert.Contains("контрольная сумма", error);
+        Assert.Contains("checksum", error);
         Assert.Empty(store.Installed());
         Assert.False(Directory.Exists(Path.Combine(_dir, "tools", "cmake@4.2.0")));
     }
@@ -135,7 +135,7 @@ public sealed class ToolInstallerTests : IDisposable
         var server = new FakeServer(Array.Empty<byte>());
         var error = await new ToolInstaller(new ToolStore(Path.Combine(_dir, "tools")), new HttpClient(server)).InstallAsync(definition, null, CancellationToken.None);
 
-        Assert.Contains("не выпускается", error);
+        Assert.Contains("not released", error);
         Assert.Equal(0, server.Requests);
     }
 
@@ -371,7 +371,7 @@ public sealed class ToolInstallerTests : IDisposable
         var other = new ToolStore(Path.Combine(_dir, "other"));
         var bad = new ToolInstaller(other, new HttpClient(new DotnetServer(metadata.Replace(sha512, new string('0', 128)), zip)));
         var (badRelease, _) = await bad.ResolveAsync(definition, CancellationToken.None);
-        Assert.Contains("контрольная сумма", await bad.InstallAsync(badRelease!, null, CancellationToken.None));
+        Assert.Contains("checksum", await bad.InstallAsync(badRelease!, null, CancellationToken.None));
         Assert.Empty(other.Installed());
     }
 
@@ -462,7 +462,7 @@ public sealed class ToolInstallerTests : IDisposable
             .ResolveAsync(new ToolDefinition { Id = "python", Name = "Python", Version = "3.9", Executable = "python.exe", Releases = new ToolReleases { Kind = "python", Channel = "3.9" } },
                 CancellationToken.None);
         Assert.Null(missing);
-        Assert.Contains("нет Python 3.9", problem);
+        Assert.Contains("has no Python 3.9", problem);
     }
 
     [Fact]

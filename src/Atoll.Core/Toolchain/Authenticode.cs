@@ -1,6 +1,7 @@
 using System;
 using System.Runtime.InteropServices;
 using System.Security.Cryptography.X509Certificates;
+using Atoll.Core.Localization;
 
 namespace Atoll.Core.Toolchain;
 
@@ -18,13 +19,13 @@ public static class Authenticode
     {
         if (!OperatingSystem.IsWindows())
         {
-            return "проверка подписи есть только в Windows";
+            return L.T("authenticode.windowsOnly", "signature checks exist only on Windows");
         }
 
         var trust = Verify(path);
         if (trust != 0)
         {
-            return $"цифровая подпись недействительна (0x{trust:X8})";
+            return L.T("authenticode.invalid", "the digital signature is invalid (0x{0:X8})", trust);
         }
 
         try
@@ -36,11 +37,11 @@ public static class Authenticode
             var subject = signer.Subject;
             return subject.Contains($"O={organization}", StringComparison.Ordinal)
                 ? null
-                : $"файл подписан не {organization}, а «{name}»";
+                : L.T("authenticode.wrongSigner", "the file is signed not by {0} but by “{1}”", organization, name);
         }
         catch (System.Security.Cryptography.CryptographicException ex)
         {
-            return "не удалось прочитать подпись: " + ex.Message;
+            return L.T("authenticode.unreadable", "could not read the signature:") + ex.Message;
         }
     }
 

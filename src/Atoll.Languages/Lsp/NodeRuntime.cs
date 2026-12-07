@@ -6,6 +6,7 @@ using System.Runtime.InteropServices;
 using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
+using Atoll.Core.Localization;
 
 namespace Atoll.Languages.Lsp;
 
@@ -118,9 +119,9 @@ public sealed class NodeRuntime
     /// <summary>Which release would be downloaded, and its size in bytes when the server tells it.</summary>
     public static async Task<(NodeRelease Release, long? Size)> FindLatestAsync(HttpClient http, CancellationToken cancellationToken)
     {
-        var platform = PlatformKey() ?? throw new PlatformNotSupportedException("Node.js для этой системы IDE пока не скачивает");
+        var platform = PlatformKey() ?? throw new PlatformNotSupportedException(L.T("node.noPlatform", "the IDE does not download Node.js for this system yet"));
         var index = await http.GetStringAsync(DistUrl + "index.json", cancellationToken);
-        var release = PickLatestLts(index, platform) ?? throw new InvalidDataException("на nodejs.org не нашлась LTS-версия для этой системы");
+        var release = PickLatestLts(index, platform) ?? throw new InvalidDataException(L.T("node.noLts", "nodejs.org has no LTS version for this system"));
 
         long? size = null;
         try
@@ -149,7 +150,7 @@ public sealed class NodeRuntime
             var expected = FindChecksum(checksums, release.FileName);
             if (expected is null)
             {
-                return $"нет контрольной суммы для {release.FileName}";
+                return L.T("node.noChecksum", "no checksum for {0}", release.FileName);
             }
 
             if (await VerifiedDownload.DownloadAsync(http, release.Url, expected, archive, cancellationToken) is { } error)
@@ -164,7 +165,7 @@ public sealed class NodeRuntime
 
             // The archive has one top folder (node-v26.13.1-win-x64): its contents become runtime\node\v26.13.1.
             await Task.Run(() => VerifiedDownload.Unpack(archive, ArchiveKind.Zip, target, release.FileName), cancellationToken);
-            return File.Exists(Path.Combine(target, ExecutableName)) ? null : "в архиве нет node.exe";
+            return File.Exists(Path.Combine(target, ExecutableName)) ? null : L.T("node.noExe", "the archive has no node.exe");
         }
         catch (OperationCanceledException)
         {

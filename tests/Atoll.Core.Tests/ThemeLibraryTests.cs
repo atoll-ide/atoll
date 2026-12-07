@@ -65,7 +65,7 @@ public sealed class ThemeLibraryTests : IDisposable
     [Fact]
     public void Suggested_name_skips_taken_and_built_in_ones()
     {
-        Assert.Equal("Моя тема", _library.SuggestName(""));
+        Assert.Equal("My theme", _library.SuggestName(""));
         _library.Save(Theme("Моя тема"));
         _library.Save(Theme("Моя тема 2"));
 

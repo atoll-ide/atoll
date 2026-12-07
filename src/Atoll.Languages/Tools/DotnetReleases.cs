@@ -5,6 +5,7 @@ using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
 using Atoll.Core.Languages;
+using Atoll.Core.Localization;
 
 namespace Atoll.Languages.Tools;
 
@@ -80,10 +81,10 @@ public static class DotnetReleases
     /// <summary>Looks the release up for this machine; the size comes from a HEAD request (0 when the server does not say).</summary>
     public static async Task<(DotnetSdkRelease Release, long Size)> FindLatestAsync(HttpClient http, string channel, CancellationToken cancellationToken)
     {
-        var rid = ArchiveServer.PlatformKey() ?? throw new PlatformNotSupportedException("неизвестная система");
+        var rid = ArchiveServer.PlatformKey() ?? throw new PlatformNotSupportedException(L.T("dotnet.unknownSystem", "unknown system"));
         var metadata = await http.GetStringAsync($"{MetadataRoot}{channel}/releases.json", cancellationToken);
         var release = PickLatestSdk(metadata, rid)
-                      ?? throw new InvalidOperationException($"в метаданных .NET {channel} нет SDK для {rid}");
+                      ?? throw new InvalidOperationException(L.T("dotnet.noSdk", "the .NET {0} metadata has no SDK for {1}", channel, rid));
 
         long size = 0;
         try
