@@ -9,7 +9,7 @@ Stages 1–6 of the plan are done (editor and languages, Git, terminal, SFTP/FTP
 ### What is already there
 
 - **Shell:** islands, a top bar (project and recent folders, search/palette, Run, Settings), side panels on the left and right, a first-run screen with plugin bundles.
-- **Editor (AvaloniaEdit):** files up to 50 MB, encodings and line endings, tabs (reopen closed, drag and drop), two editor halves, multiple cursors, folding, breadcrumbs, find and replace in a file and across the project, go to file and symbol, editable key bindings, auto save (off by default), recovery of unsaved edits after a crash.
+- **Editor (AvaloniaEdit):** files up to 50 MB (larger ones open without highlighting), encodings and line endings, tabs (reopen closed, drag and drop), two editor halves, multiple cursors, folding, breadcrumbs, find and replace in a file and across the project, go to file and symbol, editable key bindings, auto save (off by default), recovery of unsaved edits after a crash.
 - **Languages (`lang-*` plugins):** TextMate highlighting, snippets, LSP — completion, hover, go to definition, references, rename, formatting, quick fixes, diagnostics. TS/JS, HTML/CSS, JSON, YAML, XML, PHP, Python, C#, C/C++, PowerShell, shaders, Markdown.
 - **Toolchain and run:** discovery of Visual Studio / Build Tools / SDKs, installing programs declared by plugins (with SHA-256), C++ with a free compiler (llvm-mingw) or MSVC, `.ide/run.json`, Run and F5, CMake.
 - **Git (plugin):** status, staging, commit, diff, branches, push/pull, history graph, blame, merge conflicts, marks in the file tree.
@@ -37,7 +37,8 @@ Stages 1–6 of the plan are done (editor and languages, Git, terminal, SFTP/FTP
 
 ### P0 — needed before handing it to people
 - [x] **English UI and localization plugins:** English by default, other languages as language-pack plugins (`plugins/locale-ru` — Russian); plugin.json texts are translated by keys built from the manifest. Writing a pack: `docs/extensions.md`.
-- [ ] **Releases and updates:** a portable archive or an installer, signed builds (Authenticode, or at least SHA-256 on the release page), an update check in the IDE — otherwise security fixes do not reach people.
+- [x] **Releases and updates:** an installer and a portable archive, SHA-256 on the release page, an update check in the IDE.
+- [ ] **Signed builds** (Authenticode).
 - [ ] **Speed budget:** window in ≤ 0.8 s and ≤ 150 MB working set without a project. ReadyToRun brings the window to ~0.46 s; memory is ~207 MB, most of it the graphics driver.
 - [ ] **Security leftovers:** pinned npm dependencies (S6), signed builds (S12).
 - [x] **Signed plugin catalog on GitHub** (`atoll-ide/plugins`).
@@ -45,16 +46,18 @@ Stages 1–6 of the plan are done (editor and languages, Git, terminal, SFTP/FTP
 - [x] **Never lose unsaved edits:** background copies and recovery after a crash.
 
 ### P1 — standard IDE features not there yet
-- [ ] Minimap.
-- [ ] CSV/TSV as a table, image viewer (now opened as text), TOML (highlighting and validation).
-- [ ] Simplified highlighting for very large files — check that it switches on by itself.
+- [x] Minimap.
+- [x] CSV/TSV as a table, image viewer, TOML (highlighting and the taplo language server).
+- [x] Very large files: no highlighting above 10 MB, checked up to 300 MB; very long lines are drawn up to 10,000 characters.
 - [ ] tree-sitter (faster highlighting and structure than TextMate) — postponed, decide whether it is needed.
-- [ ] A list of all project problems (a "Problems" panel), not just a counter and F8.
-- [ ] Git: stash, cherry-pick, rebase with conflicts, branch comparison.
-- [ ] Drag and drop of files from Explorer into the tree and the editor.
+- [x] A "Problems" panel with the errors and warnings of the open files.
+- [x] Git: stash, cherry-pick, branch comparison.
+- [ ] Git: rebase with conflicts.
+- [x] Drag and drop of files from Explorer into the editor.
 
 ### P2 — so that others can develop it
-- [ ] CI (GitHub Actions: build, tests, plugin packaging, dependency license check).
+- [x] CI (GitHub Actions: build and tests).
+- [ ] CI: plugin packaging, dependency license check.
 - [ ] A contributor guide: how to build, how plugins work, how to write a language plugin and an extension (`docs/extensions.md` exists), code and commit rules.
 - [ ] A stable plugin API: an `Atoll.Sdk` version, a list of what can change without breaking plugins, compatibility tests.
 - [ ] Accessibility: names for all icon buttons for screen readers, keyboard navigation between panels.
