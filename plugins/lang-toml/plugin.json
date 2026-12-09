@@ -1,0 +1,63 @@
+{
+  "id": "lang-toml",
+  "name": "TOML",
+  "description": "TOML highlighting, validation, completion and hints by schemas (Cargo.toml, pyproject.toml and others from schemastore.org), formatting and outline — the taplo server (MIT; a ready program from GitHub, installed into the plugin folder on the first .toml file, with your consent). Typing rules.",
+  "version": "1.0.0",
+  "contributes": {
+    "languages": [
+      {
+        "id": "toml",
+        "aliases": [
+          "TOML"
+        ],
+        "extensions": [
+          ".toml"
+        ],
+        "filenames": [
+          "Cargo.lock",
+          "Pipfile",
+          "uv.lock",
+          "poetry.lock"
+        ],
+        "configuration": "language-configuration.json"
+      }
+    ],
+    "grammars": [
+      {
+        "language": "toml",
+        "scopeName": "source.toml",
+        "path": "syntaxes/toml.tmLanguage.json"
+      }
+    ],
+    "languageServers": [
+      {
+        "id": "toml",
+        "name": "TOML",
+        "languages": [
+          "toml"
+        ],
+        "archive": {
+          "package": "taplo",
+          "version": "0.10.0",
+          "downloads": {
+            "win-x64": {
+              "url": "https://github.com/tamasfe/taplo/releases/download/0.10.0/taplo-windows-x86_64.zip",
+              "sha256": "1615eed140039bd58e7089109883b1c434de5d6de8f64a993e6e8c80ca57bdf9",
+              "size": 5182591
+            },
+            "win-arm64": {
+              "url": "https://github.com/tamasfe/taplo/releases/download/0.10.0/taplo-windows-aarch64.zip",
+              "sha256": "65a50c5d3b78f6014e6bc6d64eb6dc1d4992bc236589c9bb29e5609fc3454674",
+              "size": 4810289
+            }
+          },
+          "command": "taplo.exe",
+          "args": [
+            "lsp",
+            "stdio"
+          ]
+        }
+      }
+    ]
+  }
+}

@@ -32,8 +32,8 @@
   {
     "id": "python",
     "name": "Python",
-    "description": "Python with type checking, YAML and JSON for settings.",
-    "plugins": [ "lang-python", "lang-yaml", "lang-json" ],
+    "description": "Python with type checking, TOML (pyproject.toml), YAML and JSON for settings.",
+    "plugins": [ "lang-python", "lang-toml", "lang-yaml", "lang-json" ],
     "tools": [ "python" ]
   },
   {
