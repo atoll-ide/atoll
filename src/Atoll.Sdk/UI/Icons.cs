@@ -97,6 +97,39 @@ public static class Icons
     public const string Plugins =
         "M 4 4 L 10 4 L 10 10 L 4 10 Z M 4 14 L 10 14 L 10 20 L 4 20 Z M 14 14 L 20 14 L 20 20 L 14 20 Z M 17 3 L 21 7 L 17 11 L 13 7 Z";
 
+    /// <summary>A folder (the same drawing as <see cref="Files"/>).</summary>
+    public const string Folder = Files;
+
+    /// <summary>An arrow down onto a line: get (git pull).</summary>
+    public const string Pull = "M 12 4 L 12 15 M 7 10 L 12 15 L 17 10 M 5 19.5 L 19 19.5";
+
+    /// <summary>An arrow up from a line: send (git push).</summary>
+    public const string Push = "M 12 15 L 12 4 M 7 9 L 12 4 L 17 9 M 5 19.5 L 19 19.5";
+
+    /// <summary>A circular arrow, clockwise: refresh, fetch.</summary>
+    public const string Refresh =
+        "M 19.5 12 A 7.5 7.5 0 1 1 17.3 6.7 L 19.5 8.5 M 19.5 4 L 19.5 8.5 L 15 8.5";
+
+    /// <summary>A clock with an arrow going back: history.</summary>
+    public const string History =
+        "M 4.5 12 A 7.5 7.5 0 1 0 6.7 6.7 L 4.5 8.5 M 4.5 4 L 4.5 8.5 L 9 8.5 M 12 8 L 12 12 L 15 14";
+
+    /// <summary>A box with a lid: things put aside (git stash).</summary>
+    public const string Archive =
+        "M 3.5 5 L 20.5 5 L 20.5 9 L 3.5 9 Z M 5 9 L 5 19 L 19 19 L 19 9 M 10 13 L 14 13";
+
+    /// <summary>A check mark: done, resolved.</summary>
+    public const string Check = "M 5 12.5 L 10 17.5 L 19 7";
+
+    /// <summary>A minus: remove, take back.</summary>
+    public const string Minus = "M 5 12 L 19 12";
+
+    /// <summary>A cross: close.</summary>
+    public const string Close = "M 6 6 L 18 18 M 18 6 L 6 18";
+
+    /// <summary>A small chevron pointing down: a list opens.</summary>
+    public const string ChevronDown = "M 6 9.5 L 12 15.5 L 18 9.5";
+
     /// <summary>Tools: a wrench.</summary>
     public const string Tools =
         "M 14.7 6.3 A 4 4 0 0 1 19.6 4.4 L 16.8 7.2 L 17.6 9.1 L 19.6 9.6 L 21.6 7.6 A 4 4 0 0 1 16.4 12.6 L 7.8 21.2 A 2.1 2.1 0 0 1 4.8 18.2 L 13.4 9.6 A 4 4 0 0 1 14.7 6.3 Z";

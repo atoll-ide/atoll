@@ -3,6 +3,7 @@
              xmlns:ae="https://github.com/avaloniaui/avaloniaedit"
              xmlns:ed="using:Atoll.App.Editor"
              xmlns:l="using:Atoll.Sdk.UI"
+             xmlns:ws="using:Atoll.App.Workspace"
              x:Class="Atoll.App.UI.EditorGroupView">
     <!-- One half of the editor area: its tabs, breadcrumbs and the content of its active tab -->
     <Border Classes="island" Padding="0">
@@ -25,8 +26,10 @@
                                 ToolTip.Tip="{Binding ToolTip}"
                                 PointerPressed="OnTabPointerPressed">
                             <StackPanel Orientation="Horizontal" Spacing="6">
-                                <Ellipse Width="7" Height="7" Fill="{Binding IconBrush}"
-                                         VerticalAlignment="Center" />
+                                <Viewbox Width="14" Height="14" VerticalAlignment="Center">
+                                    <Path Width="24" Height="24" Data="{x:Static ws:FileIcons.FileShape}" Stroke="{Binding IconBrush}"
+                                          StrokeThickness="1.8" StrokeLineCap="Round" StrokeJoin="Round" />
+                                </Viewbox>
                                 <TextBlock Text="{Binding Title}" VerticalAlignment="Center" />
                                 <Ellipse Classes="dirty" Width="7" Height="7"
                                          IsVisible="{Binding IsDirty}" VerticalAlignment="Center" />

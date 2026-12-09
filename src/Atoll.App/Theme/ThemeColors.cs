@@ -98,7 +98,7 @@ public sealed class ThemeColors
     }
 
     // Shape
-    public double Radius { get; set; } = 10;
+    public double Radius { get; set; } = 6;
     public double Gap { get; set; } = 6;
 
     /// <summary>Sizes of the interface: <see cref="Atoll.Core.Settings.UiDensity"/> (-1, 0, 1).</summary>

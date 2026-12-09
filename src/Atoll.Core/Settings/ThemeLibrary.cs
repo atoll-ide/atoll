@@ -37,7 +37,7 @@ public sealed class ThemeFile
     /// themes, whose rules are built from the group colors.
     /// </summary>
     public List<TokenRule>? TokenColors { get; set; }
-    public double Radius { get; set; } = 10;
+    public double Radius { get; set; } = 6;
     public double Gap { get; set; } = 6;
 
     /// <summary>-1 compact, 0 normal, 1 spacious (<see cref="UiDensity"/>).</summary>

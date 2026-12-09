@@ -6,7 +6,7 @@ using Avalonia.Media.Immutable;
 
 namespace Atoll.App.Workspace;
 
-/// <summary>Small colored dot per file type, used in the tree and on tabs.</summary>
+/// <summary>The color of a file type (the line of its icon in the tree, the dot on tabs), and the shapes of the tree's icons.</summary>
 public static class FileIcons
 {
     private static readonly IBrush Default = Brush("#8A8F98");
@@ -38,6 +38,10 @@ public static class FileIcons
         [".axaml"] = Brush("#E08E45"),
         [".sql"] = Brush("#D9A24A"),
     };
+
+    public static readonly Geometry FolderShape = Geometry.Parse(Atoll.Sdk.UI.Icons.Folder);
+    public static readonly Geometry FileShape = Geometry.Parse(Atoll.Sdk.UI.Icons.File);
+    public static readonly Geometry ChevronShape = Geometry.Parse(Atoll.Sdk.UI.Icons.Chevron);
 
     public static IBrush For(string path) =>
         ByExtension.TryGetValue(Path.GetExtension(path), out var brush) ? brush : Default;

@@ -61,7 +61,7 @@ public sealed class GitChangeRow
             StatusLetter = letter.ToString(),
             StatusBrush = brush,
             StatusTip = tip,
-            ActionGlyph = change.IsConflict ? "✓" : staged ? "−" : "+",
+            ActionIcon = change.IsConflict ? CheckIcon : staged ? MinusIcon : PlusIcon,
             ActionTip = change.IsConflict ? L.T("git.row.markResolved", "Mark the conflict resolved (git add)") : staged ? L.T("git.row.unstage", "Unstage") : L.T("git.row.stage", "Stage"),
         };
     }
@@ -76,8 +76,12 @@ public sealed class GitChangeRow
     public string StatusLetter { get; private init; } = "";
     public IBrush StatusBrush { get; private init; } = Modified;
     public string StatusTip { get; private init; } = "";
-    public string ActionGlyph { get; private init; } = "";
+    public Geometry? ActionIcon { get; private init; }
     public string ActionTip { get; private init; } = "";
+
+    private static readonly Geometry CheckIcon = Geometry.Parse(Atoll.Sdk.UI.Icons.Check);
+    private static readonly Geometry MinusIcon = Geometry.Parse(Atoll.Sdk.UI.Icons.Minus);
+    private static readonly Geometry PlusIcon = Geometry.Parse(Atoll.Sdk.UI.Icons.Plus);
 
     private static IBrush Brush(string hex) => new ImmutableSolidColorBrush(Color.Parse(hex));
 }

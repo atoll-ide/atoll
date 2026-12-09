@@ -90,7 +90,6 @@ public partial class GitPanel : UserControl
 
     // ---------- Status ----------
 
-    private void OnGitRefreshClick(object? sender, RoutedEventArgs e) => _ = RefreshAsync();
 
     private void OnTrustFolderClick(object? sender, RoutedEventArgs e) => Owner.TrustFolder();
 
@@ -101,6 +100,7 @@ public partial class GitPanel : UserControl
         {
             _rows.Clear();
             GitBranch.Text = "";
+            GitSync.IsVisible = false;
             GitMessage.Text = Owner.RootFolder is null
                 ? L.T("git.openFolder", "Open a project folder (Ctrl+O), and its branch and changes appear here.")
                 : Owner.IsUntrusted
@@ -126,8 +126,13 @@ public partial class GitPanel : UserControl
             GitMessage.Text = "";
 
             var branch = status.IsDetached ? L.T("git.detachedHead", "detached HEAD") : status.Branch ?? "?";
-            var sync = status.Upstream is null ? "" : $"  ↑{status.Ahead} ↓{status.Behind}";
-            GitBranch.Text = $"⎇ {branch}{sync}";
+            GitBranch.Text = branch;
+            // Only what needs doing: commits to send (↑) or to get (↓); nothing when the branch is even with the server.
+            var sync = string.Join(" ", new[] { status.Ahead > 0 ? $"↑{status.Ahead}" : null, status.Behind > 0 ? $"↓{status.Behind}" : null }
+                .Where(s => s is not null));
+            GitSync.Text = sync;
+            GitSync.IsVisible = status.Upstream is not null && sync.Length > 0;
+            ToolTip.SetTip(GitSync, L.T("git.sync.tip", "Commits to send: {0} · to get: {1}", status.Ahead, status.Behind));
 
             _rows.Clear();
             var conflicts = status.Changes.Where(c => c.IsConflict).ToList();
@@ -237,7 +242,41 @@ public partial class GitPanel : UserControl
         return answer == ConfirmResult.Save;
     }
 
-    private void OnGitStageAllClick(object? sender, RoutedEventArgs e) => _ = StageAllAsync();
+    /// <summary>
+    /// "⋯": what is used less often than pull, push and history — fetch, the stash with the saved changes,
+    /// stage all, refresh.
+    /// </summary>
+    private async void OnMoreClick(object? sender, RoutedEventArgs e)
+    {
+        if (Git is not { } git)
+        {
+            return;
+        }
+
+        var menu = new MenuFlyout { Placement = PlacementMode.BottomEdgeAlignedRight };
+        void Add(string text, Action action, string? tip = null)
+        {
+            var item = new MenuItem { Header = text };
+            if (tip is not null)
+            {
+                ToolTip.SetTip(item, tip);
+            }
+
+            item.Click += (_, _) => action();
+            menu.Items.Add(item);
+        }
+
+        Add(L.T("git.fetch.menu", "Fetch"), () => _ = Owner.SyncAsync("fetch"),
+            L.T("git.fetch.tip", "Find out what is new on the server without changing anything here (git fetch)"));
+        menu.Items.Add(new Separator());
+        Add(L.T("git.stash.save", "Stash the Changes…"), () => _ = Owner.StashAsync(),
+            L.T("git.stash.tip", "Put the changes aside and bring them back later (git stash)"));
+        menu.Items.Add(await StashesMenuAsync(git));
+        menu.Items.Add(new Separator());
+        Add(L.T("git.stageAll.menu", "Stage All Changes"), () => _ = StageAllAsync());
+        Add(L.T("git.refresh", "Refresh"), () => _ = RefreshAsync());
+        menu.ShowAt(MoreButton);
+    }
 
     internal async Task StageAllAsync()
     {
@@ -386,21 +425,16 @@ public partial class GitPanel : UserControl
 
     // ---------- Sync and history buttons ----------
 
-    private void OnFetchClick(object? sender, RoutedEventArgs e) => _ = Owner.SyncAsync("fetch");
     private void OnPullClick(object? sender, RoutedEventArgs e) => _ = Owner.SyncAsync("pull");
     private void OnPushClick(object? sender, RoutedEventArgs e) => _ = Owner.SyncAsync("push");
     private void OnShowHistoryClick(object? sender, RoutedEventArgs e) => _ = Owner.OpenHistoryAsync();
 
     // ---------- Stash ----------
 
-    /// <summary>"Stash ▾": put the changes aside, and the saved ones with what can be done to each.</summary>
-    private async void OnStashClick(object? sender, RoutedEventArgs e)
+    /// <summary>"Stashes ▸": the changes put aside, with what can be done to each.</summary>
+    private async Task<MenuItem> StashesMenuAsync(GitClient git)
     {
-        if (Git is not { } git)
-        {
-            return;
-        }
-
+        var stashesItem = new MenuItem { Header = L.T("git.stash.list", "Stashes") };
         List<GitStash> stashes;
         try
         {
@@ -408,18 +442,8 @@ public partial class GitPanel : UserControl
         }
         catch (Exception ex)
         {
-            GitMessage.Text = L.T("git.error", "Git error: {0}", ex.Message);
-            return;
-        }
-
-        var menu = new MenuFlyout { Placement = PlacementMode.BottomEdgeAlignedLeft };
-        var stash = new MenuItem { Header = L.T("git.stash.save", "Stash the Changes…") };
-        stash.Click += (_, _) => _ = Owner.StashAsync();
-        menu.Items.Add(stash);
-
-        if (stashes.Count > 0)
-        {
-            menu.Items.Add(new Separator());
+            stashesItem.Items.Add(new MenuItem { Header = L.T("git.error", "Git error: {0}", ex.Message), IsEnabled = false });
+            return stashesItem;
         }
 
         foreach (var item in stashes)
@@ -436,15 +460,15 @@ public partial class GitPanel : UserControl
             Add(L.T("git.stash.apply", "Bring Back, Keep in the List"), () => Owner.ApplyStashAsync(item, drop: false));
             Add(L.T("git.stash.show", "Show the Changes"), () => ShowStashAsync(git, item));
             Add(L.T("git.stash.drop", "Delete…"), () => Owner.DropStashAsync(item));
-            menu.Items.Add(entry);
+            stashesItem.Items.Add(entry);
         }
 
         if (stashes.Count == 0)
         {
-            menu.Items.Add(new MenuItem { Header = L.T("git.stash.none", "Nothing put aside yet"), IsEnabled = false });
+            stashesItem.Items.Add(new MenuItem { Header = L.T("git.stash.none", "Nothing put aside yet"), IsEnabled = false });
         }
 
-        menu.ShowAt(StashButton);
+        return stashesItem;
     }
 
     private async Task ShowStashAsync(GitClient git, GitStash stash)

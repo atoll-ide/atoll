@@ -15,8 +15,8 @@
         <SolidColorBrush x:Key="Ide.Accent" Color="#7B93FF" />
         <SolidColorBrush x:Key="Ide.MatchBg" Color="#557B93FF" />
         <SolidColorBrush x:Key="Ide.AccentSoft" Color="#307B93FF" />
-        <CornerRadius x:Key="Ide.IslandRadius">10</CornerRadius>
-        <CornerRadius x:Key="Ide.InnerRadius">6</CornerRadius>
+        <CornerRadius x:Key="Ide.IslandRadius">6</CornerRadius>
+        <CornerRadius x:Key="Ide.InnerRadius">4</CornerRadius>
         <Thickness x:Key="Ide.IslandMargin">3</Thickness>
 
         <!-- ===== Thin scrollbars like in Fleet: no arrows, transparent track, rounded thumb.

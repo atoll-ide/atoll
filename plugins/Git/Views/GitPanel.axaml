@@ -4,14 +4,25 @@
              xmlns:git="using:GitPlugin.Rows"
              x:Class="GitPlugin.Views.GitPanel">
     <!-- Git tab of the left island: branch, sync, changes, commit -->
-    <Grid RowDefinitions="Auto,Auto,Auto,*,Auto" Margin="4,0">
-        <!-- Branch and sync rows: hidden while there is no repository (only the message below shows) -->
-        <Grid x:Name="BranchBar" ColumnDefinitions="*,Auto,Auto">
+    <Grid RowDefinitions="Auto,Auto,*,Auto" Margin="4,0">
+        <!-- Branch and the toolbar in one row: hidden while there is no repository (only the message below shows) -->
+        <Grid x:Name="BranchBar" ColumnDefinitions="*,Auto">
             <!-- Current branch; click opens the branch list -->
             <Button x:Name="BranchButton" Classes="flat" HorizontalAlignment="Stretch"
-                    HorizontalContentAlignment="Left" Padding="6,4"
+                    HorizontalContentAlignment="Left" Padding="4,4"
                     ToolTip.Tip="{l:T 'git.branches.tip', 'Branches: switch, create, rename, delete'}">
-                <TextBlock x:Name="GitBranch" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                <DockPanel>
+                    <Viewbox DockPanel.Dock="Left" Width="14" Height="14" Margin="0,0,6,0" VerticalAlignment="Center">
+                        <Path Classes="icon" Width="24" Height="24" Data="{x:Static l:Icons.Git}" />
+                    </Viewbox>
+                    <Viewbox DockPanel.Dock="Right" Width="10" Height="10" Margin="4,1,0,0" VerticalAlignment="Center">
+                        <Path Classes="icon" Width="24" Height="24" Data="{x:Static l:Icons.ChevronDown}" />
+                    </Viewbox>
+                    <TextBlock x:Name="GitSync" DockPanel.Dock="Right" Classes="caption" Margin="6,0,0,0"
+                               VerticalAlignment="Center" IsVisible="False" />
+                    <TextBlock x:Name="GitBranch" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"
+                               VerticalAlignment="Center" />
+                </DockPanel>
                 <Button.Flyout>
                     <Flyout Placement="BottomEdgeAlignedLeft">
                         <StackPanel Width="330" Spacing="6">
@@ -59,33 +70,32 @@
                     </Flyout>
                 </Button.Flyout>
             </Button>
-            <Button Grid.Column="1" Classes="icon" ToolTip.Tip="{l:T 'git.stageAll.tip', 'Stage all changes'}"
-                    Click="OnGitStageAllClick">
-                <TextBlock Text="+" FontSize="15" />
-            </Button>
-            <Button Grid.Column="2" Classes="icon" ToolTip.Tip="{l:T 'git.refresh', 'Refresh'}" Click="OnGitRefreshClick">
-                <Path Data="M 9.5,2.5 A 4.5,4.5 0 1 0 10,6 M 9.5,0 L 9.5,2.5 L 7,2.5" />
-            </Button>
+            <!-- Sync with the server, history and the rest: icons, their names in the tooltips -->
+            <StackPanel Grid.Column="1" x:Name="SyncRow" Orientation="Horizontal" VerticalAlignment="Center">
+                <Button Classes="icon" Click="OnPullClick"
+                        ToolTip.Tip="{l:T 'git.pull.tip', 'Get new commits from the server into the current branch (git pull)'}">
+                    <Viewbox Width="16" Height="16"><Path Classes="icon" Width="24" Height="24" Data="{x:Static l:Icons.Pull}" /></Viewbox>
+                </Button>
+                <Button Classes="icon" Click="OnPushClick"
+                        ToolTip.Tip="{l:T 'git.push.tip', 'Send your commits to the server (git push)'}">
+                    <Viewbox Width="16" Height="16"><Path Classes="icon" Width="24" Height="24" Data="{x:Static l:Icons.Push}" /></Viewbox>
+                </Button>
+                <Button Classes="icon" Click="OnShowHistoryClick"
+                        ToolTip.Tip="{l:T 'git.history.tip', 'Graph of commits and branches'}">
+                    <Viewbox Width="16" Height="16"><Path Classes="icon" Width="24" Height="24" Data="{x:Static l:Icons.History}" /></Viewbox>
+                </Button>
+                <Button x:Name="MoreButton" Classes="icon" Click="OnMoreClick"
+                        ToolTip.Tip="{l:T 'git.more.tip', 'More actions'}">
+                    <Viewbox Width="16" Height="16"><Path Classes="icon" Width="24" Height="24" Data="{x:Static l:Icons.More}" /></Viewbox>
+                </Button>
+            </StackPanel>
         </Grid>
-        <!-- Sync with the server and history: wraps to a second line when the island is narrow -->
-        <WrapPanel Grid.Row="1" x:Name="SyncRow" ItemSpacing="2" LineSpacing="2" Margin="0,4,0,0">
-            <Button Classes="flat small" Content="↓ Pull" Click="OnPullClick"
-                    ToolTip.Tip="{l:T 'git.pull.tip', 'Get new commits from the server into the current branch (git pull)'}" />
-            <Button Classes="flat small" Content="↑ Push" Click="OnPushClick"
-                    ToolTip.Tip="{l:T 'git.push.tip', 'Send your commits to the server (git push)'}" />
-            <Button Classes="flat small" Content="Fetch" Click="OnFetchClick"
-                    ToolTip.Tip="{l:T 'git.fetch.tip', 'Find out what is new on the server without changing anything here (git fetch)'}" />
-            <Button Classes="flat small" Content="{l:T 'git.history', 'History'}" Click="OnShowHistoryClick"
-                    ToolTip.Tip="{l:T 'git.history.tip', 'Graph of commits and branches'}" />
-            <Button x:Name="StashButton" Classes="flat small" Content="{l:T 'git.stash', 'Stash ▾'}" Click="OnStashClick"
-                    ToolTip.Tip="{l:T 'git.stash.tip', 'Put the changes aside and bring them back later (git stash)'}" />
-        </WrapPanel>
-        <StackPanel Grid.Row="2" Spacing="6" Margin="2,6">
+        <StackPanel Grid.Row="1" Spacing="6" Margin="2,6">
             <TextBlock x:Name="GitMessage" Classes="caption" TextWrapping="Wrap" />
             <Button x:Name="TrustFolderButton" Classes="primary" Content="{l:T 'git.trust', 'Trust This Folder'}" IsVisible="False"
                     HorizontalAlignment="Left" Click="OnTrustFolderClick" />
         </StackPanel>
-        <ListBox Grid.Row="3" x:Name="GitChanges" Classes="tree"
+        <ListBox Grid.Row="2" x:Name="GitChanges" Classes="tree"
                  ScrollViewer.HorizontalScrollBarVisibility="Disabled">
             <ListBox.ItemTemplate>
                 <DataTemplate x:DataType="git:GitChangeRow">
@@ -93,29 +103,31 @@
                           Tapped="OnGitRowTapped">
                         <TextBlock Text="{Binding HeaderText}" Classes="header" IsVisible="{Binding IsHeader}"
                                    VerticalAlignment="Center" Margin="0,4,0,0" />
-                        <StackPanel Orientation="Horizontal" Spacing="6" IsVisible="{Binding !IsHeader}">
+                        <!-- The folder gives way first: trimmed, never under the button -->
+                        <Grid ColumnDefinitions="Auto,Auto,*" IsVisible="{Binding !IsHeader}">
                             <TextBlock Text="{Binding StatusLetter}" Foreground="{Binding StatusBrush}"
-                                       ToolTip.Tip="{Binding StatusTip}" FontWeight="Bold" Width="12"
+                                       ToolTip.Tip="{Binding StatusTip}" FontWeight="SemiBold" Width="18"
                                        FontFamily="Cascadia Code,Consolas,Courier New"
                                        VerticalAlignment="Center" />
-                            <TextBlock Text="{Binding FileName}" VerticalAlignment="Center" />
-                            <TextBlock Text="{Binding Folder}" Classes="caption" VerticalAlignment="Center"
+                            <TextBlock Grid.Column="1" Text="{Binding FileName}" VerticalAlignment="Center"
                                        TextTrimming="CharacterEllipsis" />
-                        </StackPanel>
+                            <TextBlock Grid.Column="2" Text="{Binding Folder}" Classes="caption" VerticalAlignment="Center"
+                                       Margin="6,0,4,0" TextTrimming="CharacterEllipsis" />
+                        </Grid>
                         <Button Grid.Column="1" Classes="icon" Width="24" Height="22"
                                 IsVisible="{Binding !IsHeader}" ToolTip.Tip="{Binding ActionTip}"
                                 Click="OnGitRowActionClick">
-                            <TextBlock Text="{Binding ActionGlyph}" FontSize="14" />
+                            <Viewbox Width="13" Height="13"><Path Classes="icon" Width="24" Height="24" Data="{Binding ActionIcon}" /></Viewbox>
                         </Button>
                     </Grid>
                 </DataTemplate>
             </ListBox.ItemTemplate>
         </ListBox>
-        <StackPanel Grid.Row="4" x:Name="CommitArea" Spacing="6" Margin="0,6,0,2" IsVisible="False">
+        <StackPanel Grid.Row="3" x:Name="CommitArea" Spacing="6" Margin="0,6,0,2" IsVisible="False">
             <TextBox x:Name="CommitMessage" Classes="sideInput" AcceptsReturn="True" TextWrapping="Wrap"
                      MinHeight="60" MaxHeight="160" PlaceholderText="{l:T 'git.message', 'Commit message (Ctrl+Enter)'}" />
-            <Button Classes="primary" Content="{l:T 'git.commit', 'Commit'}" HorizontalAlignment="Stretch"
-                    HorizontalContentAlignment="Center" Click="OnCommitClick" />
+            <Button Classes="primary" Content="{l:T 'git.commit', 'Commit'}" HorizontalAlignment="Right"
+                    MinWidth="96" HorizontalContentAlignment="Center" Click="OnCommitClick" />
         </StackPanel>
     </Grid>
 </UserControl>

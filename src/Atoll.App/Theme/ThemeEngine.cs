@@ -85,7 +85,8 @@ public static class ThemeEngine
         SetBrush(res, "Ide.Error", Color.Parse(p.IsDark ? "#F48771" : "#C72E2E")); // as the deleted-lines mark
 
         SetValue(res, "Ide.IslandRadius", new CornerRadius(c.Radius));
-        SetValue(res, "Ide.InnerRadius", new CornerRadius(Math.Max(0, c.Radius - 4)));
+        // Inner parts (buttons, rows, inputs) a little less round than the islands: 6 → 4, 10 → 6.
+        SetValue(res, "Ide.InnerRadius", new CornerRadius(Math.Round(c.Radius * 0.6)));
         SetValue(res, "Ide.IslandMargin", new Thickness(c.Gap / 2));
         ApplyDensity(res, UiDensity.For(c.Density));
 

@@ -1,3 +1,4 @@
+using System;
 using Avalonia;
 using Avalonia.Media;
 using Atoll.App.Common;
@@ -39,7 +40,7 @@ public sealed class FileTreeRow : ObservableObject
         {
             if (Set(ref _isExpanded, value))
             {
-                Raise(nameof(Chevron));
+                Raise(nameof(ChevronTransform));
             }
         }
     }
@@ -79,6 +80,11 @@ public sealed class FileTreeRow : ObservableObject
         }
     }
 
-    /// <summary>Arrow for folders, nothing for files.</summary>
-    public string Chevron => IsDirectory ? (IsExpanded ? "▾" : "▸") : "";
+    /// <summary>The folder's chevron points right, and down when the folder is open.</summary>
+    public ITransform? ChevronTransform => IsExpanded ? Down : null;
+
+    private static readonly ITransform Down = new Avalonia.Media.Immutable.ImmutableTransform(Matrix.CreateRotation(Math.PI / 2));
+
+    /// <summary>A folder or a page, drawn as a line in the type's color (<see cref="IconBrush"/>).</summary>
+    public Geometry Icon => IsDirectory ? FileIcons.FolderShape : FileIcons.FileShape;
 }
