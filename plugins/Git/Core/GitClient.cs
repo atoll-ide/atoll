@@ -91,6 +91,85 @@ public sealed class GitClient
         }
     }
 
+    private string? _gitDir;
+
+    /// <summary>The repository's git folder (a worktree's own one), asked once.</summary>
+    public async Task<string?> GetGitDirAsync(CancellationToken cancellationToken = default)
+    {
+        if (_gitDir is null)
+        {
+            var result = await RunAsync(new[] { "rev-parse", "--absolute-git-dir" }, cancellationToken);
+            if (result.Success && result.Output.Trim() is { Length: > 0 } dir)
+            {
+                _gitDir = Path.GetFullPath(dir);
+            }
+        }
+
+        return _gitDir;
+    }
+
+    /// <summary>
+    /// The merge, rebase, cherry-pick or revert in progress (<see cref="GitOperation.None"/> when there is none),
+    /// with a branch name instead of the target's hash when a branch points at it, and the subject of the commit
+    /// being applied.
+    /// </summary>
+    public async Task<GitOperation> GetOperationAsync(CancellationToken cancellationToken = default)
+    {
+        if (await GetGitDirAsync(cancellationToken) is not { } gitDir)
+        {
+            return GitOperation.None;
+        }
+
+        var operation = GitOperationReader.Read(gitDir);
+        if (!operation.InProgress)
+        {
+            return operation;
+        }
+
+        if (operation.Target is { } target && operation.Kind is GitOperationKind.Rebase or GitOperationKind.Merge)
+        {
+            operation = operation with { Target = await NameOfAsync(target, cancellationToken) };
+        }
+
+        if (operation.Commit is { } commit)
+        {
+            var show = await RunAsync(new[] { "log", "-1", "--format=%h%x00%s", commit, "--" }, cancellationToken);
+            if (show.Success && show.Output.TrimEnd('\n', '\r').Split('\0') is [var shortHash, var subject])
+            {
+                operation = operation with
+                {
+                    Commit = shortHash,
+                    Subject = subject,
+                    Target = operation.Kind is GitOperationKind.CherryPick or GitOperationKind.Revert ? shortHash : operation.Target,
+                };
+            }
+        }
+
+        return operation;
+    }
+
+    /// <summary>A branch that points at the commit (local first, then remote), or its short hash.</summary>
+    private async Task<string> NameOfAsync(string hash, CancellationToken cancellationToken)
+    {
+        var refs = await RunAsync(new[] { "for-each-ref", "--points-at", hash, "--format=%(refname)", "refs/heads", "refs/remotes" }, cancellationToken);
+        if (refs.Success)
+        {
+            var names = refs.Output.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+            if (names.FirstOrDefault(n => n.StartsWith("refs/heads/", StringComparison.Ordinal)) is { } local)
+            {
+                return local["refs/heads/".Length..];
+            }
+
+            if (names.FirstOrDefault(n => n.StartsWith("refs/remotes/", StringComparison.Ordinal) && !n.EndsWith("/HEAD", StringComparison.Ordinal)) is { } remote)
+            {
+                return remote["refs/remotes/".Length..];
+            }
+        }
+
+        var shortHash = await RunAsync(new[] { "rev-parse", "--short", hash }, cancellationToken);
+        return shortHash.Success && shortHash.Output.Trim() is { Length: > 0 } text ? text : hash;
+    }
+
     public async Task<GitStatus> GetStatusAsync(CancellationToken cancellationToken = default)
     {
         var result = await RunAsync(new[] { "status", "--porcelain=v2", "--branch", "-z", "--untracked-files=all" }, cancellationToken);
