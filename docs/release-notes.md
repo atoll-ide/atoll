@@ -4,14 +4,23 @@ A preview of Atoll IDE: a fast, light IDE for Windows in the "islands" style. A 
 
 ## Install
 
-- **Installer (recommended):** `Atoll-0.2.1-Setup-x64.exe` (`-arm64` for ARM laptops). For you only — no administrator rights — or for all users. Options: a desktop shortcut, "Open in Atoll" in the Explorer context menu for files and folders, Atoll in "Open with" for code files, and the `atoll` command in terminals (`atoll .` opens the current folder).
-- **Portable:** `Atoll-0.2.1-win-x64.zip` — unpack anywhere and run `Atoll.exe`.
+- **Installer (recommended):** `Atoll-0.2.2-Setup-x64.exe` (`-arm64` for ARM laptops). For you only — no administrator rights — or for all users. Options: a desktop shortcut, "Open in Atoll" in the Explorer context menu for files and folders, Atoll in "Open with" for code files, and the `atoll` command in terminals (`atoll .` opens the current folder).
+- **Portable:** `Atoll-0.2.2-win-x64.zip` — unpack anywhere and run `Atoll.exe`.
 
 .NET is inside; nothing else is needed. Windows SmartScreen may warn about an unrecognized app (the build is not signed yet): "More info" → "Run anyway". Check downloads against `SHA256SUMS.txt` if you like. On Windows 11 the Explorer items are under "Show more options" (Shift+right click).
 
 On the first start, "What do you work on?" offers plugin bundles (web, PHP/WordPress, C#, C/C++, Python, Unity, Unreal) — pick yours, or skip and enable plugins later in Settings → Plugins.
 
 **Language:** English by default. Russian: Settings → Plugins → install "Russian Language Pack", then Settings → Appearance → Language → Русский, restart. On a Russian Windows the IDE offers the pack by itself.
+
+## New in 0.2.2
+
+- Git stash: "Stash ▾" in the Git tab puts your changes aside (new files too) and brings them back later; see what a stash holds before you apply it.
+- Compare branches: right click a branch → "Compare with the Current Branch" — the commits on each side and the files that differ, with diffs.
+- Cherry-pick: right click a commit in the history or in a comparison → "Cherry-pick into the Current Branch"; on a conflict, resolve it or undo the cherry-pick.
+- Very long lines (minified JSON or JS) no longer freeze the editor or eat gigabytes: only the first 10,000 characters of a line are drawn, the rest stays in the file.
+- CSV tables: columns fit dates and numbers; the minimap no longer covers the table or the Markdown preview.
+- TOML files: highlighting and the taplo language server (the "lang-toml" plugin in the catalog).
 
 ## New in 0.2.1
 

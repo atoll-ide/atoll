@@ -2,7 +2,7 @@
   "id": "git",
   "name": "Git",
   "description": "The Git tab: changes, staging, commit, diff, branches, push/pull, history with a graph. Branch names in terminal completion.",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "apiVersion": 4,
   "assembly": "GitPlugin.dll",
   "entryType": "GitPlugin.GitPluginEntry"

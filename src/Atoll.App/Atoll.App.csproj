@@ -9,7 +9,7 @@
     <!-- The atoll: a ring of islands around a lagoon. Drawn by tools/draw_icon.ps1 (all sizes, then the .ico). -->
     <ApplicationIcon>Assets\atoll.ico</ApplicationIcon>
     <!-- The IDE's version: releases are tagged v<Version> on GitHub. -->
-    <Version>0.2.1</Version>
+    <Version>0.2.2</Version>
     <Product>Atoll IDE</Product>
   </PropertyGroup>
 
