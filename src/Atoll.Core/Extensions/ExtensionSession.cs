@@ -303,12 +303,16 @@ public sealed class ExtensionSession : IDisposable
             {
                 using var timeout = new CancellationTokenSource(ShutdownTimeout);
                 await connection.RequestAsync("shutdown", null, timeout.Token);
-                connection.Notify("exit", null);
             }
         }
         catch (Exception)
         {
-            // It does not answer: it is killed below anyway.
+            // No answer in time (a busy machine): still told to exit, and killed below if it does not.
+        }
+
+        if (!connection.HasExited)
+        {
+            connection.Notify("exit", null);
         }
 
         await connection.StopAsync(ShutdownTimeout);
