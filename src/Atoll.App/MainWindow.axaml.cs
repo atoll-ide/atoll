@@ -70,6 +70,7 @@ public partial class MainWindow : Window
         InitTabDrag();
         InitFileDrop();
         InitProblems();
+        InitCsvTables();
         WireEditorView(_group);
 
         // Tunnel: the wheel reaches us before the scroll presenter inside, which only scrolls sideways

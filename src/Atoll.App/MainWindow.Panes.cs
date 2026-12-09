@@ -158,6 +158,7 @@ public partial class MainWindow
         {
             ToolTip.SetTip(PaneModeSplit, L.T("panes.split", "Code and {0} side by side", pane.Title.ToLowerInvariant()));
             ToolTip.SetTip(PaneModePane, L.T("panes.only", "{0} instead of code", pane.Title));
+        PaneModePane.Content = pane.Title; // "Preview" for Markdown, "Table" for CSV
         }
 
         var columns = CodeGrid.ColumnDefinitions;
