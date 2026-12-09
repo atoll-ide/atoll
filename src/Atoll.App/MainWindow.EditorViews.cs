@@ -103,6 +103,9 @@ public partial class MainWindow
         editor.AddHandler(PointerWheelChangedEvent, OnEditorWheel, RoutingStrategies.Tunnel);
         editor.TextChanged += (_, _) => ScheduleAutoSave();
 
+        // Very long lines (minified files): only their start is laid out. First, before the colorizers split the line.
+        textView.LineTransformers.Insert(0, view.LongLines);
+
         // Find in the file.
         textView.BackgroundRenderers.Add(view.FindRenderer);
         editor.TextChanged += (_, _) =>

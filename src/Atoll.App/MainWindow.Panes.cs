@@ -158,7 +158,7 @@ public partial class MainWindow
         {
             ToolTip.SetTip(PaneModeSplit, L.T("panes.split", "Code and {0} side by side", pane.Title.ToLowerInvariant()));
             ToolTip.SetTip(PaneModePane, L.T("panes.only", "{0} instead of code", pane.Title));
-        PaneModePane.Content = pane.Title; // "Preview" for Markdown, "Table" for CSV
+            PaneModePane.Content = pane.Title; // "Preview" for Markdown, "Table" for CSV
         }
 
         var columns = CodeGrid.ColumnDefinitions;
@@ -179,6 +179,11 @@ public partial class MainWindow
         };
 
         Editor.IsVisible = mode != EditorPaneMode.Pane;
+        if (_view.Minimap is { } minimap)
+        {
+            minimap.IsVisible = EditorPrefs.Minimap && Editor.IsVisible; // not over the table or the preview
+        }
+
         PaneSplitter.IsVisible = mode == EditorPaneMode.Split;
         PaneHost.IsVisible = mode != EditorPaneMode.Code;
         if (mode == EditorPaneMode.Pane && FindBar.IsVisible)

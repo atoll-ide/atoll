@@ -61,7 +61,7 @@ public partial class MainWindow
         Editor.Options.HighlightCurrentLine = prefs.HighlightCurrentLine;
         if (_view.Minimap is { } minimap)
         {
-            minimap.IsVisible = prefs.Minimap;
+            minimap.IsVisible = prefs.Minimap && Editor.IsVisible;
             // One position marker, not two that disagree: with the minimap it is the scroll bar (the wheel still scrolls).
             Editor.VerticalScrollBarVisibility = prefs.Minimap
                 ? Avalonia.Controls.Primitives.ScrollBarVisibility.Hidden
@@ -90,6 +90,8 @@ public partial class MainWindow
         view.CurrentLineBorder = new Pen(Brushes.Transparent, 0); // null brings back AvaloniaEdit's default frame
         view.NonPrintableCharacterBrush = new SolidColorBrush(p.TextMuted, 0.6);
         view.ColumnRulerPen = new Pen(new SolidColorBrush(p.Border), 1);
+        _view.LongLines.Foreground = new SolidColorBrush(p.TextMuted);
+        view.Redraw();
     }
 
     private void SaveEditorSettings()

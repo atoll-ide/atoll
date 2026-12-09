@@ -48,6 +48,9 @@ public sealed class EditorView
         MatchBrush = new SolidColorBrush(Color.FromArgb(0x38, 0x9A, 0xA4, 0xB8)),
     };
 
+    /// <summary>Draws only the start of very long lines.</summary>
+    public LongLineTransformer LongLines { get; } = new();
+
     public Border Bulb { get; set; } = null!;
 
     /// <summary>The picture of the file to the right of the code (null if the editor has none).</summary>
