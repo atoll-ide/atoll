@@ -348,7 +348,60 @@ public sealed class GitClient
 
     /// <summary>Gives up a cherry-pick stopped on conflicts: the branch and files go back to how they were.</summary>
     public Task<GitResult> AbortCherryPickAsync(CancellationToken cancellationToken = default) =>
-        RunAsync(new[] { "cherry-pick", "--abort" }, cancellationToken);
+        AbortAsync(GitOperationKind.CherryPick, cancellationToken);
+
+    // ---------- Merge and rebase, and operations stopped on conflicts ----------
+
+    /// <summary>A merge or rebase of many commits (hooks run on each) may take longer than a quick command.</summary>
+    private static readonly TimeSpan LongTimeout = TimeSpan.FromMinutes(10);
+
+    /// <summary>
+    /// Merges a branch into the current one with git's own message ("Merge branch 'x'"). A conflict stops it
+    /// (<see cref="GetOperationAsync"/> says so): resolve, then <see cref="ContinueAsync"/> or <see cref="AbortAsync"/>.
+    /// With <paramref name="autoStash"/> uncommitted changes are put aside first and brought back after (git 2.27+).
+    /// </summary>
+    public Task<GitResult> MergeAsync(string branch, bool autoStash = false, CancellationToken cancellationToken = default) =>
+        RunAsync(RepositoryRoot, autoStash ? new[] { "merge", "--no-edit", "--autostash", branch } : new[] { "merge", "--no-edit", branch },
+            null, cancellationToken, LongTimeout);
+
+    /// <summary>
+    /// Replays the current branch's own commits on top of <paramref name="onto"/>. A conflict stops it on that commit:
+    /// resolve, then continue, skip the commit or abort. <paramref name="autoStash"/> as in <see cref="MergeAsync"/>.
+    /// </summary>
+    public Task<GitResult> RebaseAsync(string onto, bool autoStash = false, CancellationToken cancellationToken = default) =>
+        RunAsync(RepositoryRoot, autoStash ? new[] { "rebase", "--autostash", onto } : new[] { "rebase", onto },
+            null, cancellationToken, LongTimeout);
+
+    /// <summary>
+    /// Goes on with the stopped operation once its conflicts are resolved and staged: commits with the message git
+    /// prepared (a merge's "Merge branch…", the original commit's) and, for a rebase or several commits, goes on
+    /// to the next one — which may stop on a conflict again. A merge commit can get the user's own
+    /// <paramref name="message"/> instead.
+    /// </summary>
+    public Task<GitResult> ContinueAsync(GitOperationKind kind, string? message = null, CancellationToken cancellationToken = default) =>
+        kind == GitOperationKind.Merge && !string.IsNullOrWhiteSpace(message)
+            ? RunAsync(RepositoryRoot, new[] { "commit", "-F", "-" }, message, cancellationToken, LongTimeout)
+            : RunAsync(RepositoryRoot, new[] { CommandOf(kind), "--continue" }, null, cancellationToken, LongTimeout);
+
+    /// <summary>Drops the commit the operation stopped on and goes on with the rest (not for a merge).</summary>
+    public Task<GitResult> SkipAsync(GitOperationKind kind, CancellationToken cancellationToken = default) =>
+        kind == GitOperationKind.Merge
+            ? Task.FromResult(new GitResult(1, "", "A merge has no commit to skip"))
+            : RunAsync(RepositoryRoot, new[] { CommandOf(kind), "--skip" }, null, cancellationToken, LongTimeout);
+
+    /// <summary>Gives the operation up: the branch and the files go back to how they were before it started.</summary>
+    public Task<GitResult> AbortAsync(GitOperationKind kind, CancellationToken cancellationToken = default) =>
+        RunAsync(RepositoryRoot, new[] { CommandOf(kind), "--abort" }, null, cancellationToken, LongTimeout);
+
+    private static string CommandOf(GitOperationKind kind) => kind switch
+    {
+        GitOperationKind.Merge => "merge",
+        GitOperationKind.Rebase => "rebase",
+        GitOperationKind.CherryPick => "cherry-pick",
+        GitOperationKind.Revert => "revert",
+        GitOperationKind.ApplyMailbox => "am",
+        _ => throw new ArgumentOutOfRangeException(nameof(kind), kind, "No operation in progress"),
+    };
 
     // ---------- Sync with the server ----------
 
@@ -573,6 +626,11 @@ public sealed class GitClient
         }
         info.Environment["GIT_TERMINAL_PROMPT"] = "0";
         info.Environment["LC_ALL"] = "C.UTF-8";
+        // Nobody would see an editor started in the background, and git would wait for it forever: "continue" and
+        // merges keep the message git prepared ("true" is run by git's shell, also on Windows). A commit with no
+        // message of its own then stops with "empty message" instead of hanging.
+        info.Environment["GIT_EDITOR"] = "true";
+        info.Environment["GIT_SEQUENCE_EDITOR"] = "true";
 
         using var process = new Process { StartInfo = info };
         process.Start();

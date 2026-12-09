@@ -41,6 +41,11 @@ public sealed class GitOperationTests : IDisposable
         await git.RunAsync(new[] { "config", "user.name", "Test" });
         await git.RunAsync(new[] { "config", "user.email", "test@example.com" });
         await git.RunAsync(new[] { "config", "core.autocrlf", "false" });
+        // An editor the IDE must never start: it would fail the command (a real one would hang it). Not hidden by
+        // the environment the tests run in (some tools set GIT_EDITOR=true for their own git).
+        Environment.SetEnvironmentVariable("GIT_EDITOR", null);
+        Environment.SetEnvironmentVariable("GIT_SEQUENCE_EDITOR", null);
+        await git.RunAsync(new[] { "config", "core.editor", "false" });
         await Commit(git, "a.txt", "base\n", "base");
         await git.RunAsync(new[] { "switch", "-q", "-c", "feature" });
         await Commit(git, "a.txt", "feature\n", "feature edits a");
@@ -178,6 +183,206 @@ public sealed class GitOperationTests : IDisposable
 
         Assert.Equal(GitOperationKind.Rebase, (await worktree.GetOperationAsync()).Kind);
         Assert.False((await git.GetOperationAsync()).InProgress);
+    }
+
+    // ---------- Merge, rebase, continue, skip, abort ----------
+
+    private string Text(string name) => File.ReadAllText(Path.Combine(Repo, name));
+
+    private async Task<string> Log(GitClient git, string range = "HEAD") =>
+        (await git.RunAsync(new[] { "log", "--format=%s", range })).Output.Trim().Replace("\r", "");
+
+    private async Task<string> Head(GitClient git, string rev = "HEAD") =>
+        (await git.RunAsync(new[] { "rev-parse", rev })).Output.Trim();
+
+    /// <summary>Resolves a.txt the way the user would: their text, then ✓ (git add).</summary>
+    private async Task Resolve(GitClient git, string text)
+    {
+        await File.WriteAllTextAsync(Path.Combine(Repo, "a.txt"), text);
+        Assert.True((await git.StageAsync(new[] { "a.txt" })).Success);
+    }
+
+    [Fact]
+    public async Task Rebase_without_conflicts_puts_the_branch_on_top()
+    {
+        if (await DivergedAsync() is not { } git)
+        {
+            return;
+        }
+
+        await git.RunAsync(new[] { "switch", "-q", "-c", "side", "main~1" });
+        await Commit(git, "d.txt", "d\n", "side adds d");
+
+        Assert.True((await git.RebaseAsync("main")).Success);
+        Assert.Equal("side adds d\nmain edits a\nbase", await Log(git));
+        Assert.False((await git.GetOperationAsync()).InProgress);
+    }
+
+    [Fact(Timeout = 120_000)]
+    public async Task Rebase_continues_after_the_conflict_is_resolved_and_keeps_the_messages()
+    {
+        if (await DivergedAsync() is not { } git)
+        {
+            return;
+        }
+
+        await git.RunAsync(new[] { "switch", "-q", "feature" });
+        Assert.False((await git.RebaseAsync("main")).Success);
+
+        // Not resolved yet: continue refuses and the rebase waits.
+        Assert.False((await git.ContinueAsync(GitOperationKind.Rebase)).Success);
+        Assert.Equal(GitOperationKind.Rebase, (await git.GetOperationAsync()).Kind);
+
+        await Resolve(git, "main and feature\n");
+        var result = await git.ContinueAsync(GitOperationKind.Rebase);
+        Assert.True(result.Success, result.Message);
+
+        Assert.False((await git.GetOperationAsync()).InProgress);
+        Assert.Equal("feature adds c\nfeature adds b\nfeature edits a\nmain edits a\nbase", await Log(git));
+        Assert.Equal("main and feature\n", Text("a.txt"));
+        Assert.Equal("feature", (await git.GetStatusAsync()).Branch);
+    }
+
+    [Fact(Timeout = 120_000)]
+    public async Task Rebase_skip_drops_the_stopped_commit()
+    {
+        if (await DivergedAsync() is not { } git)
+        {
+            return;
+        }
+
+        await git.RunAsync(new[] { "switch", "-q", "feature" });
+        Assert.False((await git.RebaseAsync("main")).Success);
+
+        Assert.True((await git.SkipAsync(GitOperationKind.Rebase)).Success);
+        Assert.False((await git.GetOperationAsync()).InProgress);
+        Assert.Equal("feature adds c\nfeature adds b\nmain edits a\nbase", await Log(git));
+        Assert.Equal("main\n", Text("a.txt"));
+    }
+
+    [Fact]
+    public async Task Rebase_abort_brings_the_branch_back()
+    {
+        if (await DivergedAsync() is not { } git)
+        {
+            return;
+        }
+
+        await git.RunAsync(new[] { "switch", "-q", "feature" });
+        var before = await Head(git);
+        Assert.False((await git.RebaseAsync("main")).Success);
+
+        Assert.True((await git.AbortAsync(GitOperationKind.Rebase)).Success);
+        Assert.False((await git.GetOperationAsync()).InProgress);
+        Assert.Equal(before, await Head(git));
+        Assert.Equal("feature\n", Text("a.txt"));
+    }
+
+    [Fact]
+    public async Task Rebase_with_uncommitted_changes_needs_auto_stash()
+    {
+        if (await DivergedAsync() is not { } git)
+        {
+            return;
+        }
+
+        await git.RunAsync(new[] { "switch", "-q", "-c", "side", "main~1" });
+        await Commit(git, "d.txt", "d\n", "side adds d");
+        await File.WriteAllTextAsync(Path.Combine(Repo, "d.txt"), "d, not committed\n");
+
+        Assert.False((await git.RebaseAsync("main")).Success); // "You have unstaged changes"
+        Assert.True((await git.RebaseAsync("main", autoStash: true)).Success);
+        Assert.Equal("side adds d\nmain edits a\nbase", await Log(git));
+        Assert.Equal("d, not committed\n", Text("d.txt"));
+    }
+
+    [Fact(Timeout = 120_000)]
+    public async Task Merge_continues_with_gits_message_after_the_conflict()
+    {
+        if (await DivergedAsync() is not { } git)
+        {
+            return;
+        }
+
+        Assert.False((await git.MergeAsync("feature")).Success);
+        await Resolve(git, "both\n");
+
+        var result = await git.ContinueAsync(GitOperationKind.Merge);
+        Assert.True(result.Success, result.Message);
+        Assert.False((await git.GetOperationAsync()).InProgress);
+        Assert.Equal("Merge branch 'feature'", (await Log(git, "-1")).Split('\n')[0]);
+        Assert.Equal(await Head(git, "feature"), await Head(git, "HEAD^2"));
+    }
+
+    [Fact(Timeout = 120_000)]
+    public async Task Merge_commit_can_get_the_users_message()
+    {
+        if (await DivergedAsync() is not { } git)
+        {
+            return;
+        }
+
+        Assert.False((await git.MergeAsync("feature")).Success);
+        await Resolve(git, "both\n");
+
+        Assert.True((await git.ContinueAsync(GitOperationKind.Merge, "Bring the feature in\n\nKept both texts.")).Success);
+        Assert.Equal("Bring the feature in", (await Log(git, "-1")).Split('\n')[0]);
+        Assert.Equal(await Head(git, "feature"), await Head(git, "HEAD^2"));
+    }
+
+    [Fact]
+    public async Task Merge_without_conflicts_and_merge_abort()
+    {
+        if (await DivergedAsync() is not { } git)
+        {
+            return;
+        }
+
+        await git.RunAsync(new[] { "switch", "-q", "-c", "side", "main" });
+        await Commit(git, "d.txt", "d\n", "side adds d");
+        await git.RunAsync(new[] { "switch", "-q", "main" });
+        Assert.True((await git.MergeAsync("side")).Success); // fast-forward
+        Assert.Equal(await Head(git, "side"), await Head(git));
+
+        var before = await Head(git);
+        Assert.False((await git.MergeAsync("feature")).Success);
+        Assert.True((await git.AbortAsync(GitOperationKind.Merge)).Success);
+        Assert.Equal(before, await Head(git));
+        Assert.False((await git.GetOperationAsync()).InProgress);
+        Assert.False((await git.SkipAsync(GitOperationKind.Merge)).Success);
+    }
+
+    [Fact(Timeout = 120_000)]
+    public async Task Cherry_pick_of_several_commits_continues_with_the_rest()
+    {
+        if (await DivergedAsync() is not { } git)
+        {
+            return;
+        }
+
+        Assert.False((await git.RunAsync(new[] { "cherry-pick", "feature~1", "feature~2", "feature" })).Success);
+        await Resolve(git, "both\n");
+
+        var result = await git.ContinueAsync(GitOperationKind.CherryPick);
+        Assert.True(result.Success, result.Message);
+        Assert.False((await git.GetOperationAsync()).InProgress);
+        Assert.Equal("feature adds c\nfeature edits a\nfeature adds b\nmain edits a\nbase", await Log(git));
+    }
+
+    [Fact(Timeout = 120_000)]
+    public async Task Revert_continues_after_the_conflict()
+    {
+        if (await DivergedAsync() is not { } git)
+        {
+            return;
+        }
+
+        Assert.False((await git.RunAsync(new[] { "revert", "--no-edit", "main~1" })).Success);
+        Assert.True((await git.RunAsync(new[] { "rm", "-q", "a.txt" })).Success); // the revert of "base" deletes it
+
+        var result = await git.ContinueAsync(GitOperationKind.Revert);
+        Assert.True(result.Success, result.Message);
+        Assert.Equal("Revert \"base\"", (await Log(git, "-1")).Split('\n')[0]);
     }
 
     // ---------- git's files by hand ----------
