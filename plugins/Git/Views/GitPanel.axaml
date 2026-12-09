@@ -67,8 +67,8 @@
                 <Path Data="M 9.5,2.5 A 4.5,4.5 0 1 0 10,6 M 9.5,0 L 9.5,2.5 L 7,2.5" />
             </Button>
         </Grid>
-        <!-- Sync with the server and history -->
-        <StackPanel Grid.Row="1" x:Name="SyncRow" Orientation="Horizontal" Spacing="2" Margin="0,4,0,0">
+        <!-- Sync with the server and history: wraps to a second line when the island is narrow -->
+        <WrapPanel Grid.Row="1" x:Name="SyncRow" ItemSpacing="2" LineSpacing="2" Margin="0,4,0,0">
             <Button Classes="flat small" Content="↓ Pull" Click="OnPullClick"
                     ToolTip.Tip="{l:T 'git.pull.tip', 'Get new commits from the server into the current branch (git pull)'}" />
             <Button Classes="flat small" Content="↑ Push" Click="OnPushClick"
@@ -79,7 +79,7 @@
                     ToolTip.Tip="{l:T 'git.history.tip', 'Graph of commits and branches'}" />
             <Button x:Name="StashButton" Classes="flat small" Content="{l:T 'git.stash', 'Stash ▾'}" Click="OnStashClick"
                     ToolTip.Tip="{l:T 'git.stash.tip', 'Put the changes aside and bring them back later (git stash)'}" />
-        </StackPanel>
+        </WrapPanel>
         <StackPanel Grid.Row="2" Spacing="6" Margin="2,6">
             <TextBlock x:Name="GitMessage" Classes="caption" TextWrapping="Wrap" />
             <Button x:Name="TrustFolderButton" Classes="primary" Content="{l:T 'git.trust', 'Trust This Folder'}" IsVisible="False"
