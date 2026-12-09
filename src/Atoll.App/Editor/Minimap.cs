@@ -26,6 +26,7 @@ public sealed class Minimap : Control
     private TextDocument? _document;
     private ScrollViewer? _scroll;
     private bool _dragging;
+    private double _grab;
     private readonly List<(int Start, Color? Color)> _lineColors = new();
 
     /// <summary>The token colors of a line (index from 0); false: draw it in the text color. Set by the editor's highlighter.</summary>
@@ -66,20 +67,53 @@ public sealed class Minimap : Control
 
     private void OnTextChanged(object? sender, EventArgs e) => InvalidateVisual();
 
-    /// <summary>How far the minimap itself is scrolled: in step with the code when the file is taller than it.</summary>
-    private double MiniScroll(int lines)
+    /// <summary>The code's scroll position and range, from its TextView (in step with what is drawn, folding and wrapping included).</summary>
+    private (double Scroll, double Viewport, double Range)? Metrics()
     {
         if (_editor is null)
         {
-            return 0;
+            return null;
         }
 
-        var content = lines * LineHeight;
-        var room = content - Bounds.Height;
-        var range = _editor.ExtentHeight - _editor.ViewportHeight;
-        return room > 0 && range > 0 ? Math.Clamp(_editor.VerticalOffset / range, 0, 1) * room : 0;
+        var view = _editor.TextArea.TextView;
+        var viewport = view.Bounds.Height;
+        return (view.ScrollOffset.Y, viewport, Math.Max(0, view.DocumentHeight - viewport));
     }
 
+    /// <summary>How far the minimap itself is scrolled: in step with the code when the file is taller than it.</summary>
+    private double MiniScroll(int lines)
+    {
+        var room = lines * LineHeight - Bounds.Height;
+        return room > 0 && Metrics() is { Range: > 0 } m ? Math.Clamp(m.Scroll / m.Range, 0, 1) * room : 0;
+    }
+
+    /// <summary>The line (from 1, with the scrolled-away fraction) at a vertical position of the code.</summary>
+    private double LineAt(double visualTop)
+    {
+        var view = _editor!.TextArea.TextView;
+        var line = view.GetDocumentLineByVisualTop(Math.Max(0, visualTop));
+        if (line is null)
+        {
+            return 1;
+        }
+
+        var top = view.GetVisualTopByDocumentLine(line.LineNumber);
+        var height = view.DefaultLineHeight;
+        return line.LineNumber + (height > 0 ? Math.Clamp((visualTop - top) / height, 0, 1) : 0);
+    }
+
+    /// <summary>The box of the code on screen, in the minimap's coordinates.</summary>
+    private (double Top, double Height)? ViewportBox(int lines, double miniScroll)
+    {
+        if (Metrics() is not { } m)
+        {
+            return null;
+        }
+
+        var first = LineAt(m.Scroll);
+        var last = Math.Min(LineAt(m.Scroll + m.Viewport), lines + 1);
+        return ((first - 1) * LineHeight - miniScroll, Math.Max((last - first) * LineHeight, 6));
+    }
     public override void Render(DrawingContext context)
     {
         // Transparent, but there: the whole strip takes clicks.
@@ -166,16 +200,12 @@ public sealed class Minimap : Control
             context.DrawGeometry(new SolidColorBrush(color, 0.6), null, geometry);
         }
         // The part of the file on screen.
-        var lineHeight = _editor.TextArea.TextView.DefaultLineHeight;
-        if (lineHeight > 0)
+        if (ViewportBox(lines, miniScroll) is { } box)
         {
-            var top = _editor.VerticalOffset / lineHeight * LineHeight - miniScroll;
-            var height = Math.Max(_editor.ViewportHeight / lineHeight * LineHeight, 6);
             context.FillRectangle(new SolidColorBrush(ink, IsPointerOver || _dragging ? 0.16 : 0.09),
-                new Rect(0, top, Bounds.Width, height));
+                new Rect(0, box.Top, Bounds.Width, box.Height));
         }
     }
-
     private static void Block(StreamGeometryContext figure, int from, int to, double y)
     {
         var x1 = from * CharWidth;
@@ -205,14 +235,19 @@ public sealed class Minimap : Control
     protected override void OnPointerPressed(PointerPressedEventArgs e)
     {
         base.OnPointerPressed(e);
-        if (!e.GetCurrentPoint(this).Properties.IsLeftButtonPressed)
+        if (!e.GetCurrentPoint(this).Properties.IsLeftButtonPressed || _document is null)
         {
             return;
         }
 
+        // Like a scroll bar's thumb: grabbed, the box stays under the pointer; a click beside it centers it there.
+        var y = e.GetPosition(this).Y;
+        var lines = _document.LineCount;
+        var box = ViewportBox(lines, MiniScroll(lines));
+        _grab = box is { } b && y >= b.Top && y <= b.Top + b.Height ? y - b.Top : (box?.Height ?? 0) / 2;
         _dragging = true;
         e.Pointer.Capture(this);
-        ScrollTo(e.GetPosition(this).Y);
+        ScrollBoxTo(y - _grab);
         e.Handled = true;
     }
 
@@ -221,7 +256,7 @@ public sealed class Minimap : Control
         base.OnPointerMoved(e);
         if (_dragging)
         {
-            ScrollTo(e.GetPosition(this).Y);
+            ScrollBoxTo(e.GetPosition(this).Y - _grab);
         }
     }
 
@@ -233,39 +268,33 @@ public sealed class Minimap : Control
         InvalidateVisual();
     }
 
-    /// <summary>Puts the line under the pointer in the middle of the code.</summary>
-    private void ScrollTo(double y)
+    /// <summary>Scrolls the code so that the box's top comes to <paramref name="top"/> in the minimap.</summary>
+    private void ScrollBoxTo(double top)
     {
-        if (_editor is null || _document is null)
-        {
-            return;
-        }
-
-        var lineHeight = _editor.TextArea.TextView.DefaultLineHeight;
-        var range = _editor.ExtentHeight - _editor.ViewportHeight;
-        if (lineHeight <= 0 || range <= 0)
+        if (_editor is null || _document is null || Metrics() is not { Range: > 0 } m)
         {
             return;
         }
 
         var lines = _document.LineCount;
+        var view = _editor.TextArea.TextView;
         double offset;
         if (lines * LineHeight > Bounds.Height)
         {
-            // The minimap scrolls too: the pointer's share of the strip is the share of the file.
-            offset = Math.Clamp(y / Bounds.Height, 0, 1) * range;
+            // The minimap scrolls too: the box moves over the free height of the strip as the code goes from top to end.
+            var free = Bounds.Height - (ViewportBox(lines, MiniScroll(lines))?.Height ?? 0);
+            offset = free > 0 ? Math.Clamp(top / free, 0, 1) * m.Range : 0;
         }
         else
         {
-            var line = (y + MiniScroll(lines)) / LineHeight;
-            offset = line * lineHeight - _editor.ViewportHeight / 2;
+            var line = Math.Clamp((int)Math.Round(top / LineHeight) + 1, 1, lines);
+            offset = view.GetVisualTopByDocumentLine(line);
         }
 
         // Not ScrollToVerticalOffset: in AvaloniaEdit 12 it only applies the template.
         _scroll ??= _editor.FindDescendantOfType<ScrollViewer>();
         if (_scroll is not null)
         {
-            _scroll.Offset = new Vector(_scroll.Offset.X, Math.Clamp(offset, 0, range));
+            _scroll.Offset = new Vector(_scroll.Offset.X, Math.Clamp(offset, 0, m.Range));
         }
-    }
-}
+    }}

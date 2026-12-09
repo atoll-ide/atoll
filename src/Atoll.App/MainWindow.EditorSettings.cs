@@ -62,6 +62,10 @@ public partial class MainWindow
         if (_view.Minimap is { } minimap)
         {
             minimap.IsVisible = prefs.Minimap;
+            // One position marker, not two that disagree: with the minimap it is the scroll bar (the wheel still scrolls).
+            Editor.VerticalScrollBarVisibility = prefs.Minimap
+                ? Avalonia.Controls.Primitives.ScrollBarVisibility.Hidden
+                : Avalonia.Controls.Primitives.ScrollBarVisibility.Auto;
         }
         Editor.Options.ShowColumnRulers = prefs.Ruler > 0;
         if (prefs.Ruler > 0)
