@@ -43,6 +43,9 @@ public sealed class EditorSettings
 
     public bool HighlightCurrentLine { get; set; } = true;
 
+    /// <summary>The small picture of the file to the right of the code.</summary>
+    public bool Minimap { get; set; } = true;
+
     /// <summary>Column of the vertical ruler; 0 — none.</summary>
     public int Ruler { get; set; }
 

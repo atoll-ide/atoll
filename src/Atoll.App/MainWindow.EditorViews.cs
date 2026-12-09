@@ -42,8 +42,19 @@ public partial class MainWindow
     private EditorView CreateEditorView(TextEditor editor, Canvas overlay)
     {
         var view = new EditorView(editor, overlay);
+        if (editor.Parent is Panel panel && System.Linq.Enumerable.FirstOrDefault(System.Linq.Enumerable.OfType<Minimap>(panel.Children)) is { } minimap)
+        {
+            view.Minimap = minimap;
+            minimap.Attach(editor);
+        }
+
         view.Highlighter = new SyntaxHighlighter(editor);
         view.Highlighter.ThemeApplied += ApplyEditorBrushes;
+        if (view.Minimap is { } colored)
+        {
+            colored.LineColors = view.Highlighter.LineColors;
+            view.Highlighter.ThemeApplied += colored.InvalidateVisual;
+        }
         view.Highlighter.Error += ex => StatusText.Text = L.T("status.highlightError", "Highlighting error: {0}", ex.Message);
 
         view.Completion = new CodeCompletionController(editor, CodeCompletionPopup, CodeCompletionList, _editorService,

@@ -59,6 +59,10 @@ public partial class MainWindow
         Editor.Options.ShowSpaces = prefs.ShowWhitespace;
         Editor.Options.ShowTabs = prefs.ShowWhitespace;
         Editor.Options.HighlightCurrentLine = prefs.HighlightCurrentLine;
+        if (_view.Minimap is { } minimap)
+        {
+            minimap.IsVisible = prefs.Minimap;
+        }
         Editor.Options.ShowColumnRulers = prefs.Ruler > 0;
         if (prefs.Ruler > 0)
         {

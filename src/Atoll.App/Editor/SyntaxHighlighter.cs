@@ -237,6 +237,62 @@ public sealed class SyntaxHighlighter
         }
     }
 
+    private readonly Dictionary<string, Avalonia.Media.Color?> _scopeColors = new(StringComparer.Ordinal);
+
+    /// <summary>
+    /// The colors of a line for the minimap: where each token starts (column) and its theme color (null: the text
+    /// color). False when the file is not highlighted or the line is not tokenized yet. Colors are remembered per
+    /// scope list, so scrolling does not match the theme again.
+    /// </summary>
+    public bool LineColors(int lineIndex, List<(int Start, Avalonia.Media.Color? Color)> into)
+    {
+        into.Clear();
+        try
+        {
+            if (_colors is null || _installation?.EditorModel is not { } model || model.Get(lineIndex)?.Tokens is not { Count: > 0 } tokens)
+            {
+                return false;
+            }
+
+            if (_codeRegistry is null)
+            {
+                _codeRegistry = new Registry(new PluginGrammars(Options, _languages));
+                _codeRegistry.SetTheme(BuildTheme(_colors));
+                _codeGrammars.Clear();
+                _scopeColors.Clear();
+            }
+
+            var theme = _codeRegistry.GetTheme();
+            foreach (var token in tokens)
+            {
+                var key = string.Join('|', token.Scopes);
+                if (!_scopeColors.TryGetValue(key, out var color))
+                {
+                    color = null;
+                    foreach (var rule in theme.Match(token.Scopes))
+                    {
+                        if (rule.foreground > 0)
+                        {
+                            color = Avalonia.Media.Color.TryParse(theme.GetColor(rule.foreground), out var parsed) ? parsed : null;
+                            break;
+                        }
+                    }
+
+                    _scopeColors[key] = color;
+                }
+
+                into.Add((token.StartIndex, color));
+            }
+
+            return true;
+        }
+        catch (Exception)
+        {
+            into.Clear();
+            return false; // the model changes under us while typing: plain blocks this time
+        }
+    }
+
     /// <summary>
     /// TextMate scopes of the character before <paramref name="offset"/> (outermost first), or
     /// empty when the file is not highlighted or its line is not tokenized yet.

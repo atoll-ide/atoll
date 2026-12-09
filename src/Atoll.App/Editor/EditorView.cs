@@ -50,6 +50,9 @@ public sealed class EditorView
 
     public Border Bulb { get; set; } = null!;
 
+    /// <summary>The picture of the file to the right of the code (null if the editor has none).</summary>
+    public Minimap? Minimap { get; set; }
+
     public FoldingManager? Folding { get; set; }
     public EditorTab? FoldingTab { get; set; }
     public ChevronFoldingMargin? FoldingMargin { get; set; }

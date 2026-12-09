@@ -215,6 +215,8 @@
   "editorPage.indent.tabs": "Табуляция",
   "editorPage.indent.width": "Ширина",
   "editorPage.intro": "Применяется сразу. Отступы, найденные в самом файле, важнее отступов по умолчанию.",
+  "editorPage.minimap": "Миникарта",
+  "editorPage.minimap.hint": "Уменьшенный вид файла справа от кода; щелчок или перетаскивание прокручивает.",
   "editorPage.off": "Выключено",
   "editorPage.on": "Включено",
   "editorPage.ruler": "Линейка",

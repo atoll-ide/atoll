@@ -70,6 +70,9 @@
 
             <!-- The code and, for a file with a pane, the pane next to it (columns 1-2 are empty without one) -->
             <Grid x:Name="CodeGrid" ColumnDefinitions="*,0,0" IsVisible="False">
+            <!-- The code and its minimap on the right (Editor/Minimap.cs; Settings → Editor) -->
+            <DockPanel>
+            <ed:Minimap x:Name="Minimap" DockPanel.Dock="Right" Margin="0,8,6,4" />
             <ae:TextEditor x:Name="Editor"
                            Margin="0,8,4,4"
                            ShowLineNumbers="True"
@@ -80,6 +83,7 @@
                            HorizontalScrollBarVisibility="Auto"
                            VerticalScrollBarVisibility="Auto"
                            WordWrap="False" />
+            </DockPanel>
 
             <!-- Over the code: the light bulb of quick fixes -->
             <Canvas x:Name="Overlay" ClipToBounds="True" />
