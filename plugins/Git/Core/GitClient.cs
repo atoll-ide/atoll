@@ -184,6 +184,93 @@ public sealed class GitClient
     public Task<GitResult> DeleteBranchAsync(string name, bool force, CancellationToken cancellationToken = default) =>
         RunAsync(new[] { "branch", force ? "-D" : "-d", name }, cancellationToken);
 
+    // ---------- Stash ----------
+
+    /// <summary>Saved changes, the newest first (stash@{0}).</summary>
+    public async Task<List<GitStash>> GetStashesAsync(CancellationToken cancellationToken = default)
+    {
+        var result = await RunAsync(new[] { "stash", "list", "--format=%gd%x1f%gs%x1f%ct" }, cancellationToken);
+        return result.Success ? GitHistoryParser.ParseStashes(result.Output) : new List<GitStash>();
+    }
+
+    /// <summary>Puts the uncommitted changes (new files too) aside and leaves a clean working folder.</summary>
+    public Task<GitResult> StashAsync(string? message, CancellationToken cancellationToken = default)
+    {
+        var args = new List<string> { "stash", "push", "--include-untracked" };
+        if (!string.IsNullOrWhiteSpace(message))
+        {
+            args.Add("-m");
+            args.Add(message.Trim());
+        }
+
+        return RunAsync(args.ToArray(), cancellationToken);
+    }
+
+    /// <summary>Brings saved changes back; <paramref name="drop"/> removes them from the list if that went well (pop).</summary>
+    public Task<GitResult> ApplyStashAsync(string stash, bool drop, CancellationToken cancellationToken = default) =>
+        RunAsync(new[] { "stash", drop ? "pop" : "apply", stash }, cancellationToken);
+
+    public Task<GitResult> DropStashAsync(string stash, CancellationToken cancellationToken = default) =>
+        RunAsync(new[] { "stash", "drop", stash }, cancellationToken);
+
+    /// <summary>What a stash holds, as a diff (tracked files; new files are listed by git show -u from git 2.32).</summary>
+    public async Task<string> GetStashDiffAsync(string stash, CancellationToken cancellationToken = default)
+    {
+        var result = await RunAsync(new[] { "stash", "show", "-p", "--include-untracked", stash }, cancellationToken);
+        if (!result.Success)
+        {
+            result = await RunAsync(new[] { "stash", "show", "-p", stash }, cancellationToken); // an older git
+        }
+
+        return result.Success ? result.Output : throw new InvalidOperationException(result.Message);
+    }
+
+    // ---------- Comparing branches ----------
+
+    /// <summary>
+    /// The current branch against another: commits only in each of them (by the merge base), the commits the other
+    /// one would bring, and the files that differ between their tips.
+    /// </summary>
+    public async Task<GitBranchComparison> CompareWithAsync(string other, CancellationToken cancellationToken = default)
+    {
+        var counts = await RunAsync(new[] { "rev-list", "--left-right", "--count", $"HEAD...{other}" }, cancellationToken);
+        if (!counts.Success)
+        {
+            throw new InvalidOperationException(counts.Message);
+        }
+
+        var parts = counts.Output.Split(new[] { '\t', ' ' }, StringSplitOptions.RemoveEmptyEntries);
+        var ahead = parts.Length > 0 && int.TryParse(parts[0], out var a) ? a : 0;
+        var behind = parts.Length > 1 && int.TryParse(parts[1], out var b) ? b : 0;
+
+        var log = await RunAsync(new[] { "log", "--decorate=full", $"--format={GitHistoryParser.LogFormat}", "-n200", $"HEAD..{other}" }, cancellationToken);
+        var files = await RunAsync(new[] { "diff", "--name-status", "-z", "-M", "HEAD", other }, cancellationToken);
+        if (!files.Success)
+        {
+            throw new InvalidOperationException(files.Message);
+        }
+
+        return new GitBranchComparison(other, ahead, behind,
+            log.Success ? GitHistoryParser.ParseLog(log.Output) : new List<GitCommit>(),
+            GitHistoryParser.ParseNameStatus(files.Output));
+    }
+
+    /// <summary>The diff of one file between the current branch and another (as the other one has it).</summary>
+    public async Task<string> GetBranchFileDiffAsync(string other, GitCommitFile file, CancellationToken cancellationToken = default)
+    {
+        var paths = file.OldPath is null ? new[] { file.Path } : new[] { file.OldPath, file.Path };
+        var result = await RunAsync(new[] { "diff", "-M", "HEAD", other, "--" }.Concat(paths).ToArray(), cancellationToken);
+        return result.Success ? result.Output : throw new InvalidOperationException(result.Message);
+    }
+
+    /// <summary>Applies one commit on top of the current branch. A conflict stops it: resolve, stage, commit.</summary>
+    public Task<GitResult> CherryPickAsync(string hash, CancellationToken cancellationToken = default) =>
+        RunAsync(new[] { "cherry-pick", hash }, cancellationToken);
+
+    /// <summary>Gives up a cherry-pick stopped on conflicts: the branch and files go back to how they were.</summary>
+    public Task<GitResult> AbortCherryPickAsync(CancellationToken cancellationToken = default) =>
+        RunAsync(new[] { "cherry-pick", "--abort" }, cancellationToken);
+
     // ---------- Sync with the server ----------
 
     public Task<GitResult> FetchAsync(CancellationToken cancellationToken = default) =>

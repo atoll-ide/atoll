@@ -41,7 +41,14 @@
                      ScrollViewer.HorizontalScrollBarVisibility="Disabled">
                 <ListBox.ItemTemplate>
                     <DataTemplate x:DataType="git:CommitRow">
-                        <Grid ColumnDefinitions="Auto,*,150,130" Height="26">
+                        <Grid ColumnDefinitions="Auto,*,150,130" Height="26" Background="Transparent">
+                            <Grid.ContextMenu>
+                                <ContextMenu>
+                                    <MenuItem Header="{l:T 'git.cherryPick.menu', 'Cherry-pick into the Current Branch…'}"
+                                              Click="OnCherryPickClick" />
+                                    <MenuItem Header="{l:T 'git.history.copyHash', 'Copy Hash'}" Click="OnRowCopyHashClick" />
+                                </ContextMenu>
+                            </Grid.ContextMenu>
                             <ui:GraphCell Height="26" />
                             <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6" Margin="4,0"
                                         ClipToBounds="True">

@@ -44,6 +44,15 @@ public sealed record GitBranch(
 /// <summary>A file changed by a commit. Status: A, M, D, R (renamed), C (copied), T (type changed).</summary>
 public sealed record GitCommitFile(char Status, string Path, string? OldPath);
 
+/// <summary>Saved changes: "stash@{0}", the message git keeps ("On main: my work" / "WIP on main: …") and when.</summary>
+public sealed record GitStash(string Ref, string Message, DateTimeOffset Time);
+
+/// <summary>
+/// The current branch against <see cref="Other"/>: commits only in the current one (<see cref="Ahead"/>) and only
+/// in the other (<see cref="Behind"/>, listed in <see cref="Incoming"/>), and the files that differ.
+/// </summary>
+public sealed record GitBranchComparison(string Other, int Ahead, int Behind, IReadOnlyList<GitCommit> Incoming, IReadOnlyList<GitCommitFile> Files);
+
 public sealed record GitCommitDetails(
     string Hash,
     string Author,
@@ -188,6 +197,25 @@ public static class GitHistoryParser
         }
 
         return (ahead, behind, false);
+    }
+
+    /// <summary>"git stash list --format=%gd%x1f%gs%x1f%ct": one stash per line.</summary>
+    public static List<GitStash> ParseStashes(string output)
+    {
+        var result = new List<GitStash>();
+        foreach (var line in output.Split('\n', StringSplitOptions.RemoveEmptyEntries))
+        {
+            var f = line.TrimEnd('\r').Split(Field);
+            if (f.Length < 3 || !f[0].StartsWith("stash@{", StringComparison.Ordinal))
+            {
+                continue;
+            }
+
+            var time = long.TryParse(f[2], out var unix) ? DateTimeOffset.FromUnixTimeSeconds(unix) : DateTimeOffset.MinValue;
+            result.Add(new GitStash(f[0], f[1], time));
+        }
+
+        return result;
     }
 
     /// <summary>Parses <c>git diff-tree -r --name-status -z -M</c>: "M\0path\0R100\0old\0new\0".</summary>

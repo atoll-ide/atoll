@@ -25,6 +25,7 @@
                                             <Grid.ContextMenu>
                                                 <ContextMenu>
                                                     <MenuItem Header="{l:T 'git.branches.switch', 'Switch'}" Click="OnBranchSwitchClick" />
+                                                    <MenuItem Header="{l:T 'git.branches.compare', 'Compare with the Current Branch'}" Click="OnBranchCompareClick" />
                                                     <MenuItem Header="{l:T 'git.branches.rename', 'Rename…'}" Click="OnBranchRenameClick"
                                                               IsEnabled="{Binding CanEdit}" />
                                                     <MenuItem Header="{l:T 'git.branches.delete', 'Delete'}" Click="OnBranchDeleteClick"
@@ -53,7 +54,7 @@
                                         Click="OnCreateBranchClick" />
                             </Grid>
                             <TextBlock Classes="caption" TextWrapping="Wrap"
-                                       Text="{l:T 'git.branches.hint', 'Click — switch. Right click — rename or delete.'}" />
+                                       Text="{l:T 'git.branches.hint', 'Click — switch. Right click — compare, rename or delete.'}" />
                         </StackPanel>
                     </Flyout>
                 </Button.Flyout>
@@ -76,6 +77,8 @@
                     ToolTip.Tip="{l:T 'git.fetch.tip', 'Find out what is new on the server without changing anything here (git fetch)'}" />
             <Button Classes="flat small" Content="{l:T 'git.history', 'History'}" Click="OnShowHistoryClick"
                     ToolTip.Tip="{l:T 'git.history.tip', 'Graph of commits and branches'}" />
+            <Button x:Name="StashButton" Classes="flat small" Content="{l:T 'git.stash', 'Stash ▾'}" Click="OnStashClick"
+                    ToolTip.Tip="{l:T 'git.stash.tip', 'Put the changes aside and bring them back later (git stash)'}" />
         </StackPanel>
         <StackPanel Grid.Row="2" Spacing="6" Margin="2,6">
             <TextBlock x:Name="GitMessage" Classes="caption" TextWrapping="Wrap" />

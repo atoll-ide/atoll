@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Threading.Tasks;
 using Avalonia.Input;
 using GitPlugin.Core;
@@ -83,6 +84,7 @@ public sealed class GitPluginEntry : IIdePlugin
         Command("git.pull", L.T("git.command.pull", "Git: Pull — Get Changes"), null, () => _ = SyncAsync("pull"));
         Command("git.push", L.T("git.command.push", "Git: Push — Send Commits"), null, () => _ = SyncAsync("push"));
         Command("git.fetch", L.T("git.command.fetch", "Git: Fetch — Check the Server"), null, () => _ = SyncAsync("fetch"));
+        Command("git.stash", L.T("git.command.stash", "Git: Stash the Changes"), null, () => _ = StashAsync());
         Command("git.blame", L.T("git.command.blame", "Git: Line Authors (Blame) — Show or Hide"), null, () => _ = _gutter?.ToggleBlameAsync());
 
         _marks = new TreeMarksProvider(this);
@@ -246,6 +248,164 @@ public sealed class GitPluginEntry : IIdePlugin
         }
 
         await RefreshHistoryIfOpenAsync();
+    }
+
+    /// <summary>
+    /// Stash, cherry-pick and the like change files on disk: unsaved edits would be left out or overwritten.
+    /// Says so and returns false when something is unsaved.
+    /// </summary>
+    private bool AllSaved()
+    {
+        if (!Host.HasUnsavedFiles)
+        {
+            return true;
+        }
+
+        var text = L.T("git.saveFirstFiles", "Save the files first: this changes them on disk");
+        _panel?.SetMessage(text);
+        Host.SetStatus(text);
+        return false;
+    }
+
+    /// <summary>After a command that rewrote files: the tab, the history and the open files follow.</summary>
+    private async Task AfterFilesChangedAsync(GitResult result, string successText)
+    {
+        await AfterGitChangeAsync(result, successText);
+        if (IsActive)
+        {
+            await Host.ReloadOpenFilesFromDiskAsync();
+        }
+    }
+
+    // ---------- Stash ----------
+
+    internal async Task StashAsync()
+    {
+        if (Git is not { } git || !AllSaved())
+        {
+            return;
+        }
+
+        if ((await git.GetStatusAsync()).Changes.Count == 0)
+        {
+            var nothing = L.T("git.stash.nothing", "Nothing to put aside: no changes");
+            _panel?.SetMessage(nothing);
+            Host.SetStatus(nothing);
+            return;
+        }
+
+        var message = await new Atoll.Sdk.UI.InputDialog(L.T("git.stash.title", "Stash the Changes"),
+                L.T("git.stash.prompt", "All changes, new files too, are put aside and the folder is left as in the last commit. A note to find them later (optional):"),
+                "", L.T("git.stash.button", "Stash")) { AllowEmpty = true }
+            .ShowDialog<string?>(Host.Window);
+        if (message is null)
+        {
+            return; // cancelled
+        }
+
+        await AfterFilesChangedAsync(await git.StashAsync(message), L.T("git.stash.done", "Changes put aside. Bring them back from “Stash ▾”."));
+    }
+
+    internal async Task ApplyStashAsync(GitStash stash, bool drop)
+    {
+        if (Git is not { } git || !AllSaved())
+        {
+            return;
+        }
+
+        await AfterFilesChangedAsync(await git.ApplyStashAsync(stash.Ref, drop), L.T("git.stash.applied", "Changes brought back: {0}", stash.Message));
+    }
+
+    internal async Task DropStashAsync(GitStash stash)
+    {
+        if (Git is not { } git)
+        {
+            return;
+        }
+
+        var confirm = await new Atoll.Sdk.UI.ConfirmDialog(L.T("git.stash.dropTitle", "Delete the Saved Changes?"),
+                L.T("git.stash.dropText", "“{0}” will be deleted and cannot be brought back.", stash.Message),
+                saveText: L.T("git.stash.dropButton", "Delete"), discardText: null)
+            .ShowDialog<Atoll.Sdk.UI.ConfirmResult>(Host.Window);
+        if (confirm == Atoll.Sdk.UI.ConfirmResult.Save)
+        {
+            await AfterGitChangeAsync(await git.DropStashAsync(stash.Ref), L.T("git.stash.dropped", "Saved changes deleted"));
+        }
+    }
+
+    // ---------- Comparing branches and cherry-pick ----------
+
+    internal async Task OpenComparisonAsync(string branch)
+    {
+        if (Git is null)
+        {
+            return;
+        }
+
+        var view = new CompareView { Owner = this, Branch = branch };
+        Host.OpenView($"git.compare:{branch}", L.T("git.compare.title", "Compare: {0}", branch), view);
+        await view.LoadAsync();
+    }
+
+    /// <summary>Applies one commit of another branch on top of the current one, after asking.</summary>
+    internal async Task CherryPickAsync(GitCommit commit)
+    {
+        if (Git is not { } git)
+        {
+            return;
+        }
+
+        if (commit.Parents.Count > 1)
+        {
+            Host.SetStatus(L.T("git.cherryPick.merge", "A merge commit cannot be cherry-picked here: pick the commits it brought instead"));
+            return;
+        }
+
+        if (!AllSaved())
+        {
+            return;
+        }
+
+        var branch = Status?.Branch ?? (await git.GetStatusAsync()).Branch ?? "HEAD";
+        var window = Host.Window;
+        var confirm = await new Atoll.Sdk.UI.ConfirmDialog(L.T("git.cherryPick.title", "Cherry-pick the Commit?"),
+                L.T("git.cherryPick.text", "Apply “{0}” ({1}) on top of the branch {2} as a new commit?", commit.Subject, commit.ShortHash, branch),
+                saveText: L.T("git.cherryPick.button", "Cherry-pick"), discardText: null)
+            .ShowDialog<Atoll.Sdk.UI.ConfirmResult>(window);
+        if (confirm != Atoll.Sdk.UI.ConfirmResult.Save)
+        {
+            return;
+        }
+
+        var result = await git.CherryPickAsync(commit.Hash);
+        if (result.Success)
+        {
+            await AfterFilesChangedAsync(result, L.T("git.cherryPick.done", "Commit {0} applied to {1}", commit.ShortHash, branch));
+            return;
+        }
+
+        var status = await git.GetStatusAsync();
+        if (!status.Changes.Any(c => c.IsConflict))
+        {
+            await AfterGitChangeAsync(result, ""); // an error: git's message goes to the Git tab
+            Host.SetStatus(result.Message);
+            return;
+        }
+
+        await Host.ReloadOpenFilesFromDiskAsync();
+        var choice = await new Atoll.Sdk.UI.ConfirmDialog(L.T("git.cherryPick.conflictTitle", "The Cherry-pick Has Conflicts"),
+                L.T("git.cherryPick.conflictText", "The commit touches lines that {0} changed too. Resolve the conflicts in the Git tab and commit, or undo the cherry-pick.", branch),
+                saveText: L.T("git.cherryPick.resolve", "Resolve"), discardText: L.T("git.cherryPick.abort", "Undo the Cherry-pick"))
+            .ShowDialog<Atoll.Sdk.UI.ConfirmResult>(window);
+        if (choice == Atoll.Sdk.UI.ConfirmResult.Discard)
+        {
+            await AfterFilesChangedAsync(await git.AbortCherryPickAsync(), L.T("git.cherryPick.aborted", "Cherry-pick undone"));
+            return;
+        }
+
+        Show();
+        await AfterGitChangeAsync(result, "");
+        _panel?.SetMessage(L.T("git.cherryPick.resolveHint", "Resolve the conflicts, mark the files resolved (✓) and commit."));
     }
 
     // ---------- Fetch / pull / push ----------

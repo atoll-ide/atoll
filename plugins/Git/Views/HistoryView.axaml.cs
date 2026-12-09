@@ -202,10 +202,34 @@ public partial class HistoryView : UserControl
 
     private void OnCopyHashClick(object? sender, RoutedEventArgs e)
     {
-        if (_selectedCommit is { } commit && TopLevel.GetTopLevel(this)?.Clipboard is { } clipboard)
+        if (_selectedCommit is { } commit)
         {
-            _ = clipboard.SetTextAsync(commit.Hash);
-            HistoryStatus.Text = L.T("git.history.hashCopied", "Hash copied: {0}", commit.Hash[..7]);
+            CopyHash(commit.Hash);
+        }
+    }
+
+    private void OnRowCopyHashClick(object? sender, RoutedEventArgs e)
+    {
+        if ((sender as Control)?.DataContext is CommitRow row)
+        {
+            CopyHash(row.Commit.Hash);
+        }
+    }
+
+    private void CopyHash(string hash)
+    {
+        if (TopLevel.GetTopLevel(this)?.Clipboard is { } clipboard)
+        {
+            _ = clipboard.SetTextAsync(hash);
+            HistoryStatus.Text = L.T("git.history.hashCopied", "Hash copied: {0}", hash[..7]);
+        }
+    }
+
+    private void OnCherryPickClick(object? sender, RoutedEventArgs e)
+    {
+        if ((sender as Control)?.DataContext is CommitRow row)
+        {
+            _ = Owner.CherryPickAsync(row.Commit);
         }
     }
 }

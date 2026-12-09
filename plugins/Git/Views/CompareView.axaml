@@ -1,0 +1,66 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:l="using:Atoll.Sdk.UI"
+             xmlns:git="using:GitPlugin.Rows"
+             x:Class="GitPlugin.Views.CompareView">
+    <!-- "Compare: <branch>" tab: the current branch against another one -->
+    <Grid RowDefinitions="Auto,*" Margin="8,6,8,4">
+        <Grid ColumnDefinitions="*,Auto" Margin="0,0,0,8">
+            <StackPanel Spacing="2">
+                <TextBlock x:Name="Title" FontWeight="SemiBold" FontSize="14" TextTrimming="CharacterEllipsis" />
+                <TextBlock x:Name="Summary" Classes="caption" TextWrapping="Wrap" />
+            </StackPanel>
+            <Button Grid.Column="1" Classes="flat small" Content="{l:T 'git.refresh', 'Refresh'}" Click="OnRefreshClick"
+                    VerticalAlignment="Top" />
+        </Grid>
+
+        <Grid Grid.Row="1" ColumnDefinitions="*,4,*">
+            <Grid RowDefinitions="Auto,*">
+                <TextBlock x:Name="CommitsHeader" Classes="header" Margin="0,0,0,6" />
+                <ListBox Grid.Row="1" x:Name="CommitList" Classes="tree"
+                         ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+                    <ListBox.ItemTemplate>
+                        <DataTemplate x:DataType="git:CommitRow">
+                            <Grid ColumnDefinitions="64,*,Auto" Height="26" Background="Transparent">
+                                <Grid.ContextMenu>
+                                    <ContextMenu>
+                                        <MenuItem Header="{l:T 'git.cherryPick.menu', 'Cherry-pick into the Current Branch…'}"
+                                                  Click="OnCherryPickClick" />
+                                    </ContextMenu>
+                                </Grid.ContextMenu>
+                                <TextBlock Text="{Binding ShortHash}" Classes="caption" VerticalAlignment="Center"
+                                           FontFamily="Cascadia Code,Consolas,Courier New" />
+                                <TextBlock Grid.Column="1" Text="{Binding Subject}" VerticalAlignment="Center"
+                                           TextTrimming="CharacterEllipsis" />
+                                <TextBlock Grid.Column="2" Text="{Binding Author}" Classes="caption"
+                                           VerticalAlignment="Center" Margin="8,0,4,0" />
+                            </Grid>
+                        </DataTemplate>
+                    </ListBox.ItemTemplate>
+                </ListBox>
+            </Grid>
+
+            <GridSplitter Grid.Column="1" Background="Transparent" ResizeDirection="Columns" />
+
+            <Grid Grid.Column="2" RowDefinitions="Auto,*">
+                <TextBlock x:Name="FilesHeader" Classes="header" Margin="0,0,0,6" />
+                <ListBox Grid.Row="1" x:Name="FileList" Classes="tree"
+                         ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+                    <ListBox.ItemTemplate>
+                        <DataTemplate x:DataType="git:CommitFileRow">
+                            <StackPanel Orientation="Horizontal" Spacing="6" Height="24"
+                                        Background="Transparent" Tapped="OnFileTapped">
+                                <TextBlock Text="{Binding StatusLetter}" Foreground="{Binding StatusBrush}"
+                                           FontWeight="Bold" Width="12" VerticalAlignment="Center"
+                                           FontFamily="Cascadia Code,Consolas,Courier New" />
+                                <TextBlock Text="{Binding FileName}" VerticalAlignment="Center" />
+                                <TextBlock Text="{Binding Folder}" Classes="caption"
+                                           VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                            </StackPanel>
+                        </DataTemplate>
+                    </ListBox.ItemTemplate>
+                </ListBox>
+            </Grid>
+        </Grid>
+    </Grid>
+</UserControl>

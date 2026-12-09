@@ -391,6 +391,84 @@ public partial class GitPanel : UserControl
     private void OnPushClick(object? sender, RoutedEventArgs e) => _ = Owner.SyncAsync("push");
     private void OnShowHistoryClick(object? sender, RoutedEventArgs e) => _ = Owner.OpenHistoryAsync();
 
+    // ---------- Stash ----------
+
+    /// <summary>"Stash ▾": put the changes aside, and the saved ones with what can be done to each.</summary>
+    private async void OnStashClick(object? sender, RoutedEventArgs e)
+    {
+        if (Git is not { } git)
+        {
+            return;
+        }
+
+        List<GitStash> stashes;
+        try
+        {
+            stashes = await git.GetStashesAsync();
+        }
+        catch (Exception ex)
+        {
+            GitMessage.Text = L.T("git.error", "Git error: {0}", ex.Message);
+            return;
+        }
+
+        var menu = new MenuFlyout { Placement = PlacementMode.BottomEdgeAlignedLeft };
+        var stash = new MenuItem { Header = L.T("git.stash.save", "Stash the Changes…") };
+        stash.Click += (_, _) => _ = Owner.StashAsync();
+        menu.Items.Add(stash);
+
+        if (stashes.Count > 0)
+        {
+            menu.Items.Add(new Separator());
+        }
+
+        foreach (var item in stashes)
+        {
+            var entry = new MenuItem { Header = $"{item.Message} · {CommitRow.FormatDate(item.Time)}" };
+            void Add(string text, Func<Task> action)
+            {
+                var sub = new MenuItem { Header = text };
+                sub.Click += (_, _) => _ = action();
+                entry.Items.Add(sub);
+            }
+
+            Add(L.T("git.stash.pop", "Bring Back and Delete"), () => Owner.ApplyStashAsync(item, drop: true));
+            Add(L.T("git.stash.apply", "Bring Back, Keep in the List"), () => Owner.ApplyStashAsync(item, drop: false));
+            Add(L.T("git.stash.show", "Show the Changes"), () => ShowStashAsync(git, item));
+            Add(L.T("git.stash.drop", "Delete…"), () => Owner.DropStashAsync(item));
+            menu.Items.Add(entry);
+        }
+
+        if (stashes.Count == 0)
+        {
+            menu.Items.Add(new MenuItem { Header = L.T("git.stash.none", "Nothing put aside yet"), IsEnabled = false });
+        }
+
+        menu.ShowAt(StashButton);
+    }
+
+    private async Task ShowStashAsync(GitClient git, GitStash stash)
+    {
+        try
+        {
+            var diff = await git.GetStashDiffAsync(stash.Ref);
+            Owner.OpenDiff($"stash:{stash.Time.ToUnixTimeSeconds()}", $"{stash.Ref} · {stash.Message}", ".", diff);
+        }
+        catch (Exception ex)
+        {
+            GitMessage.Text = L.T("git.diffFailed", "Could not get the changes: {0}", ex.Message);
+        }
+    }
+
+    private void OnBranchCompareClick(object? sender, RoutedEventArgs e)
+    {
+        if ((sender as Control)?.DataContext is BranchRow { Branch: { } branch })
+        {
+            BranchFlyout.Hide();
+            _ = Owner.OpenComparisonAsync(branch.Name);
+        }
+    }
+
     // ---------- Branches ----------
 
     private async Task LoadBranchesAsync()
