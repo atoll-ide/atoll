@@ -124,6 +124,27 @@ public static class ThemeEngine
 
         // Fluent controls (sliders, toggles) pick up the accent from here where they use DynamicResource.
         SetValue(res, "SystemAccentColor", p.Accent);
+        // Fluent's hover and press shades of the accent: from our accent, not Windows' (they stayed grey-blue).
+        SetValue(res, "SystemAccentColorLight1", Mix(p.Accent, Colors.White, 0.15));
+        SetValue(res, "SystemAccentColorLight2", Mix(p.Accent, Colors.White, 0.30));
+        SetValue(res, "SystemAccentColorLight3", Mix(p.Accent, Colors.White, 0.45));
+        SetValue(res, "SystemAccentColorDark1", Mix(p.Accent, Colors.Black, 0.15));
+        SetValue(res, "SystemAccentColorDark2", Mix(p.Accent, Colors.Black, 0.30));
+        SetValue(res, "SystemAccentColorDark3", Mix(p.Accent, Colors.Black, 0.45));
+
+        // Check boxes: an accent box with a dark check, a little lighter under the pointer; empty — a muted frame.
+        var accentHover = Mix(p.Accent, p.IsDark ? Colors.White : Colors.Black, 0.12);
+        foreach (var (state, fill) in new[] { ("", p.Accent), ("PointerOver", accentHover), ("Pressed", accentHover) })
+        {
+            SetBrush(res, "CheckBoxCheckBackgroundFillChecked" + state, fill);
+            SetBrush(res, "CheckBoxCheckBackgroundStrokeChecked" + state, fill);
+            SetBrush(res, "CheckBoxCheckGlyphForegroundChecked" + state, p.WindowBg);
+            SetBrush(res, "CheckBoxCheckBackgroundFillIndeterminate" + state, fill);
+            SetBrush(res, "CheckBoxCheckBackgroundStrokeIndeterminate" + state, fill);
+            SetBrush(res, "CheckBoxCheckGlyphForegroundIndeterminate" + state, p.WindowBg);
+            SetBrush(res, "CheckBoxCheckBackgroundStrokeUnchecked" + state, state.Length == 0 ? p.TextMuted : p.Text);
+            SetBrush(res, "CheckBoxCheckBackgroundFillUnchecked" + state, state.Length == 0 ? Colors.Transparent : p.Surface2);
+        }
 
         var variant = p.IsDark ? ThemeVariant.Dark : ThemeVariant.Light;
         if (app.RequestedThemeVariant != variant)
@@ -170,6 +191,12 @@ public static class ThemeEngine
         SetValue(res, "Ide.Pad.Palette", Pad(10, 7));
         SetValue(res, "Ide.Pad.Tab", Pad(10, 5, 4));
     }
+
+    /// <summary><paramref name="a"/> moved toward <paramref name="b"/> by <paramref name="amount"/> (0..1).</summary>
+    private static Color Mix(Color a, Color b, double amount) => Color.FromArgb(a.A,
+        (byte)Math.Round(a.R + (b.R - a.R) * amount),
+        (byte)Math.Round(a.G + (b.G - a.G) * amount),
+        (byte)Math.Round(a.B + (b.B - a.B) * amount));
 
     private static void SetBrush(IResourceDictionary res, string key, Color color)
     {

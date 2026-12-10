@@ -364,7 +364,8 @@
             <Setter Property="Foreground" Value="{DynamicResource Ide.WindowBg}" />
             <Setter Property="FontWeight" Value="SemiBold" />
             <Setter Property="BorderThickness" Value="0" />
-            <Setter Property="Padding" Value="10,6" />
+            <!-- The same size as the buttons next to it: only the color tells the main one apart -->
+            <Setter Property="Padding" Value="{DynamicResource ButtonPadding}" />
         </Style>
         <Style Selector="Button.primary:pointerover /template/ ContentPresenter#PART_ContentPresenter">
             <Setter Property="Background" Value="{DynamicResource Ide.Accent}" />
