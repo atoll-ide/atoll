@@ -37,8 +37,9 @@
                         <StackPanel Orientation="Horizontal" Spacing="7">
                             <TextBlock x:Name="ProjectName" Text="{l:T 'project.open', 'Open Project'}" FontWeight="SemiBold" VerticalAlignment="Center"
                                        MaxWidth="260" TextTrimming="CharacterEllipsis" />
-                            <Path Classes="icon" Data="M 6 9 L 12 15 L 18 9" Width="24" Height="24" Stretch="Uniform"
-                                  MaxWidth="9" MaxHeight="9" VerticalAlignment="Center" />
+                            <Viewbox Width="10" Height="10" Margin="0,1,0,0" VerticalAlignment="Center">
+                                <Path Classes="icon" Width="24" Height="24" Data="{x:Static l:Icons.ChevronDown}" />
+                            </Viewbox>
                         </StackPanel>
                     </Button>
                 </StackPanel>
@@ -62,8 +63,9 @@
                         <StackPanel Orientation="Horizontal" Spacing="6">
                             <TextBlock x:Name="RunTargetText" Text="{l:T 'run.currentFile', 'Current File'}" VerticalAlignment="Center"
                                        MaxWidth="200" TextTrimming="CharacterEllipsis" />
-                            <Path Classes="icon" Data="M 6 9 L 12 15 L 18 9" Width="24" Height="24" Stretch="Uniform"
-                                  MaxWidth="9" MaxHeight="9" VerticalAlignment="Center" />
+                            <Viewbox Width="10" Height="10" Margin="0,1,0,0" VerticalAlignment="Center">
+                                <Path Classes="icon" Width="24" Height="24" Data="{x:Static l:Icons.ChevronDown}" />
+                            </Viewbox>
                         </StackPanel>
                     </Button>
                     <Button x:Name="RunButton" Classes="topIcon" Click="OnRunClick"
