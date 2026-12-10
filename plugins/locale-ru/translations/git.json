@@ -18,6 +18,7 @@
   "git.branches.hint": "Клик — переключиться. Правый клик — сравнить, переименовать или удалить.",
   "git.branches.local": "ЛОКАЛЬНЫЕ",
   "git.branches.new": "Новая ветка от текущего коммита",
+  "git.branches.newName": "Имя новой ветки",
   "git.branches.remote": "НА СЕРВЕРЕ",
   "git.branches.rename": "Переименовать…",
   "git.branches.switch": "Переключиться",

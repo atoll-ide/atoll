@@ -45,9 +45,8 @@
                                             </Grid.ContextMenu>
                                             <TextBlock Grid.ColumnSpan="3" Text="{Binding Name}" Classes="header"
                                                        IsVisible="{Binding IsHeader}" VerticalAlignment="Center" />
-                                            <TextBlock Text="{Binding Marker}" FontSize="10"
-                                                       Foreground="{DynamicResource Ide.Accent}"
-                                                       IsVisible="{Binding !IsHeader}" VerticalAlignment="Center" />
+                                            <Ellipse Width="6" Height="6" Fill="{DynamicResource Ide.Accent}"
+                                                     IsVisible="{Binding IsCurrent}" VerticalAlignment="Center" HorizontalAlignment="Left" />
                                             <TextBlock Grid.Column="1" Text="{Binding Name}" FontWeight="{Binding Weight}"
                                                        IsVisible="{Binding !IsHeader}" VerticalAlignment="Center"
                                                        TextTrimming="CharacterEllipsis" />
@@ -60,7 +59,8 @@
                             </ListBox>
                             <Grid ColumnDefinitions="*,Auto">
                                 <TextBox x:Name="NewBranchName" Classes="sideInput"
-                                         PlaceholderText="{l:T 'git.branches.new', 'A new branch from the current commit'}" />
+                                         PlaceholderText="{l:T 'git.branches.newName', 'New branch name'}"
+                                         ToolTip.Tip="{l:T 'git.branches.new', 'A new branch from the current commit'}" />
                                 <Button Grid.Column="1" Classes="flat" Content="{l:T 'git.branches.create', 'Create'}" Margin="4,0,0,0"
                                         Click="OnCreateBranchClick" />
                             </Grid>

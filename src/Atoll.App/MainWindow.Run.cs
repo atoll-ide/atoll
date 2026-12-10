@@ -91,11 +91,13 @@ public partial class MainWindow
     private void OnRunTargetClick(object? sender, RoutedEventArgs e)
     {
         var menu = new MenuFlyout { Placement = Avalonia.Controls.PlacementMode.BottomEdgeAlignedRight };
+        // What the list is about: the choice is what ▶ (F5) next to it runs.
+        menu.Items.Add(new MenuItem { Header = L.T("run.menu.title", "▶ and F5 run:"), IsEnabled = false });
         var file = _active?.FilePath;
         var current = new MenuItem
         {
             Header = file is null ? L.T("run.currentFile", "Current File") : L.T("run.currentFile.named", "Current File · {0}", Path.GetFileName(file)),
-            Icon = _runTarget is null ? new TextBlock { Text = "✓" } : null,
+            Icon = _runTarget is null ? IconView.Create(Icons.Check, 14) : null,
         };
         current.Click += (_, _) => SelectRunTarget(null);
         menu.Items.Add(current);
@@ -116,7 +118,7 @@ public partial class MainWindow
                     var item = new MenuItem
                     {
                         Header = name,
-                        Icon = string.Equals(_runTarget, name, StringComparison.OrdinalIgnoreCase) ? new TextBlock { Text = "✓" } : null,
+                        Icon = string.Equals(_runTarget, name, StringComparison.OrdinalIgnoreCase) ? IconView.Create(Icons.Check, 14) : null,
                     };
                     item.Click += (_, _) => SelectRunTarget(name);
                     menu.Items.Add(item);

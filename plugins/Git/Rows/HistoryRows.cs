@@ -137,7 +137,7 @@ public sealed class BranchRow
             Branch = branch,
             Name = branch.Name,
             TrackText = track,
-            Marker = branch.IsCurrent ? "●" : "",
+            IsCurrent = branch.IsCurrent,
             Weight = branch.IsCurrent ? FontWeight.SemiBold : FontWeight.Normal,
             CanEdit = !branch.IsRemote,
         };
@@ -147,7 +147,8 @@ public sealed class BranchRow
     public GitBranch? Branch { get; private init; }
     public string Name { get; private init; } = "";
     public string TrackText { get; private init; } = "";
-    public string Marker { get; private init; } = "";
+    /// <summary>The checked-out branch: a dot in front of it.</summary>
+    public bool IsCurrent { get; private init; }
     public FontWeight Weight { get; private init; } = FontWeight.Normal;
 
     /// <summary>Only local branches can be renamed or deleted from here.</summary>

@@ -346,7 +346,7 @@ public partial class MainWindow
         {
             var isDefault = item.Tag is ShellProfile p && p.Id == current?.Id;
             item.Icon = isDefault
-                ? new TextBlock { Text = "✓", Foreground = (IBrush?)this.FindResource("Ide.Accent") }
+                ? Atoll.App.UI.IconView.Create(Atoll.Sdk.UI.Icons.Check, 14)
                 : null;
         }
     }

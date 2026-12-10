@@ -32,6 +32,14 @@ public partial class GitPanel : UserControl
 
         GitChanges.ItemsSource = _rows;
         BranchList.ItemsSource = _branchRows;
+        // Section headers ("LOCAL", "ON THE SERVER") are titles, not branches: never shown as chosen.
+        BranchList.SelectionChanged += (_, _) =>
+        {
+            if (BranchList.SelectedItem is BranchRow { IsHeader: true })
+            {
+                BranchList.SelectedItem = null;
+            }
+        };
 
         CommitMessage.AddHandler(KeyDownEvent, (_, e) =>
         {

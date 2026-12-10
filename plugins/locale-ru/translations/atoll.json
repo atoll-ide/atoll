@@ -591,6 +591,7 @@
   "run.location": "{0} из {1} · {2}",
   "run.location.keys": " · F8 / Shift+F8 — дальше / назад",
   "run.locationsHint": " · {0} · F8 — к первой",
+  "run.menu.title": "▶ и F5 запускают:",
   "run.msvcEnvFailed": "C/C++: окружение компилятора Microsoft не получено ({0}) — clangd запущен без него",
   "run.msvcSetup": "Компилятор Microsoft (vcvarsall)",
   "run.needsMsvc": "этот проект собирается компилятором Microsoft (MSVC), а он не установлен — «Настройки» → «Инструменты» → C++",

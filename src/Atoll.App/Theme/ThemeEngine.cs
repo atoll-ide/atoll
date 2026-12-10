@@ -105,7 +105,21 @@ public static class ThemeEngine
         SetBrush(res, "MenuFlyoutItemKeyboardAcceleratorTextForegroundPointerOver", p.TextMuted);
         SetBrush(res, "MenuFlyoutItemKeyboardAcceleratorTextForegroundPressed", p.TextMuted);
         SetValue(res, "MenuFlyoutPresenterThemePadding", new Thickness(4));
-        SetValue(res, "MenuFlyoutItemThemePadding", new Thickness(10, 6, 12, 6));
+        SetValue(res, "MenuFlyoutItemThemePadding", new Thickness(10, 5, 12, 5));
+        // Separators: a thin line in the border color with a little air, not Fluent's bright full-width bar.
+        SetBrush(res, "SeparatorBackground", p.Border);
+        SetValue(res, "MenuFlyoutSeparatorThemePadding", new Thickness(6, 3));
+        SetBrush(res, "MenuFlyoutSubItemChevron", p.TextMuted);
+        SetBrush(res, "MenuFlyoutSubItemChevronPointerOver", p.Text);
+        SetBrush(res, "MenuFlyoutSubItemChevronPressed", p.Text);
+        SetBrush(res, "MenuFlyoutSubItemChevronSubMenuOpened", p.Text);
+
+        // Text fields: the same surface when focused (Fluent turns it black or white) and a thin accent line.
+        SetBrush(res, "TextControlBackgroundFocused", p.Surface2);
+        SetBrush(res, "TextControlBackgroundPointerOver", p.Surface2);
+        SetBrush(res, "TextControlBorderBrushFocused", p.Accent);
+        SetBrush(res, "TextControlForegroundFocused", p.Text);
+        SetValue(res, "TextControlBorderThemeThicknessFocused", new Thickness(1));
         SetValue(res, "OverlayCornerRadius", new CornerRadius(Math.Max(4, c.Radius - 2)));
 
         // Fluent controls (sliders, toggles) pick up the accent from here where they use DynamicResource.
