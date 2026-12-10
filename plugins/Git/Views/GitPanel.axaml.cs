@@ -101,6 +101,92 @@ public partial class GitPanel : UserControl
 
     private void OnTrustFolderClick(object? sender, RoutedEventArgs e) => Owner.TrustFolder();
 
+    /// <summary>
+    /// The strip of the operation in progress: what it is, how far it got, what to do now. The commit box stays
+    /// only for a merge (its commit takes the message git prepared, or the user's); a rebase, cherry-pick or
+    /// revert goes on with "Continue".
+    /// </summary>
+    private void ShowOperation(GitOperation operation, int conflicts)
+    {
+        OperationBar.IsVisible = operation.InProgress;
+        CommitArea.IsVisible = !operation.InProgress || operation.Kind == GitOperationKind.Merge;
+        if (!operation.InProgress)
+        {
+            _mergeMessageShown = false;
+            return;
+        }
+
+        var commit = operation.Subject is { } subject ? $"{operation.Commit}: {subject}" : operation.Commit ?? "";
+        OperationText.Text = operation.Kind switch
+        {
+            GitOperationKind.Rebase => L.T("git.operation.rebase", "Rebase of {0} onto {1}", operation.Branch ?? "HEAD", operation.Target ?? "?"),
+            GitOperationKind.Merge => L.T("git.operation.merge", "Merging {0}", operation.Target ?? "?"),
+            GitOperationKind.CherryPick => L.T("git.operation.cherryPick", "Cherry-pick of {0}", commit),
+            GitOperationKind.Revert => L.T("git.operation.revert", "Revert of {0}", commit),
+            _ => L.T("git.operation.am", "Applying patches"),
+        };
+
+        var progress = operation.Kind switch
+        {
+            GitOperationKind.Rebase when operation.Total > 0 => L.T("git.operation.step", "Commit {0} of {1}: {2}", operation.Step, operation.Total, commit),
+            GitOperationKind.ApplyMailbox when operation.Total > 0 => L.T("git.operation.patch", "Patch {0} of {1}", operation.Step, operation.Total),
+            GitOperationKind.CherryPick or GitOperationKind.Revert when operation.Remaining > 1 =>
+                L.Plural("git.operation.left", operation.Remaining, "{0} commit left with this one", "{0} commits left with this one", operation.Remaining),
+            _ => "",
+        };
+        var state = conflicts > 0
+            ? L.Plural("git.operation.conflictsLeft", conflicts, "{0} file with conflicts: resolve it and mark it resolved (✓)", "{0} files with conflicts: resolve them and mark them resolved (✓)", conflicts)
+            : operation.Kind == GitOperationKind.Merge
+                ? L.T("git.operation.mergeReady", "Conflicts resolved: commit the merge below")
+                : L.T("git.operation.ready", "Conflicts resolved: continue");
+        OperationDetail.Text = progress.Length > 0 ? progress + "\n" + state : state;
+
+        // A merge is finished by its commit below; the button does the same for the other operations.
+        ContinueButton.IsVisible = operation.Kind != GitOperationKind.Merge;
+        ContinueButton.IsEnabled = conflicts == 0;
+        SkipButton.IsVisible = operation.CanSkip;
+
+        if (operation.Kind == GitOperationKind.Merge && !_mergeMessageShown && string.IsNullOrWhiteSpace(CommitMessage.Text))
+        {
+            _mergeMessageShown = true;
+            _ = FillMergeMessageAsync();
+        }
+    }
+
+    private bool _mergeMessageShown;
+
+    private async Task FillMergeMessageAsync()
+    {
+        if (Git is { } git && await git.GetMergeMessageAsync() is { } message && string.IsNullOrWhiteSpace(CommitMessage.Text))
+        {
+            CommitMessage.Text = message;
+        }
+    }
+
+    private void OnContinueClick(object? sender, RoutedEventArgs e) => _ = Owner.ContinueOperationAsync();
+
+    private void OnSkipClick(object? sender, RoutedEventArgs e) => _ = Owner.SkipOperationAsync();
+
+    private void OnAbortClick(object? sender, RoutedEventArgs e) => _ = Owner.AbortOperationAsync();
+
+    private void OnBranchMergeClick(object? sender, RoutedEventArgs e)
+    {
+        if ((sender as Control)?.DataContext is BranchRow { Branch: { } branch })
+        {
+            BranchFlyout.Hide();
+            _ = Owner.MergeBranchAsync(branch.Name);
+        }
+    }
+
+    private void OnBranchRebaseClick(object? sender, RoutedEventArgs e)
+    {
+        if ((sender as Control)?.DataContext is BranchRow { Branch: { } branch })
+        {
+            BranchFlyout.Hide();
+            _ = Owner.RebaseOntoAsync(branch.Name);
+        }
+    }
+
     internal async Task RefreshAsync()
     {
         TrustFolderButton.IsVisible = Git is null && Owner.IsUntrusted;
@@ -129,11 +215,15 @@ public partial class GitPanel : UserControl
         {
             var status = await git.GetStatusAsync();
             Owner.Status = status;
-            CommitArea.IsVisible = true;
+            var operation = await git.GetOperationAsync();
+            Owner.Operation = operation;
+            ShowOperation(operation, status.Changes.Count(c => c.IsConflict));
             ShowRepositoryControls(true);
             GitMessage.Text = "";
 
-            var branch = status.IsDetached ? L.T("git.detachedHead", "detached HEAD") : status.Branch ?? "?";
+            // A rebase works on a detached HEAD: the branch being rebased is what matters.
+            var branch = operation is { Kind: GitOperationKind.Rebase, Branch: { } rebased } ? rebased
+                : status.IsDetached ? L.T("git.detachedHead", "detached HEAD") : status.Branch ?? "?";
             GitBranch.Text = branch;
             // Only what needs doing: commits to send (↑) or to get (↓); nothing when the branch is even with the server.
             var sync = string.Join(" ", new[] { status.Ahead > 0 ? $"↑{status.Ahead}" : null, status.Behind > 0 ? $"↓{status.Behind}" : null }
@@ -389,13 +479,15 @@ public partial class GitPanel : UserControl
         }
 
         await RefreshAsync();
-        if (Owner.Status is not { } status || status.Changes.Count == 0)
+        // A merge whose conflicts were resolved to the current branch's text still gets its merge commit.
+        var merging = Owner.Operation.Kind == GitOperationKind.Merge;
+        if (Owner.Status is not { } status || (status.Changes.Count == 0 && !merging))
         {
             GitMessage.Text = L.T("git.nothingToCommit", "Nothing to commit: no changes");
             return;
         }
 
-        if (!status.Changes.Any(c => c.HasStagedChange))
+        if (!merging && !status.Changes.Any(c => c.HasStagedChange))
         {
             var all = await new ConfirmDialog(L.T("git.emptyIndex.title", "Nothing Is Staged"),
                     L.T("git.emptyIndex.text", "No files are staged. Stage all changes and commit?"),
@@ -427,7 +519,7 @@ public partial class GitPanel : UserControl
         await RefreshAsync();
         var firstLine = message.Split('\n')[0];
         host.SetStatus(L.T("git.committed.status", "Commit created: {0}", firstLine));
-        GitMessage.Text = L.T("git.committed", "Commit created. To send it to the server, click “↑ Push”.");
+        GitMessage.Text = L.T("git.committed", "Commit created. To send it to the server, click “Push” (↑).");
         await Owner.RefreshHistoryIfOpenAsync();
     }
 

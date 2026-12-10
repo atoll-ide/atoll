@@ -99,6 +99,38 @@ public static class GitOperationReader
     }
 
     /// <summary>
+    /// The message git prepared for the merge commit (MERGE_MSG: "Merge branch 'x'", and the conflicted files as
+    /// "#" lines that git leaves out of the commit), without those lines; null when there is none.
+    /// </summary>
+    public static string? ReadMergeMessage(string gitDir)
+    {
+        try
+        {
+            var path = Path.Combine(gitDir, "MERGE_MSG");
+            if (!File.Exists(path))
+            {
+                return null;
+            }
+
+            var lines = new System.Collections.Generic.List<string>();
+            foreach (var line in File.ReadLines(path))
+            {
+                if (!line.StartsWith('#'))
+                {
+                    lines.Add(line.TrimEnd());
+                }
+            }
+
+            var text = string.Join("\n", lines).Trim();
+            return text.Length == 0 ? null : text;
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            return null;
+        }
+    }
+
+    /// <summary>
     /// Several commits cherry-picked or reverted at once: git keeps the stopped one and the rest in sequencer/todo
     /// (the finished ones are not kept). One commit leaves no sequencer folder: 1.
     /// </summary>

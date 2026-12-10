@@ -330,6 +330,27 @@ public sealed class GitOperationTests : IDisposable
         Assert.Equal(await Head(git, "feature"), await Head(git, "HEAD^2"));
     }
 
+    [Fact(Timeout = 120_000)]
+    public async Task Merge_with_auto_stash_brings_the_changes_back_after_the_merge_commit()
+    {
+        if (await DivergedAsync() is not { } git)
+        {
+            return;
+        }
+
+        await Commit(git, "d.txt", "d\n", "main adds d");
+        await File.WriteAllTextAsync(Path.Combine(Repo, "d.txt"), "d, not committed\n");
+
+        Assert.False((await git.MergeAsync("feature", autoStash: true)).Success);
+        Assert.Equal("d\n", Text("d.txt")); // put aside for the time of the merge
+        Assert.Equal("Merge branch 'feature'", await git.GetMergeMessageAsync()); // the "#" lines are left out
+
+        await Resolve(git, "both\n");
+        Assert.True((await git.CommitAsync("Merge branch 'feature'")).Success); // the panel's commit box
+        Assert.Equal("d, not committed\n", Text("d.txt"));
+        Assert.False((await git.GetOperationAsync()).InProgress);
+    }
+
     [Fact]
     public async Task Merge_without_conflicts_and_merge_abort()
     {

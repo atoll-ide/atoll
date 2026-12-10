@@ -37,6 +37,12 @@
                                                 <ContextMenu>
                                                     <MenuItem Header="{l:T 'git.branches.switch', 'Switch'}" Click="OnBranchSwitchClick" />
                                                     <MenuItem Header="{l:T 'git.branches.compare', 'Compare with the Current Branch'}" Click="OnBranchCompareClick" />
+                                                    <Separator />
+                                                    <MenuItem Header="{l:T 'git.branches.merge', 'Merge into the Current Branch…'}" Click="OnBranchMergeClick"
+                                                              IsEnabled="{Binding !IsCurrent}" />
+                                                    <MenuItem Header="{l:T 'git.branches.rebase', 'Rebase the Current Branch onto This…'}" Click="OnBranchRebaseClick"
+                                                              IsEnabled="{Binding !IsCurrent}" />
+                                                    <Separator />
                                                     <MenuItem Header="{l:T 'git.branches.rename', 'Rename…'}" Click="OnBranchRenameClick"
                                                               IsEnabled="{Binding CanEdit}" />
                                                     <MenuItem Header="{l:T 'git.branches.delete', 'Delete'}" Click="OnBranchDeleteClick"
@@ -91,6 +97,23 @@
             </StackPanel>
         </Grid>
         <StackPanel Grid.Row="1" Spacing="6" Margin="2,6">
+            <!-- What git is in the middle of (a merge, rebase, cherry-pick stopped on conflicts) and the way out -->
+            <Border x:Name="OperationBar" Classes="banner" IsVisible="False" Padding="10,8,8,8">
+                <StackPanel Spacing="6">
+                    <TextBlock x:Name="OperationText" TextWrapping="Wrap" FontWeight="SemiBold" />
+                    <TextBlock x:Name="OperationDetail" Classes="caption" TextWrapping="Wrap" />
+                    <StackPanel Orientation="Horizontal" Spacing="4">
+                        <Button x:Name="ContinueButton" Classes="primary" Content="{l:T 'git.operation.continue', 'Continue'}"
+                                Click="OnContinueClick" />
+                        <Button x:Name="SkipButton" Classes="dialog" MinWidth="0" Content="{l:T 'git.operation.skip', 'Skip'}"
+                                ToolTip.Tip="{l:T 'git.operation.skip.tip', 'Leave this commit out and go on with the rest'}"
+                                Click="OnSkipClick" />
+                        <Button Classes="dialog" MinWidth="0" Content="{l:T 'git.operation.abort', 'Undo'}"
+                                ToolTip.Tip="{l:T 'git.operation.abort.tip', 'Go back to how everything was before it started'}"
+                                Click="OnAbortClick" />
+                    </StackPanel>
+                </StackPanel>
+            </Border>
             <TextBlock x:Name="GitMessage" Classes="caption" TextWrapping="Wrap" />
             <Button x:Name="TrustFolderButton" Classes="primary" Content="{l:T 'git.trust', 'Trust This Folder'}" IsVisible="False"
                     HorizontalAlignment="Left" Click="OnTrustFolderClick" />

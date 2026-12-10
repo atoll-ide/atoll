@@ -394,7 +394,7 @@ public sealed class GitPluginEntry : IIdePlugin
 
         await Host.ReloadOpenFilesFromDiskAsync();
         var choice = await new Atoll.Sdk.UI.ConfirmDialog(L.T("git.cherryPick.conflictTitle", "The Cherry-pick Has Conflicts"),
-                L.T("git.cherryPick.conflictText", "The commit touches lines that {0} changed too. Resolve the conflicts in the Git tab and commit, or undo the cherry-pick.", branch),
+                L.T("git.cherryPick.conflictText", "The commit touches lines that {0} changed too. Resolve the conflicts in the Git tab and continue, or undo the cherry-pick.", branch),
                 saveText: L.T("git.cherryPick.resolve", "Resolve"), discardText: L.T("git.cherryPick.abort", "Undo the Cherry-pick"))
             .ShowDialog<Atoll.Sdk.UI.ConfirmResult>(window);
         if (choice == Atoll.Sdk.UI.ConfirmResult.Discard)
@@ -405,7 +405,164 @@ public sealed class GitPluginEntry : IIdePlugin
 
         Show();
         await AfterGitChangeAsync(result, "");
-        _panel?.SetMessage(L.T("git.cherryPick.resolveHint", "Resolve the conflicts, mark the files resolved (✓) and commit."));
+        _panel?.SetMessage(ResolveHint);
+    }
+
+    // ---------- Merge, rebase and an operation stopped on conflicts ----------
+
+    /// <summary>The merge, rebase, cherry-pick or revert git is in the middle of (read with the status).</summary>
+    internal GitOperation Operation { get; set; } = GitOperation.None;
+
+    private static string ResolveHint =>
+        L.T("git.operation.resolveHint", "Resolve the conflicts, mark the files resolved (✓) and click “Continue”.");
+
+    /// <summary>Merges another branch into the current one, after asking.</summary>
+    internal Task MergeBranchAsync(string branch) =>
+        StartBranchOperationAsync(branch, rebase: false);
+
+    /// <summary>Replays the current branch's own commits on top of another branch, after asking.</summary>
+    internal Task RebaseOntoAsync(string branch) =>
+        StartBranchOperationAsync(branch, rebase: true);
+
+    private async Task StartBranchOperationAsync(string branch, bool rebase)
+    {
+        if (Git is not { } git || !AllSaved())
+        {
+            return;
+        }
+
+        var operation = await git.GetOperationAsync();
+        if (operation.InProgress)
+        {
+            var busy = L.T("git.operation.busy", "Finish or undo what git is in the middle of first (the strip in the Git tab)");
+            _panel?.SetMessage(busy);
+            Host.SetStatus(busy);
+            Show();
+            return;
+        }
+
+        var status = await git.GetStatusAsync();
+        var current = status.Branch ?? "HEAD";
+        var changed = status.Changes.Count > 0;
+        var text = rebase
+            ? L.T("git.rebase.text", "Replay the commits of {0} that {1} does not have on top of {1}? The commits get new hashes: do it only with commits nobody else has yet.", current, branch)
+            : L.T("git.merge.text", "Bring the commits of {0} into {1}?", branch, current);
+        if (changed)
+        {
+            text += "\n\n" + L.T("git.operation.autoStash", "Uncommitted changes are put aside for the time of it and brought back after.");
+        }
+
+        var confirm = await new Atoll.Sdk.UI.ConfirmDialog(
+                rebase ? L.T("git.rebase.title", "Rebase {0} onto {1}?", current, branch) : L.T("git.merge.title", "Merge {0} into {1}?", branch, current),
+                text,
+                saveText: rebase ? L.T("git.rebase.button", "Rebase") : L.T("git.merge.button", "Merge"), discardText: null)
+            .ShowDialog<Atoll.Sdk.UI.ConfirmResult>(Host.Window);
+        if (confirm != Atoll.Sdk.UI.ConfirmResult.Save)
+        {
+            return;
+        }
+
+        Host.SetStatus(rebase ? L.T("git.rebase.running", "Rebasing onto {0}…", branch) : L.T("git.merge.running", "Merging {0}…", branch));
+        var result = rebase ? await git.RebaseAsync(branch, changed) : await git.MergeAsync(branch, changed);
+        await AfterOperationStepAsync(result,
+            rebase ? L.T("git.rebase.done", "{0} now goes on from {1}", current, branch) : L.T("git.merge.done", "{0} merged into {1}", branch, current));
+    }
+
+    /// <summary>"Continue": commits the resolved files and goes on (a merge may get the user's own message).</summary>
+    internal async Task ContinueOperationAsync(string? message = null)
+    {
+        if (Git is not { } git || !AllSaved())
+        {
+            return;
+        }
+
+        var kind = (await git.GetOperationAsync()).Kind;
+        if (kind == GitOperationKind.None)
+        {
+            await AfterGitChangeAsync(new GitResult(0, "", ""), "");
+            return;
+        }
+
+        await AfterOperationStepAsync(await git.ContinueAsync(kind, message), DoneText(kind));
+    }
+
+    /// <summary>"Skip": drops the commit the operation stopped on and goes on with the rest.</summary>
+    internal async Task SkipOperationAsync()
+    {
+        if (Git is not { } git || !AllSaved())
+        {
+            return;
+        }
+
+        var kind = (await git.GetOperationAsync()).Kind;
+        if (kind != GitOperationKind.None)
+        {
+            await AfterOperationStepAsync(await git.SkipAsync(kind), DoneText(kind));
+        }
+    }
+
+    /// <summary>"Undo": everything goes back to how it was before the operation, after asking.</summary>
+    internal async Task AbortOperationAsync()
+    {
+        if (Git is not { } git || !AllSaved())
+        {
+            return;
+        }
+
+        var operation = await git.GetOperationAsync();
+        if (!operation.InProgress)
+        {
+            return;
+        }
+
+        var confirm = await new Atoll.Sdk.UI.ConfirmDialog(L.T("git.operation.abortTitle", "Undo It?"),
+                L.T("git.operation.abortText", "The branch and the files go back to how they were before it started. Conflicts you resolved are lost."),
+                saveText: L.T("git.operation.abort", "Undo"), discardText: null)
+            .ShowDialog<Atoll.Sdk.UI.ConfirmResult>(Host.Window);
+        if (confirm == Atoll.Sdk.UI.ConfirmResult.Save)
+        {
+            await AfterFilesChangedAsync(await git.AbortAsync(operation.Kind), L.T("git.operation.aborted", "Undone: everything is as before"));
+        }
+    }
+
+    private static string DoneText(GitOperationKind kind) => kind switch
+    {
+        GitOperationKind.Rebase => L.T("git.rebase.finished", "Rebase finished"),
+        GitOperationKind.Merge => L.T("git.merge.finished", "Merge finished"),
+        GitOperationKind.CherryPick => L.T("git.cherryPick.finished", "Cherry-pick finished"),
+        GitOperationKind.Revert => L.T("git.revert.finished", "Revert finished"),
+        _ => L.T("git.operation.finished", "Done"),
+    };
+
+    /// <summary>
+    /// After a step that may stop on conflicts: done — the success text; stopped — the files are reloaded and the
+    /// Git tab shows the strip with what to do; any other failure — git's own message.
+    /// </summary>
+    private async Task AfterOperationStepAsync(GitResult result, string successText)
+    {
+        var stopped = Git is { } git && (await git.GetOperationAsync()).InProgress;
+        if (result.Success && !stopped)
+        {
+            await AfterFilesChangedAsync(result, successText);
+            return;
+        }
+
+        if (IsActive)
+        {
+            await Host.ReloadOpenFilesFromDiskAsync();
+        }
+
+        await AfterGitChangeAsync(result, "");
+        if (stopped && Status?.Changes.Any(c => c.IsConflict) == true)
+        {
+            Show();
+            _panel?.SetMessage(ResolveHint);
+            Host.SetStatus(L.T("git.operation.conflicts", "Conflicts: resolve them in the Git tab, then “Continue”"));
+        }
+        else if (!result.Success)
+        {
+            Host.SetStatus(result.Message.Split('\n')[0]);
+        }
     }
 
     // ---------- Fetch / pull / push ----------

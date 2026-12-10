@@ -372,6 +372,11 @@
             <Setter Property="Opacity" Value="0.9" />
         </Style>
 
+        <!-- Secondary buttons on a strip: the strip has the dialog buttons' surface, so they take the border color -->
+        <Style Selector="Border.banner Button.dialog">
+            <Setter Property="Background" Value="{DynamicResource Ide.Border}" />
+        </Style>
+
         <!-- Buttons of a strip above the editor: one size; the main one differs only by color (after
              Button.primary on purpose: the later style wins) -->
         <Style Selector="Border.banner Button">

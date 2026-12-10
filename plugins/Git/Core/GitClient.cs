@@ -148,6 +148,10 @@ public sealed class GitClient
         return operation;
     }
 
+    /// <summary>The message git prepared for the merge in progress, or null.</summary>
+    public async Task<string?> GetMergeMessageAsync(CancellationToken cancellationToken = default) =>
+        await GetGitDirAsync(cancellationToken) is { } gitDir ? GitOperationReader.ReadMergeMessage(gitDir) : null;
+
     /// <summary>A branch that points at the commit (local first, then remote), or its short hash.</summary>
     private async Task<string> NameOfAsync(string hash, CancellationToken cancellationToken)
     {
