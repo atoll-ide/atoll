@@ -174,7 +174,7 @@ public sealed class ChatPanel : UserControl
         _emptyFolder = new TextBlock { Classes = { "caption" }, TextAlignment = TextAlignment.Center, TextWrapping = TextWrapping.Wrap };
         _empty = new StackPanel { Spacing = 10, Margin = new Thickness(8, 40, 8, 8) };
         _empty.Children.Add(new ContentControl { Content = Ui.Icon(Icons.Agent, 34, "Ide.Accent"), HorizontalAlignment = HorizontalAlignment.Center });
-        _empty.Children.Add(new TextBlock { Text = L.T("agents.empty.title", "How can I help?"), FontWeight = FontWeight.SemiBold, FontSize = 18, HorizontalAlignment = HorizontalAlignment.Center });
+        _empty.Children.Add(new TextBlock { Text = L.T("agents.empty.title", "How can I help?"), FontWeight = FontWeight.SemiBold, HorizontalAlignment = HorizontalAlignment.Center }.WithFontSize(UiFont.Title));
         _empty.Children.Add(_emptyFolder);
         var suggestions = new StackPanel { Spacing = 6, Margin = new Thickness(0, 10, 0, 0) };
         foreach (var suggestion in Suggestions)
@@ -467,7 +467,7 @@ public sealed class ChatPanel : UserControl
     {
         var content = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 5 };
         content.Children.Add(Ui.Icon(icon, 12));
-        content.Children.Add(new TextBlock { Text = text, FontSize = 12, VerticalAlignment = VerticalAlignment.Center, TextDecorations = on ? null : TextDecorations.Strikethrough });
+        content.Children.Add(new TextBlock { Text = text, VerticalAlignment = VerticalAlignment.Center, TextDecorations = on ? null : TextDecorations.Strikethrough }.WithFontSize(UiFont.Medium));
         content.Children.Add(new TextBlock { Text = on ? "×" : "+", Classes = { "caption" }, VerticalAlignment = VerticalAlignment.Center });
         var chip = new Button
         {
@@ -1026,7 +1026,7 @@ public sealed class ChatPanel : UserControl
             {
                 MaxHeight = 160,
                 HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled,
-                Content = new SelectableTextBlock { Text = what, TextWrapping = TextWrapping.Wrap, FontFamily = Ui.CodeFont, FontSize = 12 },
+                Content = new SelectableTextBlock { Text = what, TextWrapping = TextWrapping.Wrap, FontFamily = Ui.CodeFont }.WithFontSize(UiFont.Medium),
             },
         });
         foreach (var diff in request.Diffs)

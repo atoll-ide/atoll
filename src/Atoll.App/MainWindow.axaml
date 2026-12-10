@@ -132,7 +132,7 @@
                                     </StackPanel>
                                     <StackPanel Orientation="Horizontal" IsVisible="{Binding !IsFile}" Margin="14,0,0,0"
                                                 TextElement.FontFamily="Cascadia Code,Consolas,Courier New"
-                                                TextElement.FontSize="12">
+                                                TextElement.FontSize="{DynamicResource Ide.FontSizeMedium}">
                                         <TextBlock Text="{Binding LineNumber}" Classes="caption" MinWidth="30"
                                                    VerticalAlignment="Center" />
                                         <TextBlock Text="{Binding Before}" VerticalAlignment="Center" />
@@ -278,7 +278,7 @@
                                                       Tapped="OnCodeCompletionItemTapped">
                                                     <TextBlock Text="{Binding Badge}" Foreground="{Binding BadgeBrush}"
                                                                FontFamily="Cascadia Mono,Cascadia Code,Consolas,Courier New"
-                                                               FontSize="11" FontWeight="Bold" Width="20" TextAlignment="Center"
+                                                               FontSize="{DynamicResource Ide.FontSizeSmall}" FontWeight="Bold" Width="20" TextAlignment="Center"
                                                                VerticalAlignment="Center" Margin="2,0,6,0" />
                                                     <TextBlock Grid.Column="1" Text="{Binding Label}" VerticalAlignment="Center"
                                                                FontFamily="Cascadia Code,Consolas,Courier New"
@@ -351,7 +351,7 @@
                                                     PointerPressed="OnTerminalTabPointerPressed">
                                                 <StackPanel Orientation="Horizontal" Spacing="6">
                                                     <TextBlock Text="&gt;_" FontFamily="Cascadia Mono,Consolas,Courier New"
-                                                               FontSize="11" Foreground="{DynamicResource Ide.Accent}"
+                                                               FontSize="{DynamicResource Ide.FontSizeSmall}" Foreground="{DynamicResource Ide.Accent}"
                                                                VerticalAlignment="Center" />
                                                     <TextBlock Text="{Binding Title}" VerticalAlignment="Center" />
                                                     <Button Classes="tabClose" ToolTip.Tip="{l:T 'terminal.close', 'Close the Terminal'}"

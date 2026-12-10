@@ -10,6 +10,7 @@ using Avalonia.Media;
 using Avalonia.Threading;
 using Atoll.Core.Toolchain;
 using Atoll.Core.Localization;
+using Atoll.Sdk.UI;
 
 namespace Atoll.App.UI;
 
@@ -83,10 +84,9 @@ public sealed class ToolsPage : UserControl
         content.Children.Add(new TextBlock
         {
             Text = L.T("toolsPage.title", "Tools"),
-            FontSize = 18,
             FontWeight = FontWeight.SemiBold,
             Margin = new Thickness(0, 0, 0, 6),
-        });
+        }.WithFontSize(UiFont.Title));
         content.Children.Add(intro);
         content.Children.Add(header);
         content.Children.Add(_pluginTools);
@@ -434,20 +434,19 @@ public sealed class ToolsPage : UserControl
 
     private void AddHeading(string title) => _list.Children.Add(Heading(title, first: _list.Children.Count == 0));
 
-    private static TextBlock Heading(string title, bool first) => new()
+    private static TextBlock Heading(string title, bool first) => new TextBlock
     {
         Text = title,
-        FontSize = 14,
         FontWeight = FontWeight.SemiBold,
         Margin = new Thickness(0, first ? 0 : 14, 0, 0),
-    };
+    }.WithFontSize(UiFont.Large);
 
     private StackPanel AddCard(string title, string state, string? hint, bool warn) => AddCard(_list, title, state, hint, warn);
 
     private static StackPanel AddCard(Panel list, string title, string state, string? hint, bool warn)
     {
         var info = new StackPanel { Spacing = 4 };
-        info.Children.Add(new TextBlock { Text = title, FontWeight = FontWeight.SemiBold, FontSize = 14 });
+        info.Children.Add(new TextBlock { Text = title, FontWeight = FontWeight.SemiBold }.WithFontSize(UiFont.Large));
         var stateText = new TextBlock { Text = state, TextWrapping = TextWrapping.Wrap };
         info.Children.Add(stateText);
         if (hint is not null)

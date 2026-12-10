@@ -462,10 +462,9 @@ public sealed class ThemePanel : StackPanel
         item.Children.Add(new TextBlock
         {
             Text = theme.Name,
-            FontSize = 12,
             HorizontalAlignment = HorizontalAlignment.Center,
             TextTrimming = TextTrimming.CharacterEllipsis,
-        });
+        }.WithFontSize(UiFont.Medium));
         return item;
     }
 

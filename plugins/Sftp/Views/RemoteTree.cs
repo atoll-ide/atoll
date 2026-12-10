@@ -1,4 +1,3 @@
-using Atoll.Sdk.UI;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -11,6 +10,7 @@ using Avalonia.Layout;
 using Avalonia.Media;
 using SftpPlugin.Core;
 using Atoll.Core.Localization;
+using Atoll.Sdk.UI;
 
 namespace SftpPlugin.Views;
 

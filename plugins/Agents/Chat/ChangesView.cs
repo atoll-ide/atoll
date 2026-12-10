@@ -97,9 +97,8 @@ internal sealed class ChangesView : ItemView
             Text = file.Kind switch { ChangeKind.Added => "A", ChangeKind.Deleted => "D", _ => "M" },
             Width = 14,
             FontFamily = Ui.CodeFont,
-            FontSize = 12,
             VerticalAlignment = VerticalAlignment.Center,
-        };
+        }.WithFontSize(UiFont.Medium);
         Ui.Bind(mark, TextBlock.ForegroundProperty, file.Kind == ChangeKind.Deleted ? "Ide.Error" : "Ide.Accent");
         ToolTip.SetTip(mark, file.Kind switch { ChangeKind.Added => L.T("agents.changes.added", "New file"), ChangeKind.Deleted => L.T("agents.changes.deleted", "Deleted"), _ => L.T("agents.changes.modified", "Modified") });
         DockPanel.SetDock(mark, Dock.Left);
@@ -153,12 +152,11 @@ internal sealed class ChangesView : ItemView
         {
             Text = file.Path.Replace('\\', '/'),
             FontFamily = Ui.CodeFont,
-            FontSize = 12,
             TextTrimming = TextTrimming.LeadingCharacterEllipsis,
             VerticalAlignment = VerticalAlignment.Center,
             Opacity = file.State == ChangeState.Reverted ? 0.55 : 1,
             TextDecorations = file.State == ChangeState.Reverted ? TextDecorations.Strikethrough : null,
-        };
+        }.WithFontSize(UiFont.Medium);
         var open = new Button
         {
             Classes = { "flat" },

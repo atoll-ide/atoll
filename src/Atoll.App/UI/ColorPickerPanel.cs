@@ -5,6 +5,7 @@ using Avalonia.Layout;
 using Avalonia.Media;
 using Atoll.App.Theme;
 using Atoll.Core.Localization;
+using Atoll.Sdk.UI;
 
 namespace Atoll.App.UI;
 
@@ -39,7 +40,7 @@ public sealed class ColorPickerPanel : StackPanel
         Children.Add(new TextBlock { Text = title, FontWeight = FontWeight.SemiBold });
         Children.Add(_wheel);
 
-        var valueHeader = new TextBlock { Text = L.T("colorPicker.brightness", "Brightness"), FontSize = 12, Opacity = 0.75, Margin = new Thickness(0, 2, 0, -6) };
+        var valueHeader = new TextBlock { Text = L.T("colorPicker.brightness", "Brightness"), Opacity = 0.75, Margin = new Thickness(0, 2, 0, -6) }.WithFontSize(UiFont.Medium);
         Children.Add(valueHeader);
         Children.Add(_valueBar);
 
@@ -74,11 +75,10 @@ public sealed class ColorPickerPanel : StackPanel
         _hex = new TextBox
         {
             FontFamily = new FontFamily("Cascadia Code,Consolas,Courier New"),
-            FontSize = 12,
             MaxLength = 7,
             Margin = new Thickness(10, 0, 0, 0),
             VerticalAlignment = VerticalAlignment.Bottom
-        };
+        }.WithFontSize(UiFont.Medium);
 
         var bottom = new Grid { ColumnDefinitions = new ColumnDefinitions("Auto,Auto,*") };
         bottom.Children.Add(Labeled(L.T("colorPicker.before", "before"), _oldSwatch));
@@ -182,7 +182,7 @@ public sealed class ColorPickerPanel : StackPanel
     private static StackPanel Labeled(string caption, Control content)
     {
         var panel = new StackPanel { Spacing = 3 };
-        panel.Children.Add(new TextBlock { Text = caption, FontSize = 10, Opacity = 0.7 });
+        panel.Children.Add(new TextBlock { Text = caption, Opacity = 0.7 }.WithFontSize(UiFont.Small));
         panel.Children.Add(content);
         return panel;
     }

@@ -4,6 +4,7 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Layout;
 using Avalonia.Media;
+using Atoll.Sdk.UI;
 
 namespace Atoll.App.UI;
 
@@ -26,10 +27,9 @@ public sealed class SettingsView : UserControl
         nav.Children.Add(new TextBlock
         {
             Text = Atoll.Core.Localization.L.T("settings.title", "Settings"),
-            FontSize = 18,
             FontWeight = FontWeight.SemiBold,
             Margin = new Thickness(10, 0, 0, 12),
-        });
+        }.WithFontSize(UiFont.Title));
 
         foreach (var section in sections)
         {

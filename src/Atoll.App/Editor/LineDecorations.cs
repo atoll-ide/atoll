@@ -8,6 +8,7 @@ using Avalonia.Media;
 using AvaloniaEdit.Document;
 using AvaloniaEdit.Rendering;
 using Atoll.Sdk;
+using Atoll.Sdk.UI;
 
 namespace Atoll.App.Editor;
 
@@ -135,10 +136,9 @@ public sealed class LineActionsLayer : Canvas
                     Classes = { "flat", "small" },
                     Padding = new Thickness(6, 0),
                     MinHeight = 0,
-                    FontSize = 11,
                     Background = ButtonBackground,
                     VerticalAlignment = VerticalAlignment.Center,
-                };
+                }.WithFontSize(UiFont.Small);
                 ToolTip.SetTip(b, button.ToolTip);
                 var run = button.Run;
                 b.Click += (_, e) =>

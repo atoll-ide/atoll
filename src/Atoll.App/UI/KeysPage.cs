@@ -8,6 +8,7 @@ using Avalonia.Layout;
 using Avalonia.Media;
 using Atoll.Core.Commands;
 using Atoll.Core.Localization;
+using Atoll.Sdk.UI;
 
 namespace Atoll.App.UI;
 
@@ -33,7 +34,7 @@ public sealed class KeysPage : UserControl
         _setRecording = setRecording;
         _gestureText = gestureText;
 
-        var title = new TextBlock { Text = L.T("keysPage.title", "Keyboard Shortcuts"), FontSize = 18, FontWeight = FontWeight.SemiBold, Margin = new Thickness(0, 0, 0, 6) };
+        var title = new TextBlock { Text = L.T("keysPage.title", "Keyboard Shortcuts"), FontWeight = FontWeight.SemiBold, Margin = new Thickness(0, 0, 0, 6) }.WithFontSize(UiFont.Title);
         var intro = new TextBlock
         {
             Text = L.T("keysPage.intro", "“Change” — then press the new shortcut (Esc — cancel). Your bindings are kept in keybindings.json in the data folder."),

@@ -14,6 +14,7 @@ using Atoll.Core.Settings;
 using Atoll.Core.Toolchain;
 using Atoll.Sdk;
 using Atoll.Core.Localization;
+using Atoll.Sdk.UI;
 
 namespace Atoll.App;
 
@@ -95,7 +96,7 @@ public partial class MainWindow
         }
 
         var content = new StackPanel { MaxWidth = 900, Margin = new Thickness(28, 22, 28, 28), Spacing = 10, HorizontalAlignment = HorizontalAlignment.Left };
-        content.Children.Add(new TextBlock { Text = L.T("welcome.title", "What do you work on?"), FontSize = 20, FontWeight = FontWeight.SemiBold });
+        content.Children.Add(new TextBlock { Text = L.T("welcome.title", "What do you work on?"), FontWeight = FontWeight.SemiBold }.WithFontSize(UiFont.Display));
         content.Children.Add(Caption(L.T("welcome.intro.1", "Choose one or more bundles — the IDE will install plugins for them: highlighting, code intelligence, running.")
                                      + L.T("welcome.intro.2", "Nothing extra is downloaded, and everything can be changed later in Settings → Plugins.")));
 
@@ -185,7 +186,7 @@ public partial class MainWindow
         var ready = entries.All(e => installed.TryGetValue(e.Id, out var on) && on);
 
         var info = new StackPanel { Spacing = 6 };
-        info.Children.Add(new TextBlock { Text = bundle.Name, FontSize = 15, FontWeight = FontWeight.SemiBold });
+        info.Children.Add(new TextBlock { Text = bundle.Name, FontWeight = FontWeight.SemiBold }.WithFontSize(UiFont.Large));
         if (bundle.Description.Length > 0)
         {
             info.Children.Add(new TextBlock { Text = bundle.Description, TextWrapping = TextWrapping.Wrap });

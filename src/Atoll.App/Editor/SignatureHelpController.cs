@@ -199,9 +199,8 @@ public sealed class SignatureHelpController
         var label = new TextBlock
         {
             FontFamily = MarkdownView.CodeFont,
-            FontSize = 12.5,
             TextWrapping = TextWrapping.Wrap,
-        };
+        }.WithFontSize(UiFont.Normal);
         var inlines = label.Inlines ??= new InlineCollection();
         if (help.Signatures.Count > 1)
         {

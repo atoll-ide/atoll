@@ -144,6 +144,12 @@ public static class ThemeEngine
         SetValue(res, "Ide.FontSizeSmall", m.SmallFontSize);
         SetValue(res, "Ide.FontSizeMedium", m.MediumFontSize);
         SetValue(res, "Ide.FontSizeLarge", m.LargeFontSize);
+        // Titles: a settings page, the first-run screen. Derived from the base size, so the density moves them too.
+        SetValue(res, "Ide.FontSizeTitle", m.FontSize + 5);
+        SetValue(res, "Ide.FontSizeDisplay", m.FontSize + 7);
+        // Fluent's own controls (list rows, buttons, menus, popups) and tooltips: the interface's sizes, not Fluent's 14.
+        SetValue(res, "ControlContentThemeFontSize", m.FontSize);
+        SetValue(res, "ToolTipContentThemeFontSize", m.MediumFontSize);
         SetValue(res, "Ide.RowHeight", m.RowHeight);
         SetValue(res, "Ide.SearchRowHeight", m.SearchRowHeight);
         SetValue(res, "Ide.PaletteRowHeight", m.PaletteRowHeight);

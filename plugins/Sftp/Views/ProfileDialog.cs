@@ -44,15 +44,14 @@ public sealed class ProfileDialog : IdeDialog
     private readonly TextBox _keyFile = Input("C:\\Users\\…\\.ssh\\id_ed25519");
     private readonly TextBox _remoteRoot = Input(L.T("sftp.profile.remoteRoot.placeholder", "/var/www/site or public_html"));
     private readonly TextBox _localRoot = Input("");
-    private readonly TextBox _excludes = new()
+    private readonly TextBox _excludes = new TextBox
     {
         Classes = { "sideInput" },
         AcceptsReturn = true,
         TextWrapping = TextWrapping.NoWrap,
         Height = 110,
         FontFamily = new FontFamily("Cascadia Code,Consolas,Courier New"),
-        FontSize = 12,
-    };
+    }.WithFontSize(UiFont.Medium);
 
     private readonly TextBox _parallel = Input("4");
     private readonly CheckBox _uploadOnSave = new() { Content = L.T("sftp.profile.uploadOnSave", "Upload a file to the server when it is saved"), Margin = new Thickness(0, 10, 0, 0) };

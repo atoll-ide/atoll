@@ -66,7 +66,7 @@
         <!-- Content of the active tab (the find bar is moved into CodeGrid by the window) -->
         <Panel Grid.Row="3">
             <StackPanel x:Name="WelcomePanel" VerticalAlignment="Center" HorizontalAlignment="Center" Spacing="6">
-                <TextBlock Text="{l:T 'editor.empty', 'Open a folder or a file'}" FontSize="16" HorizontalAlignment="Center" />
+                <TextBlock Text="{l:T 'editor.empty', 'Open a folder or a file'}" FontSize="{DynamicResource Ide.FontSizeTitle}" HorizontalAlignment="Center" />
                 <TextBlock Classes="caption" HorizontalAlignment="Center"
                            Text="{l:T 'editor.empty.keys', 'Ctrl+O — folder · Ctrl+Shift+O — file · Ctrl+S — save · Ctrl+W — close tab'}" />
             </StackPanel>

@@ -7,7 +7,7 @@
     <Grid RowDefinitions="Auto,*" Margin="8,6,8,4">
         <Grid ColumnDefinitions="*,Auto" Margin="0,0,0,8">
             <StackPanel Spacing="2">
-                <TextBlock x:Name="Title" FontWeight="SemiBold" FontSize="14" TextTrimming="CharacterEllipsis" />
+                <TextBlock x:Name="Title" FontWeight="SemiBold" FontSize="{DynamicResource Ide.FontSizeLarge}" TextTrimming="CharacterEllipsis" />
                 <TextBlock x:Name="Summary" Classes="caption" TextWrapping="Wrap" />
             </StackPanel>
             <Button Grid.Column="1" Classes="flat small" Content="{l:T 'git.refresh', 'Refresh'}" Click="OnRefreshClick"

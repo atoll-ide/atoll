@@ -8,6 +8,7 @@ using Avalonia.Layout;
 using Avalonia.Media;
 using Atoll.App.Plugins;
 using Atoll.Core.Localization;
+using Atoll.Sdk.UI;
 
 namespace Atoll.App.UI;
 
@@ -50,10 +51,9 @@ public sealed class PluginsPage : UserControl
         content.Children.Add(new TextBlock
         {
             Text = L.T("pluginsPage.title", "Plugins"),
-            FontSize = 18,
             FontWeight = FontWeight.SemiBold,
             Margin = new Thickness(0, 0, 0, 6),
-        });
+        }.WithFontSize(UiFont.Title));
         content.Children.Add(intro);
         if (installFromFile is not null)
         {
@@ -116,10 +116,9 @@ public sealed class PluginsPage : UserControl
         _list.Children.Add(new TextBlock
         {
             Text = title,
-            FontSize = 14,
             FontWeight = FontWeight.SemiBold,
             Margin = new Thickness(0, _list.Children.Count == 0 ? 0 : 14, 0, 0),
-        });
+        }.WithFontSize(UiFont.Large));
         if (caption is not null)
         {
             var text = new TextBlock { Text = caption, TextWrapping = TextWrapping.Wrap };
@@ -138,7 +137,7 @@ public sealed class PluginsPage : UserControl
         var manifest = plugin.Manifest;
 
         var title = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
-        title.Children.Add(new TextBlock { Text = manifest.Name, FontWeight = FontWeight.SemiBold, FontSize = 14 });
+        title.Children.Add(new TextBlock { Text = manifest.Name, FontWeight = FontWeight.SemiBold }.WithFontSize(UiFont.Large));
         if (manifest.Version.Length > 0)
         {
             var version = new TextBlock { Text = manifest.Version, VerticalAlignment = VerticalAlignment.Bottom };

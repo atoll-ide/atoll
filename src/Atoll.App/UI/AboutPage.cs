@@ -4,6 +4,7 @@ using Avalonia.Controls;
 using Avalonia.Layout;
 using Avalonia.Media;
 using Atoll.Core.Localization;
+using Atoll.Sdk.UI;
 
 namespace Atoll.App.UI;
 
@@ -21,7 +22,7 @@ public sealed class AboutPage : StackPanel
         MaxWidth = 720;
         HorizontalAlignment = HorizontalAlignment.Left;
 
-        Children.Add(new TextBlock { Text = "Atoll IDE", FontSize = 20, FontWeight = FontWeight.SemiBold });
+        Children.Add(new TextBlock { Text = "Atoll IDE", FontWeight = FontWeight.SemiBold }.WithFontSize(UiFont.Display));
         Children.Add(Caption(L.T("about.version", "Version {0} · preview · MIT license", version)));
         Children.Add(Caption(L.T("about.what", "A fast, light IDE: a small core, everything else as plugins.")));
 

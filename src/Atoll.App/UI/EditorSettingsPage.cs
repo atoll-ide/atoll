@@ -8,6 +8,7 @@ using Avalonia.Layout;
 using Avalonia.Media;
 using Atoll.Core.Settings;
 using Atoll.Core.Localization;
+using Atoll.Sdk.UI;
 
 namespace Atoll.App.UI;
 
@@ -33,7 +34,7 @@ public sealed class EditorSettingsPage : UserControl
     public void Refresh()
     {
         _content.Children.Clear();
-        _content.Children.Add(new TextBlock { Text = L.T("editorPage.title", "Editor"), FontSize = 18, FontWeight = FontWeight.SemiBold, Margin = new Thickness(0, 0, 0, 6) });
+        _content.Children.Add(new TextBlock { Text = L.T("editorPage.title", "Editor"), FontWeight = FontWeight.SemiBold, Margin = new Thickness(0, 0, 0, 6) }.WithFontSize(UiFont.Title));
         var intro = Caption(L.T("editorPage.intro", "Applied at once. Indentation found in the file itself wins over the default."));
         intro.Margin = new Thickness(0, 0, 0, 12);
         _content.Children.Add(intro);

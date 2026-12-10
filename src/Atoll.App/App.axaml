@@ -179,7 +179,7 @@
 
         <!-- Menus: the interface's font size, a small chevron for submenus, round corners of the rows -->
         <Style Selector="MenuItem">
-            <Setter Property="FontSize" Value="{DynamicResource Ide.FontSizeMedium}" />
+            <Setter Property="FontSize" Value="{DynamicResource Ide.FontSize}" />
             <Setter Property="CornerRadius" Value="{DynamicResource Ide.InnerRadius}" />
         </Style>
         <!-- The template sets the chevron's size itself (a template value wins over a style): scaled down instead -->
@@ -262,7 +262,7 @@
             <Setter Property="Foreground" Value="{DynamicResource Ide.TextMuted}" />
             <Setter Property="BorderThickness" Value="0" />
             <Setter Property="Padding" Value="{DynamicResource Ide.Pad.SideTab}" />
-            <Setter Property="FontSize" Value="{DynamicResource Ide.FontSizeMedium}" />
+            <Setter Property="FontSize" Value="{DynamicResource Ide.FontSize}" />
         </Style>
         <Style Selector="Button.sideTab:pointerover /template/ ContentPresenter#PART_ContentPresenter">
             <Setter Property="Background" Value="{DynamicResource Ide.Surface2}" />
@@ -301,7 +301,7 @@
         <!-- Compact variant of a flat button (Pull / Push / Fetch) -->
         <Style Selector="Button.small">
             <Setter Property="Padding" Value="{DynamicResource Ide.Pad.Small}" />
-            <Setter Property="FontSize" Value="{DynamicResource Ide.FontSizeMedium}" />
+            <Setter Property="FontSize" Value="{DynamicResource Ide.FontSize}" />
         </Style>
 
         <!-- On/off chip (e.g. "Все ветки") -->
@@ -310,7 +310,7 @@
             <Setter Property="Foreground" Value="{DynamicResource Ide.Text}" />
             <Setter Property="BorderThickness" Value="0" />
             <Setter Property="Padding" Value="{DynamicResource Ide.Pad.Chip}" />
-            <Setter Property="FontSize" Value="{DynamicResource Ide.FontSizeMedium}" />
+            <Setter Property="FontSize" Value="{DynamicResource Ide.FontSize}" />
             <Setter Property="CornerRadius" Value="{DynamicResource Ide.InnerRadius}" />
         </Style>
         <Style Selector="ToggleButton.chip:checked /template/ ContentPresenter#PART_ContentPresenter">
@@ -386,7 +386,7 @@
              Button.primary on purpose: the later style wins) -->
         <Style Selector="Border.banner Button">
             <Setter Property="Padding" Value="{DynamicResource Ide.Pad.Small}" />
-            <Setter Property="FontSize" Value="{DynamicResource Ide.FontSizeMedium}" />
+            <Setter Property="FontSize" Value="{DynamicResource Ide.FontSize}" />
             <Setter Property="VerticalAlignment" Value="Center" />
         </Style>
 

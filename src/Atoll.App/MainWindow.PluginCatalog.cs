@@ -99,7 +99,7 @@ public partial class MainWindow
         buttons.Children.Add(refresh);
         buttons.Children.Add(address);
         header.Children.Add(buttons);
-        header.Children.Add(new TextBlock { Text = L.T("catalog.available", "Available"), FontSize = 14, FontWeight = FontWeight.SemiBold, VerticalAlignment = VerticalAlignment.Center });
+        header.Children.Add(new TextBlock { Text = L.T("catalog.available", "Available"), FontWeight = FontWeight.SemiBold, VerticalAlignment = VerticalAlignment.Center }.WithFontSize(UiFont.Large));
         section.Children.Add(header);
 
         string? note = null;
@@ -154,7 +154,7 @@ public partial class MainWindow
     {
         var info = new StackPanel { Spacing = 4 };
         var title = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
-        title.Children.Add(new TextBlock { Text = entry.Name, FontWeight = FontWeight.SemiBold, FontSize = 14 });
+        title.Children.Add(new TextBlock { Text = entry.Name, FontWeight = FontWeight.SemiBold }.WithFontSize(UiFont.Large));
         title.Children.Add(Caption(installedVersion is null ? entry.Version : $"{installedVersion} → {entry.Version}"));
         info.Children.Add(title);
         if (entry.Description.Length > 0)

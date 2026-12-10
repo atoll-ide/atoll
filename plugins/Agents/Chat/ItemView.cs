@@ -339,9 +339,9 @@ internal sealed class ToolGroupView : ItemView
 internal sealed class ToolRow
 {
     private readonly ContentControl _icon = new();
-    private readonly TextBlock _title = new() { FontFamily = Ui.CodeFont, FontSize = 12, TextTrimming = TextTrimming.CharacterEllipsis, VerticalAlignment = VerticalAlignment.Center };
+    private readonly TextBlock _title = new TextBlock { FontFamily = Ui.CodeFont, TextTrimming = TextTrimming.CharacterEllipsis, VerticalAlignment = VerticalAlignment.Center }.WithFontSize(UiFont.Medium);
     private readonly TextBlock _mark = new() { Classes = { "caption" }, VerticalAlignment = VerticalAlignment.Center };
-    private readonly SelectableTextBlock _output = new() { TextWrapping = TextWrapping.Wrap, FontFamily = Ui.CodeFont, FontSize = 12 };
+    private readonly SelectableTextBlock _output = new SelectableTextBlock { TextWrapping = TextWrapping.Wrap, FontFamily = Ui.CodeFont }.WithFontSize(UiFont.Medium);
     private readonly Border _outputBox;
 
     public ToolRow(ToolCallItem item)

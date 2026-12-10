@@ -47,9 +47,8 @@ public static class MarkdownView
         var block = new SelectableTextBlock
         {
             FontFamily = CodeFont,
-            FontSize = 12.5,
             TextWrapping = TextWrapping.Wrap,
-        };
+        }.WithFontSize(UiFont.Normal);
         AddCode(block.Inlines ??= new InlineCollection(), text, language, null, resources);
 
         return new Border

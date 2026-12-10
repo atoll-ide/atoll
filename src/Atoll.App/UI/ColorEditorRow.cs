@@ -4,6 +4,7 @@ using Avalonia.Controls;
 using Avalonia.Layout;
 using Avalonia.Media;
 using Atoll.App.Theme;
+using Atoll.Sdk.UI;
 
 namespace Atoll.App.UI;
 
@@ -40,10 +41,9 @@ public sealed class ColorEditorRow : Grid
         _hex = new TextBox
         {
             FontFamily = new FontFamily("Cascadia Code,Consolas,Courier New"),
-            FontSize = 12,
             MaxLength = 7,
             Margin = new Thickness(6, 0, 6, 0)
-        };
+        }.WithFontSize(UiFont.Medium);
         SetColumn(_hex, 1);
 
         _fill = new Border

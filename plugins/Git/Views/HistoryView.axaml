@@ -9,7 +9,7 @@
       <DataTemplate x:Key="RefLabelTemplate" x:DataType="git:RefLabel">
         <Border Background="{Binding Background}" CornerRadius="4" Padding="5,1" Margin="0,0,4,2"
                 ToolTip.Tip="{Binding Tip}" VerticalAlignment="Center">
-          <TextBlock Text="{Binding Text}" Foreground="{Binding Foreground}" FontSize="11" FontWeight="SemiBold" />
+          <TextBlock Text="{Binding Text}" Foreground="{Binding Foreground}" FontSize="{DynamicResource Ide.FontSizeSmall}" FontWeight="SemiBold" />
         </Border>
       </DataTemplate>
     </UserControl.Resources>
@@ -101,7 +101,7 @@
                     <TextBlock x:Name="CommitDetailsPlaceholder" Classes="caption" TextWrapping="Wrap"
                                Text="{l:T 'git.history.select', 'Choose a commit to see its message and changed files'}" />
                     <Grid x:Name="CommitDetails" IsVisible="False" RowDefinitions="Auto,Auto,Auto,Auto,Auto,*">
-                        <TextBlock x:Name="DetailSubject" FontWeight="SemiBold" FontSize="14" TextWrapping="Wrap" />
+                        <TextBlock x:Name="DetailSubject" FontWeight="SemiBold" FontSize="{DynamicResource Ide.FontSizeLarge}" TextWrapping="Wrap" />
                         <ItemsControl Grid.Row="1" x:Name="DetailLabels" Margin="0,6,0,0"
                                       ItemTemplate="{StaticResource RefLabelTemplate}">
                             <ItemsControl.ItemsPanel>
