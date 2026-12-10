@@ -33,7 +33,16 @@ public partial class MainWindow
         {
             var index = i;
             var button = new Button { Content = buttons[i] };
-            button.Classes.Add(i == 0 ? "primary" : "small");
+            // The first is the answer the strip suggests; the others are flat, text-only buttons.
+            if (i == 0)
+            {
+                button.Classes.Add("primary");
+            }
+            else
+            {
+                button.Classes.Add("flat");
+                button.Classes.Add("small");
+            }
             button.Click += (_, _) => CloseBanner(id, index);
             actions.Children.Add(button);
         }
@@ -44,6 +53,7 @@ public partial class MainWindow
             more = new TextBlock { Text = details, TextWrapping = TextWrapping.Wrap, IsVisible = false, Margin = new Thickness(0, 6, 0, 2) };
             more.Classes.Add("caption");
             var toggle = new Button { Content = L.T("banner.more", "More") };
+            toggle.Classes.Add("flat");
             toggle.Classes.Add("small");
             toggle.Click += (_, _) =>
             {
