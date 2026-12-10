@@ -85,10 +85,5 @@ public sealed class SettingsView : UserControl
 /// <summary>An icon from <see cref="Atoll.Sdk.UI.Icons"/> (a 24×24 path) drawn as a theme-colored line.</summary>
 public static class IconView
 {
-    public static Control Create(string data, double size)
-    {
-        var path = new Avalonia.Controls.Shapes.Path { Data = Geometry.Parse(data), Width = 24, Height = 24 };
-        path.Classes.Add("icon");
-        return new Viewbox { Width = size, Height = size, Child = path, VerticalAlignment = VerticalAlignment.Center };
-    }
+    public static Control Create(string data, double size) => Atoll.Sdk.UI.Icons.View(data, size);
 }

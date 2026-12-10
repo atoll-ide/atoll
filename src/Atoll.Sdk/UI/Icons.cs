@@ -1,3 +1,9 @@
+using Avalonia;
+using Avalonia.Controls;
+using Avalonia.Controls.Shapes;
+using Avalonia.Layout;
+using Avalonia.Media;
+
 namespace Atoll.Sdk.UI;
 
 /// <summary>
@@ -129,6 +135,67 @@ public static class Icons
 
     /// <summary>A small chevron pointing down: a list opens.</summary>
     public const string ChevronDown = "M 6 9.5 L 12 15.5 L 18 9.5";
+
+    /// <summary>A light bulb: quick fixes.</summary>
+    public const string Lightbulb =
+        "M 9 18 L 15 18 M 10 21 L 14 21 M 12 3 A 6 6 0 0 1 15.5 13.9 C 14.8 14.5 14.5 15.2 14.5 16 L 9.5 16 C 9.5 15.2 9.2 14.5 8.5 13.9 A 6 6 0 0 1 12 3 Z";
+
+    /// <summary>A cross in a circle: an error.</summary>
+    public const string Error =
+        "M 21 12 A 9 9 0 1 1 3 12 A 9 9 0 1 1 21 12 Z M 9 9 L 15 15 M 15 9 L 9 15";
+
+    /// <summary>A warning triangle (the same drawing as <see cref="Problems"/>).</summary>
+    public const string Warning = Problems;
+
+    /// <summary>An empty circle: not started yet.</summary>
+    public const string Circle = "M 19 12 A 7 7 0 1 1 5 12 A 7 7 0 1 1 19 12 Z";
+
+    /// <summary>Two arrows, up and down: compare both sides.</summary>
+    public const string Compare = "M 8 20 L 8 4 M 4 8 L 8 4 L 12 8 M 16 4 L 16 20 M 12 16 L 16 20 L 20 16";
+
+    /// <summary>
+    /// An icon drawn as a theme-colored line (the "icon" class: muted, brighter when the pointer is over its
+    /// button), <paramref name="size"/> pixels square.
+    /// </summary>
+    public static Control View(string data, double size = 16)
+    {
+        var path = new Path { Data = Geometry.Parse(data), Width = 24, Height = 24 };
+        path.Classes.Add("icon");
+        return new Viewbox { Width = size, Height = size, Child = path, VerticalAlignment = VerticalAlignment.Center };
+    }
+
+    /// <summary>The same in a fixed color (a status: green done, red failed).</summary>
+    public static Control View(string data, double size, IBrush stroke)
+    {
+        var path = new Path
+        {
+            Data = Geometry.Parse(data),
+            Width = 24,
+            Height = 24,
+            Stroke = stroke,
+            StrokeThickness = 2,
+            StrokeLineCap = PenLineCap.Round,
+            StrokeJoin = PenLineJoin.Round,
+        };
+        return new Viewbox { Width = size, Height = size, Child = path, VerticalAlignment = VerticalAlignment.Center };
+    }
+
+    /// <summary>A chevron for something that folds: right when closed, down when open.</summary>
+    public static Control Folding(bool open, double size = 10)
+    {
+        var view = View(Chevron, size);
+        view.RenderTransform = open ? new RotateTransform(90) : null;
+        return view;
+    }
+
+    /// <summary>A button's content: an icon and its text.</summary>
+    public static Control WithText(string data, string text, double size = 14)
+    {
+        var row = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 6 };
+        row.Children.Add(View(data, size));
+        row.Children.Add(new TextBlock { Text = text, VerticalAlignment = VerticalAlignment.Center });
+        return row;
+    }
 
     /// <summary>Tools: a wrench.</summary>
     public const string Tools =

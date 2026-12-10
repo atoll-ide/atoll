@@ -206,12 +206,12 @@ public sealed class ProfileDialog : IdeDialog
         f.Children.Add(Hint(L.T("sftp.profile.whatToSync.hint", "Uncheck — the file or folder is neither uploaded nor downloaded.")));
         f.Children.Add(_excludeTree);
 
-        var manualToggle = new Button { Classes = { "flat", "small" }, Content = L.T("sftp.profile.manualRules.closed", "▸ Manual rules"), Margin = new Thickness(0, 6, 0, 0) };
+        var manualToggle = new Button { Classes = { "flat", "small" }, Content = ManualRulesContent(false), Margin = new Thickness(0, 6, 0, 0) };
         ToolTip.SetTip(manualToggle, L.T("sftp.profile.manualRules.tip", "Patterns like “*.log” — for what is not in the tree"));
         manualToggle.Click += (_, _) =>
         {
             _manualRules.IsVisible = !_manualRules.IsVisible;
-            manualToggle.Content = (_manualRules.IsVisible ? "▾" : "▸") + L.T("sftp.profile.manualRules", " Manual rules");
+            manualToggle.Content = ManualRulesContent(_manualRules.IsVisible);
         };
         f.Children.Add(manualToggle);
         _manualRules.Children.Add(_excludes);
@@ -658,6 +658,15 @@ public sealed class ProfileDialog : IdeDialog
             row.Children.Add(button);
         }
 
+        return row;
+    }
+
+    /// <summary>"Manual rules" with a chevron that turns down when they are shown.</summary>
+    private static Control ManualRulesContent(bool open)
+    {
+        var row = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 6 };
+        row.Children.Add(Icons.Folding(open));
+        row.Children.Add(new TextBlock { Text = L.T("sftp.profile.manualRules", "Manual rules"), VerticalAlignment = VerticalAlignment.Center });
         return row;
     }
 }

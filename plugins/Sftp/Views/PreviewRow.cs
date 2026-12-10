@@ -1,3 +1,4 @@
+using Atoll.Sdk.UI;
 using Avalonia.Media;
 using Avalonia.Media.Immutable;
 using SftpPlugin.Core;
@@ -23,6 +24,9 @@ public sealed class PreviewRow
 
     public SyncAction? Action { get; set; }
     public string Glyph { get; private init; } = "";
+
+    /// <summary>The action's icon (<see cref="Icons"/>); null — <see cref="Glyph"/> as text.</summary>
+    public string? Icon { get; private init; }
     public IBrush GlyphBrush { get; private init; } = Brushes.Gray;
     public string Tip { get; private init; } = "";
 
@@ -57,17 +61,17 @@ public sealed class PreviewRow
 
     public static PreviewRow For(SyncAction action, string? error = null)
     {
-        var (glyph, brush, tip) = action.Kind switch
+        var (icon, brush, tip) = action.Kind switch
         {
-            SyncActionKind.Upload => ("↑", UploadBrush, action.Remote is null ? L.T("sftp.action.uploadNew", "New file: will be uploaded to the server") : L.T("sftp.action.uploadChanged", "Changed on your side: will be uploaded to the server")),
-            SyncActionKind.Download => ("↓", DownloadBrush, action.Local is null ? L.T("sftp.action.downloadNew", "New on the server: will be downloaded") : L.T("sftp.action.downloadChanged", "Changed on the server: will be downloaded")),
-            SyncActionKind.DeleteRemote => ("✕", DeleteBrush, L.T("sftp.action.deleteRemote", "Deleted on your side: will be deleted on the server")),
-            SyncActionKind.DeleteLocal => ("✕", DeleteBrush, L.T("sftp.action.deleteLocal", "Deleted on the server: will be deleted on your side")),
-            SyncActionKind.Verify => ("≟", VerifyBrush, L.T("sftp.action.verify", "The same size on both sides: will be downloaded to compare, nothing is overwritten")),
-            SyncActionKind.Conflict => ("!", ConflictBrush, ConflictTip(action.Conflict)),
-            _ => ("·", Brushes.Gray, ""),
+            SyncActionKind.Upload => (Icons.Push, UploadBrush, action.Remote is null ? L.T("sftp.action.uploadNew", "New file: will be uploaded to the server") : L.T("sftp.action.uploadChanged", "Changed on your side: will be uploaded to the server")),
+            SyncActionKind.Download => (Icons.Pull, DownloadBrush, action.Local is null ? L.T("sftp.action.downloadNew", "New on the server: will be downloaded") : L.T("sftp.action.downloadChanged", "Changed on the server: will be downloaded")),
+            SyncActionKind.DeleteRemote => (Icons.Close, DeleteBrush, L.T("sftp.action.deleteRemote", "Deleted on your side: will be deleted on the server")),
+            SyncActionKind.DeleteLocal => (Icons.Close, DeleteBrush, L.T("sftp.action.deleteLocal", "Deleted on the server: will be deleted on your side")),
+            SyncActionKind.Verify => (Icons.Compare, VerifyBrush, L.T("sftp.action.verify", "The same size on both sides: will be downloaded to compare, nothing is overwritten")),
+            SyncActionKind.Conflict => (Icons.Warning, ConflictBrush, ConflictTip(action.Conflict)),
+            _ => ((string?)null, Brushes.Gray, ""),
         };
-        return new PreviewRow { Action = action, Glyph = glyph, GlyphBrush = brush, Tip = tip, Error = error };
+        return new PreviewRow { Action = action, Icon = icon, Glyph = icon is null ? "·" : "", GlyphBrush = brush, Tip = tip, Error = error };
     }
 
     private static string ConflictTip(ConflictKind kind) => kind switch

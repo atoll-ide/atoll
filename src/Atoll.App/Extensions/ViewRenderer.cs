@@ -364,9 +364,8 @@ public static class ViewRenderer
             var content = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 6, Margin = new Thickness(row.Depth * 14, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center };
             if (row.InTree)
             {
-                var chevron = new TextBlock { Text = row.Row.HasChildren ? (row.Expanded ? "▾" : "▸") : "", Width = 10, FontSize = 10, VerticalAlignment = VerticalAlignment.Center };
-                chevron.Classes.Add("caption");
-                content.Children.Add(chevron);
+                // Folds: a drawn chevron; a leaf keeps the same space so the names line up.
+                content.Children.Add(row.Row.HasChildren ? Atoll.Sdk.UI.Icons.Folding(row.Expanded) : new Panel { Width = 10 });
             }
 
             if (row.Row.Badge is { Length: > 0 } badge)

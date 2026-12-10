@@ -221,7 +221,7 @@ public sealed class ThemePanel : StackPanel
         fine.Children.Add(transfer);
 
         // ---- Themes of an installed VS Code: looked for only when asked (reading them takes a moment) ----
-        _vsCodeToggle = new Button { Content = L.T("theme.vscode.closed", "Themes from VS Code ▸"), Classes = { "flat" }, Margin = new Thickness(-10, 6, 0, 0) };
+        _vsCodeToggle = new Button { Content = VsCodeToggleContent(open: false), Classes = { "flat" }, Margin = new Thickness(-10, 6, 0, 0) };
         ToolTip.SetTip(_vsCodeToggle, L.T("theme.vscode.tip", "Themes of the installed VS Code and its extensions — read only, nothing is copied"));
         _vsCodeToggle.Click += (_, _) => _ = ToggleVsCodeThemesAsync();
         fine.Children.Add(_vsCodeToggle);
@@ -429,7 +429,7 @@ public sealed class ThemePanel : StackPanel
         {
             var delete = new Button
             {
-                Content = "✕",
+                Content = Atoll.Sdk.UI.Icons.View(Atoll.Sdk.UI.Icons.Close, 12),
                 Classes = { "flat", "small" },
                 HorizontalAlignment = HorizontalAlignment.Right,
                 VerticalAlignment = VerticalAlignment.Top,
@@ -484,7 +484,7 @@ public sealed class ThemePanel : StackPanel
             var show = !_vsCodeGallery.IsVisible;
             _vsCodeGallery.IsVisible = show;
             _vsCodeNote.IsVisible = show;
-            _vsCodeToggle.Content = show ? L.T("theme.vscode.open", "Themes from VS Code ▾") : L.T("theme.vscode.closed", "Themes from VS Code ▸");
+            _vsCodeToggle.Content = VsCodeToggleContent(show);
             return;
         }
 
@@ -521,7 +521,7 @@ public sealed class ThemePanel : StackPanel
         {
             // Not even the list could be read: say so, and let the button try again later.
             _vsCodeLoading = false;
-            _vsCodeToggle.Content = L.T("theme.vscode.closed", "Themes from VS Code ▸");
+            _vsCodeToggle.Content = VsCodeToggleContent(open: false);
             _vsCodeNote.Text = L.T("theme.vscode.readFailed", "Could not read VS Code themes: {0}", ex.Message);
             _vsCodeNote.IsVisible = true;
             return;
@@ -542,7 +542,7 @@ public sealed class ThemePanel : StackPanel
               L.T("theme.vscode.found.hint", "The chosen theme becomes the current one; to keep it among your own, click “Save as New…”.");
         _vsCodeGallery.IsVisible = true;
         _vsCodeNote.IsVisible = true;
-        _vsCodeToggle.Content = L.T("theme.vscode.open", "Themes from VS Code ▾");
+        _vsCodeToggle.Content = VsCodeToggleContent(open: true);
         UpdateName();
     }
 
@@ -855,4 +855,13 @@ public sealed class ThemePanel : StackPanel
         Classes = { "header" },
         Margin = new Thickness(0, top, 0, 6)
     };
+
+    /// <summary>"Themes from VS Code" with a chevron that turns down when the list is open.</summary>
+    private static Control VsCodeToggleContent(bool open)
+    {
+        var row = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 6 };
+        row.Children.Add(Atoll.Sdk.UI.Icons.Folding(open));
+        row.Children.Add(new TextBlock { Text = L.T("theme.vscode", "Themes from VS Code"), VerticalAlignment = VerticalAlignment.Center });
+        return row;
+    }
 }

@@ -57,16 +57,16 @@ public sealed class SyncPanel : UserControl
         ToolTip.SetTip(_profileButton, L.T("sftp.panel.profile.tip", "Server: choose, add"));
         _profileButton.Click += (_, _) => OpenProfileMenu();
 
-        var edit = IconButton("⚙", L.T("sftp.panel.settings", "Server settings"), () => _ = EditProfileAsync(_profile));
+        var edit = IconButton(Icons.Settings, L.T("sftp.panel.settings", "Server settings"), () => _ = EditProfileAsync(_profile));
         var header = new DockPanel();
         DockPanel.SetDock(edit, Dock.Right);
         header.Children.Add(edit);
         header.Children.Add(_profileButton);
 
         _actions = new WrapPanel { Margin = new Thickness(0, 4, 0, 0) };
-        _actions.Children.Add(Flat(L.T("sftp.panel.compare", "⇅ Compare"), L.T("sftp.panel.compare.tip", "What changed on your side and on the server — both ways. Nothing changes until you click “Run”"), () => _ = CompareAsync(SyncDirection.Both)));
-        _actions.Children.Add(Flat(L.T("sftp.panel.upload", "↑ Upload"), L.T("sftp.panel.upload.tip", "Only your changes — to the server (with a preview)"), () => _ = CompareAsync(SyncDirection.Upload)));
-        _actions.Children.Add(Flat(L.T("sftp.panel.download", "↓ Download"), L.T("sftp.panel.download.tip", "Only the changes from the server — to you (with a preview)"), () => _ = CompareAsync(SyncDirection.Download)));
+        _actions.Children.Add(Flat(Icons.Compare, L.T("sftp.panel.compare", "Compare"), L.T("sftp.panel.compare.tip", "What changed on your side and on the server — both ways. Nothing changes until you click “Run”"), () => _ = CompareAsync(SyncDirection.Both)));
+        _actions.Children.Add(Flat(Icons.Push, L.T("sftp.panel.upload", "Upload"), L.T("sftp.panel.upload.tip", "Only your changes — to the server (with a preview)"), () => _ = CompareAsync(SyncDirection.Upload)));
+        _actions.Children.Add(Flat(Icons.Pull, L.T("sftp.panel.download", "Download"), L.T("sftp.panel.download.tip", "Only the changes from the server — to you (with a preview)"), () => _ = CompareAsync(SyncDirection.Download)));
 
         _addFirst = new Button { Classes = { "primary" }, Content = L.T("sftp.panel.addServer", "Add Server…"), HorizontalAlignment = HorizontalAlignment.Stretch, HorizontalContentAlignment = HorizontalAlignment.Center, Margin = new Thickness(0, 8, 0, 0) };
         _addFirst.Click += (_, _) => _ = EditProfileAsync(null);
@@ -495,13 +495,10 @@ public sealed class SyncPanel : UserControl
         }
 
         var grid = new Grid { ColumnDefinitions = new ColumnDefinitions("16,*,Auto"), Height = 24, Background = Brushes.Transparent };
-        var glyph = new TextBlock
-        {
-            Text = row.Glyph,
-            Foreground = row.GlyphBrush,
-            FontWeight = FontWeight.Bold,
-            VerticalAlignment = VerticalAlignment.Center,
-        };
+        // What happens to the file, as a drawn icon in the action's color.
+        var glyph = row.Icon is { } icon
+            ? Icons.View(icon, 13, row.GlyphBrush)
+            : new TextBlock { Text = row.Glyph, Foreground = row.GlyphBrush, FontWeight = FontWeight.Bold, VerticalAlignment = VerticalAlignment.Center };
         var name = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 6 };
         name.Children.Add(new TextBlock { Text = row.FileName, VerticalAlignment = VerticalAlignment.Center });
         var note = new TextBlock
@@ -587,17 +584,17 @@ public sealed class SyncPanel : UserControl
         return $"{protocol} {profile.User}@{profile.Host}{root}" + (profile.UploadOnSave ? L.T("sftp.panel.uploadOnSave", ", upload on save") : "");
     }
 
-    private static Button Flat(string text, string tip, Action click)
+    private static Button Flat(string icon, string text, string tip, Action click)
     {
-        var button = new Button { Classes = { "flat", "small" }, Content = text, Margin = new Thickness(0, 0, 2, 2) };
+        var button = new Button { Classes = { "flat", "small" }, Content = Icons.WithText(icon, text), Margin = new Thickness(0, 0, 2, 2) };
         ToolTip.SetTip(button, tip);
         button.Click += (_, _) => click();
         return button;
     }
 
-    private static Button IconButton(string text, string tip, Action click)
+    private static Button IconButton(string icon, string tip, Action click)
     {
-        var button = new Button { Classes = { "icon" }, Content = new TextBlock { Text = text, FontSize = 13 } };
+        var button = new Button { Classes = { "icon" }, Content = Icons.View(icon, 16) };
         ToolTip.SetTip(button, tip);
         button.Click += (_, _) => click();
         return button;

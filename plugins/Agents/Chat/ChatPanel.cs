@@ -676,7 +676,11 @@ public sealed class ChatPanel : UserControl
         var menu = new MenuFlyout { Placement = PlacementMode.BottomEdgeAlignedLeft };
         foreach (var chat in _chats)
         {
-            var item = new MenuItem { Header = $"{(chat == _chat ? "✓" : "   ")}  {chat.Agent.Name} — {chat.Agent.Description}" };
+            var item = new MenuItem
+            {
+                Header = $"{chat.Agent.Name} — {chat.Agent.Description}",
+                Icon = chat == _chat ? Icons.View(Icons.Check, 14) : null,
+            };
             AutomationProperties.SetName(item, chat.Agent.Name + " — " + chat.Agent.Description);
             var target = chat;
             item.Click += (_, _) => SwitchTo(target);
@@ -829,7 +833,7 @@ public sealed class ChatPanel : UserControl
 
             foreach (var choice in option.Choices)
             {
-                var item = new MenuItem { Header = (choice.Value == option.CurrentValue ? "✓  " : "    ") + choice.Name };
+                var item = new MenuItem { Header = choice.Name, Icon = choice.Value == option.CurrentValue ? Icons.View(Icons.Check, 14) : null };
                 if (choice.Description is { Length: > 0 } description)
                 {
                     ToolTip.SetTip(item, description);
@@ -941,12 +945,10 @@ public sealed class ChatPanel : UserControl
         foreach (var entry in plan)
         {
             var row = new DockPanel();
-            var mark = new TextBlock
-            {
-                Text = entry.Status switch { "completed" => "✓", "in_progress" => "▸", _ => "○" },
-                Width = 16,
-                Classes = { "caption" },
-            };
+            // Done, under way, not started: drawn marks.
+            var mark = Icons.View(entry.Status switch { "completed" => Icons.Check, "in_progress" => Icons.Chevron, _ => Icons.Circle }, 12);
+            mark.VerticalAlignment = VerticalAlignment.Top;
+            mark.Margin = new Thickness(0, 3, 6, 0);
             DockPanel.SetDock(mark, Dock.Left);
             row.Children.Add(mark);
             row.Children.Add(new TextBlock

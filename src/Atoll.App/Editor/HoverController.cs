@@ -250,15 +250,14 @@ public sealed class HoverController
     {
         var (icon, color) = problem.Severity switch
         {
-            DiagnosticSeverity.Error => ("✖", "#F14C4C"),
-            DiagnosticSeverity.Warning => ("⚠", "#D7A21E"),
-            DiagnosticSeverity.Information => ("ℹ", "#3794FF"),
-            _ => ("•", "#8A8F98"),
+            DiagnosticSeverity.Error => (Atoll.Sdk.UI.Icons.Error, "#F14C4C"),
+            DiagnosticSeverity.Warning => (Atoll.Sdk.UI.Icons.Warning, "#D7A21E"),
+            DiagnosticSeverity.Information => (Atoll.Sdk.UI.Icons.Info, "#3794FF"),
+            _ => (Atoll.Sdk.UI.Icons.Info, "#8A8F98"),
         };
 
         var text = new SelectableTextBlock { TextWrapping = TextWrapping.Wrap };
         var inlines = text.Inlines ??= new InlineCollection();
-        inlines.Add(new Run(icon + "  ") { Foreground = new SolidColorBrush(Color.Parse(color)) });
         // Compiler messages may carry the code line and a "^~~~" marker below it (shader server):
         // those lines in the editor font, as code. (The marker still lands a few columns to the right:
         // the server's text is aligned, the cause is in how the wrapped block lays out the spaces.)
@@ -283,7 +282,15 @@ public sealed class HoverController
             inlines.Add(new Run($"  {source}{code}") { Foreground = MarkdownView.Brush(_border, "Ide.TextMuted") });
         }
 
-        return text;
+        // The severity as a drawn icon on the left of the text (the text wraps next to it, not under it).
+        var line = new DockPanel();
+        var mark = Atoll.Sdk.UI.Icons.View(icon, 13, new SolidColorBrush(Color.Parse(color)));
+        mark.VerticalAlignment = Avalonia.Layout.VerticalAlignment.Top;
+        mark.Margin = new Thickness(0, 2, 8, 0);
+        DockPanel.SetDock(mark, Dock.Left);
+        line.Children.Add(mark);
+        line.Children.Add(text);
+        return line;
     }
 
     /// <summary>Above the line of <paramref name="anchorOffset"/> at its column, or below it near the top of the editor.</summary>

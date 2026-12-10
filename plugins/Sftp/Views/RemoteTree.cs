@@ -1,3 +1,4 @@
+using Atoll.Sdk.UI;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -146,7 +147,7 @@ internal sealed class RemoteTree : UserControl
         public bool Expanded { get; set; }
         public List<Node>? Children { get; set; }
         public Control? Row { get; set; }
-        public TextBlock? Chevron { get; set; }
+        public Border? Chevron { get; set; }
         public CheckBox? Tick { get; set; }
         public bool IsMessage { get; init; }
     }
@@ -170,7 +171,7 @@ internal sealed class RemoteTree : UserControl
         catch (Exception ex)
         {
             Remove(loading);
-            Insert(index, new Node(path + "/!", "⚠ " + ex.Message, false, depth) { IsMessage = true });
+            Insert(index, new Node(path + "/!", ex.Message, false, depth) { IsMessage = true });
             return;
         }
 
@@ -300,7 +301,7 @@ internal sealed class RemoteTree : UserControl
     {
         if (node.Chevron is { } chevron)
         {
-            chevron.Text = node.Expanded ? "▾" : "▸";
+            chevron.Child = Icons.Folding(node.Expanded);
         }
     }
 
@@ -361,10 +362,11 @@ internal sealed class RemoteTree : UserControl
             return row;
         }
 
-        var chevron = new TextBlock
+        var chevron = new Border
         {
             Width = 16,
-            Text = node.IsDirectory ? "▸" : "",
+            Background = Brushes.Transparent,
+            Child = node.IsDirectory ? Icons.Folding(false) : null,
             VerticalAlignment = VerticalAlignment.Center,
             Cursor = node.IsDirectory ? new Cursor(StandardCursorType.Hand) : null,
         };

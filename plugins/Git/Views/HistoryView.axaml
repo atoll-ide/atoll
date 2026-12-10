@@ -26,13 +26,34 @@
             <TextBlock Grid.Column="1" x:Name="HistoryStatus" Classes="caption" VerticalAlignment="Center"
                        Margin="12,0" TextTrimming="CharacterEllipsis" />
             <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="2">
-                <Button Classes="flat small" Content="Fetch" Click="OnFetchClick"
-                        ToolTip.Tip="{l:T 'git.history.fetch.tip', 'Find out what is new on the server (git fetch)'}" />
-                <Button Classes="flat small" Content="↓ Pull" Click="OnPullClick"
-                        ToolTip.Tip="{l:T 'git.history.pull.tip', 'Get new commits (git pull)'}" />
-                <Button Classes="flat small" Content="↑ Push" Click="OnPushClick"
-                        ToolTip.Tip="{l:T 'git.history.push.tip', 'Send your commits (git push)'}" />
-                <Button Classes="flat small" Content="{l:T 'git.refresh', 'Refresh'}" Click="OnHistoryRefreshClick" />
+                <Button Classes="flat small" Click="OnPullClick"
+                        ToolTip.Tip="{l:T 'git.history.pull.tip', 'Get new commits (git pull)'}">
+                    <StackPanel Orientation="Horizontal" Spacing="6">
+                        <Viewbox Width="14" Height="14"><Path Classes="icon" Width="24" Height="24" Data="{x:Static l:Icons.Pull}" /></Viewbox>
+                        <TextBlock Text="Pull" VerticalAlignment="Center" />
+                    </StackPanel>
+                </Button>
+                <Button Classes="flat small" Click="OnPushClick"
+                        ToolTip.Tip="{l:T 'git.history.push.tip', 'Send your commits (git push)'}">
+                    <StackPanel Orientation="Horizontal" Spacing="6">
+                        <Viewbox Width="14" Height="14"><Path Classes="icon" Width="24" Height="24" Data="{x:Static l:Icons.Push}" /></Viewbox>
+                        <TextBlock Text="Push" VerticalAlignment="Center" />
+                    </StackPanel>
+                </Button>
+                <Button Classes="flat small" Click="OnFetchClick"
+                        ToolTip.Tip="{l:T 'git.history.fetch.tip', 'Find out what is new on the server (git fetch)'}">
+                    <StackPanel Orientation="Horizontal" Spacing="6">
+                        <Viewbox Width="14" Height="14"><Path Classes="icon" Width="24" Height="24" Data="{x:Static l:Icons.Compare}" /></Viewbox>
+                        <TextBlock Text="Fetch" VerticalAlignment="Center" />
+                    </StackPanel>
+                </Button>
+                <Button Classes="flat small" Click="OnHistoryRefreshClick"
+                        ToolTip.Tip="{l:T 'git.refresh', 'Refresh'}">
+                    <StackPanel Orientation="Horizontal" Spacing="6">
+                        <Viewbox Width="14" Height="14"><Path Classes="icon" Width="24" Height="24" Data="{x:Static l:Icons.Refresh}" /></Viewbox>
+                        <TextBlock Text="{l:T 'git.refresh', 'Refresh'}" VerticalAlignment="Center" />
+                    </StackPanel>
+                </Button>
             </StackPanel>
         </Grid>
 

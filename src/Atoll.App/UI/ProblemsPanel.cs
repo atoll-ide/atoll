@@ -74,25 +74,16 @@ public sealed class ProblemsPanel : DockPanel
 
     private Control Row(Problem problem)
     {
-        var mark = new TextBlock
+        // The severity as a drawn icon: an error, a warning, anything else (information, a hint).
+        var mark = problem.Severity switch
         {
-            Text = "●",
-            Width = 16,
-            VerticalAlignment = VerticalAlignment.Top,
-            Margin = new Thickness(0, 1, 0, 0),
+            DiagnosticSeverity.Error when this.TryFindResource("Ide.Error", out var error) && error is IBrush brush =>
+                Atoll.Sdk.UI.Icons.View(Atoll.Sdk.UI.Icons.Error, 13, brush),
+            DiagnosticSeverity.Warning => Atoll.Sdk.UI.Icons.View(Atoll.Sdk.UI.Icons.Warning, 13, new SolidColorBrush(Color.Parse("#D9A43B"))),
+            _ => Atoll.Sdk.UI.Icons.View(Atoll.Sdk.UI.Icons.Info, 13),
         };
-        if (problem.Severity == DiagnosticSeverity.Error && this.TryFindResource("Ide.Error", out var error) && error is IBrush brush)
-        {
-            mark.Foreground = brush;
-        }
-        else if (problem.Severity == DiagnosticSeverity.Warning)
-        {
-            mark.Foreground = new SolidColorBrush(Color.Parse("#D9A43B"));
-        }
-        else
-        {
-            mark.Classes.Add("caption");
-        }
+        mark.VerticalAlignment = VerticalAlignment.Top;
+        mark.Margin = new Thickness(0, 2, 8, 0);
 
         var text = new StackPanel { Spacing = 1 };
         text.Children.Add(new TextBlock { Text = problem.Message, TextWrapping = TextWrapping.Wrap, MaxHeight = 60 });

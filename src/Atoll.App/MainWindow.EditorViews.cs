@@ -173,13 +173,7 @@ public partial class MainWindow
             Background = Brushes.Transparent,
             Cursor = new Cursor(StandardCursorType.Hand),
             IsVisible = false,
-            Child = new TextBlock
-            {
-                Text = "💡",
-                FontSize = 11,
-                HorizontalAlignment = HorizontalAlignment.Center,
-                VerticalAlignment = VerticalAlignment.Center,
-            },
+            Child = Atoll.Sdk.UI.Icons.View(Atoll.Sdk.UI.Icons.Lightbulb, 14, new SolidColorBrush(Color.Parse("#D7A21E"))),
         };
         ToolTip.SetTip(view.Bulb, L.T("editor.quickFixes", "Quick Fixes (Ctrl+.)"));
         view.Bulb.PointerPressed += (_, e) =>

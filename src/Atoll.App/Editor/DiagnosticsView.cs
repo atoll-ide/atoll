@@ -2,6 +2,7 @@ using System;
 using System.Linq;
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Controls.Documents;
 using Avalonia.Input;
 using Avalonia.Media;
 using AvaloniaEdit;
@@ -64,9 +65,31 @@ public sealed class DiagnosticsView : IBackgroundRenderer
         var diagnostics = _document?.Diagnostics;
         var errors = diagnostics?.Count(d => d.Severity == DiagnosticSeverity.Error) ?? 0;
         var warnings = diagnostics?.Count(d => d.Severity == DiagnosticSeverity.Warning) ?? 0;
-        _countsText.Text = errors + warnings == 0 ? "" : $"✖ {errors}  ⚠ {warnings}";
+        ShowCounts(errors, warnings);
         _editor.TextArea.TextView.InvalidateLayer(Layer);
         UpdateCaretMessage();
+    }
+
+    private static readonly IBrush ErrorBrush = new Avalonia.Media.Immutable.ImmutableSolidColorBrush(Color.Parse("#F14C4C"));
+    private static readonly IBrush WarningBrush = new Avalonia.Media.Immutable.ImmutableSolidColorBrush(Color.Parse("#D7A21E"));
+
+    /// <summary>Errors and warnings in the status bar: drawn icons with their numbers, nothing when there are none.</summary>
+    private void ShowCounts(int errors, int warnings)
+    {
+        var inlines = _countsText.Inlines ??= new InlineCollection();
+        inlines.Clear();
+        if (errors + warnings == 0)
+        {
+            return;
+        }
+
+        static InlineUIContainer Icon(string data, IBrush brush) =>
+            new(Atoll.Sdk.UI.Icons.View(data, 12, brush)) { BaselineAlignment = BaselineAlignment.Center };
+
+        inlines.Add(Icon(Atoll.Sdk.UI.Icons.Error, ErrorBrush));
+        inlines.Add(new Run($" {errors}   "));
+        inlines.Add(Icon(Atoll.Sdk.UI.Icons.Warning, WarningBrush));
+        inlines.Add(new Run($" {warnings}"));
     }
 
     public void Draw(TextView textView, DrawingContext drawingContext)

@@ -293,7 +293,15 @@ internal sealed class ToolGroupView : ItemView
         _icon.Content = Ui.Icon(ToolRow.IconOf(kind));
         _label.Text = Describe(kind, _rows.Count, running);
         var failed = _rows.Count(r => r.Item.Status == ToolCallStatus.Failed);
-        _state.Text = running ? new string('·', _frame % 3 + 1).PadRight(3) : failed > 0 ? $"✗ {failed}  {Ui.Duration(_time.Elapsed)}" : $"✓  {Ui.Duration(_time.Elapsed)}";
+        if (running)
+        {
+            StatusMarks.Set(_state, null, new string('·', _frame % 3 + 1).PadRight(3));
+        }
+        else
+        {
+            StatusMarks.Set(_state, failed > 0 ? StatusMarks.Failed : StatusMarks.Done,
+                failed > 0 ? $" {failed}  {Ui.Duration(_time.Elapsed)}" : $"  {Ui.Duration(_time.Elapsed)}");
+        }
         _state.ClearValue(TextBlock.ForegroundProperty);
         if (failed > 0 && !running)
         {
@@ -383,12 +391,18 @@ internal sealed class ToolRow
         var firstLine = what.Split('\n')[0].Trim();
         _title.Text = firstLine;
         ToolTip.SetTip(_title, what);
-        _mark.Text = Item.Status switch
+        switch (Item.Status)
         {
-            ToolCallStatus.Completed => "✓",
-            ToolCallStatus.Failed => Item.ExitCode is { } code ? $"✗ {code}" : "✗",
-            _ => "…",
-        };
+            case ToolCallStatus.Completed:
+                StatusMarks.Set(_mark, StatusMarks.Done, "");
+                break;
+            case ToolCallStatus.Failed:
+                StatusMarks.Set(_mark, StatusMarks.Failed, Item.ExitCode is { } code ? $" {code}" : "");
+                break;
+            default:
+                StatusMarks.Set(_mark, null, "…");
+                break;
+        }
 
         var output = Item.Output;
         foreach (var diff in Item.Diffs)
