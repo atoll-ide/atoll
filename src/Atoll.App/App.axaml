@@ -367,6 +367,10 @@
             <!-- The same size as the buttons next to it: only the color tells the main one apart -->
             <Setter Property="Padding" Value="{DynamicResource ButtonPadding}" />
         </Style>
+        <!-- A compact main button: the size of the compact buttons next to it -->
+        <Style Selector="Button.primary.small">
+            <Setter Property="Padding" Value="{DynamicResource Ide.Pad.Small}" />
+        </Style>
         <Style Selector="Button.primary:pointerover /template/ ContentPresenter#PART_ContentPresenter">
             <Setter Property="Background" Value="{DynamicResource Ide.Accent}" />
             <Setter Property="Foreground" Value="{DynamicResource Ide.WindowBg}" />

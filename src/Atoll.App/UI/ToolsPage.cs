@@ -216,7 +216,12 @@ public sealed class ToolsPage : UserControl
                      })
             {
                 var button = new Button { Content = label, IsEnabled = available || choice == id };
-                button.Classes.Add(choice == id ? "primary" : "small");
+                // The chosen one in the accent color; all of them the same compact size.
+                button.Classes.Add("small");
+                if (choice == id)
+                {
+                    button.Classes.Add("primary");
+                }
                 if (!available)
                 {
                     ToolTip.SetTip(button, L.T("toolsPage.cpp.installFirst", "Install this compiler first"));
@@ -347,7 +352,8 @@ public sealed class ToolsPage : UserControl
                     Content = installing ? L.T("toolsPage.installingShort", "Installing…") : L.T("toolsPage.installVersion", "Install {0}", definition.Version) + (size > 0 ? $" (≈ {actions.Size(size)})" : ""),
                     IsEnabled = !installing,
                 };
-                install.Classes.Add(status.IsUsable ? "small" : "primary");
+                // One look for every "Install": a missing program is marked by the card's accent stripe, not the button.
+                install.Classes.Add("small");
                 ToolTip.SetTip(install, status.IsUsable
                     ? L.T("toolsPage.install.separate", "Put a separate copy into the IDE's folder: only the IDE's processes see it; the program on the computer does not change.")
                     : L.T("toolsPage.install.portable", "Download a portable archive into the IDE's folder (verified with SHA-256). No administrator rights needed; the system PATH is not changed."));
