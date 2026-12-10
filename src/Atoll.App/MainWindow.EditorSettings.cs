@@ -68,10 +68,10 @@ public partial class MainWindow
                 : Avalonia.Controls.Primitives.ScrollBarVisibility.Auto;
         }
         Editor.Options.ShowColumnRulers = prefs.Ruler > 0;
-        if (prefs.Ruler > 0)
-        {
-            Editor.Options.ColumnRulerPositions = new[] { prefs.Ruler };
-        }
+        // No columns at all when the ruler is off: AvaloniaEdit 12.0.0 hands the positions to the ruler again
+        // whenever its pen changes (every theme change) without looking at ShowColumnRulers, and its default
+        // position is column 80 — a line nobody asked for.
+        Editor.Options.ColumnRulerPositions = prefs.Ruler > 0 ? new[] { prefs.Ruler } : Array.Empty<int>();
 
         ApplyEditorSettingsBrushes();
         UpdateAutoSaveTimer();
