@@ -94,9 +94,10 @@ public sealed class AcpClient : IDisposable
         _rpc.RequestAsync("authenticate", new { methodId }, cancellationToken);
 
     /// <summary>A new conversation working in <paramref name="folder"/> (an absolute path).</summary>
-    public async Task<SessionState> NewSessionAsync(string folder, CancellationToken cancellationToken = default)
+    /// <param name="mcpServers">MCP servers for the agent, in ACP's shape (<see cref="Mcp.McpServers.ForAcp"/>).</param>
+    public async Task<SessionState> NewSessionAsync(string folder, IReadOnlyList<object>? mcpServers = null, CancellationToken cancellationToken = default)
     {
-        var result = await _rpc.RequestAsync("session/new", new { cwd = folder, mcpServers = Array.Empty<object>() }, cancellationToken);
+        var result = await _rpc.RequestAsync("session/new", new { cwd = folder, mcpServers = mcpServers ?? [] }, cancellationToken);
         return AcpParser.Session(result);
     }
 
@@ -104,9 +105,10 @@ public sealed class AcpClient : IDisposable
     /// Resumes a saved conversation (only when <see cref="InitializeResult.CanLoadSession"/>): the agent
     /// replays it as updates before this returns.
     /// </summary>
-    public async Task<SessionState> LoadSessionAsync(string sessionId, string folder, CancellationToken cancellationToken = default)
+    public async Task<SessionState> LoadSessionAsync(string sessionId, string folder, IReadOnlyList<object>? mcpServers = null,
+        CancellationToken cancellationToken = default)
     {
-        var result = await _rpc.RequestAsync("session/load", new { sessionId, cwd = folder, mcpServers = Array.Empty<object>() }, cancellationToken);
+        var result = await _rpc.RequestAsync("session/load", new { sessionId, cwd = folder, mcpServers = mcpServers ?? [] }, cancellationToken);
         return AcpParser.Session(result, sessionId);
     }
 

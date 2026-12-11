@@ -15,8 +15,14 @@ public sealed record AgentInfo(string Name, string Title, string Version);
 public sealed record AuthMethod(string Id, string Name, string? Description, string Type,
     IReadOnlyList<string> Args, IReadOnlyDictionary<string, string> Env);
 
+/// <summary>
+/// What the agent said about itself. <see cref="McpHttp"/> / <see cref="McpSse"/>: MCP servers over HTTP / SSE may
+/// be passed (stdio always may); <see cref="CanListSessions"/> / <see cref="CanDeleteSessions"/>: session/list and
+/// session/delete (sessionCapabilities).
+/// </summary>
 public sealed record InitializeResult(int ProtocolVersion, AgentInfo Agent, IReadOnlyList<AuthMethod> AuthMethods,
-    bool CanLoadSession, bool AcceptsImages, bool AcceptsEmbeddedContext);
+    bool CanLoadSession, bool AcceptsImages, bool AcceptsEmbeddedContext,
+    bool McpHttp = false, bool McpSse = false, bool CanListSessions = false, bool CanDeleteSessions = false);
 
 /// <summary>A session mode, e.g. Codex's "read-only" (asks before every change) or "agent" (asks only about risky ones).</summary>
 public sealed record SessionMode(string Id, string Name, string? Description);

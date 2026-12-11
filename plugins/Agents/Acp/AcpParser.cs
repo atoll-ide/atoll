@@ -23,7 +23,12 @@ internal static class AcpParser
             Array(result, "authMethods").Select(AuthMethodOf).ToList(),
             Bool(capabilities, "loadSession"),
             Bool(prompt, "image"),
-            Bool(prompt, "embeddedContext"));
+            Bool(prompt, "embeddedContext"),
+            Bool(Get(capabilities, "mcpCapabilities"), "http"),
+            Bool(Get(capabilities, "mcpCapabilities"), "sse"),
+            // A capability object ({}) means "supported".
+            Get(Get(capabilities, "sessionCapabilities"), "list").ValueKind == JsonValueKind.Object,
+            Get(Get(capabilities, "sessionCapabilities"), "delete").ValueKind == JsonValueKind.Object);
     }
 
     private static AuthMethod AuthMethodOf(JsonElement e) => new(

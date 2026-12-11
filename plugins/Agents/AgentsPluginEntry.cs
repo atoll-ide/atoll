@@ -4,6 +4,7 @@ using System.IO;
 using System.Linq;
 using AgentsPlugin.Chat;
 using AgentsPlugin.Review;
+using AgentsPlugin.Mcp;
 using AgentsPlugin.Setup;
 using Atoll.Core.Security;
 using Atoll.Core.Settings;
@@ -110,13 +111,16 @@ public sealed class AgentsPluginEntry : IIdePlugin
             var installer = new ServerInstaller(Path.Combine(SettingsStore.Folder, "plugins"), Path.Combine(SettingsStore.Folder, "packages"),
                 new NodeRuntime(Path.Combine(SettingsStore.Folder, "runtime", "node")));
             var review = new TurnReview(new SnapshotStore(Path.Combine(DataFolder, "snapshots")));
-            _chats = [new ChatController(host, new CodexSetup(installer), IdleTimeout, review)];
+            // MCP servers: the user's list next to the IDE's settings, approvals of project servers in the plugin's data.
+            var mcp = new McpSource(Path.Combine(SettingsStore.Folder, "mcp.json"),
+                new McpApprovals(Path.Combine(DataFolder, "mcp-approved.json")), host.IsTrusted);
+            _chats = [new ChatController(host, new CodexSetup(installer), IdleTimeout, review, mcp)];
             if (ClaudeChatEnabled)
             {
                 ISecretStore secrets = OperatingSystem.IsWindows() ? new WindowsSecretStore() : new MemorySecretStore();
                 var claude = new ClaudeSetup(installer, secrets, Path.Combine(DataFolder, "claude-config"),
                     installClaudeCode: () => _ = ClaudeCode().OfferInstallAsync(forChat: true));
-                _chats.Add(new ChatController(host, claude, IdleTimeout, review));
+                _chats.Add(new ChatController(host, claude, IdleTimeout, review, mcp));
             }
         }
 

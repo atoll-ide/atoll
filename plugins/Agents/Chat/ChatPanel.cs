@@ -761,7 +761,119 @@ public sealed class ChatPanel : UserControl
             change.Click += (_, _) => _chat.ForgetApiKey();
             menu.Items.Add(change);
         }
+
+        if (_chat.Mcp is { } mcp)
+        {
+            menu.Items.Add(new Separator());
+            menu.Items.Add(McpMenu(mcp));
+        }
+
         menu.ShowAt(anchor);
+    }
+
+    // ---------- MCP servers ----------
+
+    /// <summary>
+    /// "MCP Servers ▸": each server with what happens to it at the next chat start; a project's server waiting for
+    /// approval is approved from here, the user's own list is opened from here.
+    /// </summary>
+    private MenuItem McpMenu(Mcp.McpSource mcp)
+    {
+        var entries = mcp.Entries(_host.RootFolder, _chat.AgentInfo);
+        var sent = entries.Count(e => e.State == Mcp.McpState.Sent);
+        var root = new MenuItem { Header = L.T("agents.mcp.menu", "MCP Servers ({0} of {1})", sent, entries.Count) };
+        foreach (var entry in entries)
+        {
+            var (icon, tip) = entry.State switch
+            {
+                Mcp.McpState.Sent => (Icons.Check, L.T("agents.mcp.sent", "Given to the agent")),
+                Mcp.McpState.NeedsApproval => (Icons.Circle, L.T("agents.mcp.approveTip", "From the project — click to see exactly what runs and approve it")),
+                _ => (Icons.Warning, entry.Reason ?? ""),
+            };
+            var where = entry.Server.Origin == Mcp.McpOrigin.User ? L.T("agents.mcp.mine", "mine") : System.IO.Path.GetFileName(entry.Server.SourceFile);
+            var item = new MenuItem { Header = $"{entry.Server.Name} · {where}", Icon = Icons.View(icon, 14) };
+            ToolTip.SetTip(item, entry.Reason is { } reason && entry.State != Mcp.McpState.Sent ? reason : tip);
+            var server = entry.Server;
+            if (entry.State == Mcp.McpState.NeedsApproval)
+            {
+                item.Click += (_, _) => _ = ApproveMcpAsync(mcp, server);
+            }
+            else if (entry.State == Mcp.McpState.Sent && server.Origin == Mcp.McpOrigin.Project)
+            {
+                item.Click += (_, _) => _ = RevokeMcpAsync(mcp, server);
+            }
+
+            root.Items.Add(item);
+        }
+
+        if (entries.Count == 0)
+        {
+            root.Items.Add(new MenuItem { Header = L.T("agents.mcp.none", "None yet: add them to your mcp.json or the project's .mcp.json"), IsEnabled = false });
+        }
+
+        root.Items.Add(new Separator());
+        var edit = new MenuItem { Header = L.T("agents.mcp.edit", "Edit My MCP Servers (mcp.json)") };
+        edit.Click += (_, _) => _ = _host.OpenFileAsync(mcp.EnsureUserFile());
+        root.Items.Add(edit);
+        root.Items.Add(new MenuItem { Header = L.T("agents.mcp.nextChat", "Changes apply to the next chat"), IsEnabled = false });
+        return root;
+    }
+
+    /// <summary>What exactly runs (or is called) and with which variables — the values of the variables are not shown.</summary>
+    private static string McpDetails(Mcp.McpServer server)
+    {
+        var lines = new List<string> { L.T("agents.mcp.from", "From: {0}", server.SourceFile) };
+        if (server.Transport == Mcp.McpTransport.Stdio)
+        {
+            lines.Add(L.T("agents.mcp.runs", "Runs: {0}", server.Command ?? ""));
+            if (server.Arguments.Count > 0)
+            {
+                lines.Add(L.T("agents.mcp.args", "Arguments: {0}", string.Join(" ", server.Arguments)));
+            }
+
+            if (server.Variables.Count > 0)
+            {
+                lines.Add(L.T("agents.mcp.env", "Environment variables: {0}", string.Join(", ", server.Variables.Select(v => v.Name))));
+            }
+        }
+        else
+        {
+            lines.Add(L.T("agents.mcp.calls", "Calls: {0}", server.Url ?? ""));
+            if (server.HeaderList.Count > 0)
+            {
+                lines.Add(L.T("agents.mcp.headers", "Headers: {0}", string.Join(", ", server.HeaderList.Select(h => h.Name))));
+            }
+        }
+
+        return string.Join("\n", lines);
+    }
+
+    private async System.Threading.Tasks.Task ApproveMcpAsync(Mcp.McpSource mcp, Mcp.McpServer server)
+    {
+        var answer = await new ConfirmDialog(L.T("agents.mcp.approveTitle", "Give the Agent “{0}”?", server.Name),
+                L.T("agents.mcp.approveText", "This MCP server comes from the project, not from you. The agent can use it in the next chats; a stdio server is a program that runs on this computer.") +
+                "\n\n" + McpDetails(server) + "\n\n" +
+                L.T("agents.mcp.approveNote", "If the project's file changes this server, it waits for approval again."),
+                saveText: L.T("agents.mcp.approve", "Approve"), discardText: null)
+            .ShowDialog<ConfirmResult>(_host.Window);
+        if (answer == ConfirmResult.Save)
+        {
+            mcp.Approvals.Approve(server);
+            _host.SetStatus(L.T("agents.mcp.approved", "“{0}” approved: the agent gets it in the next chat", server.Name));
+        }
+    }
+
+    private async System.Threading.Tasks.Task RevokeMcpAsync(Mcp.McpSource mcp, Mcp.McpServer server)
+    {
+        var answer = await new ConfirmDialog(L.T("agents.mcp.revokeTitle", "Stop Giving “{0}”?", server.Name),
+                McpDetails(server),
+                saveText: L.T("agents.mcp.revoke", "Stop Giving"), discardText: null)
+            .ShowDialog<ConfirmResult>(_host.Window);
+        if (answer == ConfirmResult.Save)
+        {
+            mcp.Approvals.Revoke(server);
+            _host.SetStatus(L.T("agents.mcp.revoked", "“{0}”: the approval is taken back; the next chat goes without it", server.Name));
+        }
     }
 
     private void Animate()

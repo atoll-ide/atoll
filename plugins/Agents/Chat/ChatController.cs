@@ -83,17 +83,24 @@ public sealed class ChatController : IAcpClientHost, IDisposable
     private string? _sessionFolder;
 
     /// <param name="review">Snapshots around turns for the review of the agent's changes; null: no review.</param>
-    public ChatController(IIdeHost host, IAgentSetup setup, TimeSpan idleTimeout, TurnReview? review = null)
+    /// <param name="mcp">The MCP servers passed to the agent at every session start; null: none.</param>
+    public ChatController(IIdeHost host, IAgentSetup setup, TimeSpan idleTimeout, TurnReview? review = null, Mcp.McpSource? mcp = null)
     {
         _host = host;
         _setup = setup;
         _review = review;
+        Mcp = mcp;
         _connection = new AgentConnection(StartAgent, "Atoll", typeof(ChatController).Assembly.GetName().Version?.ToString(3) ?? "1.0", idleTimeout);
         _connection.Started += client => client.Updated += (sessionId, update) => Dispatcher.UIThread.Post(() => OnUpdate(sessionId, update));
         _connection.Stopped += reason => Dispatcher.UIThread.Post(() => OnStopped(reason));
     }
 
     public ChatState State { get; private set; } = ChatState.NeedsSetup;
+
+    /// <summary>The MCP servers given to the agent (the panel shows them); null: none.</summary>
+    public Mcp.McpSource? Mcp { get; }
+
+    private object[] McpServersFor(string folder) => Mcp?.ForSession(folder, _connection.Info) ?? [];
 
     /// <summary>A line for the panel: what failed, what is being installed…</summary>
     public string? Message { get; private set; }
@@ -614,7 +621,7 @@ public sealed class ChatController : IAcpClientHost, IDisposable
         try
         {
             var client = await _connection.GetAsync();
-            var session = await client.NewSessionAsync(folder);
+            var session = await client.NewSessionAsync(folder, McpServersFor(folder));
             _sessionFolder = folder;
             Transcript = new Transcript(session);
             TranscriptReplaced?.Invoke();
@@ -650,7 +657,7 @@ public sealed class ChatController : IAcpClientHost, IDisposable
             _loading = true;
             try
             {
-                await client.LoadSessionAsync(transcript.SessionId, folder);
+                await client.LoadSessionAsync(transcript.SessionId, folder, McpServersFor(folder));
             }
             finally
             {

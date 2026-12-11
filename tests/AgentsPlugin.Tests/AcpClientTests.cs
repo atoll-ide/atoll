@@ -72,6 +72,61 @@ public sealed class AcpClientTests : IDisposable
     }
 
     [Fact]
+    public void Capabilities_for_mcp_and_sessions_as_codex_acp_2_12_1_reports_them()
+    {
+        var info = AcpParser.Initialize(Json("""
+            {"protocolVersion":1,"agentInfo":{"name":"@agentclientprotocol/codex-acp","title":"Codex","version":"2.12.1"},
+             "agentCapabilities":{"loadSession":true,"promptCapabilities":{"embeddedContext":true,"image":true},
+               "sessionCapabilities":{"resume":{},"list":{},"close":{},"delete":{},"fork":{}},
+               "mcpCapabilities":{"acp":true,"http":true,"sse":false}},
+             "authMethods":[]}
+            """));
+
+        Assert.True(info.CanLoadSession);
+        Assert.True(info.McpHttp);
+        Assert.False(info.McpSse);
+        Assert.True(info.CanListSessions);
+        Assert.True(info.CanDeleteSessions);
+
+        var bare = AcpParser.Initialize(Json("""{"protocolVersion":1,"agentCapabilities":{}}"""));
+        Assert.False(bare.McpHttp || bare.CanListSessions || bare.CanDeleteSessions);
+    }
+
+    [Fact]
+    public async Task Mcp_servers_go_to_session_new_and_session_load_in_acps_shape()
+    {
+        var sent = new List<(string Method, JsonElement Params)>();
+        _agent.RequestHandler = (method, p) =>
+        {
+            lock (sent)
+            {
+                sent.Add((method, p.Clone()));
+            }
+
+            return Json("""{"sessionId":"s1"}""");
+        };
+        var servers = AgentsPlugin.Mcp.McpConfig.Parse("""
+            { "mcpServers": { "files": { "command": "node", "args": ["fs.js"], "env": { "K": "v" } },
+                              "web": { "url": "https://x/mcp" } } }
+            """, @"C:\me\mcp.json", AgentsPlugin.Mcp.McpOrigin.User, @"C:\p", _ => null, c => @"C:\bin\" + c + ".exe")
+            .Select(s => s.ToAcp()).ToArray();
+
+        await _client.NewSessionAsync(@"C:\p", servers).WaitAsync(Wait);
+        await _client.LoadSessionAsync("s1", @"C:\p", servers).WaitAsync(Wait);
+
+        Assert.Equal(["session/new", "session/load"], sent.Select(s => s.Method));
+        foreach (var (_, p) in sent)
+        {
+            var list = p.GetProperty("mcpServers");
+            Assert.Equal(2, list.GetArrayLength());
+            Assert.Equal(@"C:\bin\node.exe", list[0].GetProperty("command").GetString());
+            Assert.Equal("K", list[0].GetProperty("env")[0].GetProperty("name").GetString());
+            Assert.Equal("http", list[1].GetProperty("type").GetString());
+            Assert.Equal(0, list[1].GetProperty("headers").GetArrayLength());
+        }
+    }
+
+    [Fact]
     public async Task A_new_session_has_the_modes_and_settings_of_the_agent()
     {
         JsonElement sent = default;
