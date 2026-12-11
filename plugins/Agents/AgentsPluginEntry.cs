@@ -69,6 +69,10 @@ public sealed class AgentsPluginEntry : IIdePlugin
         }));
         _registrations.Add(host.AddCommand("agents.stop", L.T("agents.command.stop", "Agents: Stop the Agent"), null, () => _panel?.Current.StopAgent()));
         _registrations.Add(host.AddCommand("agents.claudeCode", L.T("agents.command.claudeCode", "Agents: Claude Code in a Terminal"), null, OpenClaudeCode));
+        _registrations.Add(host.AddCommand("agents.claudeCode.continue", L.T("agents.command.claudeCodeContinue", "Agents: Claude Code — Continue the Last Conversation"), null,
+            () => OpenClaudeCode(ClaudeCodeStart.Continue)));
+        _registrations.Add(host.AddCommand("agents.claudeCode.resume", L.T("agents.command.claudeCodeResume", "Agents: Claude Code — Choose a Conversation"), null,
+            () => OpenClaudeCode(ClaudeCodeStart.Choose)));
         _registrations.Add(host.AddTerminalLauncher("Claude Code", L.T("agents.launcher.tip", "The official Claude Code with your Claude subscription in the project folder"), OpenClaudeCode));
 
         host.RootFolderChanged += OnRootFolderChanged;
@@ -114,9 +118,7 @@ public sealed class AgentsPluginEntry : IIdePlugin
             var installer = new ServerInstaller(Path.Combine(SettingsStore.Folder, "plugins"), Path.Combine(SettingsStore.Folder, "packages"),
                 new NodeRuntime(Path.Combine(SettingsStore.Folder, "runtime", "node")));
             var review = new TurnReview(new SnapshotStore(Path.Combine(DataFolder, "snapshots")));
-            // MCP servers: the user's list next to the IDE's settings, approvals of project servers in the plugin's data.
-            var mcp = new McpSource(Path.Combine(SettingsStore.Folder, "mcp.json"),
-                new McpApprovals(Path.Combine(DataFolder, "mcp-approved.json")), host.IsTrusted);
+            var mcp = Mcp(host);
             var codex = new CodexSetup(installer);
             _chats = [new ChatController(host, codex, IdleTimeout, review, mcp, History(codex))];
             if (ClaudeChatEnabled)
@@ -169,13 +171,26 @@ public sealed class AgentsPluginEntry : IIdePlugin
         }
     }
 
-    private ClaudeCodeTerminal ClaudeCode() => _claude ??= new ClaudeCodeTerminal(_host ?? throw new InvalidOperationException("The agents plugin is not active"));
+    private McpSource? _mcp;
 
-    private void OpenClaudeCode()
+    /// <summary>MCP servers: the user's list next to the IDE's settings, approvals of project servers in the plugin's data.</summary>
+    private McpSource Mcp(IIdeHost host) => _mcp ??= new McpSource(Path.Combine(SettingsStore.Folder, "mcp.json"),
+        new McpApprovals(Path.Combine(DataFolder, "mcp-approved.json")), host.IsTrusted);
+
+    private ClaudeCodeTerminal ClaudeCode()
+    {
+        var host = _host ?? throw new InvalidOperationException("The agents plugin is not active");
+        return _claude ??= new ClaudeCodeTerminal(host,
+            mcpConfig: folder => Mcp(host).WriteForClaudeCode(Path.Combine(DataFolder, "claude-code-mcp.json"), folder));
+    }
+
+    private void OpenClaudeCode() => OpenClaudeCode(ClaudeCodeStart.New);
+
+    private void OpenClaudeCode(ClaudeCodeStart start)
     {
         if (_host is not null)
         {
-            _ = ClaudeCode().OpenAsync();
+            _ = ClaudeCode().OpenAsync(start);
         }
     }
 

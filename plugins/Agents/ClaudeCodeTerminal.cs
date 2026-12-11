@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
 using System.Threading.Tasks;
@@ -18,21 +19,61 @@ internal sealed class ClaudeCodeTerminal
 {
     private readonly IIdeHost _host;
     private readonly Func<string?> _find;
+    private readonly Func<string, string?>? _mcpConfig;
     private ITerminalTab? _tab;
     private ITerminalTab? _install;
 
-    public ClaudeCodeTerminal(IIdeHost host, Func<string?>? find = null)
+    /// <param name="mcpConfig">
+    /// Writes the user's MCP servers for Claude Code (its --mcp-config file) for the folder and returns the file;
+    /// null when there are none. The project's own .mcp.json Claude Code reads and approves by itself.
+    /// </param>
+    public ClaudeCodeTerminal(IIdeHost host, Func<string?>? find = null, Func<string, string?>? mcpConfig = null)
     {
         _host = host;
         _find = find ?? ClaudeCodeLocator.Find;
+        _mcpConfig = mcpConfig;
     }
 
-    /// <summary>Shows the running Claude Code, or starts it (asking for trust or installation first when needed).</summary>
-    public async Task OpenAsync()
+    /// <summary>
+    /// The arguments for the official program: its own flags only (code.claude.com/docs/en/cli-reference) —
+    /// --continue / --resume for a past conversation, --mcp-config for the user's MCP servers.
+    /// </summary>
+    internal static IReadOnlyList<string> Arguments(ClaudeCodeStart start, string? mcpConfigFile)
+    {
+        var args = new List<string>();
+        if (start == ClaudeCodeStart.Continue)
+        {
+            args.Add("--continue");
+        }
+        else if (start == ClaudeCodeStart.Choose)
+        {
+            args.Add("--resume");
+        }
+
+        if (mcpConfigFile is not null)
+        {
+            args.Add("--mcp-config");
+            args.Add(mcpConfigFile);
+        }
+
+        return args;
+    }
+
+    /// <summary>
+    /// Shows the running Claude Code, or starts it (asking for trust or installation first when needed): a new
+    /// conversation, the last one of the folder, or one chosen from Claude Code's own list.
+    /// </summary>
+    public async Task OpenAsync(ClaudeCodeStart start = ClaudeCodeStart.New)
     {
         if (_tab is { HasExited: false } running)
         {
             running.Activate();
+            if (start != ClaudeCodeStart.New)
+            {
+                // One Claude Code per folder: inside it, /resume switches to another conversation.
+                _host.SetStatus(L.T("agents.claudeCode.running", "Claude Code is already open — type /resume in it to switch to another conversation"));
+            }
+
             return;
         }
 
@@ -65,7 +106,29 @@ internal sealed class ClaudeCodeTerminal
             return;
         }
 
-        _tab = _host.OpenTerminal(new TerminalRequest { Title = "Claude Code", Program = program, WorkingDirectory = folder });
+        string? mcp = null;
+        try
+        {
+            mcp = _mcpConfig?.Invoke(folder);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            _host.SetStatus(L.T("agents.claudeCode.mcpFailed", "Claude Code starts without your MCP servers: {0}", ex.Message));
+        }
+
+        _tab = _host.OpenTerminal(new TerminalRequest
+        {
+            Title = "Claude Code",
+            Program = program,
+            Arguments = [.. Arguments(start, mcp)],
+            WorkingDirectory = folder,
+        });
+        if (mcp is not null)
+        {
+            // The file holds the filled-in values and is read only at the start: gone with the tab.
+            var tab = _tab;
+            tab.Exited += _ => Mcp.McpSource.DeleteQuietly(mcp);
+        }
     }
 
     /// <summary>
@@ -125,4 +188,17 @@ internal sealed class ClaudeCodeTerminal
                 break;
         }
     }
+}
+
+/// <summary>How Claude Code starts in its tab.</summary>
+internal enum ClaudeCodeStart
+{
+    /// <summary>A new conversation.</summary>
+    New,
+
+    /// <summary>The last conversation of the folder (claude --continue).</summary>
+    Continue,
+
+    /// <summary>Claude Code's own list of the folder's conversations (claude --resume).</summary>
+    Choose,
 }

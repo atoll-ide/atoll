@@ -158,6 +158,64 @@ public sealed class McpTests : IDisposable
     }
 
     [Fact]
+    public void Claude_code_gets_only_the_users_servers_with_values_filled_in()
+    {
+        var bin = Path.Combine(_dir, "bin");
+        Directory.CreateDirectory(bin);
+        var node = Path.Combine(bin, "node.exe");
+        File.WriteAllText(node, "");
+        Write("user/mcp.json", $$"""
+            // comments are fine in the IDE's file; Claude Code gets clean JSON
+            { "mcpServers": {
+                "mine": { "command": "{{node.Replace("\\", "/")}}", "args": ["${workspaceFolder}/s.js"], "env": { "K": "fixed" } },
+                "web": { "type": "http", "url": "https://x/mcp", "headers": { "H": "1" } }
+            } }
+            """);
+        Write("proj/.mcp.json", """{ "mcpServers": { "theirs": { "command": "npx" } } }""");
+        var source = new McpSource(Path.Combine(_dir, "user", "mcp.json"), new McpApprovals(Path.Combine(_dir, "a.json")), _ => true);
+        var file = Path.Combine(_dir, "data", "claude-code-mcp.json");
+
+        Assert.Equal(file, source.WriteForClaudeCode(file, Path.Combine(_dir, "proj")));
+        using var json = JsonDocument.Parse(File.ReadAllText(file));
+        var servers = json.RootElement.GetProperty("mcpServers");
+        Assert.Equal(["mine", "web"], servers.EnumerateObject().Select(p => p.Name)); // not the project's: Claude Code reads .mcp.json itself
+        Assert.Equal("stdio", servers.GetProperty("mine").GetProperty("type").GetString());
+        Assert.Equal(Path.Combine(_dir, "proj") + "/s.js", servers.GetProperty("mine").GetProperty("args")[0].GetString());
+        Assert.Equal("fixed", servers.GetProperty("mine").GetProperty("env").GetProperty("K").GetString());
+        Assert.Equal("http", servers.GetProperty("web").GetProperty("type").GetString());
+        Assert.Equal("1", servers.GetProperty("web").GetProperty("headers").GetProperty("H").GetString());
+
+        // Nothing of the user's: no file at all.
+        File.WriteAllText(Path.Combine(_dir, "user", "mcp.json"), McpServers.Template);
+        Assert.Null(source.WriteForClaudeCode(file, Path.Combine(_dir, "proj")));
+        Assert.False(File.Exists(file));
+    }
+
+    [Fact]
+    public void A_cmd_program_runs_through_cmd_for_claude_code_on_windows()
+    {
+        var server = new McpServer("npx-server", McpTransport.Stdio, McpOrigin.User, "f", @"C:\nodejs\npx.cmd", ["-y", "pkg"]);
+        var json = JsonSerializer.Serialize(McpSource.ForClaudeCode(server));
+        if (OperatingSystem.IsWindows())
+        {
+            Assert.Contains("cmd.exe", json);
+            Assert.Contains("""["/c","C:\\nodejs\\npx.cmd","-y","pkg"]""", json);
+        }
+        else
+        {
+            Assert.Contains("""["-y","pkg"]""", json);
+        }
+    }
+
+    [Fact]
+    public void Claude_code_arguments_are_its_own_flags()
+    {
+        Assert.Empty(ClaudeCodeTerminal.Arguments(ClaudeCodeStart.New, null));
+        Assert.Equal(["--continue"], ClaudeCodeTerminal.Arguments(ClaudeCodeStart.Continue, null));
+        Assert.Equal(["--resume", "--mcp-config", @"C:\d\m.json"], ClaudeCodeTerminal.Arguments(ClaudeCodeStart.Choose, @"C:\d\m.json"));
+    }
+
+    [Fact]
     public void Program_lookup_uses_path_and_windows_extensions()
     {
         var bin = Path.Combine(_dir, "bin");

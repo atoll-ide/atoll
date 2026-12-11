@@ -41,7 +41,7 @@ public sealed class ChatPanel : UserControl
     private readonly Action<ChatController> _chosen;
     private ChatController _chat;
     private readonly IIdeHost _host;
-    private readonly Action _openClaudeCode;
+    private readonly Action<ClaudeCodeStart> _openClaudeCode;
 
     private readonly Ellipse _dot;
     private readonly TextBlock _agentName;
@@ -88,7 +88,7 @@ public sealed class ChatPanel : UserControl
     /// <param name="chats">One chat per agent (Codex, Claude); <paramref name="current"/> is shown.</param>
     /// <param name="chosen">The user picked another agent (to remember it).</param>
     /// <param name="openClaudeCode">Opens Claude Code in a terminal tab (the agent menu offers it).</param>
-    internal ChatPanel(IReadOnlyList<ChatController> chats, ChatController current, IIdeHost host, Action<ChatController> chosen, Action openClaudeCode)
+    internal ChatPanel(IReadOnlyList<ChatController> chats, ChatController current, IIdeHost host, Action<ChatController> chosen, Action<ClaudeCodeStart> openClaudeCode)
     {
         _openClaudeCode = openClaudeCode;
         _chats = chats;
@@ -742,9 +742,22 @@ public sealed class ChatPanel : UserControl
         }
 
         menu.Items.Add(new Separator());
-        var claude = new MenuItem { Header = L.T("agents.menu.claudeCode", "    Claude Code — in a terminal tab") };
+        // Claude Code with the subscription: the official program in a terminal tab, its own conversations.
+        var claude = new MenuItem { Header = L.T("agents.menu.claudeCode", "Claude Code — in a terminal tab") };
         ToolTip.SetTip(claude, L.T("agents.menu.claudeCode.tip", "The official Claude Code with your Claude subscription: it signs in by itself, in the browser"));
-        claude.Click += (_, _) => _openClaudeCode();
+        foreach (var (start, text) in new[]
+                 {
+                     (ClaudeCodeStart.New, L.T("agents.menu.claudeCode.new", "New Conversation")),
+                     (ClaudeCodeStart.Continue, L.T("agents.menu.claudeCode.continue", "Continue the Last Conversation")),
+                     (ClaudeCodeStart.Choose, L.T("agents.menu.claudeCode.choose", "Choose a Conversation…")),
+                 })
+        {
+            var item = new MenuItem { Header = text };
+            var how = start;
+            item.Click += (_, _) => _openClaudeCode(how);
+            claude.Items.Add(item);
+        }
+
         menu.Items.Add(claude);
         menu.ShowAt(anchor);
     }
