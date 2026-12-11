@@ -2,8 +2,8 @@
   "id": "locale-ru",
   "name": "Russian Language Pack",
   "description": "The IDE and its built-in plugins in Russian. Choose the language in Settings → Appearance.",
-  "version": "1.2.0",
-  "apiVersion": 4,
+  "version": "1.3.0",
+  "apiVersion": 5,
   "contributes": {
     "localizations": [
       {

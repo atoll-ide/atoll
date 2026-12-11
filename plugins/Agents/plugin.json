@@ -2,8 +2,8 @@
   "id": "agents",
   "name": "AI Agents",
   "description": "The Agents panel on the right: Codex with your ChatGPT subscription through the Agent Client Protocol. Answers as they are generated, the agent's commands with their output, the agent's questions as buttons. The adapter and Node.js are installed only with your consent; your Codex from VS Code is picked up by itself. Claude Code with your Claude subscription — the official program in a terminal tab (it signs in by itself).",
-  "version": "0.3.0",
-  "apiVersion": 4,
+  "version": "0.4.0",
+  "apiVersion": 5,
   "assembly": "AgentsPlugin.dll",
   "entryType": "AgentsPlugin.AgentsPluginEntry"
 }

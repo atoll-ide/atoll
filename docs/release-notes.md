@@ -4,14 +4,24 @@ A preview of Atoll IDE: a fast, light IDE for Windows in the "islands" style. A 
 
 ## Install
 
-- **Installer (recommended):** `Atoll-0.2.2-Setup-x64.exe` (`-arm64` for ARM laptops). For you only — no administrator rights — or for all users. Options: a desktop shortcut, "Open in Atoll" in the Explorer context menu for files and folders, Atoll in "Open with" for code files, and the `atoll` command in terminals (`atoll .` opens the current folder).
-- **Portable:** `Atoll-0.2.2-win-x64.zip` — unpack anywhere and run `Atoll.exe`.
+- **Installer (recommended):** `Atoll-0.3.0-Setup-x64.exe` (`-arm64` for ARM laptops). For you only — no administrator rights — or for all users. Options: a desktop shortcut, "Open in Atoll" in the Explorer context menu for files and folders, Atoll in "Open with" for code files, and the `atoll` command in terminals (`atoll .` opens the current folder).
+- **Portable:** `Atoll-0.3.0-win-x64.zip` — unpack anywhere and run `Atoll.exe`.
 
 .NET is inside; nothing else is needed. Windows SmartScreen may warn about an unrecognized app (the build is not signed yet): "More info" → "Run anyway". Check downloads against `SHA256SUMS.txt` if you like. On Windows 11 the Explorer items are under "Show more options" (Shift+right click).
 
 On the first start, "What do you work on?" offers plugin bundles (web, PHP/WordPress, C#, C/C++, Python, Unity, Unreal) — pick yours, or skip and enable plugins later in Settings → Plugins.
 
 **Language:** English by default. Russian: Settings → Plugins → install "Russian Language Pack", then Settings → Appearance → Language → Русский, restart. On a Russian Windows the IDE offers the pack by itself.
+
+## New in 0.3.0
+
+- A stricter look: drawn line icons instead of font symbols everywhere (Git, file tree, tabs, problems, agents, server sync), one row of tools in the Git tab, quieter strips above the editor, calmer corners (6 px by default; the slider in Appearance still goes up).
+- One set of font sizes across the IDE: lists, menus, popups, tooltips and buttons no longer stand out, and titles follow the density setting.
+- Menus and fields in the theme's colors: thin separators, check boxes with a visible check, fields that keep their color when focused.
+- Git: merge and rebase from the branch list (right click a branch). When git stops on conflicts — a merge, rebase, cherry-pick or revert — a strip above the changes shows where it is, with Continue, Skip and Undo; uncommitted changes are put aside for the time of it and come back after.
+- AI agents: MCP servers — your own list (`mcp.json`, from "⋯ → MCP Servers") and the project's `.mcp.json` / `.vscode/mcp.json` (only in a trusted folder, after you approve exactly what runs). Past conversations of the folder: "⋯ → Past Conversations…" opens one to go on with it. Files dragged from Explorer onto the chat go along with the message.
+- Fixed: a vertical line at column 80 in the editor while the ruler was off.
+- Plugins for this version need Atoll 0.3.0: Git 1.3.0, AI Agents 0.4.0, Server Sync 1.2.0, Russian Language Pack 1.3.0 (Atoll 0.2.x keeps the versions it has).
 
 ## New in 0.2.2
 

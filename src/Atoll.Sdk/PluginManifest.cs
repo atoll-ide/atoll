@@ -81,6 +81,8 @@ public static class IdeApi
     /// A plugin using any of it declares 3, so an older IDE says "needs a newer IDE" instead of failing to load it.
     /// 4: UI languages — <c>contributes.localizations</c> (language packs) and the texts of plugins through
     /// Atoll.Core.Localization.L.
+    /// 5: the shared look — <see cref="UI.Icons.View(string, double)"/> and its helpers, <see cref="UI.UiFont"/> (font sizes
+    /// from the theme), new icons.
     /// </summary>
-    public const int Version = 4;
+    public const int Version = 5;
 }
