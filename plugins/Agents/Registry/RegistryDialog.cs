@@ -44,7 +44,8 @@ internal sealed class RegistryDialog : IdeDialog
                 .Where(a => text.Length == 0
                             || a.Name.Contains(text, StringComparison.OrdinalIgnoreCase)
                             || a.Authors.Any(x => x.Contains(text, StringComparison.OrdinalIgnoreCase))
-                            || (a.Description?.Contains(text, StringComparison.OrdinalIgnoreCase) ?? false))
+                            || (a.Description?.Contains(text, StringComparison.OrdinalIgnoreCase) ?? false)
+                            || (AcpRegistry.Models(a.Id)?.Contains(text, StringComparison.OrdinalIgnoreCase) ?? false))
                 .Select(Row)
                 .ToList();
         }
@@ -83,6 +84,11 @@ internal sealed class RegistryDialog : IdeDialog
         if (agent.Description is { Length: > 0 } description)
         {
             panel.Children.Add(new TextBlock { Text = description, Classes = { "caption" }, TextWrapping = TextWrapping.Wrap, MaxHeight = 34 });
+        }
+
+        if (AcpRegistry.Models(agent.Id) is { } models)
+        {
+            panel.Children.Add(new TextBlock { Text = L.T("agents.registry.models", "Models: {0}", models), Classes = { "caption" }, TextWrapping = TextWrapping.Wrap });
         }
 
         if (agent.CannotInstall is { } why)

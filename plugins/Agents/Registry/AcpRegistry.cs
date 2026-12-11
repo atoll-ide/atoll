@@ -55,6 +55,21 @@ public static class AcpRegistry
     /// <summary>The ones the plugin has its own setup for (Codex with a found copy, Claude with an API key only).</summary>
     public static readonly IReadOnlySet<string> BuiltIn = new HashSet<string>(StringComparer.Ordinal) { "codex-acp", "claude-acp" };
 
+    /// <summary>
+    /// Which models an agent can work with, for the ones whose documentation says so (checked 11.12.2026: opencode.ai/docs/providers,
+    /// docs.cline.bot provider pages, Qwen Code's model-providers page, Gemini CLI's authentication page). The registry
+    /// itself has no such field; an agent not listed here is not described rather than guessed.
+    /// </summary>
+    public static string? Models(string id) => id switch
+    {
+        "opencode" or "opencode-v2" => L.T("agents.registry.models.opencode", "OpenRouter, local models (Ollama, LM Studio, any OpenAI-compatible server), Gemini API and others"),
+        "cline" => L.T("agents.registry.models.cline", "OpenRouter, local models (Ollama, LM Studio), Gemini API and others"),
+        "qwen-code" => L.T("agents.registry.models.qwen", "Qwen, OpenAI-compatible providers (OpenRouter, Ollama, LM Studio, vLLM), Gemini API"),
+        "gemini" => L.T("agents.registry.models.gemini", "Google Gemini: an API key, a Google account or Vertex AI"),
+        "grok-build" => L.T("agents.registry.models.grok", "xAI Grok"),
+        _ => null,
+    };
+
     /// <summary>The registry's name of this computer's platform: "windows-x86_64", "windows-aarch64"…</summary>
     public static string Platform()
     {

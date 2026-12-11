@@ -26,6 +26,9 @@ Stages 1–6 of the plan are done (editor and languages, Git, terminal, SFTP/FTP
 - [x] Drag and drop of files from Explorer into the chat input.
 - [x] MCP servers for the agent (the user's `mcp.json`, the project's `.mcp.json` / `.vscode/mcp.json` after approval); past conversations (the agent's `session/list` or the IDE's own list, opened with replay).
 
+- [x] Claude Code in a terminal tab: continue the last conversation or choose one, the user's MCP servers (`--mcp-config`).
+- [x] Other agents from the ACP registry (Gemini CLI, GitHub Copilot, Grok, Qwen Code, OpenCode, goose and others): a list with makers and licenses, installed into the IDE's folder (npm at the registry's version or an archive checked against its SHA-256).
+
 ### WordPress plugin
 - [ ] PHP server with WordPress stubs, snippets, PHPCS with WordPress standards, WP-CLI.
 
