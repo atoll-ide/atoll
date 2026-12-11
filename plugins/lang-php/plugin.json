@@ -2,7 +2,7 @@
   "id": "lang-php",
   "name": "PHP",
   "description": "Hover hints, parameters, go to definition, completion and error checking — the Intelephense server (installed into the plugin folder on the first .php file, with your consent; the free part). Snippets and typing rules; outside <?php ?> the HTML rules apply. Highlighting — grammars from VS Code. If PHP or Composer is not on the computer, they can be downloaded into the IDE's folder (Settings → Tools): PHP 8.6 for Windows x64 and Composer 2.11, visible only to terminals and runs in the IDE.",
-  "version": "1.4.0",
+  "version": "1.5.0",
   "contributes": {
     "runners": [
       { "language": "php", "name": "PHP", "command": "php", "args": [ "${file}" ] }
@@ -55,6 +55,7 @@
             "telemetry": {
               "enabled": false
             },
+            "stubs": [ "apache", "bcmath", "bz2", "calendar", "com_dotnet", "Core", "ctype", "curl", "date", "dba", "dom", "enchant", "exif", "FFI", "fileinfo", "filter", "fpm", "ftp", "gd", "gettext", "gmp", "hash", "iconv", "imap", "intl", "json", "ldap", "libxml", "mbstring", "meta", "mysqli", "oci8", "odbc", "openssl", "pcntl", "pcre", "PDO", "pgsql", "Phar", "posix", "pspell", "random", "readline", "Reflection", "session", "shmop", "SimpleXML", "snmp", "soap", "sockets", "sodium", "SPL", "sqlite3", "standard", "superglobals", "sysvmsg", "sysvsem", "sysvshm", "tidy", "tokenizer", "uri", "xml", "xmlreader", "xmlrpc", "xmlwriter", "xsl", "Zend OPcache", "zip", "zlib" ],
             "files": {
               "maxSize": 5000000
             }

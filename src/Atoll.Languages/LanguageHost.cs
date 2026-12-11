@@ -30,7 +30,8 @@ public sealed class LanguageHost : IDisposable
 
     public static string UserSnippetsFolder { get; } = Path.Combine(SettingsStore.Folder, "snippets");
 
-    public LanguageHost(IIdeHost host, LanguageRegistry registry, Func<System.Threading.Tasks.Task<CompilerContext?>>? compilerProvider = null)
+    public LanguageHost(IIdeHost host, LanguageRegistry registry, Func<System.Threading.Tasks.Task<CompilerContext?>>? compilerProvider = null,
+        ServerSettingsExtras? serverSettings = null)
     {
         _host = host;
 
@@ -45,7 +46,7 @@ public sealed class LanguageHost : IDisposable
         _installer = new ServerInstaller(Path.Combine(SettingsStore.Folder, "plugins"), Path.Combine(SettingsStore.Folder, "packages"),
             new NodeRuntime(Path.Combine(SettingsStore.Folder, "runtime", "node")));
         MoveLegacyInstalls(registry);
-        _servers = new LanguageServerManager(host, registry.Servers, _installer, LanguagesSettings.Load(), compilerProvider);
+        _servers = new LanguageServerManager(host, registry.Servers, _installer, LanguagesSettings.Load(), compilerProvider, serverSettings);
         _registrations.Add(host.Editor.AddCompletionProvider(_servers));
         _registrations.Add(host.Editor.AddHoverProvider(_servers));
         _registrations.Add(host.Editor.AddSignatureHelpProvider(_servers));

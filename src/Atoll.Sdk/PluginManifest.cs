@@ -83,6 +83,8 @@ public static class IdeApi
     /// Atoll.Core.Localization.L.
     /// 5: the shared look — <see cref="UI.Icons.View(string, double)"/> and its helpers, <see cref="UI.UiFont"/> (font sizes
     /// from the theme), new icons.
+    /// 6: other plugins' settings for a language server (<see cref="IIdeHost.AddLanguageServerSettings"/>), the IDE's programs
+    /// (<see cref="IIdeHost.FindTool"/>, <see cref="IIdeHost.EnsureToolAsync"/>), tools of several archives ("parts").
     /// </summary>
-    public const int Version = 5;
+    public const int Version = 6;
 }

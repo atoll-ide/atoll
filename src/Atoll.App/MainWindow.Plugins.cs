@@ -34,6 +34,7 @@ public partial class MainWindow : IIdeHost
     private LanguageRegistry _languages = LanguageRegistry.Empty;
     private LanguageConfigurations _languageConfigs = new(LanguageRegistry.Empty);
     private LanguageHost? _languageHost;
+    private readonly ServerSettingsExtras _serverSettings = new();
 
     public event Action? RootFolderChanged;
     public event Action<string>? FileSaved;
@@ -137,7 +138,7 @@ public partial class MainWindow : IIdeHost
 
         if (_languageHost is null)
         {
-            _languageHost = new LanguageHost(this, _languages, CompilerContextAsync);
+            _languageHost = new LanguageHost(this, _languages, CompilerContextAsync, _serverSettings);
             // The first npm server brings the IDE's Node.js: terminals opened after that get node, npm, npx.
             _languageHost.ServersChanged += ApplyToolEnvironment;
             // Another default compiler, or one installed or removed: clangd restarts with its headers.
@@ -210,6 +211,30 @@ public partial class MainWindow : IIdeHost
     // ---------- IIdeHost: basics ----------
 
     Window IIdeHost.Window => this;
+
+    IDisposable IIdeHost.AddLanguageServerSettings(string serverId, System.Text.Json.Nodes.JsonObject settings) =>
+        _serverSettings.Add(serverId, settings);
+
+    string? IIdeHost.FindTool(string toolId) =>
+        _languages.Tools.FirstOrDefault(t => string.Equals(t.Id, toolId, StringComparison.OrdinalIgnoreCase)) is { } definition
+            ? _toolStore.FindAny(definition)?.Folder
+            : null;
+
+    async Task<string?> IIdeHost.EnsureToolAsync(string toolId, string? reason)
+    {
+        if (_languages.Tools.FirstOrDefault(t => string.Equals(t.Id, toolId, StringComparison.OrdinalIgnoreCase)) is not { } definition)
+        {
+            return null;
+        }
+
+        if (_toolStore.FindAny(definition) is { } installed)
+        {
+            return installed.Folder;
+        }
+
+        await InstallToolAsync(definition, askFirst: true, reason);
+        return _toolStore.FindAny(definition)?.Folder;
+    }
 
     string? IIdeHost.RootFolder => _tree.RootPath;
 

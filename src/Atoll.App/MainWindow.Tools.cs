@@ -126,7 +126,7 @@ public partial class MainWindow
                 release = definition;
             }
 
-            var total = release.ForThisMachine()?.Size ?? 0;
+            var total = release.ApproxSize;
             StatusText.Text = L.T("tools.downloading", "Downloading {0} {1}…", release.Name, release.Version);
             var progress = new Progress<long>(bytes => StatusText.Text =
                 L.T("tools.downloading.bytes", "Downloading {0} {1}: {2}", release.Name, release.Version, Megabytes(bytes)) + (total > 0 ? L.T("tools.downloading.total", " of {0}", Megabytes(total)) : "") + "…");
@@ -273,6 +273,16 @@ public partial class MainWindow
         {
             lines.Add(L.T("tools.details.release", "From: the latest release of {0} {1} from {2} (≈ {3});", definition.Name, releases.Channel, releases.Host, Megabytes(releases.Size))
                       + L.T("tools.details.releaseHash", "the version and the {0} checksum come from the official list of releases.", releases.HashName));
+        }
+
+        foreach (var part in definition.Parts)
+        {
+            if (Uri.TryCreate(part.Url, UriKind.Absolute, out var partUri))
+            {
+                var project = partUri.Host + string.Concat(partUri.AbsolutePath.Split('/', StringSplitOptions.RemoveEmptyEntries).Take(2).Select(x => "/" + x));
+                lines.Add(L.T("tools.details.part", "Together with it: {0} ({1}{2}), verified with SHA-256.", project, Path.GetFileName(partUri.AbsolutePath),
+                    part.Size > 0 ? ", " + Megabytes(part.Size) : ""));
+            }
         }
 
         var folder = definition.Releases is null ? definition.Key : definition.Id + L.T("tools.details.versionSuffix", "@<version>");

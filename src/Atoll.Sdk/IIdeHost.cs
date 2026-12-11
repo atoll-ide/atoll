@@ -57,6 +57,23 @@ public interface IIdeHost
     /// <summary>The text editor: open files, their changes, completion and other extension points.</summary>
     IEditorService Editor { get; }
 
+    /// <summary>
+    /// Settings laid over a language server's own ones (a "languageServers" id of a language plugin, e.g. "php"):
+    /// objects are merged, arrays are joined. A running server is told. Dispose the result to take them back.
+    /// API version 6.
+    /// </summary>
+    IDisposable AddLanguageServerSettings(string serverId, System.Text.Json.Nodes.JsonObject settings) => NoOp.Instance;
+
+    /// <summary>The folder of the IDE's own copy of a program from "contributes.tools" (by id), or null when it is not installed. API version 6.</summary>
+    string? FindTool(string toolId) => null;
+
+    /// <summary>
+    /// The IDE's own copy of a program from "contributes.tools": its folder. When it is missing, the strip above
+    /// the editor asks to download it (<paramref name="reason"/> says why); null when the user said no or it
+    /// failed. API version 6.
+    /// </summary>
+    Task<string?> EnsureToolAsync(string toolId, string? reason = null) => Task.FromResult<string?>(null);
+
     // ---------- UI ----------
 
     /// <summary>
@@ -251,4 +268,14 @@ public interface ITerminalGitNames
 
     /// <summary>A command ran in the terminal: names may have changed.</summary>
     void Invalidate();
+}
+
+/// <summary>A handle that does nothing when disposed.</summary>
+internal sealed class NoOp : IDisposable
+{
+    public static readonly NoOp Instance = new();
+
+    public void Dispose()
+    {
+    }
 }

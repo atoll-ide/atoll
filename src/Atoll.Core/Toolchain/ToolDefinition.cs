@@ -74,6 +74,13 @@ public sealed class ToolDefinition
     /// </summary>
     public List<string> BeforeRemove { get; set; } = new();
 
+    /// <summary>
+    /// More archives unpacked into subfolders after the main one, each checked by its own SHA-256: a program
+    /// and what only works together with it (PHP_CodeSniffer and the WordPress standards), installed and
+    /// removed as one tool, with one question to the user.
+    /// </summary>
+    public List<ToolPart> Parts { get; set; } = new();
+
     /// <summary>Ids of tools this one needs to run (Composer needs PHP); they are installed first.</summary>
     public List<string> Requires { get; set; } = new();
 
@@ -93,7 +100,7 @@ public sealed class ToolDefinition
 
     public bool IsValid => IsSafeName(Id) && IsSafeName(Version) && IsRelative(Executable) && Path.All(IsRelative)
                            && (Downloads.Count > 0 || Releases is { IsValid: true })
-                           && Files.All(f => IsRelative(f.Path)) && Launchers.All(l => IsSafeName(l.Name) && l.Command.Length > 0);
+                           && Files.All(f => IsRelative(f.Path)) && Parts.All(p => p.IsValid) && Launchers.All(l => IsSafeName(l.Name) && l.Command.Length > 0);
 
     /// <summary>The archive for this machine, or null when the tool is not published for it (or is looked up when installing).</summary>
     public ArchiveDownload? ForThisMachine() =>
@@ -108,14 +115,14 @@ public sealed class ToolDefinition
 
     /// <summary>Bytes to download as far as known before installing (a channel's size is the plugin's estimate); 0 when unknown.</summary>
     [JsonIgnore]
-    public long ApproxSize => ForThisMachine()?.Size ?? Releases?.Size ?? 0;
+    public long ApproxSize => (ForThisMachine()?.Size ?? Releases?.Size ?? 0) + Parts.Sum(p => p.Size);
 
     /// <summary>A copy of this description for one found release: its version and the file for this machine.</summary>
     public ToolDefinition WithRelease(string version, ArchiveDownload download) => new()
     {
         Id = Id, Name = Name, Version = version, Executable = Executable, Path = Path.ToList(),
         Env = new Dictionary<string, string>(Env, StringComparer.OrdinalIgnoreCase), VersionArgs = VersionArgs, MinVersion = MinVersion,
-        SystemNames = SystemNames.ToList(), Exclude = Exclude.ToList(), Files = Files.ToList(), Launchers = Launchers.ToList(),
+        SystemNames = SystemNames.ToList(), Exclude = Exclude.ToList(), Files = Files.ToList(), Parts = Parts.ToList(), Launchers = Launchers.ToList(),
         Requires = Requires.ToList(), BeforeRemove = BeforeRemove.ToList(), License = License, Notice = Notice, PluginId = PluginId,
         Downloads = { [ArchiveServer.PlatformKey() ?? "win-x64"] = download },
     };
@@ -182,6 +189,22 @@ public sealed class ToolReleases
     /// <summary>The checksum the source publishes.</summary>
     [JsonIgnore]
     public string HashName => Kind == "python" ? "SHA-256" : "SHA-512";
+}
+
+/// <summary>One more archive of a tool, unpacked into <see cref="Path"/> inside its folder (see <see cref="ToolDefinition.Parts"/>).</summary>
+public sealed class ToolPart
+{
+    /// <summary>The subfolder, e.g. "standards/wpcs" (relative, without "..").</summary>
+    public string Path { get; set; } = "";
+
+    public string Url { get; set; } = "";
+
+    public string Sha256 { get; set; } = "";
+
+    /// <summary>Size in bytes, for the question to the user; 0 when unknown.</summary>
+    public long Size { get; set; }
+
+    public bool IsValid => ToolDefinition.IsRelative(Path) && Url.StartsWith("https://", System.StringComparison.OrdinalIgnoreCase) && Sha256.Length == 64;
 }
 
 /// <summary>A file a tool needs that its archive does not have (see <see cref="ToolDefinition.Files"/>).</summary>

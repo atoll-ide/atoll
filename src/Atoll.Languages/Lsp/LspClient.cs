@@ -264,6 +264,15 @@ public sealed class LspClient : IDisposable
         }
     }
 
+    /// <summary>The settings changed: the server asks again (workspace/configuration) or takes them from the notification.</summary>
+    public void SettingsChanged()
+    {
+        if (!_stopping)
+        {
+            _connection.Notify("workspace/didChangeConfiguration", new { settings = _settings(null) ?? new { } });
+        }
+    }
+
     /// <summary>A capability given as true or as an options object.</summary>
     private static bool IsEnabled(JsonElement capabilities, string name) =>
         capabilities.TryGetProperty(name, out var value) && value.ValueKind is JsonValueKind.True or JsonValueKind.Object;

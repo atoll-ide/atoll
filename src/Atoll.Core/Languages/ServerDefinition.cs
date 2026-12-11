@@ -331,9 +331,9 @@ public sealed class ServerDefinition
     /// The answer to one workspace/configuration item: the settings at the dotted <paramref name="section"/>
     /// ("basedpyright.analysis"), the whole settings for an empty section, null when there is nothing.
     /// </summary>
-    public JsonNode? SettingsFor(string? section, string serverDir, string pluginDir)
+    public JsonNode? SettingsFor(string? section, string serverDir, string pluginDir, IReadOnlyList<JsonObject>? extras = null)
     {
-        if (Expand(Settings, serverDir, pluginDir) is not JsonObject settings)
+        if (ServerSettingsExtras.Merge(Expand(Settings, serverDir, pluginDir) as JsonObject, extras ?? []) is not { } settings)
         {
             return null;
         }

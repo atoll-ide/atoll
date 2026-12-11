@@ -103,6 +103,22 @@ public sealed class ToolInstaller
                 return L.T("tool.notInArchive", "the archive has no {0}", definition.Executable);
             }
 
+            long before = 0;
+            foreach (var part in definition.Parts)
+            {
+                var offset = before;
+                var partProgress = progress is null ? null : new Progress<long>(bytes => progress.Report(download.Size + offset + bytes));
+                if (await VerifiedDownload.DownloadAsync(_http, part.Url, part.Sha256, file, cancellationToken, partProgress) is { } partError)
+                {
+                    return partError;
+                }
+
+                var partFolder = Path.Combine(folder, part.Path.Replace('/', Path.DirectorySeparatorChar));
+                await Task.Run(() => VerifiedDownload.Unpack(file, VerifiedDownload.KindOf(part.Url), partFolder, Path.GetFileName(new Uri(part.Url).AbsolutePath)), cancellationToken);
+                File.Delete(file);
+                before += part.Size;
+            }
+
             WriteExtras(definition, folder);
             _store.WriteStamp(definition);
             done = true;

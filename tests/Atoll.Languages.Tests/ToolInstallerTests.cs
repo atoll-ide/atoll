@@ -78,6 +78,65 @@ public sealed class ToolInstallerTests : IDisposable
         Assert.Equal(1, server.Requests);
     }
 
+    private sealed class FakeFiles(System.Collections.Generic.Dictionary<string, byte[]> files) : HttpMessageHandler
+    {
+        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken) =>
+            Task.FromResult(files.TryGetValue(request.RequestUri!.ToString(), out var body)
+                ? new HttpResponseMessage(System.Net.HttpStatusCode.OK) { Content = new ByteArrayContent(body) }
+                : new HttpResponseMessage(System.Net.HttpStatusCode.NotFound));
+    }
+
+    [Fact]
+    public async Task Install_Parts_AreUnpackedIntoTheirFolders_AndCheckedEachByItsChecksum()
+    {
+        var main = Zip(("PHP_CodeSniffer-3.13.6/bin/phpcs", "php"), ("PHP_CodeSniffer-3.13.6/autoload.php", ""));
+        var wpcs = Zip(("WordPress-Coding-Standards-3.4.1/WordPress/ruleset.xml", "<ruleset/>"));
+        var utils = Zip(("PHPCSUtils-1.2.3/PHPCSUtils/ruleset.xml", "<ruleset/>"));
+        var files = new System.Collections.Generic.Dictionary<string, byte[]>
+        {
+            ["https://example.test/phpcs.zip"] = main, ["https://example.test/wpcs.zip"] = wpcs, ["https://example.test/utils.zip"] = utils,
+        };
+        ToolDefinition Definition(string utilsSha) => new()
+        {
+            Id = "phpcs", Name = "PHP_CodeSniffer", Version = "3.13.6", Executable = "bin/phpcs",
+            Downloads = { [ArchiveServer.PlatformKey()!] = new ArchiveDownload { Url = "https://example.test/phpcs.zip", Sha256 = Sha256(main), Size = main.Length } },
+            Parts =
+            {
+                new ToolPart { Path = "standards/wpcs", Url = "https://example.test/wpcs.zip", Sha256 = Sha256(wpcs), Size = wpcs.Length },
+                new ToolPart { Path = "standards/phpcsutils", Url = "https://example.test/utils.zip", Sha256 = utilsSha, Size = utils.Length },
+            },
+            Files = { new ToolFile { Path = "CodeSniffer.conf", Lines = { "<?php $phpCodeSnifferConfig = ['installed_paths' => 'standards/wpcs,standards/phpcsutils']; ?>" } } },
+        };
+
+        var store = new ToolStore(Path.Combine(_dir, "tools"));
+        var installer = new ToolInstaller(store, new HttpClient(new FakeFiles(files)));
+        Assert.Equal(main.Length + wpcs.Length + utils.Length, Definition(Sha256(utils)).ApproxSize);
+
+        // One part fails its checksum: nothing stays behind.
+        Assert.Contains("checksum", await installer.InstallAsync(Definition(new string('0', 64)), null, CancellationToken.None));
+        Assert.Empty(store.Installed());
+        Assert.False(Directory.Exists(Path.Combine(_dir, "tools", "phpcs@3.13.6")));
+
+        long received = 0;
+        Assert.Null(await installer.InstallAsync(Definition(Sha256(utils)), new SyncProgress(b => received = b), CancellationToken.None));
+        var folder = Path.Combine(_dir, "tools", "phpcs@3.13.6");
+        Assert.True(File.Exists(Path.Combine(folder, "bin", "phpcs")));
+        Assert.True(File.Exists(Path.Combine(folder, "standards", "wpcs", "WordPress", "ruleset.xml")));
+        Assert.True(File.Exists(Path.Combine(folder, "standards", "phpcsutils", "PHPCSUtils", "ruleset.xml")));
+        Assert.True(File.Exists(Path.Combine(folder, "CodeSniffer.conf")));
+        Assert.Equal(main.Length + wpcs.Length + utils.Length, received);
+        Assert.Single(store.Installed());
+    }
+
+    [Fact]
+    public void Parts_MustStayInsideTheFolder_AndBeChecked()
+    {
+        Assert.True(new ToolPart { Path = "standards/wpcs", Url = "https://x/a.zip", Sha256 = new string('a', 64) }.IsValid);
+        Assert.False(new ToolPart { Path = "../wpcs", Url = "https://x/a.zip", Sha256 = new string('a', 64) }.IsValid);
+        Assert.False(new ToolPart { Path = "wpcs", Url = "http://x/a.zip", Sha256 = new string('a', 64) }.IsValid);
+        Assert.False(new ToolPart { Path = "wpcs", Url = "https://x/a.zip", Sha256 = "" }.IsValid);
+    }
+
     [Fact]
     public async Task Install_WrongChecksum_LeavesNothing()
     {

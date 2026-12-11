@@ -43,11 +43,14 @@ public sealed partial class LanguageServerManager : ICodeCompletionProvider, ICo
     private readonly Dictionary<string, int> _restarts = new();
     private readonly DispatcherTimer _idleTimer;
     private bool _disposed;
+    private readonly ServerSettingsExtras _extras;
 
     public LanguageServerManager(IIdeHost host, IReadOnlyList<ServerDefinition> definitions, ServerInstaller installer,
-        LanguagesSettings settings, Func<Task<CompilerContext?>>? compilerProvider = null)
+        LanguagesSettings settings, Func<Task<CompilerContext?>>? compilerProvider = null, ServerSettingsExtras? extras = null)
     {
         _host = host;
+        _extras = extras ?? new ServerSettingsExtras();
+        _extras.Changed += OnExtraSettingsChanged;
         CompilerProvider = compilerProvider;
         _definitions = definitions;
         _installer = installer;
@@ -116,6 +119,15 @@ public sealed partial class LanguageServerManager : ICodeCompletionProvider, ICo
     }
 
     /// <summary>Stops every running server of a definition and removes its underlines.</summary>
+    /// <summary>Another plugin added or took back settings of a server: the running ones are told.</summary>
+    private void OnExtraSettingsChanged(string serverId)
+    {
+        foreach (var entry in _servers.Values.Where(e => string.Equals(e.Definition.Id, serverId, StringComparison.OrdinalIgnoreCase)))
+        {
+            entry.Client?.SettingsChanged();
+        }
+    }
+
     private void StopServersOf(ServerDefinition definition)
     {
         foreach (var entry in _servers.Values.Where(s => ReferenceEquals(s.Definition, definition)).ToList())
@@ -310,7 +322,7 @@ public sealed partial class LanguageServerManager : ICodeCompletionProvider, ICo
             Directory.CreateDirectory(pluginDir);
             var options = definition.InitializationOptionsFor(serverDir, pluginDir);
             var client = await LspClient.StartAsync(definition.Name, launch.FileName, launch.Arguments, entry.Root, options,
-                section => definition.SettingsFor(section, serverDir, pluginDir), CancellationToken.None, withCompiler?.Environment);
+                section => definition.SettingsFor(section, serverDir, pluginDir, _extras.For(definition.Id)), CancellationToken.None, withCompiler?.Environment);
 
             if (_disposed || !IsCurrent(entry))
             {
@@ -430,6 +442,7 @@ public sealed partial class LanguageServerManager : ICodeCompletionProvider, ICo
             return;
         }
 
+        _extras.Changed -= OnExtraSettingsChanged;
         _disposed = true;
         _idleTimer.Stop();
         _host.Editor.DocumentOpened -= OnDocumentOpened;
