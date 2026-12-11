@@ -94,7 +94,10 @@ public partial class MainWindow
             return;
         }
 
-        if (result.NeedsRestart)
+        // A plugin whose code is already loaded into the IDE (an in-process one that was turned on) cannot be unloaded:
+        // starting the new version next to it gave two copies — two panels, two sets of commands. The new files are in
+        // place; they are what the next start loads.
+        if (result.NeedsRestart || existing is { CanUnload: false, Instance: not null })
         {
             RestoreAfterFailedInstall(existing, wasEnabled); // the old version keeps working until then
             StatusText.Text = L.T("install.afterRestart", "“{0}” {1} installed — it starts working after the IDE restarts (the old version is in use now)", package.Name, package.Version);
