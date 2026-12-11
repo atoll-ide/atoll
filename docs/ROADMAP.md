@@ -23,8 +23,8 @@ Stages 1–6 of the plan are done (editor and languages, Git, terminal, SFTP/FTP
 ## Left from the plan
 
 ### AI agents
-- [ ] Drag and drop of files from Explorer into the chat input.
-- [ ] MCP servers for the agent; session history.
+- [x] Drag and drop of files from Explorer into the chat input.
+- [x] MCP servers for the agent (the user's `mcp.json`, the project's `.mcp.json` / `.vscode/mcp.json` after approval); past conversations (the agent's `session/list` or the IDE's own list, opened with replay).
 
 ### WordPress plugin
 - [ ] PHP server with WordPress stubs, snippets, PHPCS with WordPress standards, WP-CLI.
