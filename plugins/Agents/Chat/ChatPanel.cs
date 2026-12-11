@@ -287,6 +287,12 @@ public sealed class ChatPanel : UserControl
         Ui.Bind(_composer, Border.BackgroundProperty, "Ide.Surface2");
         Ui.Bind(_composer, Border.BorderBrushProperty, "Ide.Border");
 
+        // Files dragged from Explorer or the file tree onto the panel go along with the message.
+        DragDrop.SetAllowDrop(this, true);
+        AddHandler(DragDrop.DragOverEvent, OnFilesDragOver);
+        AddHandler(DragDrop.DragLeaveEvent, (_, _) => ShowDropTarget(false));
+        AddHandler(DragDrop.DropEvent, OnFilesDrop);
+
         var bottom = new StackPanel();
         bottom.Children.Add(_permissions);
         bottom.Children.Add(_planCard);
@@ -409,6 +415,62 @@ public sealed class ChatPanel : UserControl
         _attachments.IsVisible = _attachments.Children.Count > 0;
     }
 
+    private void OnFilesDragOver(object? sender, DragEventArgs e)
+    {
+        if (!e.DataTransfer.Contains(DataFormat.File))
+        {
+            return;
+        }
+
+        e.DragEffects = DragDropEffects.Copy;
+        e.Handled = true; // not the window's "open the dropped files"
+        ShowDropTarget(true);
+    }
+
+    private void OnFilesDrop(object? sender, DragEventArgs e)
+    {
+        ShowDropTarget(false);
+        var dropped = (e.DataTransfer.TryGetFiles() ?? [])
+            .Select(item => item.TryGetLocalPath())
+            .OfType<string>()
+            .ToList();
+        if (dropped.Count == 0)
+        {
+            return;
+        }
+
+        e.Handled = true;
+        var added = AddFiles(dropped);
+        if (added < dropped.Count)
+        {
+            // Folders and files already in the list are left out; say so instead of doing nothing silently.
+            _host.SetStatus(L.T("agents.drop.skipped", "Only files go along with the message: folders and files already added are left out"));
+        }
+
+        _input.Focus();
+    }
+
+    /// <summary>The composer's frame in the accent color while files are dragged over the panel.</summary>
+    private void ShowDropTarget(bool on) =>
+        Ui.Bind(_composer!, Border.BorderBrushProperty, on || _input.IsFocused ? "Ide.Accent" : "Ide.Border");
+
+    /// <summary>Adds the files (not folders, not twice) to what goes along; returns how many were added.</summary>
+    private int AddFiles(IEnumerable<string> paths)
+    {
+        var added = 0;
+        foreach (var path in paths)
+        {
+            if (File.Exists(path) && !_files.Contains(path, StringComparer.OrdinalIgnoreCase))
+            {
+                _files.Add(path);
+                added++;
+            }
+        }
+
+        UpdateAttachments();
+        return added;
+    }
+
     /// <summary>"+": a file from the disk, or one of the files open in tabs.</summary>
     private void OpenAttachMenu(Control anchor)
     {
@@ -426,15 +488,7 @@ public sealed class ChatPanel : UserControl
                 Title = L.T("agents.attach.pick.title", "Add to the Message"),
                 AllowMultiple = true,
             });
-            foreach (var file in picked)
-            {
-                if (file.TryGetLocalPath() is { } path && !_files.Contains(path, StringComparer.OrdinalIgnoreCase))
-                {
-                    _files.Add(path);
-                }
-            }
-
-            UpdateAttachments();
+            AddFiles(picked.Select(file => file.TryGetLocalPath()).OfType<string>());
             _input.Focus();
         };
         menu.Items.Add(pick);
@@ -468,7 +522,7 @@ public sealed class ChatPanel : UserControl
         var content = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 5 };
         content.Children.Add(Ui.Icon(icon, 12));
         content.Children.Add(new TextBlock { Text = text, VerticalAlignment = VerticalAlignment.Center, TextDecorations = on ? null : TextDecorations.Strikethrough }.WithFontSize(UiFont.Medium));
-        content.Children.Add(new TextBlock { Text = on ? "×" : "+", Classes = { "caption" }, VerticalAlignment = VerticalAlignment.Center });
+        content.Children.Add(Icons.View(on ? Icons.Close : Icons.Plus, 10));
         var chip = new Button
         {
             Classes = { "flat" },
