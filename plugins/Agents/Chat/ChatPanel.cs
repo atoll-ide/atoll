@@ -762,13 +762,96 @@ public sealed class ChatPanel : UserControl
             menu.Items.Add(change);
         }
 
+        menu.Items.Add(new Separator());
+        var history = new MenuItem { Header = L.T("agents.history.menu", "Past Conversations…"), IsEnabled = _chat.CanOpenHistory != false && !_chat.IsTurnRunning };
+        ToolTip.SetTip(history, _chat.CanOpenHistory == false
+            ? L.T("agents.history.unsupported", "{0} cannot open past conversations", _chat.Agent.Name)
+            : L.T("agents.history.tip", "Conversations in this folder: open one to go on with it"));
+        history.Click += (_, _) => _ = ShowHistoryAsync(anchor);
+        menu.Items.Add(history);
+
         if (_chat.Mcp is { } mcp)
         {
-            menu.Items.Add(new Separator());
             menu.Items.Add(McpMenu(mcp));
         }
 
         menu.ShowAt(anchor);
+    }
+
+    // ---------- past conversations ----------
+
+    /// <summary>The list of past conversations (the agent is asked, so it may start first); each opens or is deleted.</summary>
+    private async System.Threading.Tasks.Task ShowHistoryAsync(Control anchor)
+    {
+        IReadOnlyList<SessionSummary> sessions;
+        try
+        {
+            _host.SetStatus(L.T("agents.history.loading", "Looking for past conversations…"));
+            sessions = await _chat.ListHistoryAsync();
+            _host.SetStatus("");
+        }
+        catch (Exception ex) when (ex is Atoll.Core.Rpc.RpcException or InvalidOperationException or IOException)
+        {
+            _host.SetStatus(L.T("agents.history.failed", "Past conversations are not available:") + " " + ex.Message);
+            return;
+        }
+
+        var menu = new MenuFlyout { Placement = PlacementMode.BottomEdgeAlignedRight };
+        if (_chat.CanOpenHistory == false)
+        {
+            menu.Items.Add(new MenuItem { Header = L.T("agents.history.unsupported", "{0} cannot open past conversations", _chat.Agent.Name), IsEnabled = false });
+        }
+        else if (sessions.Count == 0)
+        {
+            menu.Items.Add(new MenuItem { Header = L.T("agents.history.empty", "No past conversations in this folder"), IsEnabled = false });
+        }
+
+        foreach (var session in sessions.Take(30))
+        {
+            var title = session.Title is { Length: > 0 } t ? ReadableTitle(t) : L.T("agents.history.untitled", "Untitled conversation");
+            var when = session.UpdatedAt is { } at ? at.ToLocalTime().ToString("g", L.Culture) : "";
+            var entry = new MenuItem { Header = when.Length > 0 ? $"{title} · {when}" : title };
+            var target = session;
+            var open = new MenuItem { Header = L.T("agents.history.open", "Open") };
+            open.Click += (_, _) => _ = _chat.OpenFromHistoryAsync(target);
+            entry.Items.Add(open);
+            var delete = new MenuItem { Header = L.T("agents.history.delete", "Delete…") };
+            delete.Click += (_, _) => _ = DeleteHistoryAsync(target, title);
+            entry.Items.Add(delete);
+            menu.Items.Add(entry);
+        }
+
+        menu.ShowAt(anchor);
+    }
+
+    /// <summary>A title as the agent made it from the first message, without Markdown links ("[@file](file:///…)" → "@file").</summary>
+    internal static string ReadableTitle(string title)
+    {
+        var text = System.Text.RegularExpressions.Regex.Replace(title, @"\[([^\]]*)\]\([^)]*\)", "$1");
+        text = System.Text.RegularExpressions.Regex.Replace(text, @"\s+", " ").Trim();
+        return text.Length <= 70 ? text : text[..67].TrimEnd() + "…";
+    }
+
+    private async System.Threading.Tasks.Task DeleteHistoryAsync(SessionSummary session, string title)
+    {
+        var answer = await new ConfirmDialog(L.T("agents.history.deleteTitle", "Delete the Conversation?"),
+                L.T("agents.history.deleteText", "“{0}” will be deleted from {1} and cannot be opened again.", title, _chat.Agent.Name),
+                saveText: L.T("agents.history.deleteButton", "Delete"), discardText: null)
+            .ShowDialog<ConfirmResult>(_host.Window);
+        if (answer != ConfirmResult.Save)
+        {
+            return;
+        }
+
+        try
+        {
+            await _chat.DeleteFromHistoryAsync(session);
+            _host.SetStatus(L.T("agents.history.deleted", "Conversation deleted"));
+        }
+        catch (Exception ex) when (ex is Atoll.Core.Rpc.RpcException or InvalidOperationException or IOException)
+        {
+            _host.SetStatus(L.T("agents.history.deleteFailed", "The conversation was not deleted:") + " " + ex.Message);
+        }
     }
 
     // ---------- MCP servers ----------

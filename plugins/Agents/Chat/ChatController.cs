@@ -84,12 +84,15 @@ public sealed class ChatController : IAcpClientHost, IDisposable
 
     /// <param name="review">Snapshots around turns for the review of the agent's changes; null: no review.</param>
     /// <param name="mcp">The MCP servers passed to the agent at every session start; null: none.</param>
-    public ChatController(IIdeHost host, IAgentSetup setup, TimeSpan idleTimeout, TurnReview? review = null, Mcp.McpSource? mcp = null)
+    /// <param name="history">The IDE's own list of conversations, for agents that do not list them; null: none.</param>
+    public ChatController(IIdeHost host, IAgentSetup setup, TimeSpan idleTimeout, TurnReview? review = null, Mcp.McpSource? mcp = null,
+        SessionIndex? history = null)
     {
         _host = host;
         _setup = setup;
         _review = review;
         Mcp = mcp;
+        _history = history;
         _connection = new AgentConnection(StartAgent, "Atoll", typeof(ChatController).Assembly.GetName().Version?.ToString(3) ?? "1.0", idleTimeout);
         _connection.Started += client => client.Updated += (sessionId, update) => Dispatcher.UIThread.Post(() => OnUpdate(sessionId, update));
         _connection.Stopped += reason => Dispatcher.UIThread.Post(() => OnStopped(reason));
@@ -99,6 +102,75 @@ public sealed class ChatController : IAcpClientHost, IDisposable
 
     /// <summary>The MCP servers given to the agent (the panel shows them); null: none.</summary>
     public Mcp.McpSource? Mcp { get; }
+
+    private readonly SessionIndex? _history;
+
+    /// <summary>
+    /// The past conversations in the open folder, newest first, without the one on screen. Starts the agent to ask
+    /// it (session/list) or reads the IDE's own list; empty when the agent cannot open a past conversation.
+    /// </summary>
+    public async Task<IReadOnlyList<SessionSummary>> ListHistoryAsync()
+    {
+        if (_host.RootFolder is not { } folder || !_host.IsTrusted(folder))
+        {
+            return [];
+        }
+
+        var client = await _connection.GetAsync();
+        if (_connection.Info is not { CanLoadSession: true } info)
+        {
+            return [];
+        }
+
+        var list = info.CanListSessions ? await client.ListSessionsAsync(folder) : _history?.For(folder) ?? [];
+        return list.Where(s => s.SessionId != Transcript?.SessionId).ToList();
+    }
+
+    /// <summary>Null while the agent has not started yet; then whether it can open past conversations at all.</summary>
+    public bool? CanOpenHistory => _connection.Info?.CanLoadSession;
+
+    /// <summary>Opens a past conversation in place of the current one: the agent replays it into a new transcript.</summary>
+    public async Task OpenFromHistoryAsync(SessionSummary session)
+    {
+        if (_host.RootFolder is not { } folder)
+        {
+            return;
+        }
+
+        StopTurn();
+        Set(ChatState.Starting, L.T("agents.history.opening", "Opening the conversation…"));
+        try
+        {
+            var client = await _connection.GetAsync();
+            // The transcript exists before the request: the agent replays the conversation as updates first, and
+            // they go into it; the answer brings the modes and settings.
+            var transcript = new Transcript(new SessionState(session.SessionId, [], null, []));
+            Transcript = transcript;
+            _sessionFolder = folder;
+            TranscriptReplaced?.Invoke();
+            var state = await client.LoadSessionAsync(session.SessionId, folder, McpServersFor(folder));
+            transcript.SetSession(state);
+            Set(ChatState.Ready, null);
+        }
+        catch (Exception ex) when (ex is RpcException or InvalidOperationException or IOException)
+        {
+            Transcript = null;
+            TranscriptReplaced?.Invoke();
+            Set(ChatState.Error, L.T("agents.history.openFailed", "The conversation did not open:") + " " + ex.Message);
+        }
+    }
+
+    /// <summary>Removes a past conversation: from the agent when it can delete, and from the IDE's own list.</summary>
+    public async Task DeleteFromHistoryAsync(SessionSummary session)
+    {
+        var client = await _connection.GetAsync();
+        if (_connection.Info?.CanDeleteSessions == true)
+        {
+            await client.DeleteSessionAsync(session.SessionId);
+        }
+
+        _history?.Remove(session.SessionId);
+    }
 
     private object[] McpServersFor(string folder) => Mcp?.ForSession(folder, _connection.Info) ?? [];
 
@@ -316,6 +388,10 @@ public sealed class ChatController : IAcpClientHost, IDisposable
         var attachments = Attachments(attachFile, attachSelection);
         attachments.AddRange(files.Select(Path.GetFileName).OfType<string>());
         transcript.AddUserMessage(text.Trim(), attachments);
+        if (_connection.Info?.CanListSessions != true && _sessionFolder is { } historyFolder)
+        {
+            _history?.Touch(transcript.SessionId, historyFolder, text, DateTimeOffset.Now); // the agent keeps no list itself
+        }
         using var turn = _connection.BeginTurn();
         _turn = new CancellationTokenSource();
         Message = null;

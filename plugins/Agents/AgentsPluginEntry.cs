@@ -35,6 +35,9 @@ public sealed class AgentsPluginEntry : IIdePlugin
     private static string DataFolder => Path.Combine(SettingsStore.Folder, "extensions", "agents");
 
     /// <summary>The agent the user picked last ("codex", "claude").</summary>
+    /// <summary>The IDE's own list of an agent's conversations (used when the agent does not list them).</summary>
+    private static SessionIndex History(IAgentSetup agent) => new(Path.Combine(DataFolder, "history", agent.Id + ".json"));
+
     private static string ChoiceFile => Path.Combine(DataFolder, "agent.txt");
 
     private readonly List<IDisposable> _registrations = new();
@@ -114,13 +117,14 @@ public sealed class AgentsPluginEntry : IIdePlugin
             // MCP servers: the user's list next to the IDE's settings, approvals of project servers in the plugin's data.
             var mcp = new McpSource(Path.Combine(SettingsStore.Folder, "mcp.json"),
                 new McpApprovals(Path.Combine(DataFolder, "mcp-approved.json")), host.IsTrusted);
-            _chats = [new ChatController(host, new CodexSetup(installer), IdleTimeout, review, mcp)];
+            var codex = new CodexSetup(installer);
+            _chats = [new ChatController(host, codex, IdleTimeout, review, mcp, History(codex))];
             if (ClaudeChatEnabled)
             {
                 ISecretStore secrets = OperatingSystem.IsWindows() ? new WindowsSecretStore() : new MemorySecretStore();
                 var claude = new ClaudeSetup(installer, secrets, Path.Combine(DataFolder, "claude-config"),
                     installClaudeCode: () => _ = ClaudeCode().OfferInstallAsync(forChat: true));
-                _chats.Add(new ChatController(host, claude, IdleTimeout, review, mcp));
+                _chats.Add(new ChatController(host, claude, IdleTimeout, review, mcp, History(claude)));
             }
         }
 

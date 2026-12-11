@@ -102,6 +102,55 @@ public sealed class AcpClient : IDisposable
     }
 
     /// <summary>
+    /// The agent's past conversations in <paramref name="folder"/> (only when <see cref="InitializeResult.CanListSessions"/>),
+    /// page after page up to <paramref name="limit"/> entries or <paramref name="maxPages"/> requests (Codex sends
+    /// small pages); newest first (ACP does not fix an order).
+    /// </summary>
+    public async Task<IReadOnlyList<SessionSummary>> ListSessionsAsync(string folder, int limit = 200, int maxPages = 10,
+        CancellationToken cancellationToken = default)
+    {
+        var sessions = new List<SessionSummary>();
+        string? cursor = null;
+        var pages = 0;
+        do
+        {
+            pages++;
+            var result = await _rpc.RequestAsync("session/list",
+                cursor is null ? new { cwd = folder } : new { cwd = folder, cursor }, cancellationToken);
+            if (AcpParser.Get(result, "sessions") is { ValueKind: JsonValueKind.Array } list)
+            {
+                foreach (var s in list.EnumerateArray())
+                {
+                    if (AcpParser.Str(s, "sessionId") is { Length: > 0 } id)
+                    {
+                        sessions.Add(new SessionSummary(id, AcpParser.Str(s, "title"),
+                            DateTimeOffset.TryParse(AcpParser.Str(s, "updatedAt"), System.Globalization.CultureInfo.InvariantCulture,
+                                System.Globalization.DateTimeStyles.AssumeUniversal, out var at) ? at : null));
+                    }
+                }
+            }
+
+            cursor = AcpParser.Str(result, "nextCursor");
+        }
+        while (cursor is not null && sessions.Count < limit && pages < maxPages);
+
+        return sessions.OrderByDescending(s => s.UpdatedAt ?? DateTimeOffset.MinValue).Take(limit).ToList();
+    }
+
+    /// <summary>Deletes a past conversation (only when <see cref="InitializeResult.CanDeleteSessions"/>); one that is gone already counts as deleted.</summary>
+    public async Task DeleteSessionAsync(string sessionId, CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            await _rpc.RequestAsync("session/delete", new { sessionId }, cancellationToken);
+        }
+        catch (RpcException ex) when (ex.Code == -32002)
+        {
+            // "Resource not found": ACP says to treat it as deleted.
+        }
+    }
+
+    /// <summary>
     /// Resumes a saved conversation (only when <see cref="InitializeResult.CanLoadSession"/>): the agent
     /// replays it as updates before this returns.
     /// </summary>

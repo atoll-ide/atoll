@@ -51,6 +51,8 @@ Plugins with code run inside the IDE process with the user's rights. This is a d
 
 - [x] **S10. The agent's "Full access" mode.** *Fixed: it can only be chosen through a banner with a warning.* In this mode Codex runs commands anywhere without asking, so it can read Windows Credential Manager and keys.
 
+- [x] **S14. MCP servers from a project's files.** `.mcp.json` and `.vscode/mcp.json` in someone else's folder can name a program that the agent would start. *Done:* a project's server is passed to the agent only in a trusted folder and only after the user approved it in a dialog that shows the file, the program, its arguments and the names (not the values) of its environment variables or headers; the approval is bound to all of these (`McpServer.Fingerprint`), so a changed file asks again. The user's own `%APPDATA%\Atoll\mcp.json` is theirs and needs no approval. Secrets can come from environment variables (`${env:NAME}`) instead of the file. `plugins/Agents/Mcp/`, tests in `McpTests`.
+
 ### Low
 
 - [x] **S11. `IDE_LSP_LOG` writes all traffic with servers and agents** (file contents included) to a plain file. It is only enabled by hand with an environment variable; the log starts with a warning line.

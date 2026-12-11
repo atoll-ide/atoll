@@ -93,6 +93,54 @@ public sealed class AcpClientTests : IDisposable
     }
 
     [Fact]
+    public async Task Session_list_reads_every_page_and_puts_the_newest_first()
+    {
+        var asked = new List<JsonElement>();
+        _agent.RequestHandler = (method, p) =>
+        {
+            Assert.Equal("session/list", method);
+            lock (asked)
+            {
+                asked.Add(p.Clone());
+            }
+
+            return p.TryGetProperty("cursor", out _)
+                ? Json("""{"sessions":[{"sessionId":"old","cwd":"C:\\p","updatedAt":"2026-12-01T10:00:00Z"}]}""")
+                : Json("""
+                    {"sessions":[{"sessionId":"mid","cwd":"C:\\p","title":"Fix the build","updatedAt":"2026-12-05T10:00:00Z"},
+                                 {"sessionId":"new","cwd":"C:\\p","updatedAt":"2026-12-10T10:00:00Z"},
+                                 {"cwd":"C:\\p"}],
+                     "nextCursor":"page2"}
+                    """);
+        };
+
+        var sessions = await _client.ListSessionsAsync(@"C:\p").WaitAsync(Wait);
+
+        Assert.Equal(["new", "mid", "old"], sessions.Select(s => s.SessionId)); // the entry without an id is left out
+        Assert.Equal("Fix the build", sessions[1].Title);
+        Assert.Equal(new DateTimeOffset(2026, 12, 10, 10, 0, 0, TimeSpan.Zero), sessions[0].UpdatedAt);
+        Assert.Equal(2, asked.Count);
+        Assert.Equal(@"C:\p", asked[0].GetProperty("cwd").GetString());
+        Assert.Equal("page2", asked[1].GetProperty("cursor").GetString());
+    }
+
+    [Fact]
+    public async Task Deleting_a_session_that_is_gone_counts_as_deleted()
+    {
+        var calls = 0;
+        _agent.RequestHandler = (method, p) =>
+        {
+            Assert.Equal("session/delete", method);
+            Assert.Equal("s1", p.GetProperty("sessionId").GetString());
+            return Interlocked.Increment(ref calls) == 1 ? Json("{}") : throw new RpcException(-32002, "Resource not found");
+        };
+
+        await _client.DeleteSessionAsync("s1").WaitAsync(Wait);
+        await _client.DeleteSessionAsync("s1").WaitAsync(Wait); // -32002: no exception
+        Assert.Equal(2, calls);
+    }
+
+    [Fact]
     public async Task Mcp_servers_go_to_session_new_and_session_load_in_acps_shape()
     {
         var sent = new List<(string Method, JsonElement Params)>();

@@ -24,6 +24,9 @@ public sealed record InitializeResult(int ProtocolVersion, AgentInfo Agent, IRea
     bool CanLoadSession, bool AcceptsImages, bool AcceptsEmbeddedContext,
     bool McpHttp = false, bool McpSse = false, bool CanListSessions = false, bool CanDeleteSessions = false);
 
+/// <summary>A past conversation for the history: its id, title (when the agent or the IDE knows one) and last activity.</summary>
+public sealed record SessionSummary(string SessionId, string? Title, System.DateTimeOffset? UpdatedAt);
+
 /// <summary>A session mode, e.g. Codex's "read-only" (asks before every change) or "agent" (asks only about risky ones).</summary>
 public sealed record SessionMode(string Id, string Name, string? Description);
 

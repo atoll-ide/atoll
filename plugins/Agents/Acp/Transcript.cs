@@ -120,7 +120,7 @@ public sealed class Transcript
 
     public IReadOnlyList<TranscriptItem> Items => _items;
 
-    public IReadOnlyList<SessionMode> Modes { get; }
+    public IReadOnlyList<SessionMode> Modes { get; private set; }
 
     public string? CurrentModeId { get; private set; }
 
@@ -133,6 +133,22 @@ public sealed class Transcript
     public string? Title { get; private set; }
 
     public UsageUpdate? Usage { get; private set; }
+
+    /// <summary>
+    /// The modes and settings of a conversation opened from the history: known only when session/load answers,
+    /// after the agent replayed the conversation into this transcript.
+    /// </summary>
+    public void SetSession(SessionState session)
+    {
+        Modes = session.Modes;
+        CurrentModeId = session.CurrentModeId ?? CurrentModeId;
+        if (session.ConfigOptions.Count > 0)
+        {
+            ConfigOptions = session.ConfigOptions;
+        }
+
+        StateChanged?.Invoke();
+    }
 
     /// <summary>An entry was added at the end.</summary>
     public event Action<TranscriptItem>? ItemAdded;
