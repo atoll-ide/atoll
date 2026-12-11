@@ -860,7 +860,7 @@
   "tool.notInArchive": "в архиве нет {0}",
   "toolStore.badName": "неверное имя программы",
   "toolStore.inUse": "файлы программы заняты (она сейчас запущена?): ",
-  "tools.alsoInstalls": " Вместе с ним: ",
+  "tools.alsoInstalls": " Вместе с ним:",
   "tools.details.from": "Откуда: {0}{1}. {2} по SHA-256.",
   "tools.details.license": "Лицензия: {0}",
   "tools.details.part": "Вместе с ней: {0} ({1}{2}), проверяется по SHA-256.",

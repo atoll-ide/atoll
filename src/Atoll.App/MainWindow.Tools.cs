@@ -69,7 +69,7 @@ public partial class MainWindow
         {
             var together = requirements.Count == 0
                 ? ""
-                : L.T("tools.alsoInstalls", " Together with it:") + string.Join(", ", requirements.Select(r => $"{r.Name} {r.Version}{SizeText(r, " (≈ {0})")}")) + ".";
+                : L.T("tools.alsoInstalls", " Together with it:") + " " + string.Join(", ", requirements.Select(r => $"{r.Name} {r.Version}{SizeText(r, " (≈ {0})")}")) + ".";
             // A strip with the same id replaces the previous one (that one answers -1).
             var answer = await ShowBanner("tool-" + definition.Id,
                 (reason ?? L.T("tools.needsProgram", "Needs the program {0}", definition.Name)) + L.T("tools.downloadPrompt", ". Download {0} {1}{2} into the IDE's folder?", definition.Name, definition.Version, SizeText(definition, " (≈ {0})")) + together,
