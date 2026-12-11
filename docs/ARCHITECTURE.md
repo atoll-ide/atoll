@@ -19,7 +19,7 @@ Atoll is a desktop application in **C#** (.NET 10) with a UI built on **Avalonia
 │      ▼                                                                            │
 │  Atoll.Sdk  — what the IDE promises plugins (IIdeHost, IEditorService, plugin.json)│
 │      ▲ used by                                                                    │
-│  plugins with code: Git, MarkdownPreview, Sftp, Agents (.dll in the same process) │
+│  plugins with code: Git, MarkdownPreview, Sftp, Agents, WordPress (in-process)    │
 │                                                                                   │
 │  Atoll.Languages — shared language engine (LSP client, server installation)       │
 │  Atoll.Core      — everything without a window: files, search, settings, JSON-RPC │
@@ -65,7 +65,7 @@ Atoll.Core  ←  Atoll.Sdk  ←  Atoll.Languages  ←  Atoll.App
 - **`src/Atoll.Sdk`** — the contract between the IDE and plugins: `IIdePlugin` (what a plugin does: `Activate`, `Deactivate`), `IIdeHost` (what the IDE gives a plugin: panels, commands, banners, tabs, terminal, folder trust), `IEditorService` (open documents, changes, completion, diagnostics), `PluginManifest` (the `plugin.json` format). Plugins see only this, so the window can be rebuilt without breaking them.
 - **`src/Atoll.Languages`** — the engine shared by all language plugins: the LSP client, starting and installing servers, snippets, word completion.
 - **`src/Atoll.App`** — the application itself: the window and everything on screen.
-- **`plugins/`** — plugins. With code: `Git`, `MarkdownPreview`, `Sftp`, `Agents`, `Todo` (an example of an extension in a separate process). Data only: `lang-*` (languages).
+- **`plugins/`** — plugins. With code: `Git`, `MarkdownPreview`, `Sftp`, `Agents`, `WordPress`, `Todo` (an example of an extension in a separate process). Data only: `lang-*` (languages).
 - **`tests/`** — tests per project. A good way to understand a class is to open its test: it shows how the class is meant to be used.
 
 ## 4. How the IDE starts

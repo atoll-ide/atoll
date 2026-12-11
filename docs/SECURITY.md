@@ -53,6 +53,8 @@ Plugins with code run inside the IDE process with the user's rights. This is a d
 
 - [x] **S14. MCP servers from a project's files.** `.mcp.json` and `.vscode/mcp.json` in someone else's folder can name a program that the agent would start. *Done:* a project's server is passed to the agent only in a trusted folder and only after the user approved it in a dialog that shows the file, the program, its arguments and the names (not the values) of its environment variables or headers; the approval is bound to all of these (`McpServer.Fingerprint`), so a changed file asks again. The user's own `%APPDATA%\Atoll\mcp.json` is theirs and needs no approval. Secrets can come from environment variables (`${env:NAME}`) instead of the file. `plugins/Agents/Mcp/`, tests in `McpTests`.
 
+- [x] **S15. PHP_CodeSniffer and WP-CLI run a project's code.** A ruleset (`phpcs.xml` and the like) can load PHP files of the folder (`<autoload>`, custom sniffs), the project's own PHP_CodeSniffer from `vendor/` is the project's code, and WP-CLI loads `wp-config.php`, the plugins and the theme. *Done:* the WordPress plugin runs neither of them in a folder the user has not trusted (S3); reading the hooks is plain text reading and works everywhere. The IDE's own copy of PHP_CodeSniffer and the standards come as archives checked by SHA-256 (`parts` of a program). `plugins/WordPress/`.
+
 ### Low
 
 - [x] **S11. `IDE_LSP_LOG` writes all traffic with servers and agents** (file contents included) to a plain file. It is only enabled by hand with an environment variable; the log starts with a warning line.

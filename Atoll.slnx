@@ -11,6 +11,7 @@
     <Project Path="plugins/MarkdownPreview/MarkdownPreview.csproj" />
     <Project Path="plugins/Sftp/SftpPlugin.csproj" />
     <Project Path="plugins/Todo/TodoExtension.csproj" />
+    <Project Path="plugins/WordPress/WordPressPlugin.csproj" />
   </Folder>
   <Folder Name="/tools/">
     <Project Path="tools/CatalogSigner/CatalogSigner.csproj" />
@@ -23,5 +24,6 @@
     <Project Path="tests/MarkdownPreview.Tests/MarkdownPreview.Tests.csproj" />
     <Project Path="tests/SftpPlugin.Tests/SftpPlugin.Tests.csproj" />
     <Project Path="tests/TodoExtension.Tests/TodoExtension.Tests.csproj" />
+    <Project Path="tests/WordPressPlugin.Tests/WordPressPlugin.Tests.csproj" />
   </Folder>
 </Solution>

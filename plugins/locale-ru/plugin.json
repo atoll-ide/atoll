@@ -2,8 +2,8 @@
   "id": "locale-ru",
   "name": "Russian Language Pack",
   "description": "The IDE and its built-in plugins in Russian. Choose the language in Settings → Appearance.",
-  "version": "1.3.0",
-  "apiVersion": 5,
+  "version": "1.4.0",
+  "apiVersion": 6,
   "contributes": {
     "localizations": [
       {
@@ -16,6 +16,7 @@
           { "id": "markdown-preview", "path": "translations/markdown-preview.json" },
           { "id": "sftp", "path": "translations/sftp.json" },
           { "id": "agents", "path": "translations/agents.json" },
+          { "id": "wordpress", "path": "translations/wordpress.json" },
           { "id": "plugins", "path": "translations/plugins.json" }
         ]
       }

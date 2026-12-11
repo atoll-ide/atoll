@@ -1,0 +1,98 @@
+{
+  "id": "wordpress",
+  "name": "WordPress",
+  "description": "For sites, themes and plugins on WordPress (needs the PHP plugin): hints for WordPress functions, classes and hooks, snippets, a check against the WordPress Coding Standards (PHP_CodeSniffer) with fixes, WP-CLI commands and the Hooks tab with every action and filter of the folder. Turns itself on only in a WordPress folder.",
+  "version": "1.0.0",
+  "apiVersion": 6,
+  "assembly": "WordPressPlugin.dll",
+  "entryType": "WordPressPlugin.WordPressPluginEntry",
+  "contributes": {
+    "snippets": [
+      { "language": "php", "path": "snippets/wordpress.json" }
+    ],
+    "tools": [
+      {
+        "id": "phpcs-wordpress",
+        "name": "PHP_CodeSniffer + WordPress Coding Standards",
+        "version": "3.13.6-wpcs3.4.1",
+        "executable": "bin/phpcs",
+        "systemNames": [ "atoll-phpcs-wordpress" ],
+        "requires": [ "php" ],
+        "path": [ "." ],
+        "launchers": [
+          { "name": "phpcs", "command": "php", "args": [ "${toolDir}/bin/phpcs" ] },
+          { "name": "phpcbf", "command": "php", "args": [ "${toolDir}/bin/phpcbf" ] }
+        ],
+        "files": [
+          {
+            "path": "CodeSniffer.conf",
+            "lines": [
+              "<?php",
+              "// Written by Atoll IDE: the WordPress standards installed next to PHP_CodeSniffer.",
+              "$phpCodeSnifferConfig = [",
+              "    'installed_paths' => './standards/wpcs,./standards/phpcsutils,./standards/phpcsextra',",
+              "    'default_standard' => 'WordPress',",
+              "];"
+            ]
+          }
+        ],
+        "license": "PHP_CodeSniffer — BSD-3-Clause (github.com/PHPCSStandards/PHP_CodeSniffer); WordPress Coding Standards — MIT; PHPCSUtils and PHPCSExtra — LGPL-3.0",
+        "downloads": {
+          "win-x64": {
+            "url": "https://github.com/PHPCSStandards/PHP_CodeSniffer/archive/refs/tags/3.13.6.zip",
+            "sha256": "3c6210d2734062b8fe8492ccc3edc3cd11ca8377f36ce0ce66b7cd2321e0d4d4",
+            "size": 2428403
+          },
+          "win-arm64": {
+            "url": "https://github.com/PHPCSStandards/PHP_CodeSniffer/archive/refs/tags/3.13.6.zip",
+            "sha256": "3c6210d2734062b8fe8492ccc3edc3cd11ca8377f36ce0ce66b7cd2321e0d4d4",
+            "size": 2428403
+          }
+        },
+        "parts": [
+          {
+            "path": "standards/wpcs",
+            "url": "https://github.com/WordPress/WordPress-Coding-Standards/archive/refs/tags/3.4.1.zip",
+            "sha256": "18314ef61be2021597ac7526482586a5791407fb73555c26022708efedd2e867",
+            "size": 338052
+          },
+          {
+            "path": "standards/phpcsutils",
+            "url": "https://github.com/PHPCSStandards/PHPCSUtils/archive/refs/tags/1.2.3.zip",
+            "sha256": "b6fbddc95dcd0a69f8a29d54f0b4215ec545afa47434700a9ccccf8e629256c6",
+            "size": 167308
+          },
+          {
+            "path": "standards/phpcsextra",
+            "url": "https://github.com/PHPCSStandards/PHPCSExtra/archive/refs/tags/1.5.1.zip",
+            "sha256": "9ef938ab26605e5fb2a84bfc6a7caf9cb03713625ccdded6305739a02d89f6b2",
+            "size": 196126
+          }
+        ]
+      },
+      {
+        "id": "wp-cli",
+        "name": "WP-CLI",
+        "version": "3.0.1",
+        "executable": "wp-cli.phar",
+        "systemNames": [ "wp" ],
+        "requires": [ "php" ],
+        "path": [ "." ],
+        "launchers": [ { "name": "wp", "command": "php", "args": [ "${toolDir}/wp-cli.phar" ] } ],
+        "license": "MIT (github.com/wp-cli/wp-cli)",
+        "downloads": {
+          "win-x64": {
+            "url": "https://github.com/wp-cli/wp-cli/releases/download/v3.0.1/wp-cli-3.0.1.phar",
+            "sha256": "9fa301a5a49818abc77f5a0c70656978487cefc53150c1abc3ac2562d733a161",
+            "size": 5828830
+          },
+          "win-arm64": {
+            "url": "https://github.com/wp-cli/wp-cli/releases/download/v3.0.1/wp-cli-3.0.1.phar",
+            "sha256": "9fa301a5a49818abc77f5a0c70656978487cefc53150c1abc3ac2562d733a161",
+            "size": 5828830
+          }
+        }
+      }
+    ]
+  }
+}

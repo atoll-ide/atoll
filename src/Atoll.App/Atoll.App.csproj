@@ -49,6 +49,7 @@
     <ProjectReference Include="..\..\plugins\MarkdownPreview\MarkdownPreview.csproj" ReferenceOutputAssembly="false" Private="false" />
     <ProjectReference Include="..\..\plugins\Sftp\SftpPlugin.csproj" ReferenceOutputAssembly="false" Private="false" />
     <ProjectReference Include="..\..\plugins\Todo\TodoExtension.csproj" ReferenceOutputAssembly="false" Private="false" />
+    <ProjectReference Include="..\..\plugins\WordPress\WordPressPlugin.csproj" ReferenceOutputAssembly="false" Private="false" />
   </ItemGroup>
 
   <!--
@@ -100,6 +101,7 @@
     <IdeCodePlugin Include="MarkdownPreview" InBox="true" />
     <IdeCodePlugin Include="SftpPlugin" InBox="false" />
     <IdeCodePlugin Include="TodoExtension" InBox="false" />
+    <IdeCodePlugin Include="WordPressPlugin" InBox="false" />
   </ItemGroup>
 
   <Target Name="PublishCodePlugins" AfterTargets="Publish">

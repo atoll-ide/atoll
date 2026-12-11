@@ -3,7 +3,7 @@
   "bundle.cpp.name": "C и C++",
   "bundle.csharp.description": "C#, файлы проектов (XML) и JSON. Для сборки и подсказок нужен .NET SDK.",
   "bundle.csharp.name": "C# и .NET",
-  "bundle.php.description": "PHP вместе с вебом и синхронизация с сервером по SFTP/FTPS — для сайтов на хостинге.",
+  "bundle.php.description": "PHP вместе с вебом, WordPress (подсказки, стандарты кода, WP-CLI, хуки) и синхронизация с сервером по SFTP/FTPS — для сайтов на хостинге.",
   "bundle.php.name": "PHP и WordPress",
   "bundle.python.description": "Python с проверкой типов, TOML (pyproject.toml), YAML и JSON для настроек.",
   "bundle.unity.description": "Скрипты C#, шейдеры, YAML сцен и JSON. Отдельный плагин Unity (отладка, запуск) появится позже.",
@@ -54,5 +54,9 @@
   "plugin.sftp.name": "Синхронизация с сервером",
   "plugin.todo.command.todo.refresh": "TODO: обновить список",
   "plugin.todo.description": "Вкладка «TODO»: все TODO, FIXME и HACK в проекте по файлам, щелчок открывает строку, список обновляется при сохранении. Пример расширения отдельной программой (C#).",
-  "plugin.todo.view.todo.list.toolTip": "TODO, FIXME и HACK в проекте"
+  "plugin.todo.view.todo.list.toolTip": "TODO, FIXME и HACK в проекте",
+  "plugin.wordpress.description": "Для сайтов, тем и плагинов на WordPress (нужен плагин PHP): подсказки по функциям, классам и хукам WordPress, сниппеты, проверка по WordPress Coding Standards (PHP_CodeSniffer) с исправлением, команды WP-CLI и вкладка «Хуки» со всеми действиями и фильтрами папки. Включается только в папке WordPress.",
+  "plugin.wordpress.name": "WordPress",
+  "plugin.wordpress.tool.phpcs-wordpress.name": "PHP_CodeSniffer + WordPress Coding Standards",
+  "plugin.wordpress.tool.wp-cli.name": "WP-CLI"
 }

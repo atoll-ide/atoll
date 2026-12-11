@@ -11,9 +11,9 @@
   {
     "id": "php",
     "name": "PHP and WordPress",
-    "description": "PHP together with the web and sync with a server over SFTP/FTPS — for sites on a hosting.",
-    "plugins": [ "lang-php", "lang-html", "lang-css", "lang-typescript", "lang-json", "sftp" ],
-    "tools": [ "php", "composer" ]
+    "description": "PHP together with the web, WordPress (hints, coding standards, WP-CLI, hooks) and sync with a server over SFTP/FTPS — for sites on a hosting.",
+    "plugins": [ "lang-php", "wordpress", "lang-html", "lang-css", "lang-typescript", "lang-json", "sftp" ],
+    "tools": [ "php", "composer", "wp-cli", "phpcs-wordpress" ]
   },
   {
     "id": "csharp",

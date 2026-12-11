@@ -1,0 +1,28 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="coverlet.collector" Version="6.0.4" />
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.14.1" />
+    <PackageReference Include="xunit" Version="2.9.3" />
+    <PackageReference Include="xunit.runner.visualstudio" Version="3.1.4" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Using Include="Xunit" />
+  </ItemGroup>
+
+  <!-- The plugin does not copy Atoll.Sdk / Atoll.Core next to itself (the IDE has them), so the tests reference them directly. -->
+  <ItemGroup>
+    <ProjectReference Include="..\..\plugins\WordPress\WordPressPlugin.csproj" />
+    <ProjectReference Include="..\..\src\Atoll.Sdk\Atoll.Sdk.csproj" />
+    <ProjectReference Include="..\..\src\Atoll.Core\Atoll.Core.csproj" />
+  </ItemGroup>
+
+</Project>

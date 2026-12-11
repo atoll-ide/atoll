@@ -1,0 +1,314 @@
+{
+  "Plugin header": {
+    "prefix": "wp-plugin",
+    "description": "The header WordPress reads a plugin's name and details from",
+    "body": [
+      "<?php",
+      "/**",
+      " * Plugin Name:       ${1:My Plugin}",
+      " * Description:       ${2:What it does.}",
+      " * Version:           ${3:1.0.0}",
+      " * Requires at least: ${4:6.5}",
+      " * Requires PHP:      ${5:8.1}",
+      " * Author:            ${6:Author}",
+      " * License:           GPL-2.0-or-later",
+      " * Text Domain:       ${7:${TM_FILENAME_BASE}}",
+      " */",
+      "",
+      "defined( 'ABSPATH' ) || exit;",
+      "",
+      "$0"
+    ]
+  },
+  "Theme header (style.css)": {
+    "prefix": "wp-theme",
+    "description": "The comment at the top of style.css WordPress reads a theme from",
+    "body": [
+      "/*",
+      "Theme Name:        ${1:My Theme}",
+      "Description:       ${2:What it looks like.}",
+      "Version:           ${3:1.0.0}",
+      "Requires at least: ${4:6.5}",
+      "Requires PHP:      ${5:8.1}",
+      "Author:            ${6:Author}",
+      "License:           GPL-2.0-or-later",
+      "Text Domain:       ${7:my-theme}",
+      "*/",
+      "$0"
+    ]
+  },
+  "Stop direct access": {
+    "prefix": "wp-abspath",
+    "description": "The file runs only inside WordPress",
+    "body": [ "defined( 'ABSPATH' ) || exit;", "$0" ]
+  },
+  "add_action": {
+    "prefix": "wp-action",
+    "description": "Runs a function on an action",
+    "body": [
+      "add_action( '${1:init}', '${2:prefix_function}'${3:, 10${4:, 1}} );",
+      "",
+      "function $2(${5}) {",
+      "\t$0",
+      "}"
+    ]
+  },
+  "add_filter": {
+    "prefix": "wp-filter",
+    "description": "Changes a value through a filter",
+    "body": [
+      "add_filter( '${1:the_content}', '${2:prefix_filter}'${3:, 10, 1} );",
+      "",
+      "function $2( \\$${4:value} ) {",
+      "\t$0",
+      "\treturn \\$$4;",
+      "}"
+    ]
+  },
+  "do_action": {
+    "prefix": "wp-do-action",
+    "description": "Fires an action of your own",
+    "body": [ "do_action( '${1:prefix_event}'${2:, \\$${3:arg}} );$0" ]
+  },
+  "apply_filters": {
+    "prefix": "wp-apply-filters",
+    "description": "Lets others change a value",
+    "body": [ "\\$${1:value} = apply_filters( '${2:prefix_value}', \\$$1${3:, \\$${4:context}} );$0" ]
+  },
+  "Enqueue a script and a style": {
+    "prefix": "wp-enqueue",
+    "description": "Adds a theme's or plugin's CSS and JavaScript the WordPress way",
+    "body": [
+      "add_action( 'wp_enqueue_scripts', '${1:prefix_assets}' );",
+      "",
+      "function $1() {",
+      "\twp_enqueue_style( '${2:prefix-style}', ${3:get_stylesheet_uri()}, array(), '${4:1.0.0}' );",
+      "\twp_enqueue_script( '${5:prefix-script}', ${6:get_template_directory_uri() . '/js/main.js'}, array(), '$4', array( 'in_footer' => true ) );",
+      "}",
+      "$0"
+    ]
+  },
+  "Custom post type": {
+    "prefix": "wp-post-type",
+    "description": "register_post_type on init",
+    "body": [
+      "add_action( 'init', '${1:prefix_register_${2:book}}' );",
+      "",
+      "function $1() {",
+      "\tregister_post_type(",
+      "\t\t'$2',",
+      "\t\tarray(",
+      "\t\t\t'labels'       => array(",
+      "\t\t\t\t'name'          => __( '${3:Books}', '${4:text-domain}' ),",
+      "\t\t\t\t'singular_name' => __( '${5:Book}', '$4' ),",
+      "\t\t\t),",
+      "\t\t\t'public'       => true,",
+      "\t\t\t'has_archive'  => true,",
+      "\t\t\t'show_in_rest' => true,",
+      "\t\t\t'menu_icon'    => '${6:dashicons-book}',",
+      "\t\t\t'supports'     => array( 'title', 'editor', 'thumbnail', 'excerpt' ),",
+      "\t\t\t'rewrite'      => array( 'slug' => '${7:books}' ),",
+      "\t\t)",
+      "\t);",
+      "}",
+      "$0"
+    ]
+  },
+  "Taxonomy": {
+    "prefix": "wp-taxonomy",
+    "description": "register_taxonomy on init",
+    "body": [
+      "add_action( 'init', '${1:prefix_register_${2:genre}}' );",
+      "",
+      "function $1() {",
+      "\tregister_taxonomy(",
+      "\t\t'$2',",
+      "\t\tarray( '${3:post}' ),",
+      "\t\tarray(",
+      "\t\t\t'labels'            => array(",
+      "\t\t\t\t'name'          => __( '${4:Genres}', '${5:text-domain}' ),",
+      "\t\t\t\t'singular_name' => __( '${6:Genre}', '$5' ),",
+      "\t\t\t),",
+      "\t\t\t'hierarchical'      => ${7:true},",
+      "\t\t\t'show_in_rest'      => true,",
+      "\t\t\t'show_admin_column' => true,",
+      "\t\t)",
+      "\t);",
+      "}",
+      "$0"
+    ]
+  },
+  "Shortcode": {
+    "prefix": "wp-shortcode",
+    "description": "A shortcode that returns its HTML",
+    "body": [
+      "add_shortcode( '${1:prefix_box}', '${2:prefix_box_shortcode}' );",
+      "",
+      "function $2( \\$atts, \\$content = '' ) {",
+      "\t\\$atts = shortcode_atts(",
+      "\t\tarray(",
+      "\t\t\t'${3:title}' => '${4:}',",
+      "\t\t),",
+      "\t\t\\$atts,",
+      "\t\t'$1'",
+      "\t);",
+      "",
+      "\treturn '<div class=\"$1\">' . esc_html( \\$atts['$3'] ) . wp_kses_post( \\$content ) . '</div>';",
+      "}",
+      "$0"
+    ]
+  },
+  "Meta box": {
+    "prefix": "wp-meta-box",
+    "description": "A box on the edit screen that saves a field, with a nonce and a permission check",
+    "body": [
+      "add_action( 'add_meta_boxes', '${1:prefix}_add_box' );",
+      "add_action( 'save_post', '$1_save_box' );",
+      "",
+      "function $1_add_box() {",
+      "\tadd_meta_box( '$1_box', __( '${2:Details}', '${3:text-domain}' ), '$1_render_box', '${4:post}' );",
+      "}",
+      "",
+      "function $1_render_box( \\$post ) {",
+      "\twp_nonce_field( '$1_save', '$1_nonce' );",
+      "\t\\$value = get_post_meta( \\$post->ID, '_${5:field}', true );",
+      "\techo '<input type=\"text\" name=\"$1_$5\" value=\"' . esc_attr( \\$value ) . '\" class=\"widefat\">';",
+      "}",
+      "",
+      "function $1_save_box( \\$post_id ) {",
+      "\tif ( ! isset( \\$_POST['$1_nonce'] ) || ! wp_verify_nonce( sanitize_text_field( wp_unslash( \\$_POST['$1_nonce'] ) ), '$1_save' ) ) {",
+      "\t\treturn;",
+      "\t}",
+      "\tif ( defined( 'DOING_AUTOSAVE' ) && DOING_AUTOSAVE || ! current_user_can( 'edit_post', \\$post_id ) ) {",
+      "\t\treturn;",
+      "\t}",
+      "\tif ( isset( \\$_POST['$1_$5'] ) ) {",
+      "\t\tupdate_post_meta( \\$post_id, '_$5', sanitize_text_field( wp_unslash( \\$_POST['$1_$5'] ) ) );",
+      "\t}",
+      "}",
+      "$0"
+    ]
+  },
+  "REST route": {
+    "prefix": "wp-rest-route",
+    "description": "An endpoint of the REST API with a permission check",
+    "body": [
+      "add_action( 'rest_api_init', '${1:prefix_rest_routes}' );",
+      "",
+      "function $1() {",
+      "\tregister_rest_route(",
+      "\t\t'${2:prefix/v1}',",
+      "\t\t'/${3:items}',",
+      "\t\tarray(",
+      "\t\t\t'methods'             => WP_REST_Server::${4|READABLE,CREATABLE,EDITABLE,DELETABLE|},",
+      "\t\t\t'callback'            => '${5:prefix_get_items}',",
+      "\t\t\t'permission_callback' => function () {",
+      "\t\t\t\treturn current_user_can( '${6:read}' );",
+      "\t\t\t},",
+      "\t\t)",
+      "\t);",
+      "}",
+      "",
+      "function $5( WP_REST_Request \\$request ) {",
+      "\t$0",
+      "\treturn rest_ensure_response( array() );",
+      "}"
+    ]
+  },
+  "WP_Query loop": {
+    "prefix": "wp-query",
+    "description": "A query of posts with its loop and wp_reset_postdata",
+    "body": [
+      "\\$${1:query} = new WP_Query(",
+      "\tarray(",
+      "\t\t'post_type'      => '${2:post}',",
+      "\t\t'posts_per_page' => ${3:10},",
+      "\t)",
+      ");",
+      "",
+      "if ( \\$$1->have_posts() ) {",
+      "\twhile ( \\$$1->have_posts() ) {",
+      "\t\t\\$$1->the_post();",
+      "\t\t$0",
+      "\t}",
+      "\twp_reset_postdata();",
+      "}"
+    ]
+  },
+  "The Loop": {
+    "prefix": "wp-loop",
+    "description": "The main loop of a template",
+    "body": [
+      "<?php if ( have_posts() ) : ?>",
+      "\t<?php while ( have_posts() ) : the_post(); ?>",
+      "\t\t$0",
+      "\t<?php endwhile; ?>",
+      "<?php else : ?>",
+      "\t<p><?php esc_html_e( '${1:Nothing found.}', '${2:text-domain}' ); ?></p>",
+      "<?php endif; ?>"
+    ]
+  },
+  "Nonce check": {
+    "prefix": "wp-nonce",
+    "description": "Checks the nonce of a form or a request",
+    "body": [
+      "if ( ! isset( \\$_POST['${1:prefix_nonce}'] ) || ! wp_verify_nonce( sanitize_text_field( wp_unslash( \\$_POST['$1'] ) ), '${2:prefix_action}' ) ) {",
+      "\twp_die( esc_html__( '${3:The link has expired.}', '${4:text-domain}' ) );",
+      "}",
+      "$0"
+    ]
+  },
+  "AJAX handler": {
+    "prefix": "wp-ajax",
+    "description": "An admin-ajax.php action for signed-in users, with a nonce check",
+    "body": [
+      "add_action( 'wp_ajax_${1:prefix_action}', '${2:prefix_ajax_handler}' );",
+      "",
+      "function $2() {",
+      "\tcheck_ajax_referer( '$1' );",
+      "\t$0",
+      "\twp_send_json_success( array() );",
+      "}"
+    ]
+  },
+  "Admin menu page": {
+    "prefix": "wp-admin-page",
+    "description": "A page in the admin menu, only for users with the capability",
+    "body": [
+      "add_action( 'admin_menu', '${1:prefix_admin_menu}' );",
+      "",
+      "function $1() {",
+      "\tadd_menu_page(",
+      "\t\t__( '${2:My Page}', '${3:text-domain}' ),",
+      "\t\t__( '$2', '$3' ),",
+      "\t\t'${4:manage_options}',",
+      "\t\t'${5:prefix-page}',",
+      "\t\t'${6:prefix_render_page}',",
+      "\t\t'${7:dashicons-admin-generic}'",
+      "\t);",
+      "}",
+      "",
+      "function $6() {",
+      "\tif ( ! current_user_can( '$4' ) ) {",
+      "\t\treturn;",
+      "\t}",
+      "\t?>",
+      "\t<div class=\"wrap\">",
+      "\t\t<h1><?php echo esc_html( get_admin_page_title() ); ?></h1>",
+      "\t\t$0",
+      "\t</div>",
+      "\t<?php",
+      "}"
+    ]
+  },
+  "Escaped output": {
+    "prefix": "wp-esc",
+    "description": "Prints a value escaped for its place",
+    "body": [ "echo ${1|esc_html,esc_attr,esc_url,wp_kses_post|}( ${2:\\$value} );$0" ]
+  },
+  "Translated text": {
+    "prefix": "wp-i18n",
+    "description": "Text for translation",
+    "body": [ "${1|esc_html__,esc_html_e,__,_e,esc_attr__|}( '${2:Text}', '${3:text-domain}' )$0" ]
+  }
+}

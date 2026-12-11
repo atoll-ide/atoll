@@ -29,7 +29,8 @@ Stages 1–6 of the plan are done (editor and languages, Git, terminal, SFTP/FTP
 - [x] Other agents from the ACP registry (Gemini CLI, GitHub Copilot, Grok, Qwen Code, OpenCode, goose and others): a list with makers and licenses, installed into the IDE's folder (npm at the registry's version or an archive checked against its SHA-256).
 
 ### WordPress plugin
-- [ ] PHP server with WordPress stubs, snippets, PHPCS with WordPress standards, WP-CLI.
+- [x] PHP server with WordPress stubs, snippets, PHPCS with WordPress standards (check on open and save, fix with phpcbf), WP-CLI commands, the Hooks tab. Found by WordPress's own files: a site, its wp-content, a theme or a plugin.
+- [ ] WooCommerce, ACF and other stubs; a local site with a database.
 
 ### Debugging, Unity, Unreal
 - [ ] Debugging through DAP (a shared client + plugins: netcoredbg, lldb-dap, debugpy, Xdebug). Open question: whether it is needed in the first version.

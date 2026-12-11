@@ -19,8 +19,9 @@ A small, fast core — editor, files, search, command palette, themes, terminal 
 - Languages through standards: LSP for code intelligence, TextMate grammars for highlighting; data from the VS Code ecosystem (themes, snippets, grammars) is read directly.
 - Extensions in any language as separate processes over JSON-RPC.
 - Server sync over SFTP/FTPS: only changed files, both ways, with a preview.
-- AI agents over ACP (Codex), Claude Code in a terminal tab.
+- AI agents over ACP (Codex and others from the ACP registry), Claude Code in a terminal tab.
 - C/C++ with a free compiler (llvm-mingw) or MSVC without installing Visual Studio.
+- WordPress: hints for its functions and hooks, the WordPress Coding Standards with fixes, WP-CLI, every hook of the folder in one tab.
 
 How the project is built: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md). Writing extensions: [docs/extensions.md](docs/extensions.md). Security: [docs/SECURITY.md](docs/SECURITY.md).
 

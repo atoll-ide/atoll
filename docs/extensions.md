@@ -91,10 +91,17 @@ Any plugin (usually a language plugin) can declare programs without which the la
 - `launchers` — short commands: `{ "name": "composer", "command": "php", "args": [ "${toolDir}/composer.phar" ] }` becomes `composer.cmd` (for cmd and PowerShell) and `composer` (for Git Bash) in the program's folder.
 - `requires` — ids of programs this one cannot work without (Composer → PHP). They are declared in the same plugin and installed first, on one consent.
 - `releases` — instead of `downloads`, when the program is released often: `{ "kind": "dotnet-sdk", "channel": "10.0", "size": 303618098 }`. The IDE finds the channel's latest release at install time from the official metadata (for .NET — `builds.dotnet.microsoft.com/dotnet/release-metadata/<channel>/releases.json`: the link and the archive's SHA-512). `version` is then the channel name, `size` — an approximate size for the consent prompt. Supported: `dotnet-sdk` and `python` (the index used by the Python install manager: `www.python.org/ftp/python/index-windows.json`; the latest stable release of the `channel` branch, the full `.zip` build, SHA-256).
+- `parts` — more archives unpacked into subfolders after the main one, each checked by its own SHA-256: `{ "path": "standards/wpcs", "url": "https://…/3.4.1.zip", "sha256": "…", "size": 338052 }`. For a program and what only works together with it (PHP_CodeSniffer and the WordPress standards): they are installed and removed as one program, after one consent, and the size shown is the sum.
 - `beforeRemove` — arguments the program is run with before its folder is removed, to stop whatever holds its files. For .NET it is `[ "build-server", "shutdown" ]`.
 - After installation the `.exe` is run with `versionArgs`. If the program does not start (for example, the Visual C++ Redistributable is missing), the user sees this at once, together with the `notice` text.
 - The IDE's programs are visible only to the IDE's own processes: terminals, language servers, extensions, runs. The system PATH is not changed.
 - If two plugins declare the same program, the first description is used. An installed program stays when its plugin is disabled; it is removed on the Tools page.
+
+A plugin with code (API version 6) gets at the IDE's programs through the host: `IIdeHost.FindTool(id)` gives the folder of the IDE's copy (or null), `IIdeHost.EnsureToolAsync(id, reason)` asks with the strip above the editor when it is missing and gives the folder after installing (null if the user said no).
+
+### Settings for another plugin's language server
+
+A plugin with code can lay settings over a language server of a language plugin (API version 6): `IIdeHost.AddLanguageServerSettings("php", settings)`. Objects are merged key by key, arrays are joined without repeats, other values are replaced; a running server gets `workspace/didChangeConfiguration`. Disposing the result takes the settings back. This is how the WordPress plugin adds `"intelephense": { "stubs": [ "wordpress" ] }` in a WordPress folder: the PHP plugin lists Intelephense's default stubs in its own settings, so the WordPress stubs come on top of them instead of replacing them.
 
 ### UI languages (`contributes.localizations`)
 
