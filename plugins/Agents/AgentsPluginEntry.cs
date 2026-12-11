@@ -5,6 +5,7 @@ using System.Linq;
 using AgentsPlugin.Chat;
 using AgentsPlugin.Review;
 using AgentsPlugin.Mcp;
+using AgentsPlugin.Registry;
 using AgentsPlugin.Setup;
 using Atoll.Core.Security;
 using Atoll.Core.Settings;
@@ -118,6 +119,8 @@ public sealed class AgentsPluginEntry : IIdePlugin
             var installer = new ServerInstaller(Path.Combine(SettingsStore.Folder, "plugins"), Path.Combine(SettingsStore.Folder, "packages"),
                 new NodeRuntime(Path.Combine(SettingsStore.Folder, "runtime", "node")));
             var review = new TurnReview(new SnapshotStore(Path.Combine(DataFolder, "snapshots")));
+            _installer = installer;
+            _review = review;
             var mcp = Mcp(host);
             var codex = new CodexSetup(installer);
             _chats = [new ChatController(host, codex, IdleTimeout, review, mcp, History(codex))];
@@ -128,9 +131,101 @@ public sealed class AgentsPluginEntry : IIdePlugin
                     installClaudeCode: () => _ = ClaudeCode().OfferInstallAsync(forChat: true));
                 _chats.Add(new ChatController(host, claude, IdleTimeout, review, mcp, History(claude)));
             }
+
+            // Agents the user added from the ACP registry, as they were when added.
+            foreach (var agent in AcpRegistry.LoadAdded(AddedAgentsFile))
+            {
+                _chats.Add(RegistryChat(host, agent));
+            }
         }
 
         return _chats;
+    }
+
+    private ServerInstaller? _installer;
+    private TurnReview? _review;
+
+    private static string AddedAgentsFile => Path.Combine(DataFolder, "registry-agents.json");
+
+    /// <summary>The last registry read, for when the network is not there.</summary>
+    private static string RegistryCacheFile => Path.Combine(DataFolder, "registry.json");
+
+    private ChatController RegistryChat(IIdeHost host, RegistryAgent agent)
+    {
+        var setup = new RegistryAgentSetup(_installer!, agent);
+        return new ChatController(host, setup, IdleTimeout, _review, Mcp(host), History(setup));
+    }
+
+    /// <summary>
+    /// "Other Agents…": the ACP registry (fresh, or the last copy when offline) without the agents already in the list;
+    /// the chosen one is added and kept. Null when nothing was chosen.
+    /// </summary>
+    private async System.Threading.Tasks.Task<ChatController?> AddRegistryAgentAsync()
+    {
+        if (_host is not { } host || _chats is not { } chats)
+        {
+            return null;
+        }
+
+        string json;
+        try
+        {
+            host.SetStatus(L.T("agents.registry.loading", "Reading the ACP registry…"));
+            using var timeout = new System.Threading.CancellationTokenSource(TimeSpan.FromSeconds(20));
+            json = await Atoll.Languages.Lsp.VerifiedDownload.Http.GetStringAsync(AcpRegistry.Url, timeout.Token);
+            Directory.CreateDirectory(DataFolder);
+            await File.WriteAllTextAsync(RegistryCacheFile, json);
+            host.SetStatus("");
+        }
+        catch (Exception ex) when (ex is System.Net.Http.HttpRequestException or OperationCanceledException or IOException)
+        {
+            if (!File.Exists(RegistryCacheFile))
+            {
+                host.SetStatus(L.T("agents.registry.offline", "The ACP registry could not be read: {0}", ex.Message));
+                return null;
+            }
+
+            json = await File.ReadAllTextAsync(RegistryCacheFile);
+            host.SetStatus(L.T("agents.registry.cached", "The ACP registry is not reachable — showing the copy read last time"));
+        }
+
+        IReadOnlyList<RegistryAgent> agents;
+        try
+        {
+            agents = AcpRegistry.Parse(json, AcpRegistry.Platform());
+        }
+        catch (System.Text.Json.JsonException ex)
+        {
+            host.SetStatus(L.T("agents.registry.broken", "The ACP registry could not be read: {0}", ex.Message));
+            return null;
+        }
+
+        var present = chats.Select(c => c.Agent).OfType<RegistryAgentSetup>().Select(s => s.Agent.Id).ToHashSet(StringComparer.Ordinal);
+        var offered = agents.Where(a => !AcpRegistry.BuiltIn.Contains(a.Id) && !present.Contains(a.Id))
+            .OrderBy(a => a.CannotInstall is null ? 0 : 1).ThenBy(a => a.Name, StringComparer.OrdinalIgnoreCase).ToList();
+        var chosen = await new RegistryDialog(offered).ShowDialog<RegistryAgent?>(host.Window);
+        if (chosen is null)
+        {
+            return null;
+        }
+
+        AcpRegistry.SaveAdded(AddedAgentsFile, chats.Select(c => c.Agent).OfType<RegistryAgentSetup>().Select(s => s.Agent).Append(chosen));
+        var chat = RegistryChat(host, chosen);
+        chats.Add(chat);
+        return chat;
+    }
+
+    /// <summary>Takes an added agent out of the list (its installed files stay in the IDE's store).</summary>
+    private void RemoveRegistryAgent(ChatController chat)
+    {
+        if (_chats is not { } chats || chat.Agent is not RegistryAgentSetup)
+        {
+            return;
+        }
+
+        chats.Remove(chat);
+        chat.Dispose();
+        AcpRegistry.SaveAdded(AddedAgentsFile, chats.Select(c => c.Agent).OfType<RegistryAgentSetup>().Select(s => s.Agent));
     }
 
     private ChatPanel EnsurePanel()
@@ -140,7 +235,7 @@ public sealed class AgentsPluginEntry : IIdePlugin
             var chats = EnsureChats();
             var chosen = ReadChoice();
             var current = chats.FirstOrDefault(c => c.Agent.Id == chosen) ?? chats[0];
-            _panel = new ChatPanel(chats, current, _host!, SaveChoice, OpenClaudeCode);
+            _panel = new ChatPanel(chats, current, _host!, SaveChoice, OpenClaudeCode, AddRegistryAgentAsync, RemoveRegistryAgent);
         }
 
         return _panel;

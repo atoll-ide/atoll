@@ -42,6 +42,8 @@ public sealed class ChatPanel : UserControl
     private ChatController _chat;
     private readonly IIdeHost _host;
     private readonly Action<ClaudeCodeStart> _openClaudeCode;
+    private readonly Func<System.Threading.Tasks.Task<ChatController?>>? _addAgent;
+    private readonly Action<ChatController>? _removeAgent;
 
     private readonly Ellipse _dot;
     private readonly TextBlock _agentName;
@@ -88,9 +90,12 @@ public sealed class ChatPanel : UserControl
     /// <param name="chats">One chat per agent (Codex, Claude); <paramref name="current"/> is shown.</param>
     /// <param name="chosen">The user picked another agent (to remember it).</param>
     /// <param name="openClaudeCode">Opens Claude Code in a terminal tab (the agent menu offers it).</param>
-    internal ChatPanel(IReadOnlyList<ChatController> chats, ChatController current, IIdeHost host, Action<ChatController> chosen, Action<ClaudeCodeStart> openClaudeCode)
+    internal ChatPanel(IReadOnlyList<ChatController> chats, ChatController current, IIdeHost host, Action<ChatController> chosen, Action<ClaudeCodeStart> openClaudeCode,
+        Func<System.Threading.Tasks.Task<ChatController?>>? addAgent = null, Action<ChatController>? removeAgent = null)
     {
         _openClaudeCode = openClaudeCode;
+        _addAgent = addAgent;
+        _removeAgent = removeAgent;
         _chats = chats;
         _chat = current;
         _chosen = chosen;
@@ -759,6 +764,22 @@ public sealed class ChatPanel : UserControl
         }
 
         menu.Items.Add(claude);
+
+        if (_addAgent is { } add)
+        {
+            menu.Items.Add(new Separator());
+            var other = new MenuItem { Header = L.T("agents.menu.other", "Other Agents (ACP Registry)…") };
+            ToolTip.SetTip(other, L.T("agents.menu.other.tip", "Gemini CLI, GitHub Copilot, Grok, Qwen Code, OpenCode, goose and others from the Agent Client Protocol registry"));
+            other.Click += async (_, _) =>
+            {
+                if (await add() is { } chat)
+                {
+                    SwitchTo(chat);
+                }
+            };
+            menu.Items.Add(other);
+        }
+
         menu.ShowAt(anchor);
     }
 
@@ -786,6 +807,19 @@ public sealed class ChatPanel : UserControl
         if (_chat.Mcp is { } mcp)
         {
             menu.Items.Add(McpMenu(mcp));
+        }
+
+        if (_chat.Agent is Registry.RegistryAgentSetup added && _removeAgent is { } remove)
+        {
+            menu.Items.Add(new Separator());
+            var item = new MenuItem { Header = L.T("agents.menu.remove", "Remove {0} from the Agents", added.Name), IsEnabled = !_chat.IsTurnRunning };
+            item.Click += (_, _) =>
+            {
+                var gone = _chat;
+                SwitchTo(_chats[0]);
+                remove(gone);
+            };
+            menu.Items.Add(item);
         }
 
         menu.ShowAt(anchor);
