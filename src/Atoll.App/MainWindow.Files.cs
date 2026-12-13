@@ -224,6 +224,13 @@ public partial class MainWindow
                     FilesChangedOnDisk?.Invoke();
                 }
             });
+            watcher.ContentChanged += () => Dispatcher.UIThread.Post(() =>
+            {
+                if (ReferenceEquals(_folderWatcher, watcher))
+                {
+                    _ = CheckOpenFilesOnDiskAsync();
+                }
+            });
             _folderWatcher = watcher;
         }
         catch (Exception e) when (e is IOException or ArgumentException or UnauthorizedAccessException or PlatformNotSupportedException)
@@ -234,6 +241,8 @@ public partial class MainWindow
 
     private void OnWindowActivatedRefreshTree()
     {
+        _ = CheckOpenFilesOnDiskAsync(); // files outside the folder, or a folder that cannot be watched
+
         if (_tree.RootPath is not null)
         {
             _tree.Refresh(); // cheap: only the root and the expanded folders are read
@@ -311,6 +320,7 @@ public partial class MainWindow
             var info = new FileInfo(path);
             var sw = Stopwatch.StartNew();
             var fallbackIndent = DefaultIndent;
+            var stamp = FileStamp.Of(path); // before reading: a write during the read is seen as a change later
             var (content, indent) = await Task.Run(() =>
             {
                 var read = TextFile.Read(path);
@@ -346,6 +356,7 @@ public partial class MainWindow
                 : L.T("files.opened", "{0} opened · {1} ms", tab.Title, sw.ElapsedMilliseconds);
 
             AddTab(tab);
+            RememberDiskStamp(path, stamp);
             _editorService.NotifyOpened(tab.EditorDocument);
             if (activate)
             {
@@ -637,6 +648,7 @@ public partial class MainWindow
         if (twin is null && tab is { Kind: TabKind.File, FilePath: { } closedPath })
         {
             DeleteBackup(closedPath); // saved, or the user chose to throw the edits away
+            ForgetDiskStamp(closedPath);
         }
 
         if (twin is not null && tab.Pane is { } pane)
@@ -718,6 +730,8 @@ public partial class MainWindow
         try
         {
             await Task.Run(() => TextFile.Save(path, text, format));
+            RememberDiskStamp(path);
+            CloseBanner(DiskBannerId(path), -1);
             tab.Document.UndoStack.MarkAsOriginalFile();
             SetDirty(tab.Document, false);
             StatusText.Text = L.T("files.saved", "Saved: {0}", tab.Title);

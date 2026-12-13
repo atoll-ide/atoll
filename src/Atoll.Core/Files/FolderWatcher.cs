@@ -6,9 +6,10 @@ namespace Atoll.Core.Files;
 
 /// <summary>
 /// Watches the open folder for files and folders created, deleted or renamed outside the IDE (terminal,
-/// git, Explorer). Only names are watched, not contents. Events inside folders the tree hides (.git,
+/// git, Explorer). Events inside folders the tree hides (.git,
 /// node_modules, bin…) are skipped, and a burst of events (a checkout, an npm install) is reported once,
-/// <see cref="Delay"/> after it quiets down. <see cref="Changed"/> comes on a thread-pool thread.
+/// <see cref="Delay"/> after it quiets down. Writes into files are reported apart, through
+/// <see cref="ContentChanged"/> (open tabs are compared with the disk then). Both come on a thread-pool thread.
 /// </summary>
 public sealed class FolderWatcher : IDisposable
 {
@@ -17,6 +18,7 @@ public sealed class FolderWatcher : IDisposable
     private readonly string _root;
     private readonly FileSystemWatcher _watcher;
     private readonly Timer _timer;
+    private readonly Timer _contentTimer;
     private readonly TimeSpan _delay;
     private int _disposed;
 
@@ -25,21 +27,26 @@ public sealed class FolderWatcher : IDisposable
         _root = Path.GetFullPath(root);
         _delay = delay ?? Delay;
         _timer = new Timer(_ => Fire());
+        _contentTimer = new Timer(_ => FireContent());
         _watcher = new FileSystemWatcher(_root)
         {
             IncludeSubdirectories = true,
-            NotifyFilter = NotifyFilters.FileName | NotifyFilters.DirectoryName,
+            NotifyFilter = NotifyFilters.FileName | NotifyFilters.DirectoryName | NotifyFilters.LastWrite | NotifyFilters.Size,
             InternalBufferSize = 64 * 1024,
         };
         _watcher.Created += OnEvent;
         _watcher.Deleted += OnEvent;
         _watcher.Renamed += OnRenamed;
+        _watcher.Changed += OnContentEvent;
         _watcher.Error += (_, _) => Request(); // buffer overflow: we do not know what changed, look again
         _watcher.EnableRaisingEvents = true;
     }
 
     /// <summary>Something visible in the tree may have changed: re-read the folders on screen.</summary>
     public event Action? Changed;
+
+    /// <summary>A file was written to (its contents changed): compare what is open with the disk.</summary>
+    public event Action? ContentChanged;
 
     /// <summary>True if a change at <paramref name="path"/> can matter to the tree or the file index.</summary>
     public static bool Matters(string root, string path)
@@ -68,6 +75,28 @@ public sealed class FolderWatcher : IDisposable
         if (Matters(_root, e.FullPath))
         {
             Request();
+        }
+    }
+
+    private void OnContentEvent(object sender, FileSystemEventArgs e)
+    {
+        if (Volatile.Read(ref _disposed) == 0 && Matters(_root, e.FullPath))
+        {
+            try
+            {
+                _contentTimer.Change(_delay, Timeout.InfiniteTimeSpan);
+            }
+            catch (ObjectDisposedException)
+            {
+            }
+        }
+    }
+
+    private void FireContent()
+    {
+        if (Volatile.Read(ref _disposed) == 0)
+        {
+            ContentChanged?.Invoke();
         }
     }
 
@@ -111,5 +140,6 @@ public sealed class FolderWatcher : IDisposable
         _watcher.EnableRaisingEvents = false;
         _watcher.Dispose();
         _timer.Dispose();
+        _contentTimer.Dispose();
     }
 }

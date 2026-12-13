@@ -323,14 +323,14 @@ public partial class MainWindow : IIdeHost
 
             try
             {
-                var content = await Task.Run(() => TextFile.Read(tab.FilePath!));
+                var path = tab.FilePath!;
+                var (stamp, content) = await Task.Run(() => (Atoll.Core.Files.FileStamp.Of(path), TextFile.Read(path)));
                 if (content.Text != tab.Document.Text)
                 {
-                    tab.Document.Text = content.Text;
-                    tab.Document.UndoStack.ClearAll();
-                    tab.Document.UndoStack.MarkAsOriginalFile();
-                    SetDirty(tab.Document, false);
+                    TakeDiskText(tab, content.Text);
                 }
+
+                RememberDiskStamp(path, stamp);
             }
             catch (Exception)
             {

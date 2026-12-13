@@ -80,7 +80,7 @@ public sealed class FolderWatcherTests : IDisposable
     }
 
     [Fact]
-    public void IgnoresContentChangesAndHiddenFolders()
+    public void TreeChangesIgnoreContentChangesAndHiddenFolders()
     {
         var file = Path.Combine(_root, "a.txt");
         File.WriteAllText(file, "1");
@@ -92,6 +92,60 @@ public sealed class FolderWatcherTests : IDisposable
         File.WriteAllText(Path.Combine(_root, "node_modules", "pkg.js"), "");
 
         Assert.False(signal.Wait(TimeSpan.FromMilliseconds(700)));
+    }
+
+    [Fact]
+    public void ContentChangesComeApart_AndNotFromHiddenFolders()
+    {
+        var file = Path.Combine(_root, "src", "a.cs");
+        File.WriteAllText(file, "1");
+        using var content = new SemaphoreSlim(0);
+        using var watcher = new FolderWatcher(_root, TimeSpan.FromMilliseconds(100));
+        watcher.ContentChanged += () => content.Release();
+
+        File.WriteAllText(Path.Combine(_root, "node_modules", "pkg.js"), "x");
+        Assert.False(content.Wait(TimeSpan.FromMilliseconds(700)));
+
+        File.WriteAllText(file, "22");
+        Assert.True(content.Wait(Wait));
+    }
+
+    [Fact]
+    public void A_stamp_changes_when_the_file_is_written()
+    {
+        var file = Path.Combine(_root, "s.txt");
+        Assert.Null(FileStamp.Of(file));
+        File.WriteAllText(file, "one");
+        var first = FileStamp.Of(file);
+        Assert.Equal(first, FileStamp.Of(file));
+
+        File.WriteAllText(file, "three");
+        Assert.NotEqual(first, FileStamp.Of(file));
+    }
+
+    [Theory]
+    [InlineData("abc", "abc", 3, 0, "")]
+    [InlineData("hello world", "hello brave world", 6, 0, "brave ")]
+    [InlineData("a\r\nb\r\nc", "a\r\nX\r\nc", 3, 1, "X")]
+    [InlineData("one", "", 0, 3, "")]
+    [InlineData("", "new", 0, 0, "new")]
+    [InlineData("aaa", "aaaa", 3, 0, "a")]
+    public void Only_the_part_that_differs_is_replaced(string before, string after, int offset, int length, string text)
+    {
+        var change = TextChange.Between(before, after);
+        Assert.Equal((offset, length, text), change);
+        Assert.Equal(after, before[..change.Offset] + change.Text + before[(change.Offset + change.Length)..]);
+    }
+
+    [Fact]
+    public void A_line_break_pair_is_not_split()
+    {
+        // "\r\n" → "\n": the pair is replaced as a whole, not its "\r" alone.
+        const string before = "a\r\nb";
+        var change = TextChange.Between(before, "a\nb");
+        Assert.Equal("a\nb", before[..change.Offset] + change.Text + before[(change.Offset + change.Length)..]);
+        Assert.Equal(1, change.Offset);
+        Assert.Equal(2, change.Length);
     }
 
     [Fact]
