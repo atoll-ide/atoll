@@ -30,10 +30,8 @@ public sealed class BreakpointMargin : AbstractMargin
     public IBrush HoverBrush { get; set; } = new SolidColorBrush(Color.FromArgb(0x59, 0xE5, 0x53, 0x4B));
     public IBrush GlyphBrush { get; set; } = Brushes.White;
 
-    /// <summary>The theme's accent (where the program stopped) and the editor's background (to cut the pointer out of a dot).</summary>
+    /// <summary>The theme's accent: where the program stopped.</summary>
     private IBrush Accent => this.TryFindResource("Ide.Accent", ActualThemeVariant, out var r) && r is IBrush b ? b : Brushes.CornflowerBlue;
-
-    private IBrush Background => this.TryFindResource("Ide.IslandBg", ActualThemeVariant, out var r) && r is IBrush b ? b : Brushes.Black;
 
     /// <summary>A breakpoint was set or removed by a click: the window says so in the status bar.</summary>
     public event Action<int, bool>? Toggled;
@@ -108,6 +106,12 @@ public sealed class BreakpointMargin : AbstractMargin
             if (_store.At(_path, line) is { } breakpoint)
             {
                 DrawBreakpoint(context, center, breakpoint);
+                if (line == _executionLine)
+                {
+                    // Stopped on a breakpoint: an accent ring around the dot instead of the pointer over it.
+                    context.DrawEllipse(null, new Pen(Accent, 1.6), center, Radius + 2.6, Radius + 2.6);
+                    continue;
+                }
             }
             else if (line == _hoverLine)
             {
@@ -157,8 +161,8 @@ public sealed class BreakpointMargin : AbstractMargin
     }
 
     /// <summary>
-    /// Where the program stopped: a small pointer in the theme's accent, the colour of the line's band; on a
-    /// breakpoint it sits over the dot with an outline of the editor's background, so both stay readable.
+    /// Where the program stopped: a small pointer in the theme's accent, the colour of the line's band (on a
+    /// breakpoint's line the dot gets an accent ring instead, see <see cref="Render"/>).
     /// </summary>
     private void DrawArrow(DrawingContext context, double middle)
     {
@@ -172,7 +176,7 @@ public sealed class BreakpointMargin : AbstractMargin
             g.EndFigure(true);
         }
 
-        context.DrawGeometry(Accent, new Pen(Background, 1.5, lineJoin: PenLineJoin.Round), pointer);
+        context.DrawGeometry(Accent, null, pointer);
     }
 
     private int? LineAt(Point position)
