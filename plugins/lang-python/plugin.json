@@ -1,8 +1,8 @@
 {
   "id": "lang-python",
   "name": "Python",
-  "description": "Hover hints, parameters, go to definition, completion and error checking — the basedpyright server (MIT, based on Pyright; installed into the plugin folder on the first .py file, with your consent). Snippets and typing rules. Highlighting — grammars from VS Code.",
-  "version": "1.4.0",
+  "description": "Hover hints, parameters, go to definition, completion and error checking — the basedpyright server (MIT, based on Pyright; installed into the plugin folder on the first .py file, with your consent). Debugging — debugpy (MIT, installed with your consent when you first press F5). Snippets and typing rules. Highlighting — grammars from VS Code.",
+  "version": "1.5.0",
   "contributes": {
     "runners": [
       { "language": "python", "name": "Python", "command": "python", "args": [ "${file}" ] }
@@ -61,7 +61,49 @@
         }
       }
     ],
+    "debuggers": [
+      {
+        "type": "debugpy",
+        "label": "Python (debugpy)",
+        "languages": [ "python" ],
+        "command": "python",
+        "args": [ "-m", "debugpy.adapter" ],
+        "env": { "PYTHONPATH": "${toolDir:debugpy}" },
+        "tools": [ "debugpy" ],
+        "initialConfigurations": [
+          {
+            "name": "Python: Current File",
+            "type": "debugpy",
+            "request": "launch",
+            "program": "${file}",
+            "cwd": "${fileDirname}",
+            "console": "integratedTerminal",
+            "justMyCode": true
+          }
+        ]
+      }
+    ],
     "tools": [
+      {
+        "id": "debugpy",
+        "name": "debugpy",
+        "version": "1.8.22",
+        "executable": "debugpy/__init__.py",
+        "license": "MIT (github.com/microsoft/debugpy)",
+        "notice": "The Python debugger used by the Debug Adapter Protocol. Pure Python code from PyPI: it goes into the IDE's folder and runs on the Python that runs your program.",
+        "downloads": {
+          "win-x64": {
+            "url": "https://files.pythonhosted.org/packages/56/3d/c7dc9f35bc9e22cdb53679f844bee40fd5cff871862f60595869a433400d/debugpy-1.8.22-py2.py3-none-any.whl",
+            "sha256": "a9e9d3550e15ca479c59333e90845029190531f0cacfedab3b815a57bd913947",
+            "size": 5374857
+          },
+          "win-arm64": {
+            "url": "https://files.pythonhosted.org/packages/56/3d/c7dc9f35bc9e22cdb53679f844bee40fd5cff871862f60595869a433400d/debugpy-1.8.22-py2.py3-none-any.whl",
+            "sha256": "a9e9d3550e15ca479c59333e90845029190531f0cacfedab3b815a57bd913947",
+            "size": 5374857
+          }
+        }
+      },
       {
         "id": "python",
         "name": "Python",

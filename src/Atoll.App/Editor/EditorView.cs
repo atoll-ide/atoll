@@ -64,4 +64,6 @@ public sealed class EditorView
     public AnnotationMargin? AnnotationMargin { get; set; }
     public LineHighlightRenderer? LineHighlights { get; set; }
     public LineActionsLayer? LineActions { get; set; }
+    public BreakpointMargin? BreakpointMargin { get; set; }
+    public ExecutionLineRenderer? ExecutionLine { get; set; }
 }

@@ -43,8 +43,8 @@ public partial class MainWindow
     private void InitRun()
     {
         UpdateRunButton();
-        Command("run.start", L.T("command.run.start", "Run"), "F5", () => _ = StartRunAsync());
-        Command("run.stop", L.T("command.run.stop", "Stop the Run"), "Shift+F5", StopRun, when: () => IsRunning);
+        Command("run.start", L.T("command.run.withoutDebugging", "Run Without Debugging"), "Ctrl+F5", () => _ = StartRunAsync());
+        Command("run.stop", L.T("command.run.stop", "Stop the Run"), "Shift+F5", StopRunOrDebug, when: () => IsRunning || IsDebugging);
         Command("run.configure", L.T("command.run.configure", "Edit Run Configurations (.ide/run.json)"), null, () => _ = EditRunConfigurationsAsync());
         Command("run.nextLocation", L.T("command.run.nextLocation", "Next Error from the Run Output"), "F8", () => _ = GoToRunLocationAsync(+1), when: () => _runLocations.Count > 0);
         Command("run.previousLocation", L.T("command.run.previousLocation", "Previous Error from the Run Output"), "Shift+F8", () => _ = GoToRunLocationAsync(-1), when: () => _runLocations.Count > 0);
@@ -75,14 +75,17 @@ public partial class MainWindow
         }
         else
         {
-            _ = StartRunAsync();
+            _ = DebugOrContinueAsync();
         }
     }
 
     private void UpdateRunButton()
     {
+        UpdateDebugBar();
+        var debugs = _runTarget is null && CanDebug(_active?.FilePath);
         RunButton.Content = IconView.Create(IsRunning ? Icons.Stop : Icons.Play, 17);
-        ToolTip.SetTip(RunButton, IsRunning ? L.T("run.stop.tip", "Stop (Shift+F5)") : L.T("run.start.tip", "Run (F5)"));
+        ToolTip.SetTip(RunButton, IsRunning ? L.T("run.stop.tip", "Stop (Shift+F5)")
+            : debugs ? L.T("run.debug.tip", "Debug (F5) · Ctrl+F5 — run without debugging") : L.T("run.start.tip", "Run (F5)"));
         Avalonia.Automation.AutomationProperties.SetName(RunButton, IsRunning ? L.T("run.stop", "Stop") : L.T("run.start", "Run"));
         RunTargetText.Text = _runTarget ?? L.T("run.currentFile", "Current File");
     }

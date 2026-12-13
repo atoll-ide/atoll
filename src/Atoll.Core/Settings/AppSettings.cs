@@ -228,6 +228,9 @@ public sealed class AppSettings
     /// </summary>
     public List<PaneModeEntry> PaneModes { get; set; } = new();
 
+    /// <summary>Breakpoints by full file path (lines are 1-based).</summary>
+    public Dictionary<string, List<Debugging.Breakpoint>> Breakpoints { get; set; } = new(StringComparer.OrdinalIgnoreCase);
+
     /// <summary>The most files <see cref="PaneModes"/> remembers; the oldest entries go first.</summary>
     public const int MaxPaneModes = 200;
 

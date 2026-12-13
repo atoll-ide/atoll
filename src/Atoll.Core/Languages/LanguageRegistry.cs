@@ -33,6 +33,7 @@ public sealed class LanguageRegistry
     private readonly List<ServerDefinition> _servers = new();
     private readonly List<Atoll.Core.Toolchain.ToolDefinition> _tools = new();
     private readonly List<Atoll.Core.Running.RunnerContribution> _runners = new();
+    private readonly List<Atoll.Core.Debugging.DebuggerContribution> _debuggers = new();
 
     public static LanguageRegistry Empty { get; } = new(Array.Empty<LanguagePack>());
 
@@ -126,6 +127,16 @@ public sealed class LanguageRegistry
                     _runners.Add(runner);
                 }
             }
+
+            foreach (var debugger in pack.Contributions.Debuggers)
+            {
+                if (debugger.IsValid && !_debuggers.Any(d => string.Equals(d.Type, debugger.Type, StringComparison.OrdinalIgnoreCase)))
+                {
+                    debugger.PluginId = pack.PluginId;
+                    debugger.PluginFolder = pack.Folder;
+                    _debuggers.Add(debugger);
+                }
+            }
         }
 
         // ".d.ts" must win over ".ts".
@@ -140,6 +151,16 @@ public sealed class LanguageRegistry
 
     /// <summary>Programs the enabled plugins need; when two plugins declare the same id, the first one wins.</summary>
     public IReadOnlyList<Atoll.Core.Toolchain.ToolDefinition> Tools => _tools;
+
+    /// <summary>Debuggers of the enabled plugins; when two plugins declare the same type, the first one wins.</summary>
+    public IReadOnlyList<Atoll.Core.Debugging.DebuggerContribution> Debuggers => _debuggers;
+
+    /// <summary>The debugger for a language's files (the first plugin that names the language), or null.</summary>
+    public Atoll.Core.Debugging.DebuggerContribution? DebuggerFor(string languageId) => _debuggers.FirstOrDefault(d => d.Debugs(languageId));
+
+    /// <summary>The debugger of a launch configuration's "type", or null.</summary>
+    public Atoll.Core.Debugging.DebuggerContribution? DebuggerOfType(string type) =>
+        _debuggers.FirstOrDefault(d => string.Equals(d.Type, type, StringComparison.OrdinalIgnoreCase));
 
     /// <summary>How each language's files are run; the first plugin that names a language wins.</summary>
     public IReadOnlyList<Atoll.Core.Running.RunnerContribution> Runners => _runners;

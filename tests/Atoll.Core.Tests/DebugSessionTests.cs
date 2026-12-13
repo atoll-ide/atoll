@@ -1,0 +1,299 @@
+using System.IO.Pipes;
+using System.Text.Json.Nodes;
+using Atoll.Core.Debugging;
+using Atoll.Core.Running;
+
+namespace Atoll.Core.Tests;
+
+public class BreakpointStoreTests
+{
+    private const string File = @"C:\work\app.py";
+
+    [Fact]
+    public void Toggle_adds_and_removes_and_keeps_lines_sorted()
+    {
+        var store = new BreakpointStore();
+        var changed = new List<string>();
+        store.Changed += changed.Add;
+
+        Assert.True(store.Toggle(File, 9));
+        Assert.True(store.Toggle(File, 3));
+        Assert.False(store.Toggle(File, 9));
+
+        Assert.Equal(new[] { 3 }, store.For(File).Select(b => b.Line));
+        Assert.Equal(3, changed.Count);
+        Assert.Equal(new[] { Path.GetFullPath(File) }, store.Files);
+    }
+
+    [Fact]
+    public void Lines_below_an_edit_move_and_lines_inside_a_deleted_block_join_its_first_line()
+    {
+        var store = new BreakpointStore();
+        foreach (var line in new[] { 2, 5, 6, 10 })
+        {
+            store.Toggle(File, line);
+        }
+
+        store.ShiftLines(File, line: 4, atLineStart: false, removedBreaks: 2, addedBreaks: 0); // lines 5 and 6 joined into 4
+
+        Assert.Equal(new[] { 2, 4, 8 }, store.For(File).Select(b => b.Line));
+    }
+
+    [Fact]
+    public void Enter_at_the_start_of_a_line_pushes_its_breakpoint_down_but_enter_at_its_end_does_not()
+    {
+        var store = new BreakpointStore();
+        store.Toggle(File, 5);
+
+        store.ShiftLines(File, line: 5, atLineStart: true, removedBreaks: 0, addedBreaks: 2);
+        Assert.Equal(7, store.For(File).Single().Line);
+
+        store.ShiftLines(File, line: 7, atLineStart: false, removedBreaks: 0, addedBreaks: 1);
+        Assert.Equal(7, store.For(File).Single().Line);
+    }
+
+    [Fact]
+    public void The_debuggers_answer_marks_verified_and_moves_a_breakpoint_to_the_line_it_was_set_on()
+    {
+        var store = new BreakpointStore();
+        store.Toggle(File, 4);
+        store.Toggle(File, 99);
+        var states = 0;
+        store.StatesChanged += _ => states++;
+
+        store.ApplyAnswer(File, new[] { 4, 99 }, new[]
+        {
+            new DapBreakpoint { Id = 1, Verified = true, Line = 5 },
+            new DapBreakpoint { Id = 2, Verified = false, Message = "no code" },
+        });
+
+        var list = store.For(File);
+        Assert.Equal(5, list[0].Line);
+        Assert.Equal(BreakpointState.Verified, list[0].State);
+        Assert.Equal(BreakpointState.Unverified, list[1].State);
+        Assert.Equal("no code", list[1].Message);
+        Assert.Equal(1, states);
+
+        Assert.Equal(Path.GetFullPath(File), store.ApplyEvent(new DapBreakpoint { Id = 2, Verified = true, Line = 99 }));
+        Assert.Equal(BreakpointState.Verified, store.At(File, 99)!.State);
+
+        store.ForgetStates();
+        Assert.All(store.For(File), b => Assert.Equal(BreakpointState.Unknown, b.State));
+    }
+
+    [Fact]
+    public void Saved_breakpoints_load_back_without_bad_lines_or_repeats()
+    {
+        var store = new BreakpointStore();
+        store.Set(File, new Breakpoint { Line = 3, Condition = "x > 1", Enabled = false });
+        var json = System.Text.Json.JsonSerializer.Serialize(store.Snapshot());
+
+        var saved = System.Text.Json.JsonSerializer.Deserialize<Dictionary<string, List<Breakpoint>>>(json)!;
+        saved[File].Add(new Breakpoint { Line = 3 });
+        saved[File].Add(new Breakpoint { Line = 0 });
+        var other = new BreakpointStore();
+        other.Load(saved);
+
+        var only = Assert.Single(other.For(File));
+        Assert.Equal("x > 1", only.Condition);
+        Assert.False(only.Enabled);
+    }
+}
+
+public class DebugLaunchTests
+{
+    [Fact]
+    public void Placeholders_are_filled_in_every_string_however_deep()
+    {
+        var configuration = JsonNode.Parse("""
+            { "type": "debugpy", "request": "launch", "program": "${file}", "cwd": "${fileDirname}",
+              "args": ["--root", "${workspaceFolder}"], "env": { "X": "${fileBasenameNoExtension}" }, "justMyCode": true, "port": 5678 }
+            """)!.AsObject();
+
+        var expanded = DebugLaunch.Expand(configuration, new RunContext(@"C:\work\app.py", @"C:\work"));
+
+        Assert.Equal(@"C:\work\app.py", (string?)expanded["program"]);
+        Assert.Equal(@"C:\work", (string?)expanded["cwd"]);
+        Assert.Equal(@"C:\work", (string?)expanded["args"]![1]);
+        Assert.Equal("app", (string?)expanded["env"]!["X"]);
+        Assert.True((bool)expanded["justMyCode"]!);
+        Assert.Equal(5678, (int)expanded["port"]!);
+        Assert.Equal("${file}", (string?)configuration["program"]); // the original is not changed
+        Assert.Equal("launch", DebugLaunch.RequestOf(expanded));
+    }
+
+    [Fact]
+    public void A_bad_request_or_a_missing_tool_is_an_error_for_the_user()
+    {
+        Assert.Throws<RunException>(() => DebugLaunch.RequestOf(new JsonObject { ["request"] = "run" }));
+
+        var debugger = new DebuggerContribution { Type = "debugpy", Command = "${toolDir:python}/python.exe", PluginFolder = @"C:\plugins\lang-python" };
+        Assert.Throws<RunException>(() => DebugLaunch.AdapterCommand(debugger, _ => null));
+    }
+
+    [Fact]
+    public void The_adapter_command_gets_the_plugin_and_tool_folders()
+    {
+        var debugger = new DebuggerContribution
+        {
+            Type = "debugpy",
+            Command = "${toolDir:python}/python.exe",
+            Args = { "-m", "debugpy.adapter" },
+            Env = { ["PYTHONPATH"] = "${pluginDir}/debugpy" },
+            PluginFolder = @"C:\plugins\lang-python",
+        };
+
+        var command = DebugLaunch.AdapterCommand(debugger, id => id == "python" ? @"C:\tools\python@3.15" : null);
+
+        Assert.Equal(@"C:\tools\python@3.15\python.exe", command.Program);
+        Assert.Equal(new[] { "-m", "debugpy.adapter" }, command.Arguments);
+        Assert.Equal(@"C:\plugins\lang-python/debugpy", command.Environment["PYTHONPATH"]);
+    }
+
+    [Fact]
+    public void The_file_configuration_is_a_copy_of_the_first_launch_one()
+    {
+        var debugger = new DebuggerContribution
+        {
+            InitialConfigurations =
+            {
+                new JsonObject { ["request"] = "attach", ["name"] = "Attach" },
+                new JsonObject { ["request"] = "launch", ["name"] = "File", ["program"] = "${file}" },
+            },
+        };
+
+        var configuration = debugger.FileConfiguration()!;
+        configuration["program"] = "changed";
+
+        Assert.Equal("File", (string?)configuration["name"]);
+        Assert.Equal("${file}", (string?)debugger.InitialConfigurations[1]["program"]);
+    }
+}
+
+public sealed class DebugSessionTests : IAsyncDisposable
+{
+    private static readonly TimeSpan Wait = TimeSpan.FromSeconds(30);
+    private const string File = @"C:\work\app.py";
+
+    private readonly DapClient _client;
+    private readonly FakeAdapter _adapter;
+    private readonly BreakpointStore _breakpoints = new();
+    private readonly DebugSession _session;
+
+    public DebugSessionTests()
+    {
+        var toAdapter = new AnonymousPipeServerStream(PipeDirection.Out);
+        var adapterIn = new AnonymousPipeClientStream(PipeDirection.In, toAdapter.ClientSafePipeHandle);
+        var toClient = new AnonymousPipeServerStream(PipeDirection.Out);
+        var clientIn = new AnonymousPipeClientStream(PipeDirection.In, toClient.ClientSafePipeHandle);
+        _client = new DapClient(new DapConnection(clientIn, toAdapter));
+        _adapter = new FakeAdapter(adapterIn, toClient);
+        _session = new DebugSession(_client, _breakpoints, "app.py");
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        await _session.DisposeAsync();
+        _adapter.Dispose();
+    }
+
+    private async Task WaitForAsync(Func<bool> condition)
+    {
+        var done = new TaskCompletionSource();
+        void Check()
+        {
+            if (condition())
+            {
+                done.TrySetResult();
+            }
+        }
+
+        _session.Changed += Check;
+        Check();
+        await done.Task.WaitAsync(Wait);
+        _session.Changed -= Check;
+    }
+
+    [Fact]
+    public async Task Start_sends_the_stored_breakpoints_and_default_exception_filters_then_stops_with_frames()
+    {
+        _breakpoints.Toggle(File, 4);
+
+        await _session.StartAsync("fake", "launch", new JsonObject { ["program"] = File }, Wait).WaitAsync(Wait);
+        await WaitForAsync(() => _session.State == DebugState.Stopped && _session.CurrentFrame is not null);
+
+        Assert.Equal(new[] { "initialize", "launch", "setBreakpoints", "setExceptionBreakpoints", "configurationDone" },
+            _adapter.Commands.Take(5));
+        var filters = _adapter.Received.Single(r => r.Command == "setExceptionBreakpoints").Arguments.GetProperty("filters");
+        Assert.Equal(new[] { "uncaught" }, filters.EnumerateArray().Select(f => f.GetString()));
+
+        Assert.Equal("breakpoint", _session.StopEvent?.Reason);
+        Assert.Equal(1, _session.ThreadId);
+        Assert.Equal(5, _session.CurrentFrame!.Line);
+        Assert.Equal(2, _session.Frames.Count);
+
+        // The debugger set the breakpoint one line lower (line 5): the store follows it.
+        var stored = Assert.Single(_breakpoints.For(File));
+        Assert.Equal(5, stored.Line);
+        Assert.Equal(BreakpointState.Verified, stored.State);
+    }
+
+    [Fact]
+    public async Task A_breakpoint_toggled_during_the_session_is_sent_at_once()
+    {
+        await _session.StartAsync("fake", "launch", new JsonObject(), Wait).WaitAsync(Wait);
+        Assert.DoesNotContain("setBreakpoints", _adapter.Commands); // no breakpoints at start: nothing to send
+
+        var states = new TaskCompletionSource();
+        _breakpoints.StatesChanged += _ => states.TrySetResult();
+        _breakpoints.Toggle(File, 7);
+        await states.Task.WaitAsync(Wait);
+
+        var sent = _adapter.Received.Single(r => r.Command == "setBreakpoints").Arguments;
+        Assert.Equal(7, sent.GetProperty("breakpoints")[0].GetProperty("line").GetInt32());
+        Assert.Equal(BreakpointState.Verified, _breakpoints.At(File, 7)!.State);
+    }
+
+    [Fact]
+    public async Task Selecting_a_frame_changes_the_current_one()
+    {
+        await _session.StartAsync("fake", "launch", new JsonObject(), Wait).WaitAsync(Wait);
+        await WaitForAsync(() => _session.Frames.Count == 2);
+
+        _session.SelectFrame(_session.Frames[1]);
+
+        Assert.Equal("<module>", _session.CurrentFrame!.Name);
+    }
+
+    [Fact]
+    public async Task Continue_runs_and_the_program_ending_ends_the_session_and_forgets_the_states()
+    {
+        _breakpoints.Toggle(File, 4);
+        var output = new TaskCompletionSource<string>();
+        _session.Output += e => output.TrySetResult(e.Output);
+        await _session.StartAsync("fake", "launch", new JsonObject(), Wait).WaitAsync(Wait);
+        await WaitForAsync(() => _session.State == DebugState.Stopped && _session.CurrentFrame is not null);
+
+        await _session.ContinueAsync().WaitAsync(Wait);
+        await _session.Ended.WaitAsync(Wait);
+
+        Assert.Equal(DebugState.Ended, _session.State);
+        Assert.Equal(3, _session.ExitCode);
+        Assert.Equal("привет\n", await output.Task.WaitAsync(Wait));
+        Assert.Contains("disconnect", _adapter.Commands);
+        Assert.True(_adapter.Received.Single(r => r.Command == "disconnect").Arguments.GetProperty("terminateDebuggee").GetBoolean());
+        Assert.Equal(BreakpointState.Unknown, _breakpoints.For(File).Single().State);
+        Assert.Empty(_session.Frames);
+    }
+
+    [Fact]
+    public async Task Stop_disconnects_and_leaves_an_attached_program_running()
+    {
+        await _session.StartAsync("fake", "attach", new JsonObject(), Wait).WaitAsync(Wait);
+
+        await _session.StopAsync().WaitAsync(Wait);
+
+        Assert.Equal(DebugState.Ended, _session.State);
+        Assert.False(_adapter.Received.Single(r => r.Command == "disconnect").Arguments.GetProperty("terminateDebuggee").GetBoolean());
+    }
+}

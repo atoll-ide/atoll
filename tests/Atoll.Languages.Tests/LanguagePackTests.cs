@@ -105,6 +105,27 @@ public class LanguagePackTests
     }
 
     [Fact]
+    public void LangPython_Debugs_with_debugpy_from_its_own_tool()
+    {
+        var folder = Path.Combine(RepoRoot(), "plugins", "lang-python");
+        var manifest = JsonSerializer.Deserialize<PluginManifest>(File.ReadAllText(Path.Combine(folder, "plugin.json")), ManifestOptions)!;
+        var registry = new LanguageRegistry(new[] { new LanguagePack(manifest.Id, folder, manifest.Contributes!) });
+
+        var debugger = registry.DebuggerFor("python");
+        Assert.NotNull(debugger);
+        Assert.Equal("debugpy", debugger.Type);
+        Assert.Equal(folder, debugger.PluginFolder);
+        Assert.Equal("${toolDir:debugpy}", debugger.Env["pythonpath"]);
+        Assert.Contains("debugpy", debugger.Tools);
+        Assert.Contains(registry.Tools, t => t.Id == "debugpy" && t.Downloads.ContainsKey("win-x64") && t.Downloads.ContainsKey("win-arm64"));
+
+        var configuration = debugger.FileConfiguration()!;
+        Assert.Equal("launch", (string?)configuration["request"]);
+        Assert.Equal("${file}", (string?)configuration["program"]);
+        Assert.Equal("integratedTerminal", (string?)configuration["console"]);
+    }
+
+    [Fact]
     public void LangCpp_Clangd_UsesTheFreeCompilersOwnCopy_AndMsvcsEnvironment()
     {
         var folder = Path.Combine(RepoRoot(), "plugins", "lang-cpp");

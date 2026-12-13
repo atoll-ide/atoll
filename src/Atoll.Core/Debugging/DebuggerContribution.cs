@@ -1,0 +1,66 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Text.Json.Nodes;
+using System.Text.Json.Serialization;
+
+namespace Atoll.Core.Debugging;
+
+/// <summary>
+/// A debugger a language plugin brings ("contributes.debuggers" in plugin.json), shaped after VS Code's
+/// "contributes.debuggers": its type, the languages it debugs, how to start its adapter, and the launch
+/// configurations it starts with. The adapter runs as its own process only during a debugging session.
+/// </summary>
+public sealed class DebuggerContribution
+{
+    /// <summary>The "type" launch configurations name, e.g. "debugpy".</summary>
+    public string Type { get; set; } = "";
+
+    /// <summary>What the IDE shows, e.g. "Python Debugger". Empty: the type.</summary>
+    public string Label { get; set; } = "";
+
+    /// <summary>Language ids whose files F5 debugs with it.</summary>
+    public List<string> Languages { get; set; } = new();
+
+    /// <summary>
+    /// The adapter's program: a name found through PATH (the IDE's tools come first) or a path; ${pluginDir}
+    /// and ${toolDir:id} are filled in.
+    /// </summary>
+    public string Command { get; set; } = "";
+
+    public List<string> Args { get; set; } = new();
+
+    /// <summary>Environment variables of the adapter process (the same placeholders).</summary>
+    [JsonObjectCreationHandling(JsonObjectCreationHandling.Populate)] // keeps the case-insensitive dictionary
+    public Dictionary<string, string> Env { get; set; } = new(StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>Programs (tool ids from "contributes.tools") that must be installed before the adapter starts.</summary>
+    public List<string> Tools { get; set; } = new();
+
+    /// <summary>
+    /// Launch configurations as in VS Code's launch.json. The first one with "request": "launch" is what
+    /// F5 uses for a file of <see cref="Languages"/> when no configuration is chosen.
+    /// </summary>
+    public List<JsonObject> InitialConfigurations { get; set; } = new();
+
+    /// <summary>How long to wait for the adapter to get ready, in seconds (adapters that compile first need longer).</summary>
+    public int StartTimeout { get; set; } = 30;
+
+    [JsonIgnore]
+    public string PluginId { get; set; } = "";
+
+    /// <summary>The plugin's folder, for ${pluginDir}.</summary>
+    [JsonIgnore]
+    public string PluginFolder { get; set; } = "";
+
+    [JsonIgnore]
+    public string DisplayName => Label.Length > 0 ? Label : Type;
+
+    public bool IsValid => Type.Length > 0 && Command.Length > 0;
+
+    public bool Debugs(string languageId) => Languages.Any(l => string.Equals(l, languageId, StringComparison.OrdinalIgnoreCase));
+
+    /// <summary>The configuration F5 uses for a file: a copy of the first "launch" one, or null.</summary>
+    public JsonObject? FileConfiguration() =>
+        InitialConfigurations.FirstOrDefault(c => (string?)c["request"] is "launch")?.DeepClone() as JsonObject;
+}

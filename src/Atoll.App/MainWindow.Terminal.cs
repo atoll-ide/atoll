@@ -49,7 +49,11 @@ public partial class MainWindow
         ShellButton.Flyout = BuildShellMenu();
 
         AddHandler(KeyDownEvent, OnWindowKeyDownForTerminal, RoutingStrategies.Tunnel);
-        Closed += (_, _) => DisposeTerminals();
+        Closed += (_, _) =>
+        {
+            _ = _debug?.StopAsync();
+            DisposeTerminals();
+        };
         InitTerminalCompletion();
     }
 
@@ -258,6 +262,12 @@ public partial class MainWindow
         if (session.Profile.Id == RunProfileId)
         {
             OnRunExited(session, exitCode); // a run's tab stays, with how it ended
+            return;
+        }
+
+        if (session.Profile.Id == DebugProfileId)
+        {
+            OnDebugExited(session, exitCode); // so does the debugged program's
             return;
         }
 

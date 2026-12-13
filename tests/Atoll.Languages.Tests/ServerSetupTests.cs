@@ -448,6 +448,7 @@ public sealed class ArchiveServerTests : IDisposable
         File.WriteAllText(file, "exe");
         Assert.Equal(ArchiveKind.File, VerifiedDownload.KindOf("https://x/releases/download/1/marksman.exe"));
         Assert.Equal(ArchiveKind.TarGz, VerifiedDownload.KindOf("https://x/a.tar.gz?x=1"));
+        Assert.Equal(ArchiveKind.Zip, VerifiedDownload.KindOf("https://files.pythonhosted.org/packages/56/3d/x/debugpy-1.8.22-py2.py3-none-any.whl")); // a wheel is a zip
 
         VerifiedDownload.Unpack(file, ArchiveKind.File, Path.Combine(_dir, "out"), "marksman.exe");
 

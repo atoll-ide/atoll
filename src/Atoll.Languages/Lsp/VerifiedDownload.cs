@@ -97,7 +97,8 @@ public static class VerifiedDownload
     public static ArchiveKind KindOf(string nameOrUrl)
     {
         var name = nameOrUrl.Split('?', '#')[0];
-        return name.EndsWith(".zip", StringComparison.OrdinalIgnoreCase) ? ArchiveKind.Zip
+        // A Python wheel (.whl) is a zip archive by its specification (PEP 427).
+        return name.EndsWith(".zip", StringComparison.OrdinalIgnoreCase) || name.EndsWith(".whl", StringComparison.OrdinalIgnoreCase) ? ArchiveKind.Zip
             : name.EndsWith(".tar.gz", StringComparison.OrdinalIgnoreCase) || name.EndsWith(".tgz", StringComparison.OrdinalIgnoreCase) ? ArchiveKind.TarGz
             : ArchiveKind.File;
     }

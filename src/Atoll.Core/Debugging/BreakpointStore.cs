@@ -1,0 +1,388 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Text.Json.Serialization;
+
+namespace Atoll.Core.Debugging;
+
+/// <summary>What the debugger said about a breakpoint in the running session.</summary>
+public enum BreakpointState
+{
+    /// <summary>No session, or not sent yet.</summary>
+    Unknown,
+
+    /// <summary>The debugger set it: it can stop there.</summary>
+    Verified,
+
+    /// <summary>The debugger could not set it (no code on that line, the file is not loaded yet).</summary>
+    Unverified,
+}
+
+/// <summary>A breakpoint on a line of a file. Lines count from 1.</summary>
+public sealed class Breakpoint
+{
+    public int Line { get; set; }
+
+    /// <summary>A disabled breakpoint stays in the gutter but is not sent to the debugger.</summary>
+    public bool Enabled { get; set; } = true;
+
+    /// <summary>Stop only when this expression is true.</summary>
+    public string? Condition { get; set; }
+
+    /// <summary>Stop only when hit this many times.</summary>
+    public string? HitCondition { get; set; }
+
+    /// <summary>A logpoint: print this instead of stopping.</summary>
+    public string? LogMessage { get; set; }
+
+    [JsonIgnore]
+    public BreakpointState State { get; set; }
+
+    /// <summary>Why the debugger could not set it, or null.</summary>
+    [JsonIgnore]
+    public string? Message { get; set; }
+
+    /// <summary>The debugger's id for it in the running session (for "breakpoint" events), or null.</summary>
+    [JsonIgnore]
+    public int? AdapterId { get; set; }
+
+    public bool HasCondition => !string.IsNullOrEmpty(Condition) || !string.IsNullOrEmpty(HitCondition);
+
+    public bool IsLogpoint => !string.IsNullOrEmpty(LogMessage);
+
+    public Breakpoint Copy() => (Breakpoint)MemberwiseClone();
+}
+
+/// <summary>
+/// All breakpoints, by file. Thread-safe: the editor changes it on the UI thread, the debugging session
+/// reads it and records what the debugger said on its own thread. Lists come out sorted by line, copied.
+/// </summary>
+public sealed class BreakpointStore
+{
+    private readonly object _gate = new();
+    private readonly Dictionary<string, List<Breakpoint>> _byFile = new(StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>
+    /// The breakpoints of a file changed in a way the debugger must hear about (added, removed, enabled,
+    /// condition, moved by an edit). The full path.
+    /// </summary>
+    public event Action<string>? Changed;
+
+    /// <summary>Only what the debugger said changed (verified or not): redraw, nothing to send.</summary>
+    public event Action<string>? StatesChanged;
+
+    public IReadOnlyList<string> Files
+    {
+        get
+        {
+            lock (_gate)
+            {
+                return _byFile.Where(f => f.Value.Count > 0).Select(f => f.Key).ToList();
+            }
+        }
+    }
+
+    public IReadOnlyList<Breakpoint> For(string path)
+    {
+        lock (_gate)
+        {
+            return _byFile.TryGetValue(Key(path), out var list) ? list.Select(b => b.Copy()).ToList() : Array.Empty<Breakpoint>();
+        }
+    }
+
+    public Breakpoint? At(string path, int line)
+    {
+        lock (_gate)
+        {
+            return _byFile.TryGetValue(Key(path), out var list) ? list.FirstOrDefault(b => b.Line == line)?.Copy() : null;
+        }
+    }
+
+    /// <summary>Adds a breakpoint on the line, or removes the one there. True: one was added.</summary>
+    public bool Toggle(string path, int line)
+    {
+        bool added;
+        lock (_gate)
+        {
+            var list = ListFor(path);
+            var existing = list.FindIndex(b => b.Line == line);
+            added = existing < 0;
+            if (added)
+            {
+                list.Add(new Breakpoint { Line = line });
+                list.Sort((a, b) => a.Line.CompareTo(b.Line));
+            }
+            else
+            {
+                list.RemoveAt(existing);
+            }
+        }
+
+        Changed?.Invoke(Key(path));
+        return added;
+    }
+
+    /// <summary>Puts a breakpoint on its line, replacing the one there (conditions, logpoints, enabling).</summary>
+    public void Set(string path, Breakpoint breakpoint)
+    {
+        lock (_gate)
+        {
+            var list = ListFor(path);
+            list.RemoveAll(b => b.Line == breakpoint.Line);
+            var copy = breakpoint.Copy();
+            copy.State = BreakpointState.Unknown;
+            copy.Message = null;
+            copy.AdapterId = null;
+            list.Add(copy);
+            list.Sort((a, b) => a.Line.CompareTo(b.Line));
+        }
+
+        Changed?.Invoke(Key(path));
+    }
+
+    public bool Remove(string path, int line)
+    {
+        bool removed;
+        lock (_gate)
+        {
+            removed = _byFile.TryGetValue(Key(path), out var list) && list.RemoveAll(b => b.Line == line) > 0;
+        }
+
+        if (removed)
+        {
+            Changed?.Invoke(Key(path));
+        }
+
+        return removed;
+    }
+
+    /// <summary>Removes every breakpoint; the files that had some.</summary>
+    public IReadOnlyList<string> Clear()
+    {
+        List<string> files;
+        lock (_gate)
+        {
+            files = _byFile.Where(f => f.Value.Count > 0).Select(f => f.Key).ToList();
+            _byFile.Clear();
+        }
+
+        foreach (var file in files)
+        {
+            Changed?.Invoke(file);
+        }
+
+        return files;
+    }
+
+    /// <summary>
+    /// Keeps breakpoints on their code when the text changes. An edit starting on <paramref name="line"/>
+    /// removed <paramref name="removedBreaks"/> line breaks and added <paramref name="addedBreaks"/>.
+    /// Lines below it move by the difference; lines the edit joined into <paramref name="line"/> end there
+    /// (one breakpoint per line). <paramref name="atLineStart"/>: the edit starts before the line's first
+    /// character, so new lines push the line itself down (Enter at the start of a line).
+    /// </summary>
+    public void ShiftLines(string path, int line, bool atLineStart, int removedBreaks, int addedBreaks)
+    {
+        if (removedBreaks == 0 && addedBreaks == 0)
+        {
+            return;
+        }
+
+        bool changed;
+        lock (_gate)
+        {
+            if (!_byFile.TryGetValue(Key(path), out var list) || list.Count == 0)
+            {
+                return;
+            }
+
+            var delta = addedBreaks - removedBreaks;
+            var before = list.Select(b => b.Line).ToList();
+            foreach (var breakpoint in list)
+            {
+                if (breakpoint.Line > line + removedBreaks)
+                {
+                    breakpoint.Line += delta; // below the edit
+                }
+                else if (breakpoint.Line > line)
+                {
+                    breakpoint.Line = line + (atLineStart && removedBreaks == 0 ? addedBreaks : 0); // inside: joined into the edit's line
+                }
+                else if (breakpoint.Line == line && atLineStart && removedBreaks == 0)
+                {
+                    breakpoint.Line += addedBreaks; // new lines inserted above it
+                }
+            }
+
+            // Two on one line after a join: the first stays.
+            var seen = new HashSet<int>();
+            list.RemoveAll(b => !seen.Add(b.Line));
+            list.Sort((a, b) => a.Line.CompareTo(b.Line));
+            changed = !before.SequenceEqual(list.Select(b => b.Line));
+        }
+
+        if (changed)
+        {
+            Changed?.Invoke(Key(path));
+        }
+    }
+
+    /// <summary>
+    /// Records the debugger's answer to setBreakpoints: <paramref name="sent"/> is what was sent (the enabled
+    /// breakpoints by line), <paramref name="answer"/> the debugger's list in the same order. A breakpoint the
+    /// debugger moved (no code on its line) goes to the line it was set on.
+    /// </summary>
+    public void ApplyAnswer(string path, IReadOnlyList<int> sent, IReadOnlyList<DapBreakpoint> answer)
+    {
+        var moved = false;
+        lock (_gate)
+        {
+            if (!_byFile.TryGetValue(Key(path), out var list))
+            {
+                return;
+            }
+
+            for (var i = 0; i < sent.Count; i++)
+            {
+                var breakpoint = list.FirstOrDefault(b => b.Line == sent[i] && b.Enabled);
+                if (breakpoint is null)
+                {
+                    continue; // changed since it was sent: the next answer covers it
+                }
+
+                if (i >= answer.Count)
+                {
+                    breakpoint.State = BreakpointState.Unknown;
+                    continue;
+                }
+
+                var said = answer[i];
+                breakpoint.State = said.Verified ? BreakpointState.Verified : BreakpointState.Unverified;
+                breakpoint.Message = said.Message;
+                breakpoint.AdapterId = said.Id;
+                if (said.Verified && said.Line is { } actual && actual > 0 && actual != breakpoint.Line
+                    && list.All(b => b.Line != actual))
+                {
+                    breakpoint.Line = actual;
+                    moved = true;
+                }
+            }
+
+            if (moved)
+            {
+                list.Sort((a, b) => a.Line.CompareTo(b.Line));
+            }
+        }
+
+        StatesChanged?.Invoke(Key(path));
+    }
+
+    /// <summary>A "breakpoint" event: the debugger verified (or dropped) one later, e.g. when a module loaded.</summary>
+    public string? ApplyEvent(DapBreakpoint said)
+    {
+        if (said.Id is not { } id)
+        {
+            return null;
+        }
+
+        string? path = null;
+        lock (_gate)
+        {
+            foreach (var (file, list) in _byFile)
+            {
+                if (list.FirstOrDefault(b => b.AdapterId == id) is { } breakpoint)
+                {
+                    breakpoint.State = said.Verified ? BreakpointState.Verified : BreakpointState.Unverified;
+                    breakpoint.Message = said.Message;
+                    if (said.Verified && said.Line is { } actual && actual > 0 && list.All(b => b.Line != actual))
+                    {
+                        breakpoint.Line = actual;
+                        list.Sort((a, b) => a.Line.CompareTo(b.Line));
+                    }
+
+                    path = file;
+                    break;
+                }
+            }
+        }
+
+        if (path is not null)
+        {
+            StatesChanged?.Invoke(path); // outside the lock: handlers read the store
+        }
+
+        return path;
+    }
+
+    /// <summary>The session ended: what the debugger said no longer holds.</summary>
+    public void ForgetStates()
+    {
+        List<string> files;
+        lock (_gate)
+        {
+            foreach (var breakpoint in _byFile.Values.SelectMany(l => l))
+            {
+                breakpoint.State = BreakpointState.Unknown;
+                breakpoint.Message = null;
+                breakpoint.AdapterId = null;
+            }
+
+            files = _byFile.Keys.ToList();
+        }
+
+        foreach (var file in files)
+        {
+            StatesChanged?.Invoke(file);
+        }
+    }
+
+    /// <summary>For saving: every file with its breakpoints.</summary>
+    public Dictionary<string, List<Breakpoint>> Snapshot()
+    {
+        lock (_gate)
+        {
+            return _byFile.Where(f => f.Value.Count > 0)
+                .ToDictionary(f => f.Key, f => f.Value.Select(b => b.Copy()).ToList(), StringComparer.OrdinalIgnoreCase);
+        }
+    }
+
+    /// <summary>Replaces everything with saved breakpoints (bad lines and repeats are dropped).</summary>
+    public void Load(IReadOnlyDictionary<string, List<Breakpoint>>? saved)
+    {
+        var changed = Clear();
+        lock (_gate)
+        {
+            foreach (var (file, list) in saved ?? new Dictionary<string, List<Breakpoint>>())
+            {
+                var seen = new HashSet<int>();
+                var clean = list.Where(b => b.Line > 0 && seen.Add(b.Line)).Select(b => b.Copy()).OrderBy(b => b.Line).ToList();
+                if (clean.Count > 0 && file.Length > 0)
+                {
+                    _byFile[Key(file)] = clean;
+                }
+            }
+
+            changed = changed.Union(_byFile.Keys, StringComparer.OrdinalIgnoreCase).ToList();
+        }
+
+        foreach (var file in changed)
+        {
+            StatesChanged?.Invoke(file);
+        }
+    }
+
+    private List<Breakpoint> ListFor(string path)
+    {
+        var key = Key(path);
+        if (!_byFile.TryGetValue(key, out var list))
+        {
+            list = new List<Breakpoint>();
+            _byFile[key] = list;
+        }
+
+        return list;
+    }
+
+    private static string Key(string path) => Path.GetFullPath(path);
+}

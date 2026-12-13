@@ -32,12 +32,29 @@ public partial class MainWindow
             margins.Insert(numbers is null ? margins.Count : margins.IndexOf(numbers) + 1, _changeMargin);
         }
 
+        // Breakpoints: right before the line numbers (no width unless the language can be debugged).
+        if (_view.BreakpointMargin is null)
+        {
+            var breakpoints = new BreakpointMargin();
+            breakpoints.Toggled += OnBreakpointClicked;
+            breakpoints.MenuRequested += (line, point) => ShowBreakpointMenu(breakpoints, line, point);
+            var numbers = margins.OfType<AvaloniaEdit.Editing.LineNumberMargin>().FirstOrDefault();
+            margins.Insert(numbers is null ? margins.Count : margins.IndexOf(numbers), breakpoints);
+            _view.BreakpointMargin = breakpoints;
+        }
+
         // Line backgrounds and buttons from plugins (merge conflicts) live in the text view itself.
         var textView = Editor.TextArea.TextView;
         if (_lineHighlights is null)
         {
             _lineHighlights = new LineHighlightRenderer();
             textView.BackgroundRenderers.Add(_lineHighlights);
+        }
+
+        if (_view.ExecutionLine is null)
+        {
+            _view.ExecutionLine = new ExecutionLineRenderer();
+            textView.BackgroundRenderers.Add(_view.ExecutionLine);
         }
 
         if (_lineActions is null)
@@ -72,6 +89,7 @@ public partial class MainWindow
         }
 
         _lineActions!.Source = document;
+        ShowBreakpointsOf(_view, document?.FilePath);
         Editor.TextArea.TextView.Redraw();
     }
 

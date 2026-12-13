@@ -182,6 +182,7 @@ public partial class MainWindow : Window
         Command("terminal.toggle", L.T("command.terminal.toggle", "Terminal: Show / Hide"), "Ctrl+`", ToggleTerminal);
         Command("terminal.new", L.T("command.terminal.new", "Terminal: New Tab"), "Ctrl+Shift+`", () => NewTerminal(null));
         InitRun();
+        InitDebug();
         InitTrust();
         Command("tree.refresh", L.T("command.tree.refresh", "Refresh File Tree"), null, RefreshTree);
         Command("tree.collapseAll", L.T("command.tree.collapseAll", "Collapse All Folders"), null, CollapseTree);

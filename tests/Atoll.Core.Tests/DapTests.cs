@@ -107,6 +107,7 @@ internal sealed class FakeAdapter : IDisposable
                 });
                 break;
             case "launch":
+            case "attach":
                 if (CrashOnLaunch)
                 {
                     Dispose();
@@ -130,6 +131,9 @@ internal sealed class FakeAdapter : IDisposable
                     .Select((b, i) => (object)new { id = i + 1, verified = b.GetProperty("line").GetInt32() != 99, line = b.GetProperty("line").GetInt32() + (b.GetProperty("line").GetInt32() == 4 ? 1 : 0) })
                     .ToArray();
                 await RespondAsync(seq, command, new { breakpoints });
+                break;
+            case "setExceptionBreakpoints":
+                await RespondAsync(seq, command, null);
                 break;
             case "configurationDone":
                 await RespondAsync(seq, command, null);

@@ -86,6 +86,21 @@ public static class Icons
     /// <summary>Stop: a square (a running program).</summary>
     public const string Stop = "M 6.5 6.5 L 17.5 6.5 L 17.5 17.5 L 6.5 17.5 Z";
 
+    /// <summary>Debugging: go on to the next breakpoint (a bar and ▶).</summary>
+    public const string Continue = "M 5.5 5 L 5.5 19 M 10 5 L 19.5 12 L 10 19 Z";
+
+    /// <summary>Debugging: pause the program.</summary>
+    public const string Pause = "M 8.5 5.5 L 8.5 18.5 M 15.5 5.5 L 15.5 18.5";
+
+    /// <summary>Debugging: the next line, over calls (an arc over a dot).</summary>
+    public const string StepOver = "M 4.5 13 A 7.5 7.5 0 0 1 19 11 M 19.5 5.5 L 19.5 11 L 14 11 M 12 18.5 A 1.5 1.5 0 1 1 11.99 18.5 Z";
+
+    /// <summary>Debugging: into the call on this line (an arrow down to a dot).</summary>
+    public const string StepInto = "M 12 3.5 L 12 13 M 7.5 8.5 L 12 13 L 16.5 8.5 M 12 18.5 A 1.5 1.5 0 1 1 11.99 18.5 Z";
+
+    /// <summary>Debugging: out of this function (an arrow up from a dot).</summary>
+    public const string StepOut = "M 12 13 L 12 3.5 M 7.5 8 L 12 3.5 L 16.5 8 M 12 18.5 A 1.5 1.5 0 1 1 11.99 18.5 Z";
+
     /// <summary>Appearance: a circle half filled with stripes (contrast).</summary>
     public const string Appearance =
         "M 20 12 A 8 8 0 1 1 4 12 A 8 8 0 1 1 20 12 Z M 12 4 L 12 20 M 12 8 L 15.5 4.8 M 12 12 L 19 6.5 M 12 16 L 19.8 10.2 M 12 20 L 18.6 15.2";

@@ -347,6 +347,7 @@ public partial class MainWindow
                     SetDirty(document, !document.UndoStack.IsOriginalFile);
                 }
             };
+            document.Changing += (_, e) => ShiftBreakpoints(path, document, e);
             tab.EditorDocument = new EditorDocument(path, _languages.LanguageIdFor(path), document, () => CaretOf(document), () => SelectionOf(document));
 
             // Before plugins hear of the file: what they report on opening (a file too large for the
