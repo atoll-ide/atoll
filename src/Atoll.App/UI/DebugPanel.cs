@@ -30,7 +30,7 @@ public sealed class DebugPanel : DockPanel
     private readonly List<string> _watches;
     private readonly Action _watchesChanged;
     private readonly Action<IReadOnlyList<string>> _setExceptionFilters;
-    private readonly StackPanel _exceptionRows = new();
+    private readonly StackPanel _exceptionRows = new() { Margin = new Thickness(0, 0, 0, 4) };
 
     private readonly TextBlock _state = new() { Margin = new Thickness(12, 2, 12, 6), TextWrapping = TextWrapping.Wrap };
     private readonly StackPanel _variables = new();
@@ -91,7 +91,10 @@ public sealed class DebugPanel : DockPanel
         watch.Children.Add(watchInput);
 
         var removeAll = new Button { Content = L.T("debugPanel.breakpoints.removeAll", "Remove All") };
+        removeAll.Classes.Add("flat");
         removeAll.Classes.Add("small");
+        removeAll.FontSize = 12;
+        removeAll.Bind(Button.ForegroundProperty, this.GetResourceObservable("Ide.TextMuted"));
         removeAll.Click += (_, _) => _breakpoints.Clear();
 
         var sections = new StackPanel { Spacing = 2 };
@@ -510,30 +513,79 @@ public sealed class DebugPanel : DockPanel
 
         foreach (var filter in session.Client.Capabilities.ExceptionBreakpointFilters)
         {
-            var check = new CheckBox
-            {
-                Content = filter.Label.Length > 0 ? filter.Label : filter.Filter,
-                IsChecked = session.ExceptionFilters.Contains(filter.Filter),
-                MinHeight = 0,
-                Margin = new Thickness(14, 0, 8, 0),
-            };
+            var on = session.ExceptionFilters.Contains(filter.Filter);
+            var row = ExceptionRow(filter.Label.Length > 0 ? filter.Label : filter.Filter, on);
             if (filter.Description is { Length: > 0 } description)
             {
-                ToolTip.SetTip(check, description);
+                ToolTip.SetTip(row, description);
             }
 
-            check.IsCheckedChanged += (_, _) =>
+            row.PointerPressed += (_, e) =>
             {
+                if (!e.GetCurrentPoint(row).Properties.IsLeftButtonPressed)
+                {
+                    return;
+                }
+
+                e.Handled = true;
                 var filters = session.ExceptionFilters.Where(f => f != filter.Filter).ToList();
-                if (check.IsChecked == true)
+                if (!on)
                 {
                     filters.Add(filter.Filter);
                 }
 
                 _setExceptionFilters(filters);
+                ShowExceptionFilters(session);
             };
-            _exceptionRows.Children.Add(check);
+            _exceptionRows.Children.Add(row);
         }
+    }
+
+    /// <summary>
+    /// A switch the size of a breakpoint row: a small square (filled with a tick when on) where the
+    /// breakpoints have their dot, then the name; the whole row is clickable.
+    /// </summary>
+    private Control ExceptionRow(string label, bool on)
+    {
+        var box = new Border
+        {
+            Width = 12,
+            Height = 12,
+            CornerRadius = new CornerRadius(3),
+            BorderThickness = new Thickness(1.5),
+            Margin = new Thickness(3, 0, 7, 0),
+            VerticalAlignment = VerticalAlignment.Center,
+        };
+        if (on)
+        {
+            box.Bind(Border.BackgroundProperty, this.GetResourceObservable("Ide.Accent"));
+            box.Bind(Border.BorderBrushProperty, this.GetResourceObservable("Ide.Accent"));
+            box.Child = new Avalonia.Controls.Shapes.Path
+            {
+                Data = Geometry.Parse("M 2,5.5 L 4.5,8 L 9,3"),
+                Stroke = Brushes.White,
+                StrokeThickness = 1.6,
+                StrokeLineCap = PenLineCap.Round,
+                StrokeJoin = PenLineJoin.Round,
+                Margin = new Thickness(-0.5, -0.5, 0, 0),
+            };
+        }
+        else
+        {
+            box.Bind(Border.BorderBrushProperty, this.GetResourceObservable("Ide.TextMuted"));
+        }
+
+        var text = new TextBlock { Text = label, VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis };
+        if (!on)
+        {
+            text.Bind(TextBlock.ForegroundProperty, this.GetResourceObservable("Ide.TextMuted"));
+        }
+
+        var row = new DockPanel { Margin = new Thickness(14, 2, 8, 2), MinHeight = 20, Background = Brushes.Transparent, Cursor = new Cursor(StandardCursorType.Hand) };
+        DockPanel.SetDock(box, Dock.Left);
+        row.Children.Add(box);
+        row.Children.Add(text);
+        return row;
     }
 
     private void ShowBreakpoints()

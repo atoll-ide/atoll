@@ -505,6 +505,31 @@
         <Style Selector="Button.topIcon:pointerover /template/ ContentPresenter#PART_ContentPresenter">
             <Setter Property="Background" Value="{DynamicResource Ide.Surface2}" />
         </Style>
+        <!-- The debugger's buttons: one plate; the steps dim clearly while the program runs. -->
+        <Style Selector="Border.debugBar">
+            <Setter Property="Background" Value="{DynamicResource Ide.Surface2}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource Ide.Border}" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="CornerRadius" Value="{DynamicResource Ide.InnerRadius}" />
+        </Style>
+        <Style Selector="Button.debugBar">
+            <Setter Property="Height" Value="28" />
+            <Setter Property="Width" Value="30" />
+        </Style>
+        <Style Selector="Button.debugBar:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="{DynamicResource Ide.Border}" />
+        </Style>
+        <Style Selector="Button.debugBar:disabled">
+            <Setter Property="Opacity" Value="0.3" />
+        </Style>
+        <Style Selector="Button.debugBar:disabled /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="Transparent" />
+        </Style>
+        <Style Selector="Border.debugDivider">
+            <Setter Property="Width" Value="1" />
+            <Setter Property="Margin" Value="3,6" />
+            <Setter Property="Background" Value="{DynamicResource Ide.Border}" />
+        </Style>
         <Style Selector="Button.settingsNav">
             <Setter Property="Background" Value="Transparent" />
             <Setter Property="Foreground" Value="{DynamicResource Ide.TextMuted}" />

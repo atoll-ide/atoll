@@ -1,3 +1,4 @@
+using Avalonia.Media;
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -35,7 +36,12 @@ public partial class MainWindow
     private readonly BreakpointStore _breakpoints = new();
     private DebugSession? _debug;
     private TerminalSession? _debugTerminal;
-    private StackPanel? _debugBar;
+    private Border? _debugBar;
+    private StackPanel? _debugSteps;
+
+    /// <summary>Continue (green, the main action) and Stop (red) on the debug bar; the same in every theme, like the breakpoint dot.</summary>
+    private static readonly IBrush ContinueBrush = new SolidColorBrush(Color.Parse("#4CC38A"));
+    private static readonly IBrush StopBrush = new SolidColorBrush(Color.Parse("#F0605D"));
     private DebugPanel? _debugPanel;
     private string? _debugFile;
     private string? _debugType;
@@ -614,23 +620,36 @@ public partial class MainWindow
 
     private void BuildDebugBar()
     {
-        Button Make(string icon, string name, string tip, Action click)
+        Button Make(string icon, string name, string tip, Action click, IBrush? color = null)
         {
-            var button = new Button { Content = IconView.Create(icon, 17) };
+            var button = new Button { Content = color is null ? IconView.Create(icon, 17) : Icons.View(icon, 17, color) };
             button.Classes.Add("topIcon");
+            button.Classes.Add("debugBar");
             Avalonia.Automation.AutomationProperties.SetName(button, name);
             ToolTip.SetTip(button, tip);
             button.Click += (_, _) => click();
             return button;
         }
 
-        _continueButton = Make(Icons.Continue, L.T("debug.continue", "Continue"), L.T("debug.continue.tip", "Continue (F5)"), OnContinueOrPauseClick);
-        _debugBar = new StackPanel { Orientation = Avalonia.Layout.Orientation.Horizontal, Spacing = 2, IsVisible = false, Margin = new Thickness(0, 0, 6, 0) };
-        _debugBar.Children.Add(_continueButton);
-        _debugBar.Children.Add(Make(Icons.StepOver, L.T("debug.stepOver", "Step Over"), L.T("debug.stepOver.tip", "Step Over (F10)"), () => _ = _debug?.StepOverAsync()));
-        _debugBar.Children.Add(Make(Icons.StepInto, L.T("debug.stepInto", "Step Into"), L.T("debug.stepInto.tip", "Step Into (F11)"), () => _ = _debug?.StepInAsync()));
-        _debugBar.Children.Add(Make(Icons.StepOut, L.T("debug.stepOut", "Step Out"), L.T("debug.stepOut.tip", "Step Out (Shift+F11)"), () => _ = _debug?.StepOutAsync()));
-        _debugBar.Children.Add(Make(Icons.Stop, L.T("debug.stop", "Stop"), L.T("debug.stop.tip", "Stop Debugging (Shift+F5)"), StopRunOrDebug));
+        // One group on a raised plate, so it reads as the debugger's controls: Continue in green (the main
+        // action), the steps (dimmed while the program runs: they need a pause), Stop in red, apart.
+        _continueButton = Make(Icons.Continue, L.T("debug.continue", "Continue"), L.T("debug.continue.tip", "Continue (F5)"), OnContinueOrPauseClick, ContinueBrush);
+        _debugSteps = new StackPanel { Orientation = Avalonia.Layout.Orientation.Horizontal, Spacing = 1 };
+        _debugSteps.Children.Add(Make(Icons.StepOver, L.T("debug.stepOver", "Step Over"), L.T("debug.stepOver.tip", "Step Over (F10)"), () => _ = _debug?.StepOverAsync()));
+        _debugSteps.Children.Add(Make(Icons.StepInto, L.T("debug.stepInto", "Step Into"), L.T("debug.stepInto.tip", "Step Into (F11)"), () => _ = _debug?.StepInAsync()));
+        _debugSteps.Children.Add(Make(Icons.StepOut, L.T("debug.stepOut", "Step Out"), L.T("debug.stepOut.tip", "Step Out (Shift+F11)"), () => _ = _debug?.StepOutAsync()));
+
+        Control Divider() => new Border { Classes = { "debugDivider" } };
+
+        var group = new StackPanel { Orientation = Avalonia.Layout.Orientation.Horizontal };
+        group.Children.Add(_continueButton);
+        group.Children.Add(Divider());
+        group.Children.Add(_debugSteps);
+        group.Children.Add(Divider());
+        group.Children.Add(Make(Icons.Stop, L.T("debug.stop", "Stop"), L.T("debug.stop.tip", "Stop Debugging (Shift+F5)"), StopRunOrDebug, StopBrush));
+
+        _debugBar = new Border { Child = group, Padding = new Thickness(2, 0), IsVisible = false, Margin = new Thickness(0, 0, 6, 0), VerticalAlignment = Avalonia.Layout.VerticalAlignment.Center };
+        _debugBar.Classes.Add("debugBar");
 
         var parent = (Panel)RunButton.Parent!;
         parent.Children.Insert(parent.Children.IndexOf(RunButton), _debugBar);
@@ -654,13 +673,10 @@ public partial class MainWindow
         }
 
         var stopped = _debug!.State == DebugState.Stopped;
-        _continueButton.Content = IconView.Create(stopped ? Icons.Continue : Icons.Pause, 17);
+        _continueButton.Content = stopped ? Icons.View(Icons.Continue, 17, ContinueBrush) : IconView.Create(Icons.Pause, 17);
         ToolTip.SetTip(_continueButton, stopped ? L.T("debug.continue.tip", "Continue (F5)") : L.T("debug.pause.tip", "Pause (F6)"));
         Avalonia.Automation.AutomationProperties.SetName(_continueButton, stopped ? L.T("debug.continue", "Continue") : L.T("debug.pause", "Pause"));
-        foreach (var step in _debugBar.Children.Skip(1).Take(3))
-        {
-            step.IsEnabled = stopped;
-        }
+        _debugSteps!.IsEnabled = stopped;
     }
 
     private void OnContinueOrPauseClick()
