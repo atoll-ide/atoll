@@ -1,5 +1,4 @@
 using System.Collections.Concurrent;
-using System.IO.Pipes;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using Atoll.Core.Debugging;
@@ -249,10 +248,8 @@ public sealed class DapTests : IDisposable
 
     public DapTests()
     {
-        var toAdapter = new AnonymousPipeServerStream(PipeDirection.Out);
-        var adapterIn = new AnonymousPipeClientStream(PipeDirection.In, toAdapter.ClientSafePipeHandle);
-        var toClient = new AnonymousPipeServerStream(PipeDirection.Out);
-        var clientIn = new AnonymousPipeClientStream(PipeDirection.In, toClient.ClientSafePipeHandle);
+        var (adapterIn, toAdapter) = TestPipe.Create();
+        var (clientIn, toClient) = TestPipe.Create();
         _client = new DapClient(new DapConnection(clientIn, toAdapter));
         _adapter = new FakeAdapter(adapterIn, toClient);
     }

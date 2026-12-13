@@ -1,5 +1,4 @@
 using System.Collections.Concurrent;
-using System.IO.Pipes;
 using System.Text.Json;
 using Atoll.Core.Extensions;
 using Atoll.Core.Rpc;
@@ -193,10 +192,8 @@ public sealed class ExtensionSessionTests : IDisposable
     {
         public FakeExtension()
         {
-            var toExtension = new AnonymousPipeServerStream(PipeDirection.Out);
-            var extensionIn = new AnonymousPipeClientStream(PipeDirection.In, toExtension.ClientSafePipeHandle);
-            var toIde = new AnonymousPipeServerStream(PipeDirection.Out);
-            var ideIn = new AnonymousPipeClientStream(PipeDirection.In, toIde.ClientSafePipeHandle);
+            var (extensionIn, toExtension) = TestPipe.Create();
+            var (ideIn, toIde) = TestPipe.Create();
             Ide = new RpcConnection(ideIn, toExtension);
             Side = new RpcConnection(extensionIn, toIde);
             Side.RequestHandler = (method, p) =>

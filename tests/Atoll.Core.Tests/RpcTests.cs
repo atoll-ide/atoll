@@ -1,4 +1,3 @@
-using System.IO.Pipes;
 using System.Text;
 using System.Text.Json;
 using Atoll.Core.Rpc;
@@ -79,10 +78,8 @@ public sealed class RpcConnectionLinesTests : IDisposable
 
     public RpcConnectionLinesTests()
     {
-        var toAgent = new AnonymousPipeServerStream(PipeDirection.Out);
-        var agentIn = new AnonymousPipeClientStream(PipeDirection.In, toAgent.ClientSafePipeHandle);
-        var toClient = new AnonymousPipeServerStream(PipeDirection.Out);
-        var clientIn = new AnonymousPipeClientStream(PipeDirection.In, toClient.ClientSafePipeHandle);
+        var (agentIn, toAgent) = TestPipe.Create();
+        var (clientIn, toClient) = TestPipe.Create();
         _client = new RpcConnection(clientIn, toAgent, RpcFramingKind.Lines);
         _agent = new RpcConnection(agentIn, toClient, RpcFramingKind.Lines);
     }
@@ -120,10 +117,8 @@ public sealed class RpcConnectionTests : IDisposable
     public RpcConnectionTests()
     {
         // Two one-way pipes make a duplex link between two connections in this process.
-        var toExtension = new AnonymousPipeServerStream(PipeDirection.Out);
-        var extensionIn = new AnonymousPipeClientStream(PipeDirection.In, toExtension.ClientSafePipeHandle);
-        var toIde = new AnonymousPipeServerStream(PipeDirection.Out);
-        var ideIn = new AnonymousPipeClientStream(PipeDirection.In, toIde.ClientSafePipeHandle);
+        var (extensionIn, toExtension) = TestPipe.Create();
+        var (ideIn, toIde) = TestPipe.Create();
         _ide = new RpcConnection(ideIn, toExtension);
         _extension = new RpcConnection(extensionIn, toIde);
     }
