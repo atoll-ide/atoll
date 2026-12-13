@@ -1,6 +1,7 @@
 using System.IO;
 using System.Linq;
 using System.Text.Json;
+using Atoll.Core.Debugging;
 using Atoll.Core.Languages;
 using Atoll.Sdk;
 
@@ -123,6 +124,28 @@ public class LanguagePackTests
         Assert.Equal("launch", (string?)configuration["request"]);
         Assert.Equal("${file}", (string?)configuration["program"]);
         Assert.Equal("integratedTerminal", (string?)configuration["console"]);
+    }
+
+    [Fact]
+    public void LangCsharp_Debugs_with_netcoredbg_after_building_the_nearest_project()
+    {
+        var folder = Path.Combine(RepoRoot(), "plugins", "lang-csharp");
+        var manifest = JsonSerializer.Deserialize<PluginManifest>(File.ReadAllText(Path.Combine(folder, "plugin.json")), ManifestOptions)!;
+        var registry = new LanguageRegistry(new[] { new LanguagePack(manifest.Id, folder, manifest.Contributes!) });
+
+        var debugger = registry.DebuggerFor("csharp");
+        Assert.NotNull(debugger);
+        Assert.Equal("coreclr", debugger.Type); // as in VS Code's launch.json examples
+        Assert.Contains("--interpreter=vscode", debugger.Args);
+        Assert.Contains("netcoredbg", debugger.Tools);
+        Assert.Equal(2, debugger.Prepare.Count); // a real build (its exit code counts), then the program's path
+        Assert.DoesNotContain(debugger.Prepare[0].Args, a => a.StartsWith("-getProperty"));
+        Assert.Contains(debugger.Prepare[1].Args, a => a == "-getProperty:TargetPath");
+        Assert.True(DebugPrepare.IsNeeded(debugger.FileConfiguration()!));
+
+        var tool = registry.Tools.Single(t => t.Id == "netcoredbg");
+        Assert.Equal("netcoredbg/netcoredbg.exe", tool.Executable);
+        Assert.Matches("^[0-9a-f]{64}$", tool.Downloads["win-x64"].Sha256);
     }
 
     [Fact]

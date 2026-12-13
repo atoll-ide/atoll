@@ -48,6 +48,9 @@ public partial class MainWindow
     /// <summary>What the session debugs, to start it again (Ctrl+Shift+F5): a file, or a configuration of .ide/launch.json.</summary>
     private (string? File, string? Configuration, bool NoDebug) _debugStart;
 
+    /// <summary>A debugger's preparation (a build) is running: F5 waits for it.</summary>
+    private bool _debugPreparing;
+
     /// <summary>The configuration of .ide/launch.json chosen in the ▶ list (then F5 debugs it), or null.</summary>
     private string? _debugTarget;
     private ISidePanel? _debugSlot;
@@ -345,9 +348,9 @@ public partial class MainWindow
             return;
         }
 
-        if (IsDebugging)
+        if (IsDebugging || _debugPreparing)
         {
-            return; // starting or running: F5 again does nothing, as in VS Code
+            return; // building, starting or running: F5 again does nothing, as in VS Code
         }
 
         if (_debugTarget is { } configuration)
@@ -449,6 +452,27 @@ public partial class MainWindow
         try
         {
             var context = new RunContext(file ?? _active?.FilePath, _tree.RootPath);
+            if (address is null && debugger.Prepare.Count > 0 && DebugPrepare.IsNeeded(configuration))
+            {
+                // Build first (C#: the project, then the path of the program it made); the output goes to the panel's console.
+                _debugPreparing = true;
+                UpdateRunButton();
+                EnsureDebugPanel()?.Show();
+                _debugPanel?.AppendOutput(L.T("debug.preparing.console", "Preparing {0}…", name) + "\n", "console");
+                StatusText.Text = L.T("debug.preparing", "Debugging: building {0}…", name);
+                try
+                {
+                    var prepared = await DebugPrepare.RunAsync(debugger.Prepare, context, _tree.RootPath ?? AppContext.BaseDirectory,
+                        line => Dispatcher.UIThread.Post(() => _debugPanel?.AppendOutput(line + "\n", "stdout")));
+                    context = context with { Prepared = prepared };
+                }
+                finally
+                {
+                    _debugPreparing = false;
+                    UpdateRunButton();
+                }
+            }
+
             configuration = DebugLaunch.Expand(configuration, context);
             var request = DebugLaunch.RequestOf(configuration);
             DapConnection connection;

@@ -468,3 +468,60 @@ public class AttachTests
         Assert.Contains(port.ToString(), error.Message);
     }
 }
+
+public class DebugPrepareTests : IDisposable
+{
+    private readonly string _root = Directory.CreateTempSubdirectory("atoll-prepare-").FullName;
+
+    public void Dispose() => Directory.Delete(_root, recursive: true);
+
+    private static RunCommand Cmd(params string[] args) => new() { Command = "cmd", Args = ["/c", .. args] };
+
+    [Fact]
+    public async Task The_last_line_of_the_last_step_is_the_program_and_all_output_is_shown()
+    {
+        var shown = new List<string>();
+        var program = await DebugPrepare.RunAsync([Cmd("echo", "building"), Cmd("echo", "C:\\out\\app.dll")],
+            new RunContext(null, _root), _root, line => { lock (shown) { shown.Add(line); } });
+
+        Assert.Equal("C:\\out\\app.dll", program);
+        Assert.Contains(shown, l => l.Contains("building"));
+        Assert.Contains(shown, l => l.StartsWith("> cmd"));
+    }
+
+    [Fact]
+    public async Task A_failing_step_stops_the_rest()
+    {
+        var shown = new List<string>();
+        var error = await Assert.ThrowsAsync<RunException>(() => DebugPrepare.RunAsync([Cmd("exit", "3"), Cmd("echo", "never")],
+            new RunContext(null, _root), _root, line => { lock (shown) { shown.Add(line); } }));
+
+        Assert.Contains("3", error.Message);
+        Assert.DoesNotContain(shown, l => l == "never");
+    }
+
+    [Fact]
+    public void Only_a_configuration_naming_prepared_needs_it()
+    {
+        Assert.True(DebugPrepare.IsNeeded(new JsonObject { ["program"] = "${prepared}" }));
+        Assert.False(DebugPrepare.IsNeeded(new JsonObject { ["program"] = "${file}" }));
+    }
+
+    [Fact]
+    public void Nearest_finds_the_project_above_the_file_or_falls_back_to_the_file()
+    {
+        var project = Path.Combine(_root, "app", "app.csproj");
+        var file = Path.Combine(_root, "app", "src", "Program.cs");
+        Directory.CreateDirectory(Path.GetDirectoryName(file)!);
+        File.WriteAllText(project, "<Project />");
+        File.WriteAllText(file, "");
+        var loose = Path.Combine(_root, "tools", "script.cs");
+        Directory.CreateDirectory(Path.GetDirectoryName(loose)!);
+        File.WriteAllText(loose, "");
+
+        Assert.Equal(project, RunVariables.Expand("${nearest:*.csproj}", new RunContext(file, _root)));
+        Assert.Equal(loose, RunVariables.Expand("${nearest:*.csproj}", new RunContext(loose, _root)));
+        Assert.Equal("C:\\b\\x.dll", RunVariables.Expand("${prepared}", new RunContext(null, _root) { Prepared = "C:\\b\\x.dll" }));
+        Assert.Throws<RunException>(() => RunVariables.Expand("${prepared}", new RunContext(null, _root)));
+    }
+}

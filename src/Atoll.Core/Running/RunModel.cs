@@ -133,11 +133,17 @@ public sealed class RunFile
 /// <summary>What the placeholders in commands stand for.</summary>
 /// <param name="File">The file ▶ was pressed on, or null (a configuration that does not need one).</param>
 /// <param name="WorkspaceFolder">The open project folder, or null.</param>
-public sealed record RunContext(string? File, string? WorkspaceFolder, Func<string, string?>? GetEnvironment = null);
+public sealed record RunContext(string? File, string? WorkspaceFolder, Func<string, string?>? GetEnvironment = null)
+{
+    /// <summary>${prepared}: what a debugger's preparation printed (the program it built).</summary>
+    public string? Prepared { get; init; }
+}
 
 /// <summary>
 /// Placeholders in run commands, as in VS Code's tasks: ${file}, ${fileDirname}, ${fileBasename},
-/// ${fileBasenameNoExtension}, ${fileExtname}, ${workspaceFolder}, ${env:NAME}. An unknown placeholder,
+/// ${fileBasenameNoExtension}, ${fileExtname}, ${workspaceFolder}, ${env:NAME}; ${nearest:*.csproj} — the nearest
+/// file matching the pattern in the file's folder or above it (not above the project folder), or the file itself
+/// when there is none; ${prepared} — see <see cref="RunContext.Prepared"/>. An unknown placeholder,
 /// or a file placeholder without a file, is an error, not an empty string.
 /// </summary>
 public static class RunVariables
@@ -176,6 +182,16 @@ public static class RunVariables
             return (context.GetEnvironment ?? Environment.GetEnvironmentVariable)(name[4..]) ?? "";
         }
 
+        if (name == "prepared")
+        {
+            return context.Prepared ?? throw new RunException(L.T("run.var.noPrepared", "${prepared}: nothing was prepared — the debugger has no preparation steps"));
+        }
+
+        if (name.StartsWith("nearest:", StringComparison.Ordinal))
+        {
+            return Nearest(name[8..], context.File ?? throw new RunException(L.T("run.var.noFile", "${{{0}}}: no file — open the file to run", name)), context.WorkspaceFolder);
+        }
+
         if (name == "workspaceFolder")
         {
             return context.WorkspaceFolder ?? throw new RunException(L.T("run.var.noFolder", "${workspaceFolder}: no project folder is open"));
@@ -193,6 +209,27 @@ public static class RunVariables
             "relativeFile" => context.WorkspaceFolder is { } root ? Path.GetRelativePath(root, Need()) : Need(),
             _ => throw new RunException(L.T("run.var.unknown", "unknown variable ${{{0}}}", name)),
         };
+    }
+
+    /// <summary>The nearest file matching <paramref name="pattern"/> from the file's folder up to the project folder; the file itself when none.</summary>
+    private static string Nearest(string pattern, string file, string? workspaceFolder)
+    {
+        var root = workspaceFolder is null ? null : Path.GetFullPath(workspaceFolder).TrimEnd('\\', '/');
+        for (var folder = Path.GetDirectoryName(Path.GetFullPath(file)); folder is not null; folder = Path.GetDirectoryName(folder))
+        {
+            var found = Directory.EnumerateFiles(folder, pattern).Order(StringComparer.OrdinalIgnoreCase).FirstOrDefault();
+            if (found is not null)
+            {
+                return found;
+            }
+
+            if (root is null || string.Equals(folder.TrimEnd('\\', '/'), root, StringComparison.OrdinalIgnoreCase))
+            {
+                break; // not above the project folder (without one: only the file's own folder)
+            }
+        }
+
+        return file;
     }
 }
 

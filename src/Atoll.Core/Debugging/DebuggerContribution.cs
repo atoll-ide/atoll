@@ -53,6 +53,12 @@ public sealed class DebuggerContribution
     /// </summary>
     public bool ConnectOnAttach { get; set; }
 
+    /// <summary>
+    /// Steps run before the adapter when a configuration names ${prepared} (build the project, then print the
+    /// program's path): see <see cref="DebugPrepare"/>.
+    /// </summary>
+    public List<Atoll.Core.Running.RunCommand> Prepare { get; set; } = new();
+
     /// <summary>How long to wait for the adapter to get ready, in seconds (adapters that compile first need longer).</summary>
     public int StartTimeout { get; set; } = 30;
 

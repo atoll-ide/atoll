@@ -1,8 +1,8 @@
 {
   "id": "lang-csharp",
   "name": "C#",
-  "description": "Hover hints, parameters, go to definition, completion and error checking — Roslyn, Microsoft's C# language server (MIT; a .NET tool, installed into the plugin folder on the first .cs file, with your consent; needs .NET SDK 10+). Finds projects (.sln, .slnx, .csproj) by itself. Telemetry is off. Snippets and typing rules. Highlighting — grammars from VS Code.",
-  "version": "1.4.0",
+  "description": "Hover hints, parameters, go to definition, completion and error checking — Roslyn, Microsoft's C# language server (MIT; a .NET tool, installed into the plugin folder on the first .cs file, with your consent; needs .NET SDK 10+). Finds projects (.sln, .slnx, .csproj) by itself. Telemetry is off. Debugging — netcoredbg (Samsung, MIT; installed with your consent when you first press F5): builds the project with dotnet build first. Snippets and typing rules. Highlighting — grammars from VS Code.",
+  "version": "1.5.0",
   "contributes": {
     "runners": [
       { "language": "csharp", "name": ".NET (a C# file: dotnet run)", "command": "dotnet", "args": [ "run", "${file}" ] }
@@ -54,7 +54,48 @@
         }
       }
     ],
+    "debuggers": [
+      {
+        "type": "coreclr",
+        "label": "C# (netcoredbg)",
+        "languages": [ "csharp" ],
+        "command": "${toolDir:netcoredbg}/netcoredbg/netcoredbg.exe",
+        "args": [ "--interpreter=vscode" ],
+        "tools": [ "netcoredbg", "dotnet" ],
+        "prepare": [
+          { "command": "dotnet", "args": [ "build", "${nearest:*.csproj}", "-nologo", "-v:q", "-clp:NoSummary" ] },
+          { "command": "dotnet", "args": [ "build", "${nearest:*.csproj}", "-nologo", "-getProperty:TargetPath" ] }
+        ],
+        "initialConfigurations": [
+          {
+            "name": "C#: Current Project",
+            "type": "coreclr",
+            "request": "launch",
+            "program": "${prepared}",
+            "cwd": "${workspaceFolder}",
+            "console": "integratedTerminal",
+            "stopAtEntry": false,
+            "justMyCode": true
+          }
+        ]
+      }
+    ],
     "tools": [
+      {
+        "id": "netcoredbg",
+        "name": "netcoredbg",
+        "version": "3.2.0-1092",
+        "executable": "netcoredbg/netcoredbg.exe",
+        "license": "MIT (github.com/Samsung/netcoredbg)",
+        "notice": "The .NET debugger by Samsung, open source (MIT), for the Debug Adapter Protocol. It goes into the IDE's folder; nothing is installed into the system.",
+        "downloads": {
+          "win-x64": {
+            "url": "https://github.com/Samsung/netcoredbg/releases/download/3.2.0-1092/netcoredbg-win64.zip",
+            "sha256": "3c410a45fa502415203a94fcb88654af65bf8e3dac158a5527a722e7a6b9274a",
+            "size": 3524161
+          }
+        }
+      },
       {
         "id": "dotnet",
         "name": ".NET SDK",
