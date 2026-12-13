@@ -34,6 +34,8 @@
   "banner.close": "Закрыть",
   "banner.less": "Скрыть",
   "banner.more": "Подробнее",
+  "banner.others.tip": "Ждут другие вопросы: показать следующий",
+  "banner.position": "1 из {0} ›",
   "catalog.address": "Адрес каталога…",
   "catalog.address.prompt": "Ссылка на index.json (https://…) или папка с index.json и архивами. Пусто — каталог проекта по умолчанию.",
   "catalog.address.save": "Сохранить",

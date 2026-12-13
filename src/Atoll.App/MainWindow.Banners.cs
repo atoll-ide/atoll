@@ -11,11 +11,18 @@ namespace Atoll.App;
 
 /// <summary>
 /// Strips above the editor that ask or offer something (install a server, enable a plugin) without a
-/// window: the user can keep typing and answer when they want. One per id; the newest is on top.
+/// window: the user can keep typing and answer when they want. One per id, and one on screen at a time —
+/// the newest, usually the answer to what the user just did; the others wait behind it ("1 more" switches
+/// to them) and come up when it is closed, so questions never pile up over the code.
 /// </summary>
 public partial class MainWindow
 {
-    private readonly Dictionary<string, (Control View, TaskCompletionSource<int> Answer)> _banners = new();
+    private sealed record Banner(Control View, TaskCompletionSource<int> Answer, Button Others);
+
+    private readonly Dictionary<string, Banner> _banners = new();
+
+    /// <summary>Ids of the open strips, the one on screen last.</summary>
+    private readonly List<string> _bannerOrder = new();
 
     Task<int> IIdeHost.ShowBannerAsync(string id, string text, IReadOnlyList<string> buttons, string? details) =>
         ShowBanner(id, text, buttons, details);
@@ -63,6 +70,14 @@ public partial class MainWindow
             actions.Children.Add(toggle);
         }
 
+        // How many other strips wait; a click brings the next one up (this one waits behind it).
+        var others = new Button { IsVisible = false };
+        others.Classes.Add("flat");
+        others.Classes.Add("small");
+        others.Click += (_, _) => ShowNextBanner();
+        others.Margin = new Thickness(8, 0, 0, 0);
+        others.Opacity = 0.75;
+
         var close = new Button { Classes = { "tabClose" }, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(4, 0, 0, 0) };
         ToolTip.SetTip(close, L.T("banner.close", "Close"));
         close.Content = new Avalonia.Controls.Shapes.Path { Data = Geometry.Parse("M 0,0 L 7,7 M 7,0 L 0,7") };
@@ -71,8 +86,11 @@ public partial class MainWindow
         var row = new Grid { ColumnDefinitions = new ColumnDefinitions("*,Auto,Auto"), RowDefinitions = new RowDefinitions("Auto,Auto") };
         row.Children.Add(message);
         row.Children.Add(actions);
-        Grid.SetColumn(close, 2);
-        row.Children.Add(close);
+        var corner = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
+        corner.Children.Add(others);
+        corner.Children.Add(close);
+        Grid.SetColumn(corner, 2);
+        row.Children.Add(corner);
 
         // Buttons next to the text; in a narrow half of the editor, under it (the text would be a column of letters).
         void PlaceActions(bool below)
@@ -103,10 +121,43 @@ public partial class MainWindow
 
         var view = new Border { Child = content };
         view.Classes.Add("banner");
-        _banners[id] = (view, answer);
-        BannerHost.Children.Insert(0, view);
-        BannerHost.IsVisible = true;
+        _banners[id] = new Banner(view, answer, others);
+        _bannerOrder.Add(id);
+        ShowTopBanner();
         return answer.Task;
+    }
+
+    /// <summary>Puts the last strip of the order on screen, with how many others wait.</summary>
+    private void ShowTopBanner()
+    {
+        BannerHost.Children.Clear();
+        if (_bannerOrder.Count == 0)
+        {
+            BannerHost.IsVisible = false;
+            return;
+        }
+
+        var top = _banners[_bannerOrder[^1]];
+        var waiting = _bannerOrder.Count - 1;
+        top.Others.IsVisible = waiting > 0;
+        top.Others.Content = L.T("banner.position", "1 of {0} ›", waiting + 1);
+        ToolTip.SetTip(top.Others, L.T("banner.others.tip", "Other questions are waiting: show the next one"));
+        BannerHost.Children.Add(top.View);
+        BannerHost.IsVisible = true;
+    }
+
+    /// <summary>"N more": the strip on screen goes behind the others, the next one comes up.</summary>
+    private void ShowNextBanner()
+    {
+        if (_bannerOrder.Count < 2)
+        {
+            return;
+        }
+
+        var current = _bannerOrder[^1];
+        _bannerOrder.RemoveAt(_bannerOrder.Count - 1);
+        _bannerOrder.Insert(0, current);
+        ShowTopBanner();
     }
 
     private void CloseBanner(string id, int result)
@@ -116,8 +167,8 @@ public partial class MainWindow
             return;
         }
 
-        BannerHost.Children.Remove(banner.View);
-        BannerHost.IsVisible = BannerHost.Children.Count > 0;
+        _bannerOrder.Remove(id);
+        ShowTopBanner();
         banner.Answer.TrySetResult(result);
     }
 }
