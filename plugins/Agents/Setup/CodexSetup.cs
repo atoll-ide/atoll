@@ -116,7 +116,7 @@ public sealed class CodexSetup : IAgentSetup
 
         var found = state.Codex is { } codex ? L.T("agents.codex.present", "\n\nCodex is already here: {0}{1} — it is the one that runs.", codex.Source, (codex.Version is { } v ? " " + v : "")) : "";
         return new AgentSetupInfo(false, L.T("agents.codex.install", "Install Codex"),
-            L.T("agents.setup.downloads", "To be downloaded:\n•") + string.Join("\n• ", parts) + found + L.T("agents.setup.intoIde", "\n\nEverything goes into the IDE's folder, the system does not change."), L.T("agents.setup.install", "Install"));
+            L.T("agents.setup.downloads", "To be downloaded:\n• ") + string.Join("\n• ", parts) + found + L.T("agents.setup.intoIde", "\n\nEverything goes into the IDE's folder, the system does not change."), L.T("agents.setup.install", "Install"));
     }
 
     public Task<string?> InstallAsync(IProgress<string>? progress, CancellationToken cancellationToken) =>

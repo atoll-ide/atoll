@@ -123,7 +123,7 @@ public sealed class ClaudeSetup : IAgentSetup, IApiKeyAgent
         if (parts.Count > 0)
         {
             return new AgentSetupInfo(false, L.T("agents.claude.installAdapter", "Install the Claude Adapter"),
-                L.T("agents.setup.downloads", "To be downloaded:\n•") + string.Join("\n• ", parts) + L.T("agents.claude.codePresent", "\n\nClaude Code is already here: {0} — it is the one that runs. Everything goes into the IDE's folder, the system does not change.", claude),
+                L.T("agents.setup.downloads", "To be downloaded:\n• ") + string.Join("\n• ", parts) + L.T("agents.claude.codePresent", "\n\nClaude Code is already here: {0} — it is the one that runs. Everything goes into the IDE's folder, the system does not change.", claude),
                 L.T("agents.setup.install", "Install"));
         }
 

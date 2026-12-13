@@ -97,7 +97,7 @@ public partial class MainWindow
 
         var content = new StackPanel { MaxWidth = 900, Margin = new Thickness(28, 22, 28, 28), Spacing = 10, HorizontalAlignment = HorizontalAlignment.Left };
         content.Children.Add(new TextBlock { Text = L.T("welcome.title", "What do you work on?"), FontWeight = FontWeight.SemiBold }.WithFontSize(UiFont.Display));
-        content.Children.Add(Caption(L.T("welcome.intro.1", "Choose one or more bundles — the IDE will install plugins for them: highlighting, code intelligence, running.")
+        content.Children.Add(Caption(L.T("welcome.intro.1", "Choose one or more bundles — the IDE will install plugins for them: highlighting, code intelligence, running. ")
                                      + L.T("welcome.intro.2", "Nothing extra is downloaded, and everything can be changed later in Settings → Plugins.")));
 
         var catalog = WelcomeCatalog;
@@ -228,7 +228,7 @@ public partial class MainWindow
     {
         var panel = new StackPanel { Spacing = 6, Margin = new Thickness(0, 8, 0, 0) };
         panel.Children.Add(new TextBlock { Text = L.T("welcome.programs", "PROGRAMS"), Classes = { "header" } });
-        panel.Children.Add(Caption(L.T("welcome.programs.1", "They go into the IDE's folder and are visible only to it (terminals, runs, code intelligence); the system PATH is not changed.")
+        panel.Children.Add(Caption(L.T("welcome.programs.1", "They go into the IDE's folder and are visible only to it (terminals, runs, code intelligence); the system PATH is not changed. ")
                                    + L.T("welcome.programs.2", "If a suitable program is already on the computer, the IDE uses it and downloads nothing.")));
         var platform = ArchiveServer.PlatformKey();
         foreach (var tool in tools)

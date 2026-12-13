@@ -67,7 +67,7 @@ public sealed class ToolsPage : UserControl
 
         var intro = new TextBlock
         {
-            Text = L.T("toolsPage.intro.1", "Compilers, SDKs and programs the IDE uses to build and run code.")
+            Text = L.T("toolsPage.intro.1", "Compilers, SDKs and programs the IDE uses to build and run code. ")
                    + L.T("toolsPage.intro.2", "Visual Studio is not needed: Build Tools for Visual Studio and the .NET SDK are enough."),
             TextWrapping = TextWrapping.Wrap,
             Margin = new Thickness(0, 0, 0, 12),

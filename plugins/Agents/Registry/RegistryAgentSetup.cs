@@ -96,7 +96,7 @@ public sealed class RegistryAgentSetup : IAgentSetup
                 new Uri(Agent.Binary!.Archive).Host, Agent.License ?? "?"));
         var by = Agent.Authors.Count > 0 ? string.Join(", ", Agent.Authors) : "?";
         return new AgentSetupInfo(false, L.T("agents.registry.installTitle", "Install {0}", Agent.Name),
-            L.T("agents.setup.downloads", "To be downloaded:\n•") + string.Join("\n• ", parts)
+            L.T("agents.setup.downloads", "To be downloaded:\n• ") + string.Join("\n• ", parts)
             + L.T("agents.registry.terms", "\n\nMade by {0}, not by Atoll: it works under its own license and terms, and signs in its own way.", by)
             + L.T("agents.setup.intoIde", "\n\nEverything goes into the IDE's folder, the system does not change."),
             L.T("agents.setup.install", "Install"));

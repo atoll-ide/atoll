@@ -40,7 +40,7 @@ public sealed class PluginsPage : UserControl
 
         var intro = new TextBlock
         {
-            Text = L.T("pluginsPage.intro.1", "Git, server sync, language support and the AI chat are separate plugins.")
+            Text = L.T("pluginsPage.intro.1", "Git, server sync, language support and the AI chat are separate plugins. ")
                    + L.T("pluginsPage.intro.2", "A disabled plugin is not loaded at startup and takes no memory or time."),
             TextWrapping = TextWrapping.Wrap,
             Margin = new Thickness(0, 0, 0, 12),
@@ -93,7 +93,7 @@ public sealed class PluginsPage : UserControl
         AddGroup(L.T("pluginsPage.group.features", "Installed: IDE features"), null,
             Sorted(manager.Plugins.Where(p => !p.Manifest.IsLanguagePack && !p.Manifest.IsUiLanguagePack)));
         AddGroup(L.T("pluginsPage.group.languages", "Installed: languages"),
-            L.T("pluginsPage.languages.hint.1", "Each language is a separate plugin: highlighting, snippets, a language server (completion, errors).")
+            L.T("pluginsPage.languages.hint.1", "Each language is a separate plugin: highlighting, snippets, a language server (completion, errors). ")
             + L.T("pluginsPage.languages.hint.2", "Without the plugin, a file gets the built-in basic highlighting."),
             Sorted(manager.Plugins.Where(p => p.Manifest.IsLanguagePack)));
         AddGroup(L.T("pluginsPage.group.uiLanguages", "Installed: interface languages"),
