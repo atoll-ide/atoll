@@ -86,6 +86,10 @@ public static class Icons
     /// <summary>Stop: a square (a running program).</summary>
     public const string Stop = "M 6.5 6.5 L 17.5 6.5 L 17.5 17.5 L 6.5 17.5 Z";
 
+    /// <summary>Debugging: the Debug panel (a bug).</summary>
+    public const string Debug =
+        "M 9.5 7 A 2.5 2.5 0 0 1 14.5 7 M 7.5 9 L 16.5 9 L 16.5 14.5 A 4.5 4.5 0 0 1 7.5 14.5 Z M 12 9 L 12 19 M 3.5 12.5 L 7.5 12.5 M 16.5 12.5 L 20.5 12.5 M 4.5 18.5 L 8 16.5 M 19.5 18.5 L 16 16.5 M 5 6 L 8 9 M 19 6 L 16 9";
+
     /// <summary>Debugging: go on to the next breakpoint (a bar and ▶).</summary>
     public const string Continue = "M 5.5 5 L 5.5 19 M 10 5 L 19.5 12 L 10 19 Z";
 

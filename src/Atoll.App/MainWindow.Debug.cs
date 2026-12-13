@@ -36,6 +36,8 @@ public partial class MainWindow
     private DebugSession? _debug;
     private TerminalSession? _debugTerminal;
     private StackPanel? _debugBar;
+    private DebugPanel? _debugPanel;
+    private ISidePanel? _debugSlot;
     private Button? _continueButton;
 
     private bool IsDebugging => _debug is { State: not DebugState.Ended };
@@ -65,7 +67,41 @@ public partial class MainWindow
         Command("debug.removeAllBreakpoints", L.T("command.debug.removeAllBreakpoints", "Remove All Breakpoints"), null,
             () => _breakpoints.Clear(), when: () => _breakpoints.Files.Count > 0);
 
+        Command("view.debug", L.T("command.view.debug", "Show the Debug Panel"), "Ctrl+Shift+D", () => EnsureDebugPanel()?.Show(),
+            when: () => _languages.Debuggers.Count > 0);
+
         BuildDebugBar();
+        EnsureDebugPanel();
+    }
+
+    /// <summary>
+    /// The Debug panel exists only when an enabled language plugin declares a debugger; it is added the first
+    /// time one is there (at start, or when a session starts after a plugin was enabled).
+    /// </summary>
+    private ISidePanel? EnsureDebugPanel()
+    {
+        if (_debugSlot is null && _languages.Debuggers.Count > 0)
+        {
+            _debugSlot = ((IIdeHost)this).AddSidePanel(new SidePanelOptions
+            {
+                Id = "debug",
+                Title = L.T("panels.debug", "Debug"),
+                ToolTip = "Ctrl+Shift+D",
+                Icon = Icons.Debug,
+                CreateContent = () =>
+                {
+                    _debugPanel = new DebugPanel(_breakpoints, (file, line) => _ = ((IIdeHost)this).OpenFileAtAsync(file, line - 1, 0),
+                        _settings.WatchExpressions, () => SettingsStore.Save(_settings))
+                    {
+                        CodeFont = Editor.FontFamily,
+                    };
+                    _debugPanel.Show(_debug);
+                    return _debugPanel;
+                },
+            });
+        }
+
+        return _debugSlot;
     }
 
     /// <summary>The file's language has a debugger (from an enabled language plugin).</summary>
@@ -254,6 +290,8 @@ public partial class MainWindow
             session.Output += e => Dispatcher.UIThread.Post(() => OnDebugOutput(e));
             session.Problem += text => Dispatcher.UIThread.Post(() => StatusText.Text = text);
             _debug = session;
+            EnsureDebugPanel()?.Show();
+            _debugPanel?.Show(session);
             UpdateRunButton();
             StatusText.Text = L.T("debug.starting", "Debugging: starting {0} ({1})…", session.Name, debugger.DisplayName);
             await session.StartAsync(debugger.Type, request, configuration, TimeSpan.FromSeconds(Math.Max(5, debugger.StartTimeout)));
@@ -336,7 +374,10 @@ public partial class MainWindow
         }
     }
 
-    /// <summary>Text from the debugger itself (not the program, which prints in its terminal): in that terminal, dimmed.</summary>
+    /// <summary>
+    /// Text from the debugger, and the program's output when it does not run in a terminal: into the panel's
+    /// console. An "important" message also goes to the status bar.
+    /// </summary>
     private void OnDebugOutput(DapOutputEvent e)
     {
         if (e.Category is "telemetry" || e.Output.Length == 0)
@@ -344,11 +385,8 @@ public partial class MainWindow
             return;
         }
 
-        if (_debugTerminal is { HasExited: false } terminal && e.Category is "console" or "important")
-        {
-            terminal.WriteNotice(e.Output.TrimEnd('\r', '\n'));
-        }
-        else if (e.Category is "important")
+        _debugPanel?.AppendOutput(e.Output, e.Category);
+        if (e.Category is "important")
         {
             StatusText.Text = e.Output.Trim();
         }
@@ -379,6 +417,7 @@ public partial class MainWindow
         }
 
         UpdateRunButton();
+        _debugPanel?.Show(_debug);
         foreach (var group in _groups)
         {
             ShowExecutionLine(group.View);
