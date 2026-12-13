@@ -119,6 +119,12 @@ internal sealed class FakeAdapter : IDisposable
                     await RequestAsync("runInTerminal", new { kind = "integrated", cwd = "C:\\work", args = new[] { "python", "app.py" }, env = new { A = "1" } });
                 }
 
+                if (arguments.TryGetProperty("noDebug", out var noDebug) && noDebug.ValueKind == JsonValueKind.True)
+                {
+                    await RespondAsync(seq, command, null); // runs at once, no configuration — as debugpy does
+                    break;
+                }
+
                 _pendingLaunchSeq = seq; // answered after configurationDone, as debugpy does
                 if (SendInitialized)
                 {
@@ -263,6 +269,16 @@ public sealed class DapTests : IDisposable
         await _client.StartAsync("launch", configuration ?? new JsonObject { ["program"] = "app.py" },
             configure ?? (() => _client.SetBreakpointsAsync("C:\\work\\app.py", new[] { new DapSourceBreakpoint { Line = 5 } })),
             Wait).WaitAsync(Wait);
+    }
+
+    [Fact]
+    public async Task Without_debugging_the_launch_answer_is_enough()
+    {
+        var configured = false;
+        await StartAsync(new JsonObject { ["program"] = "app.py", ["noDebug"] = true }, () => { configured = true; return Task.CompletedTask; });
+
+        Assert.False(configured); // no breakpoints to send: the program runs as it is
+        Assert.DoesNotContain("configurationDone", _adapter.Commands);
     }
 
     [Fact]

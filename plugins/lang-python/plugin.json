@@ -2,7 +2,7 @@
   "id": "lang-python",
   "name": "Python",
   "description": "Hover hints, parameters, go to definition, completion and error checking — the basedpyright server (MIT, based on Pyright; installed into the plugin folder on the first .py file, with your consent). Debugging — debugpy (MIT, installed with your consent when you first press F5). Snippets and typing rules. Highlighting — grammars from VS Code.",
-  "version": "1.5.0",
+  "version": "1.6.0",
   "contributes": {
     "runners": [
       { "language": "python", "name": "Python", "command": "python", "args": [ "${file}" ] }
@@ -64,12 +64,14 @@
     "debuggers": [
       {
         "type": "debugpy",
+        "aliases": [ "python" ],
         "label": "Python (debugpy)",
         "languages": [ "python" ],
         "command": "python",
         "args": [ "-m", "debugpy.adapter" ],
         "env": { "PYTHONPATH": "${toolDir:debugpy}" },
         "tools": [ "debugpy" ],
+        "connectOnAttach": true,
         "initialConfigurations": [
           {
             "name": "Python: Current File",
@@ -78,6 +80,22 @@
             "program": "${file}",
             "cwd": "${fileDirname}",
             "console": "integratedTerminal",
+            "justMyCode": true
+          },
+          {
+            "name": "Python: Module",
+            "type": "debugpy",
+            "request": "launch",
+            "module": "${fileBasenameNoExtension}",
+            "cwd": "${workspaceFolder}",
+            "console": "integratedTerminal",
+            "justMyCode": true
+          },
+          {
+            "name": "Python: Attach",
+            "type": "debugpy",
+            "request": "attach",
+            "connect": { "host": "localhost", "port": 5678 },
             "justMyCode": true
           }
         ]

@@ -16,6 +16,33 @@ public sealed record DebugAdapterCommand(string Program, IReadOnlyList<string> A
 public static class DebugLaunch
 {
     /// <summary>
+    /// The address of an "attach" configuration: "connect": { "host", "port" } or "host" and "port" at the top
+    /// (the older form); the host defaults to localhost. Null without a port, or for "launch".
+    /// </summary>
+    public static (string Host, int Port)? AttachAddress(JsonObject configuration)
+    {
+        if ((string?)configuration["request"] != "attach")
+        {
+            return null;
+        }
+
+        var holder = configuration["connect"] as JsonObject ?? configuration;
+        var port = holder["port"] switch
+        {
+            JsonValue v when v.TryGetValue<int>(out var number) => number,
+            JsonValue v when v.TryGetValue<string>(out var text) && int.TryParse(text, out var parsed) => parsed,
+            _ => 0,
+        };
+        if (port is <= 0 or > 65535)
+        {
+            return null;
+        }
+
+        var host = holder["host"] is JsonValue h && h.TryGetValue<string>(out var name) && name.Trim().Length > 0 ? name.Trim() : "localhost";
+        return (host, port);
+    }
+
+    /// <summary>
     /// A copy of <paramref name="configuration"/> with ${file}, ${workspaceFolder}, ${env:NAME} and the other
     /// run placeholders (<see cref="RunVariables"/>) filled in, in every string, however deep.
     /// </summary>

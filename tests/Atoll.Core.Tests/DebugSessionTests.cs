@@ -332,3 +332,139 @@ public class DebugHoverTests
         Assert.Equal((9, 14), (hover.Start, hover.End));
     }
 }
+
+public class LaunchFileTests
+{
+    [Fact]
+    public void Reads_VS_Code_launch_json_with_comments_and_trailing_commas()
+    {
+        var configurations = LaunchFile.Parse("""
+            // from the docs
+            {
+              "version": "0.2.0",
+              "configurations": [
+                { "name": "Run app", "type": "debugpy", "request": "launch", "program": "${workspaceFolder}/app.py", "args": ["--fast"], },
+                { "name": "Attach", "type": "debugpy", "request": "attach", "connect": { "host": "localhost", "port": 5678 } },
+              ],
+            }
+            """);
+
+        Assert.Equal(["Run app", "Attach"], configurations.Select(c => c.Name));
+        Assert.False(configurations[0].IsAttach);
+        Assert.True(configurations[1].IsAttach);
+        Assert.Equal("--fast", (string?)configurations[0].Body["args"]![0]);
+        Assert.Equal(5678, (int)configurations[1].Body["connect"]!["port"]!);
+    }
+
+    [Fact]
+    public void Skips_entries_without_name_type_or_a_known_request_and_repeated_names()
+    {
+        var configurations = LaunchFile.Parse("""
+            { "configurations": [
+              { "type": "debugpy", "request": "launch" },
+              { "name": "No type", "request": "launch" },
+              { "name": "Odd", "type": "debugpy", "request": "run" },
+              { "name": "Good", "type": "debugpy", "request": "launch" },
+              { "name": "good", "type": "node", "request": "launch" },
+              "not an object"
+            ] }
+            """);
+
+        Assert.Equal("Good", Assert.Single(configurations).Name);
+    }
+
+    [Fact]
+    public void Broken_json_says_where()
+    {
+        var error = Assert.Throws<RunException>(() => LaunchFile.Parse("{\n  \"configurations\": [\n    { \"name\": }\n  ]\n}"));
+        Assert.Contains(".ide/launch.json", error.Message);
+        Assert.Contains("3", error.Message);
+    }
+
+    [Fact]
+    public void No_configurations_is_an_empty_list()
+    {
+        Assert.Empty(LaunchFile.Parse("{}"));
+        Assert.Empty(LaunchFile.Parse("[]"));
+    }
+
+    [Fact]
+    public void The_template_has_the_debuggers_starting_configurations_and_reads_back()
+    {
+        var python = new DebuggerContribution
+        {
+            Type = "debugpy",
+            Languages = ["python"],
+            Command = "python",
+            InitialConfigurations = [new JsonObject { ["name"] = "Python: Current File", ["type"] = "debugpy", ["request"] = "launch", ["program"] = "${file}" }],
+        };
+        var node = new DebuggerContribution
+        {
+            Type = "node",
+            Label = "Node",
+            Languages = ["javascript"],
+            Command = "node",
+            InitialConfigurations = [new JsonObject { ["request"] = "attach", ["port"] = 9229 }],
+        };
+
+        var text = LaunchFile.Template([node, python], "python");
+        var configurations = LaunchFile.Parse(text);
+
+        Assert.StartsWith("//", text);
+        Assert.Equal(["Python: Current File", "Node: attach"], configurations.Select(c => c.Name)); // the current language first
+        Assert.Equal("node", configurations[1].Type);
+        Assert.Contains("${file}", text);
+    }
+
+    [Fact]
+    public void A_debugger_answers_to_its_aliases()
+    {
+        var debugger = new DebuggerContribution { Type = "debugpy", Aliases = ["python"], Command = "python" };
+        Assert.True(debugger.IsOfType("debugpy"));
+        Assert.True(debugger.IsOfType("Python"));
+        Assert.False(debugger.IsOfType("node"));
+    }
+}
+
+public class AttachTests
+{
+    [Fact]
+    public void The_address_of_an_attach_configuration()
+    {
+        Assert.Equal(("localhost", 5678), DebugLaunch.AttachAddress(new JsonObject { ["request"] = "attach", ["connect"] = new JsonObject { ["port"] = 5678 } }));
+        Assert.Equal(("10.0.0.2", 5679), DebugLaunch.AttachAddress(new JsonObject { ["request"] = "attach", ["host"] = "10.0.0.2", ["port"] = "5679" }));
+        Assert.Null(DebugLaunch.AttachAddress(new JsonObject { ["request"] = "attach", ["processId"] = 42 }));
+        Assert.Null(DebugLaunch.AttachAddress(new JsonObject { ["request"] = "launch", ["port"] = 5678 }));
+        Assert.Null(DebugLaunch.AttachAddress(new JsonObject { ["request"] = "attach", ["port"] = 70000 }));
+    }
+
+    [Fact]
+    public async Task Talks_to_an_adapter_listening_on_a_port()
+    {
+        using var listener = new System.Net.Sockets.TcpListener(System.Net.IPAddress.Loopback, 0);
+        listener.Start();
+        var port = ((System.Net.IPEndPoint)listener.LocalEndpoint).Port;
+        var accepted = listener.AcceptTcpClientAsync();
+
+        using var connection = await DapConnection.ConnectAsync("127.0.0.1", port, TimeSpan.FromSeconds(5));
+        using var server = await accepted;
+        using var adapter = new FakeAdapter(server.GetStream(), server.GetStream());
+        var client = new DapClient(connection);
+
+        await client.InitializeAsync("debugpy", "en");
+
+        Assert.Contains("initialize", adapter.Commands);
+    }
+
+    [Fact]
+    public async Task Nobody_listening_says_so()
+    {
+        using var listener = new System.Net.Sockets.TcpListener(System.Net.IPAddress.Loopback, 0);
+        listener.Start();
+        var port = ((System.Net.IPEndPoint)listener.LocalEndpoint).Port;
+        listener.Stop(); // the port is free now: the connection is refused
+
+        var error = await Assert.ThrowsAsync<IOException>(() => DapConnection.ConnectAsync("127.0.0.1", port, TimeSpan.FromSeconds(5)));
+        Assert.Contains(port.ToString(), error.Message);
+    }
+}

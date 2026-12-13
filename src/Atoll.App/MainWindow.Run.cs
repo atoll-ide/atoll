@@ -9,6 +9,7 @@ using Avalonia.Interactivity;
 using Atoll.App.Terminals;
 using Atoll.App.UI;
 using Atoll.Core.Languages;
+using Atoll.Core.Debugging;
 using Atoll.Core.Running;
 using Atoll.Core.Terminal;
 using Atoll.Core.Toolchain;
@@ -43,7 +44,7 @@ public partial class MainWindow
     private void InitRun()
     {
         UpdateRunButton();
-        Command("run.start", L.T("command.run.withoutDebugging", "Run Without Debugging"), "Ctrl+F5", () => _ = StartRunAsync());
+        Command("run.start", L.T("command.run.withoutDebugging", "Run Without Debugging"), "Ctrl+F5", () => _ = RunWithoutDebuggingAsync());
         Command("run.stop", L.T("command.run.stop", "Stop the Run"), "Shift+F5", StopRunOrDebug, when: () => IsRunning || IsDebugging);
         Command("run.configure", L.T("command.run.configure", "Edit Run Configurations (.ide/run.json)"), null, () => _ = EditRunConfigurationsAsync());
         Command("run.nextLocation", L.T("command.run.nextLocation", "Next Error from the Run Output"), "F8", () => _ = GoToRunLocationAsync(+1), when: () => _runLocations.Count > 0);
@@ -82,13 +83,17 @@ public partial class MainWindow
     private void UpdateRunButton()
     {
         UpdateDebugBar();
-        var debugs = _runTarget is null && CanDebug(_active?.FilePath);
+        var debugs = _debugTarget is not null || (_runTarget is null && CanDebug(_active?.FilePath));
         RunButton.Content = IconView.Create(IsRunning ? Icons.Stop : Icons.Play, 17);
         ToolTip.SetTip(RunButton, IsRunning ? L.T("run.stop.tip", "Stop (Shift+F5)")
             : debugs ? L.T("run.debug.tip", "Debug (F5) · Ctrl+F5 — run without debugging") : L.T("run.start.tip", "Run (F5)"));
         Avalonia.Automation.AutomationProperties.SetName(RunButton, IsRunning ? L.T("run.stop", "Stop") : L.T("run.start", "Run"));
-        RunTargetText.Text = _runTarget ?? L.T("run.currentFile", "Current File");
+        RunTargetText.Text = _debugTarget ?? _runTarget ?? L.T("run.currentFile", "Current File");
     }
+
+    /// <summary>Ctrl+F5: what is chosen, without the debugger (a debug configuration runs through it with "noDebug").</summary>
+    private Task RunWithoutDebuggingAsync() =>
+        _debugTarget is { } configuration && !IsDebugging ? StartDebuggingAsync(null, configuration, noDebug: true) : StartRunAsync();
 
     /// <summary>The list under the ▾: the current file, the project's configurations, editing them, stopping.</summary>
     private void OnRunTargetClick(object? sender, RoutedEventArgs e)
@@ -100,7 +105,7 @@ public partial class MainWindow
         var current = new MenuItem
         {
             Header = file is null ? L.T("run.currentFile", "Current File") : L.T("run.currentFile.named", "Current File · {0}", Path.GetFileName(file)),
-            Icon = _runTarget is null ? IconView.Create(Icons.Check, 14) : null,
+            Icon = _runTarget is null && _debugTarget is null ? IconView.Create(Icons.Check, 14) : null,
         };
         current.Click += (_, _) => SelectRunTarget(null);
         menu.Items.Add(current);
@@ -131,6 +136,42 @@ public partial class MainWindow
             {
                 menu.Items.Add(new MenuItem { Header = L.T("run.jsonError", "Error in .ide/run.json:") + ex.Message, IsEnabled = false });
             }
+
+            // Debug configurations (.ide/launch.json), only when some enabled plugin has a debugger.
+            if (_languages.Debuggers.Count > 0)
+            {
+                try
+                {
+                    var launches = LaunchFile.Load(root);
+                    if (launches.Count > 0)
+                    {
+                        menu.Items.Add(new Separator());
+                        menu.Items.Add(new MenuItem { Header = L.T("run.menu.debug", "Debug:"), IsEnabled = false });
+                    }
+
+                    foreach (var launch in launches)
+                    {
+                        var name = launch.Name;
+                        var item = new MenuItem
+                        {
+                            Header = name,
+                            Icon = string.Equals(_debugTarget, name, StringComparison.OrdinalIgnoreCase) ? IconView.Create(Icons.Check, 14) : IconView.Create(Icons.Debug, 14),
+                        };
+                        if (_languages.DebuggerOfType(launch.Type) is null)
+                        {
+                            item.IsEnabled = false;
+                            ToolTip.SetTip(item, L.T("run.menu.debug.noDebugger", "No enabled plugin debugs “{0}”", launch.Type));
+                        }
+
+                        item.Click += (_, _) => SelectDebugTarget(name);
+                        menu.Items.Add(item);
+                    }
+                }
+                catch (RunException ex)
+                {
+                    menu.Items.Add(new MenuItem { Header = L.T("run.launchJsonError", "Error in .ide/launch.json: ") + ex.Message, IsEnabled = false });
+                }
+            }
         }
 
         menu.Items.Add(new Separator());
@@ -138,6 +179,13 @@ public partial class MainWindow
         ToolTip.SetTip(edit, _tree.RootPath is null ? L.T("run.editConfigurations.noFolder", "Configurations live in the project folder — open a folder") : L.T("run.editConfigurations.tip", ".ide/run.json in the project folder"));
         edit.Click += (_, _) => _ = EditRunConfigurationsAsync();
         menu.Items.Add(edit);
+        if (_languages.Debuggers.Count > 0)
+        {
+            var editDebug = new MenuItem { Header = L.T("run.editDebugConfigurations", "Edit Debug Configurations…"), IsEnabled = _tree.RootPath is not null };
+            ToolTip.SetTip(editDebug, L.T("run.editDebugConfigurations.tip", ".ide/launch.json in the project folder, as VS Code's launch.json"));
+            editDebug.Click += (_, _) => _ = EditDebugConfigurationsAsync();
+            menu.Items.Add(editDebug);
+        }
         if (IsRunning)
         {
             var stop = new MenuItem { Header = L.T("run.stop", "Stop"), InputGesture = new Avalonia.Input.KeyGesture(Avalonia.Input.Key.F5, Avalonia.Input.KeyModifiers.Shift) };
@@ -151,6 +199,14 @@ public partial class MainWindow
     private void SelectRunTarget(string? configuration)
     {
         _runTarget = configuration;
+        _debugTarget = null;
+        UpdateRunButton();
+    }
+
+    private void SelectDebugTarget(string configuration)
+    {
+        _debugTarget = configuration;
+        _runTarget = null;
         UpdateRunButton();
     }
 

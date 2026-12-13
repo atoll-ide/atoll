@@ -200,6 +200,34 @@ public sealed class DapConnection : IDisposable
         _process.Dispose();
     }
 
+    /// <summary>
+    /// Connects to an adapter that already listens on <paramref name="host"/>:<paramref name="port"/> (debugpy started
+    /// with "--listen": the program carries its adapter). The socket closing is the adapter ending.
+    /// </summary>
+    public static async Task<DapConnection> ConnectAsync(string host, int port, TimeSpan timeout, CancellationToken cancellationToken = default)
+    {
+        var socket = new System.Net.Sockets.Socket(System.Net.Sockets.SocketType.Stream, System.Net.Sockets.ProtocolType.Tcp);
+        using var limit = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        limit.CancelAfter(timeout);
+        try
+        {
+            await socket.ConnectAsync(host, port, limit.Token);
+        }
+        catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
+        {
+            socket.Dispose();
+            throw new TimeoutException(L.T("dap.connectTimeout", "nothing answers at {0}:{1}", host, port));
+        }
+        catch (System.Net.Sockets.SocketException ex)
+        {
+            socket.Dispose();
+            throw new IOException(L.T("dap.connectFailed", "could not connect to {0}:{1} — is the program waiting for the debugger? ({2})", host, port, ex.Message), ex);
+        }
+
+        var stream = new System.Net.Sockets.NetworkStream(socket, ownsSocket: true);
+        return new DapConnection(stream, stream);
+    }
+
     /// <summary>Waits for the adapter to end on its own (after "disconnect"), then kills it.</summary>
     public async Task StopAsync(TimeSpan grace)
     {

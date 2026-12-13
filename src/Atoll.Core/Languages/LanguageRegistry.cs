@@ -160,7 +160,7 @@ public sealed class LanguageRegistry
 
     /// <summary>The debugger of a launch configuration's "type", or null.</summary>
     public Atoll.Core.Debugging.DebuggerContribution? DebuggerOfType(string type) =>
-        _debuggers.FirstOrDefault(d => string.Equals(d.Type, type, StringComparison.OrdinalIgnoreCase));
+        _debuggers.FirstOrDefault(d => d.IsOfType(type));
 
     /// <summary>How each language's files are run; the first plugin that names a language wins.</summary>
     public IReadOnlyList<Atoll.Core.Running.RunnerContribution> Runners => _runners;

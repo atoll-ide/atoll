@@ -16,6 +16,9 @@ public sealed class DebuggerContribution
     /// <summary>The "type" launch configurations name, e.g. "debugpy".</summary>
     public string Type { get; set; } = "";
 
+    /// <summary>Other types launch configurations may name for it (VS Code's older "python" for "debugpy").</summary>
+    public List<string> Aliases { get; set; } = new();
+
     /// <summary>What the IDE shows, e.g. "Python Debugger". Empty: the type.</summary>
     public string Label { get; set; } = "";
 
@@ -43,6 +46,13 @@ public sealed class DebuggerContribution
     /// </summary>
     public List<JsonObject> InitialConfigurations { get; set; } = new();
 
+    /// <summary>
+    /// An "attach" configuration with an address ("connect": { "host", "port" }, or "host" and "port") talks to the
+    /// adapter already listening there instead of starting <see cref="Command"/> — as VS Code's Python extension
+    /// does for debugpy: a program started with "--listen" carries its own adapter.
+    /// </summary>
+    public bool ConnectOnAttach { get; set; }
+
     /// <summary>How long to wait for the adapter to get ready, in seconds (adapters that compile first need longer).</summary>
     public int StartTimeout { get; set; } = 30;
 
@@ -57,6 +67,9 @@ public sealed class DebuggerContribution
     public string DisplayName => Label.Length > 0 ? Label : Type;
 
     public bool IsValid => Type.Length > 0 && Command.Length > 0;
+
+    public bool IsOfType(string type) =>
+        string.Equals(Type, type, StringComparison.OrdinalIgnoreCase) || Aliases.Any(a => string.Equals(a, type, StringComparison.OrdinalIgnoreCase));
 
     public bool Debugs(string languageId) => Languages.Any(l => string.Equals(l, languageId, StringComparison.OrdinalIgnoreCase));
 

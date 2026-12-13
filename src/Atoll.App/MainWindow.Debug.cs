@@ -43,8 +43,13 @@ public partial class MainWindow
     private static readonly IBrush ContinueBrush = new SolidColorBrush(Color.Parse("#4CC38A"));
     private static readonly IBrush StopBrush = new SolidColorBrush(Color.Parse("#F0605D"));
     private DebugPanel? _debugPanel;
-    private string? _debugFile;
     private string? _debugType;
+
+    /// <summary>What the session debugs, to start it again (Ctrl+Shift+F5): a file, or a configuration of .ide/launch.json.</summary>
+    private (string? File, string? Configuration, bool NoDebug) _debugStart;
+
+    /// <summary>The configuration of .ide/launch.json chosen in the ▶ list (then F5 debugs it), or null.</summary>
+    private string? _debugTarget;
     private ISidePanel? _debugSlot;
     private Button? _continueButton;
 
@@ -75,6 +80,8 @@ public partial class MainWindow
         Command("debug.removeAllBreakpoints", L.T("command.debug.removeAllBreakpoints", "Remove All Breakpoints"), null,
             () => _breakpoints.Clear(), when: () => _breakpoints.Files.Count > 0);
 
+        Command("debug.configure", L.T("command.debug.configure", "Edit Debug Configurations (.ide/launch.json)"), null,
+            () => _ = EditDebugConfigurationsAsync(), when: () => _languages.Debuggers.Count > 0);
         Command("debug.restart", L.T("command.debug.restart", "Restart Debugging"), "Ctrl+Shift+F5", () => _ = RestartDebuggingAsync(),
             when: () => IsDebugging);
         Command("view.debug", L.T("command.view.debug", "Show the Debug Panel"), "Ctrl+Shift+D", () => EnsureDebugPanel()?.Show(),
@@ -343,6 +350,12 @@ public partial class MainWindow
             return; // starting or running: F5 again does nothing, as in VS Code
         }
 
+        if (_debugTarget is { } configuration)
+        {
+            await StartDebuggingAsync(null, configuration, noDebug: false);
+            return;
+        }
+
         if (_runTarget is not null || !CanDebug(_active?.FilePath))
         {
             await StartRunAsync();
@@ -352,7 +365,15 @@ public partial class MainWindow
         await StartDebuggingAsync(_active!.FilePath!);
     }
 
-    private async Task StartDebuggingAsync(string file)
+    private Task StartDebuggingAsync(string file) => StartDebuggingAsync(file, null, noDebug: false);
+
+    /// <summary>
+    /// Starts a session for <paramref name="file"/> (its language's debugger, the debugger's first "launch"
+    /// configuration) or for the configuration of .ide/launch.json named <paramref name="launchName"/> (read anew,
+    /// so edits count). <paramref name="noDebug"/>: Ctrl+F5 on a configuration — the debugger runs the program
+    /// without stopping anywhere.
+    /// </summary>
+    private async Task StartDebuggingAsync(string? file, string? launchName, bool noDebug)
     {
         // Debugging runs the project's code: only in a trusted folder (S3), as a run does.
         if (TrustTarget() is { } folder && !_settings.IsTrusted(folder))
@@ -365,8 +386,55 @@ public partial class MainWindow
             }
         }
 
-        var debugger = _languages.DebuggerFor(_languages.LanguageIdFor(file))!;
-        foreach (var tool in debugger.Tools)
+        DebuggerContribution debugger;
+        JsonObject configuration;
+        string name;
+        if (launchName is not null)
+        {
+            LaunchConfiguration? launch;
+            try
+            {
+                launch = _tree.RootPath is { } root
+                    ? LaunchFile.Load(root).FirstOrDefault(c => string.Equals(c.Name, launchName, StringComparison.OrdinalIgnoreCase))
+                    : null;
+            }
+            catch (RunException ex)
+            {
+                StatusText.Text = L.T("debug.notStarted", "Debugging not started: {0}", ex.Message);
+                return;
+            }
+
+            if (launch is null)
+            {
+                StatusText.Text = L.T("debug.notStarted.noConfiguration", "Debugging not started: .ide/launch.json has no configuration “{0}”", launchName);
+                return;
+            }
+
+            if (_languages.DebuggerOfType(launch.Type) is not { } found)
+            {
+                StatusText.Text = L.T("debug.notStarted.noDebugger", "Debugging not started: no enabled plugin debugs “{0}” — the type of “{1}”", launch.Type, launch.Name);
+                return;
+            }
+
+            debugger = found;
+            configuration = (JsonObject)launch.Body.DeepClone();
+            name = launch.Name;
+        }
+        else
+        {
+            debugger = _languages.DebuggerFor(_languages.LanguageIdFor(file!))!;
+            configuration = debugger.FileConfiguration() ?? new JsonObject { ["request"] = "launch", ["program"] = "${file}" };
+            name = Path.GetFileName(file!);
+        }
+
+        if (noDebug)
+        {
+            configuration["noDebug"] = true;
+        }
+
+        // Attaching to a program that carries its adapter (debugpy "--listen"): connect to it, nothing to install or start.
+        var address = debugger.ConnectOnAttach ? DebugLaunch.AttachAddress(configuration) : null;
+        foreach (var tool in address is null ? debugger.Tools : [])
         {
             if (await ((IIdeHost)this).EnsureToolAsync(tool, L.T("debug.toolReason", "Debugging needs {0}", tool)) is null)
             {
@@ -380,16 +448,26 @@ public partial class MainWindow
         DebugSession? session = null;
         try
         {
-            var context = new RunContext(file, _tree.RootPath);
-            var configuration = DebugLaunch.Expand(debugger.FileConfiguration() ?? new JsonObject { ["request"] = "launch", ["program"] = "${file}" }, context);
+            var context = new RunContext(file ?? _active?.FilePath, _tree.RootPath);
+            configuration = DebugLaunch.Expand(configuration, context);
             var request = DebugLaunch.RequestOf(configuration);
-            var command = DebugLaunch.AdapterCommand(debugger, id => ((IIdeHost)this).FindTool(id));
+            DapConnection connection;
+            if (address is { } target)
+            {
+                StatusText.Text = L.T("debug.connecting", "Debugging: connecting to {0}:{1}…", target.Host, target.Port);
+                connection = await DapConnection.ConnectAsync(target.Host, target.Port, TimeSpan.FromSeconds(10));
+            }
+            else
+            {
+                var command = DebugLaunch.AdapterCommand(debugger, id => ((IIdeHost)this).FindTool(id));
 
-            // The adapter runs in the IDE's folder, never the project's (S9: a program named without a path
-            // must not be picked up from the project).
-            var connection = DapConnection.Start(command.Program, command.Arguments, AppContext.BaseDirectory, command.Environment);
+                // The adapter runs in the IDE's folder, never the project's (S9: a program named without a path
+                // must not be picked up from the project).
+                connection = DapConnection.Start(command.Program, command.Arguments, AppContext.BaseDirectory, command.Environment);
+            }
+
             var client = new DapClient(connection) { RunInTerminal = RunInDebugTerminalAsync };
-            session = new DebugSession(client, _breakpoints, Path.GetFileName(file));
+            session = new DebugSession(client, _breakpoints, name);
             session.Changed += () => Dispatcher.UIThread.Post(() => OnDebugChanged(session));
             session.Output += e => Dispatcher.UIThread.Post(() => OnDebugOutput(e));
             session.Problem += text => Dispatcher.UIThread.Post(() => StatusText.Text = text);
@@ -398,7 +476,7 @@ public partial class MainWindow
             _debugPanel?.Show(session);
             UpdateRunButton();
             StatusText.Text = L.T("debug.starting", "Debugging: starting {0} ({1})…", session.Name, debugger.DisplayName);
-            _debugFile = file;
+            _debugStart = (file, launchName, noDebug);
             _debugType = debugger.Type;
             await session.StartAsync(debugger.Type, request, configuration, TimeSpan.FromSeconds(Math.Max(5, debugger.StartTimeout)),
                 _settings.ExceptionFilters.TryGetValue(debugger.Type, out var filters) ? filters : null);
@@ -485,10 +563,12 @@ public partial class MainWindow
     /// <summary>Ctrl+Shift+F5: the session ends and the same file is debugged again.</summary>
     private async Task RestartDebuggingAsync()
     {
-        if (_debug is not { } session || _debugFile is not { } file)
+        if (_debug is not { } session)
         {
             return;
         }
+
+        var (file, launchName, noDebug) = _debugStart;
 
         await session.DisposeAsync(); // stops it and lets the adapter go
         if (_debugTerminal is { } terminal)
@@ -497,7 +577,27 @@ public partial class MainWindow
             _debugTerminal = null;
         }
 
-        await StartDebuggingAsync(file);
+        await StartDebuggingAsync(file, launchName, noDebug);
+    }
+
+    /// <summary>Opens .ide/launch.json of the project, creating it from the enabled debuggers' starting configurations first.</summary>
+    private async Task EditDebugConfigurationsAsync()
+    {
+        if (_tree.RootPath is not { } root)
+        {
+            StatusText.Text = L.T("debug.configurations.noFolder", "Debug configurations live in the project folder: open a folder (Ctrl+O)");
+            return;
+        }
+
+        var path = LaunchFile.PathOf(root);
+        if (!File.Exists(path))
+        {
+            Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+            var language = _active?.FilePath is { } current ? _languages.LanguageIdFor(current) : null;
+            await File.WriteAllTextAsync(path, LaunchFile.Template(_languages.Debuggers, language), new System.Text.UTF8Encoding(false));
+        }
+
+        await OpenFileAsync(path, activate: true);
     }
 
     private void StopRunOrDebug()

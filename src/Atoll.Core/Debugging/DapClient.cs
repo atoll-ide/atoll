@@ -116,6 +116,14 @@ public sealed class DapClient : IDisposable
                 await start; // the launch failed: its error
             }
 
+            // "noDebug": the adapter may just run the program and answer, without "initialized" (debugpy does):
+            // there is nothing to configure then.
+            if (first == start && configuration["noDebug"] is JsonValue flag && flag.TryGetValue<bool>(out var noDebug) && noDebug
+                && !_initialized.Task.IsCompleted)
+            {
+                return;
+            }
+
             if (!_initialized.Task.IsCompleted)
             {
                 // The launch succeeded first, or nothing yet: "initialized" may still come.
