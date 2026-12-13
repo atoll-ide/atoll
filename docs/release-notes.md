@@ -4,14 +4,23 @@ A preview of Atoll IDE: a fast, light IDE for Windows in the "islands" style. A 
 
 ## Install
 
-- **Installer (recommended):** `Atoll-0.3.0-Setup-x64.exe` (`-arm64` for ARM laptops). For you only — no administrator rights — or for all users. Options: a desktop shortcut, "Open in Atoll" in the Explorer context menu for files and folders, Atoll in "Open with" for code files, and the `atoll` command in terminals (`atoll .` opens the current folder).
-- **Portable:** `Atoll-0.3.0-win-x64.zip` — unpack anywhere and run `Atoll.exe`.
+- **Installer (recommended):** `Atoll-0.4.0-Setup-x64.exe` (`-arm64` for ARM laptops). For you only — no administrator rights — or for all users. Options: a desktop shortcut, "Open in Atoll" in the Explorer context menu for files and folders, Atoll in "Open with" for code files, and the `atoll` command in terminals (`atoll .` opens the current folder).
+- **Portable:** `Atoll-0.4.0-win-x64.zip` — unpack anywhere and run `Atoll.exe`.
 
 .NET is inside; nothing else is needed. Windows SmartScreen may warn about an unrecognized app (the build is not signed yet): "More info" → "Run anyway". Check downloads against `SHA256SUMS.txt` if you like. On Windows 11 the Explorer items are under "Show more options" (Shift+right click).
 
 On the first start, "What do you work on?" offers plugin bundles (web, PHP/WordPress, C#, C/C++, Python, Unity, Unreal) — pick yours, or skip and enable plugins later in Settings → Plugins.
 
 **Language:** English by default. Russian: Settings → Plugins → install "Russian Language Pack", then Settings → Appearance → Language → Русский, restart. On a Russian Windows the IDE offers the pack by itself.
+
+## New in 0.4.0
+
+- Files changed on disk by someone else — Claude Code or another agent in a terminal, a script, another editor — show up in their tabs by themselves: a tab without unsaved edits takes the new text (Ctrl+Z brings the previous one back), a tab with unsaved edits asks whether to load the file or keep yours. A later save no longer overwrites what was written meanwhile.
+- Claude Code in a terminal tab: "New Conversation", "Continue the Last Conversation" or "Choose a Conversation…" (the agent menu and the command palette); your MCP servers from "⋯ → MCP Servers" go to Claude Code too.
+- Other AI agents from the ACP registry: agent menu → "Other Agents (ACP Registry)…" — Gemini CLI, GitHub Copilot, Grok, Qwen Code, OpenCode, goose and more, each with its maker, license and the models it works with (OpenCode, Cline and Qwen Code also work with OpenRouter and local models through Ollama or LM Studio). An agent is installed into the IDE's folder after you see what is downloaded: an npm package at the registry's version, or an archive checked against the registry's SHA-256.
+- WordPress plugin (in the catalog and in the "PHP and WordPress" bundle): in a WordPress site, theme or plugin folder — hints for WordPress functions, classes and hooks, `wp-` snippets, a check against the WordPress Coding Standards on open and save with "Fix the File" (phpcbf), WP-CLI commands, and the Hooks tab with every action and filter of the folder. PHP_CodeSniffer and WP-CLI run only in a trusted folder.
+- Fixed: updating a plugin whose code is loaded started a second copy of it (two agent panels); now the update waits for a restart.
+- Plugins for this version: WordPress 1.0.0 and Russian Language Pack 1.4.0 need Atoll 0.4.0; AI Agents 0.5.0 and PHP 1.5.0 work in 0.3.0 too.
 
 ## New in 0.3.0
 
