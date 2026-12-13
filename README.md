@@ -1,38 +1,120 @@
+<div align="center">
+
+<img src="docs/atoll-icon.png" width="96" alt="Atoll icon">
+
 # Atoll IDE
 
-A fast, light IDE for Windows in the "islands" style inspired by JetBrains Fleet: panels are rounded islands with gaps between them, and the theme is tuned with sliders.
+**A fast, light IDE for Windows, built from islands.**
+A small core that starts in half a second, and only the plugins your work needs.
 
-Status: **preview**. What is done and what is left: [docs/ROADMAP.md](docs/ROADMAP.md).
+[![Release](https://img.shields.io/github/v/release/atoll-ide/atoll?include_prereleases&label=release)](https://github.com/atoll-ide/atoll/releases)
+[![Build and test](https://github.com/atoll-ide/atoll/actions/workflows/ci.yml/badge.svg)](https://github.com/atoll-ide/atoll/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+![Windows x64 | ARM64](https://img.shields.io/badge/Windows-x64%20%7C%20ARM64-informational)
 
-**Download:** [Releases](https://github.com/atoll-ide/atoll/releases) — the installer `Atoll-<version>-Setup-x64.exe` (or `-arm64`; "Open in Atoll" in Explorer, the `atoll` command) or a portable `.zip`. .NET is inside, nothing else to install. Plugins (languages, sync, AI agents, the Russian UI) come from the [plugin catalog](https://github.com/atoll-ide/plugins) inside the IDE.
+[**Download**](https://github.com/atoll-ide/atoll/releases) · [Plugin catalog](https://github.com/atoll-ide/plugins) · [Roadmap](docs/ROADMAP.md) · [Writing extensions](docs/extensions.md)
 
-## Goals
+</div>
 
-1. Design and easy customization of the look.
-2. Low load on the computer, fast start and fast file opening.
-3. The standard feature set of a full IDE.
+<picture>
+  <source media="(prefers-color-scheme: light)" srcset="docs/images/hero-light.png">
+  <img src="docs/images/hero-dark.png" alt="Atoll IDE: the file tree with Git status, a C# file with change marks and the minimap, and a terminal">
+</picture>
 
-## The idea
+> **Status: preview.** Atoll is young: expect rough edges. What is done and what is left: [docs/ROADMAP.md](docs/ROADMAP.md).
 
-A small, fast core — editor, files, search, command palette, themes, terminal — and everything specific comes as plugins: languages, Git, SFTP/FTPS sync, AI agents. You install only what your work needs; a disabled plugin is not loaded at all. Plugins are downloaded from the signed catalog [atoll-ide/plugins](https://github.com/atoll-ide/plugins).
+## Why Atoll
 
-- Languages through standards: LSP for code intelligence, TextMate grammars for highlighting; data from the VS Code ecosystem (themes, snippets, grammars) is read directly.
-- Extensions in any language as separate processes over JSON-RPC.
-- Server sync over SFTP/FTPS: only changed files, both ways, with a preview.
-- AI agents over ACP (Codex and others from the ACP registry), Claude Code in a terminal tab.
-- C/C++ with a free compiler (llvm-mingw) or MSVC without installing Visual Studio.
-- WordPress: hints for its functions and hooks, the WordPress Coding Standards with fixes, WP-CLI, every hook of the folder in one tab.
+- **Islands.** Panels are rounded islands with gaps between them, in the spirit of JetBrains Fleet. Calm by default, yours in a minute.
+- **Fast and small.** The window opens in about half a second; a file opens in milliseconds; a 50 MB file scrolls smoothly.
+- **Only what you need.** Languages, Git, server sync and AI agents are plugins. A disabled plugin is not loaded at all: no memory, no startup time.
+- **Built on standards.** LSP for code intelligence, TextMate grammars for highlighting, themes, snippets and grammars from the VS Code ecosystem read as they are.
+- **Nothing installed behind your back.** Every download says what it is and how big it is, and is checked against its SHA-256. A folder you have not trusted runs nothing of its own.
 
-How the project is built: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md). Writing extensions: [docs/extensions.md](docs/extensions.md). Security: [docs/SECURITY.md](docs/SECURITY.md).
+## Make it yours
+
+<img src="docs/images/appearance.png" alt="Appearance settings: dark and light themes, sliders for background hue, accent hue, saturation and contrast, with the WCAG contrast grade">
+
+Pick a theme, then move a few sliders: background hue, accent, saturation, contrast, corner radius, gaps between islands, density. The whole palette is derived in OKLCH, so every hue looks balanced, and the text contrast is graded against WCAG as you go.
+
+<table>
+  <tr>
+    <td width="33%"><img src="docs/images/hero-dark.png" alt="Dark theme"></td>
+    <td width="33%"><img src="docs/images/hero-light.png" alt="Light theme"></td>
+    <td width="33%"><img src="docs/images/theme-custom.png" alt="A custom warm theme made with the sliders"></td>
+  </tr>
+  <tr>
+    <td align="center">Dark</td>
+    <td align="center">Light</td>
+    <td align="center">Your own, from the sliders</td>
+  </tr>
+</table>
+
+VS Code themes can be imported too.
+
+## Fast by design
+
+| | |
+|---|---|
+| Window open | **≈ 0.5 s** (release build) |
+| Memory without a project | **≈ 140 MB** with software rendering; GPU rendering adds the graphics driver's own memory |
+| Opening a file | **a few milliseconds**; a 50 MB file opens and scrolls; files over 10 MB skip highlighting |
+| Plugins you do not use | **0 MB, 0 ms**: they are not loaded |
+
+Language servers and other heavy tools run as separate processes, start when they are needed and stop when idle.
+
+## Choose what you work on
+
+<img src="docs/images/bundles.png" alt="The first-run screen: bundles for Web, PHP and WordPress, C# and .NET, C and C++, Python, Unity and Unreal Engine, each with its download size">
+
+On first start, pick bundles: Web, PHP and WordPress, C# and .NET, C and C++, Python, Unity, Unreal. Each one says what it brings and how much it downloads. Plugins come from a [signed catalog](https://github.com/atoll-ide/plugins) on GitHub; programs a language needs (Node.js, PHP, Python, a C++ compiler) go into the IDE's own folder and leave the system alone.
+
+## Git, built in
+
+<img src="docs/images/git-history.png" alt="Git: the changes list and the history with the branch graph, tags and the files of a commit">
+
+Changes and staging, commit, branches, pull and push, stash, cherry-pick, blame, the history with a branch graph, branch comparison, merges and rebases with conflicts — with a clear bar that says what is going on and what to do next.
+
+## Find anything
+
+<table>
+  <tr>
+    <td width="50%"><img src="docs/images/command-palette.png" alt="The command palette filtered by 'git', with shortcuts"></td>
+    <td width="50%"><img src="docs/images/search.png" alt="Search across the project with matches grouped by file"></td>
+  </tr>
+  <tr>
+    <td align="center"><kbd>Ctrl</kbd>+<kbd>P</kbd>: files, and commands after <code>&gt;</code></td>
+    <td align="center">Search and replace across the project, with regular expressions</td>
+  </tr>
+</table>
+
+## And more
+
+- **Languages:** C#, C/C++, Python, TypeScript/JavaScript, PHP, HTML/CSS, JSON, YAML, TOML, XML, Markdown, PowerShell, shaders — highlighting, completion, hints, go to definition, errors.
+- **Run with ▶ / F5:** files and project configurations (`.ide/run.json`, CMake, solutions); C/C++ with a free compiler (llvm-mingw) or MSVC without installing Visual Studio.
+- **Terminal:** PowerShell, cmd, Git Bash, WSL, with completion of commands, paths and branch names.
+- **AI agents:** Codex in the chat panel through the Agent Client Protocol, other agents from the ACP registry, Claude Code in a terminal tab. Every edit an agent makes can be reviewed and rolled back.
+- **WordPress:** hints for WordPress functions and hooks, the WordPress Coding Standards with fixes, WP-CLI, every hook of the folder in one tab.
+- **Server sync over SFTP/FTPS:** only changed files, both ways, with a preview before anything is sent or deleted.
+- **Editor:** multiple cursors, folding, minimap, breadcrumbs, split view, snippets, encodings and line endings, Markdown preview, CSV as a table, images.
+- **Never lose your work:** unsaved edits are backed up and come back after a crash.
+- **Extensions** in any language, as separate processes over JSON-RPC: [docs/extensions.md](docs/extensions.md).
+- **English by default**, other UI languages as plugins (Russian is available).
+
+## Download
+
+[Releases](https://github.com/atoll-ide/atoll/releases): the installer `Atoll-<version>-Setup-x64.exe` (or `-arm64`; adds "Open in Atoll" to Explorer and the `atoll` command) or a portable `.zip`. .NET is inside, nothing else to install. SHA-256 sums are on the release page.
 
 ## Building
 
-C# + Avalonia, .NET 10.
+C# + [Avalonia](https://avaloniaui.net), .NET 10.
 
 - Run: `dotnet run --project src/Atoll.App -c Release` (a development build with all plugins).
 - Tests: `dotnet test Atoll.slnx`.
 - The user build (core + Git + Markdown preview, everything else from the catalog; .NET inside, ReadyToRun): `dotnet publish src/Atoll.App -c Release -p:IdeUserBuild=true -o <folder>`.
 - A release (x64 and ARM64 `.zip` + `SHA256SUMS.txt`): `powershell -ExecutionPolicy Bypass -File tools/release.ps1` (`-Publish` creates the GitHub release).
+
+How the project is built: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md). Security model and findings: [docs/SECURITY.md](docs/SECURITY.md).
 
 ## License
 
