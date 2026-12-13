@@ -73,6 +73,9 @@ public sealed class DebugSession : IAsyncDisposable
     /// <summary>The frame the IDE shows: the top frame with a file, unless the user picked another.</summary>
     public DapStackFrame? CurrentFrame { get; private set; }
 
+    /// <summary>The exception filters set (ids from the adapter's capabilities): where the program stops on exceptions.</summary>
+    public IReadOnlyList<string> ExceptionFilters { get; private set; } = Array.Empty<string>();
+
     /// <summary>The program's exit code, once it exited.</summary>
     public int? ExitCode { get; private set; }
 
@@ -106,8 +109,12 @@ public sealed class DebugSession : IAsyncDisposable
                 await SendBreakpointsAsync(file, cancellationToken);
             }
 
-            var filters = exceptionFilters ?? _client.Capabilities.ExceptionBreakpointFilters.Where(f => f.Default).Select(f => f.Filter).ToList();
-            if (filters.Count > 0 || _client.Capabilities.ExceptionBreakpointFilters.Count > 0)
+            // Saved filters the adapter does not know any more are dropped.
+            var known = _client.Capabilities.ExceptionBreakpointFilters;
+            var filters = exceptionFilters?.Where(f => known.Any(k => k.Filter == f)).ToList()
+                          ?? known.Where(f => f.Default).Select(f => f.Filter).ToList();
+            ExceptionFilters = filters;
+            if (filters.Count > 0 || known.Count > 0)
             {
                 await _client.SetExceptionBreakpointsAsync(filters, cancellationToken);
             }
@@ -125,6 +132,16 @@ public sealed class DebugSession : IAsyncDisposable
         }
 
         Changed?.Invoke();
+    }
+
+    /// <summary>Changes where the program stops on exceptions; during a session it applies at once.</summary>
+    public async Task SetExceptionFiltersAsync(IReadOnlyList<string> filters)
+    {
+        ExceptionFilters = filters;
+        if (_configured && State != DebugState.Ended)
+        {
+            await Report(() => _client.SetExceptionBreakpointsAsync(filters));
+        }
     }
 
     public Task ContinueAsync() => StepAsync(t => _client.ContinueAsync(t));

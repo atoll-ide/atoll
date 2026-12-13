@@ -297,3 +297,38 @@ public sealed class DebugSessionTests : IAsyncDisposable
         Assert.False(_adapter.Received.Single(r => r.Command == "disconnect").Arguments.GetProperty("terminateDebuggee").GetBoolean());
     }
 }
+
+public class DebugHoverTests
+{
+    [Theory]
+    [InlineData("    s += x", 9, "x")]
+    [InlineData("    s += x", 4, "s")]
+    [InlineData("print(self.items[0])", 12, "self.items")]
+    [InlineData("print(self.items[0])", 7, "self")]
+    [InlineData("echo $post->ID;", 13, "$post->ID")]
+    [InlineData("echo $post->ID;", 7, "$post")]
+    [InlineData("std::cout << value;", 14, "value")]
+    [InlineData("auto n = Foo::count;", 15, "Foo::count")]
+    public void The_name_under_the_pointer_with_the_members_before_it(string line, int column, string expected)
+    {
+        Assert.Equal(expected, DebugHover.ExpressionAt(line, column)?.Expression);
+    }
+
+    [Theory]
+    [InlineData("    s += x", 6)] // an operator
+    [InlineData("    s += 42", 9)] // a number
+    [InlineData("for x in items:", 1)] // a keyword
+    [InlineData("x", 5)] // past the end
+    public void Nothing_to_evaluate(string line, int column)
+    {
+        Assert.Null(DebugHover.ExpressionAt(line, column));
+    }
+
+    [Fact]
+    public void A_call_after_the_name_is_not_taken()
+    {
+        var hover = DebugHover.ExpressionAt("result = total(numbers)", 11)!.Value;
+        Assert.Equal("total", hover.Expression);
+        Assert.Equal((9, 14), (hover.Start, hover.End));
+    }
+}

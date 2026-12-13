@@ -231,6 +231,9 @@ public sealed class AppSettings
     /// <summary>Breakpoints by full file path (lines are 1-based).</summary>
     public Dictionary<string, List<Debugging.Breakpoint>> Breakpoints { get; set; } = new(StringComparer.OrdinalIgnoreCase);
 
+    /// <summary>Exception filters chosen per debugger type ("debugpy" → ["raised", "uncaught"]); absent: the debugger's defaults.</summary>
+    public Dictionary<string, List<string>> ExceptionFilters { get; set; } = new(StringComparer.OrdinalIgnoreCase);
+
     /// <summary>Expressions of the Debug panel's Watch section.</summary>
     public List<string> WatchExpressions { get; set; } = new();
 

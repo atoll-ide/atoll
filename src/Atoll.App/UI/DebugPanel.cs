@@ -29,6 +29,8 @@ public sealed class DebugPanel : DockPanel
     private readonly Action<string, int> _open;
     private readonly List<string> _watches;
     private readonly Action _watchesChanged;
+    private readonly Action<IReadOnlyList<string>> _setExceptionFilters;
+    private readonly StackPanel _exceptionRows = new();
 
     private readonly TextBlock _state = new() { Margin = new Thickness(12, 2, 12, 6), TextWrapping = TextWrapping.Wrap };
     private readonly StackPanel _variables = new();
@@ -46,8 +48,10 @@ public sealed class DebugPanel : DockPanel
     private DebugSession? _session;
     private int _version;
 
-    public DebugPanel(BreakpointStore breakpoints, Action<string, int> open, List<string> watches, Action watchesChanged)
+    public DebugPanel(BreakpointStore breakpoints, Action<string, int> open, List<string> watches, Action watchesChanged,
+        Action<IReadOnlyList<string>> setExceptionFilters)
     {
+        _setExceptionFilters = setExceptionFilters;
         _breakpoints = breakpoints;
         _open = open;
         _watches = watches;
@@ -94,7 +98,10 @@ public sealed class DebugPanel : DockPanel
         sections.Children.Add(Section(L.T("debugPanel.variables", "Variables"), _variables, null));
         sections.Children.Add(Section(L.T("debugPanel.watch", "Watch"), watch, null));
         sections.Children.Add(Section(L.T("debugPanel.callStack", "Call Stack"), _frames, null));
-        sections.Children.Add(Section(L.T("debugPanel.breakpoints", "Breakpoints"), _breakpointRows, removeAll));
+        var breakpointsAndExceptions = new StackPanel();
+        breakpointsAndExceptions.Children.Add(_exceptionRows);
+        breakpointsAndExceptions.Children.Add(_breakpointRows);
+        sections.Children.Add(Section(L.T("debugPanel.breakpoints", "Breakpoints"), breakpointsAndExceptions, removeAll));
         Children.Add(new ScrollViewer { Content = sections, Padding = new Thickness(0, 0, 0, 8) });
 
         breakpoints.Changed += _ => Avalonia.Threading.Dispatcher.UIThread.Post(ShowBreakpoints);
@@ -114,6 +121,7 @@ public sealed class DebugPanel : DockPanel
         _variables.Children.Clear();
         _frames.Children.Clear();
 
+        ShowExceptionFilters(session);
         var state = session?.State ?? DebugState.Ended;
         _state.Text = state switch
         {
@@ -487,6 +495,46 @@ public sealed class DebugPanel : DockPanel
     }
 
     // ---------- Breakpoints ----------
+
+    /// <summary>
+    /// The debugger's exception switches ("Raised Exceptions", "Uncaught Exceptions"), above the breakpoints;
+    /// known only during a session (the debugger names them).
+    /// </summary>
+    private void ShowExceptionFilters(DebugSession? session)
+    {
+        _exceptionRows.Children.Clear();
+        if (session is null || session.State == DebugState.Ended)
+        {
+            return;
+        }
+
+        foreach (var filter in session.Client.Capabilities.ExceptionBreakpointFilters)
+        {
+            var check = new CheckBox
+            {
+                Content = filter.Label.Length > 0 ? filter.Label : filter.Filter,
+                IsChecked = session.ExceptionFilters.Contains(filter.Filter),
+                MinHeight = 0,
+                Margin = new Thickness(14, 0, 8, 0),
+            };
+            if (filter.Description is { Length: > 0 } description)
+            {
+                ToolTip.SetTip(check, description);
+            }
+
+            check.IsCheckedChanged += (_, _) =>
+            {
+                var filters = session.ExceptionFilters.Where(f => f != filter.Filter).ToList();
+                if (check.IsChecked == true)
+                {
+                    filters.Add(filter.Filter);
+                }
+
+                _setExceptionFilters(filters);
+            };
+            _exceptionRows.Children.Add(check);
+        }
+    }
 
     private void ShowBreakpoints()
     {

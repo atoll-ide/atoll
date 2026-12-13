@@ -37,6 +37,8 @@ public partial class MainWindow
     private TerminalSession? _debugTerminal;
     private StackPanel? _debugBar;
     private DebugPanel? _debugPanel;
+    private string? _debugFile;
+    private string? _debugType;
     private ISidePanel? _debugSlot;
     private Button? _continueButton;
 
@@ -67,11 +69,55 @@ public partial class MainWindow
         Command("debug.removeAllBreakpoints", L.T("command.debug.removeAllBreakpoints", "Remove All Breakpoints"), null,
             () => _breakpoints.Clear(), when: () => _breakpoints.Files.Count > 0);
 
+        Command("debug.restart", L.T("command.debug.restart", "Restart Debugging"), "Ctrl+Shift+F5", () => _ = RestartDebuggingAsync(),
+            when: () => IsDebugging);
         Command("view.debug", L.T("command.view.debug", "Show the Debug Panel"), "Ctrl+Shift+D", () => EnsureDebugPanel()?.Show(),
             when: () => _languages.Debuggers.Count > 0);
 
         BuildDebugBar();
         EnsureDebugPanel();
+        _editorService.AddFirstHoverProvider(new DebugHoverProvider(this));
+    }
+
+    /// <summary>
+    /// During a pause the mouse on a name shows its value in the current frame (evaluated in the "hover"
+    /// context, only names and member chains: <see cref="DebugHover"/>); otherwise it says nothing and the
+    /// language server's hover shows.
+    /// </summary>
+    private sealed class DebugHoverProvider(MainWindow owner) : IHoverProvider
+    {
+        public async Task<EditorHover?> GetHoverAsync(IEditorDocument document, int offset, System.Threading.CancellationToken cancellationToken)
+        {
+            if (owner._debug is not { State: DebugState.Stopped } session || owner._active?.Document is not { } text
+                || !string.Equals(owner._active.FilePath, document.FilePath, StringComparison.OrdinalIgnoreCase)
+                || offset < 0 || offset >= text.TextLength)
+            {
+                return null;
+            }
+
+            var line = text.GetLineByOffset(offset);
+            if (DebugHover.ExpressionAt(text.GetText(line), offset - line.Offset) is not { } target)
+            {
+                return null;
+            }
+
+            try
+            {
+                var result = await session.Client.EvaluateAsync(target.Expression, session.CurrentFrame?.Id, "hover", cancellationToken);
+                if (cancellationToken.IsCancellationRequested || result.Result.Length == 0)
+                {
+                    return null;
+                }
+
+                var type = result.Type is { Length: > 0 } t ? $"*{t}*\n\n" : "";
+                var value = result.Result.Length > 2000 ? result.Result[..2000] + "…" : result.Result;
+                return new EditorHover($"{type}```\n{target.Expression} = {value}\n```", line.Offset + target.Start, line.Offset + target.End);
+            }
+            catch (DapException)
+            {
+                return null; // not a value here (a keyword the list misses, a name out of scope): the usual hover
+            }
+        }
     }
 
     /// <summary>
@@ -91,7 +137,7 @@ public partial class MainWindow
                 CreateContent = () =>
                 {
                     _debugPanel = new DebugPanel(_breakpoints, (file, line) => _ = ((IIdeHost)this).OpenFileAtAsync(file, line - 1, 0),
-                        _settings.WatchExpressions, () => SettingsStore.Save(_settings))
+                        _settings.WatchExpressions, () => SettingsStore.Save(_settings), SetExceptionFilters)
                     {
                         CodeFont = Editor.FontFamily,
                     };
@@ -165,12 +211,17 @@ public partial class MainWindow
             remove.Click += (_, _) => _breakpoints.Remove(path, line);
             menu.Items.Add(toggle);
             menu.Items.Add(remove);
+            menu.Items.Add(new Separator());
+            menu.Items.Add(BreakpointTextItem(path, line, breakpoint, log: false));
+            menu.Items.Add(BreakpointTextItem(path, line, breakpoint, log: true));
         }
         else
         {
             var add = new MenuItem { Header = L.T("debug.breakpoint.add", "Add Breakpoint"), InputGesture = new Avalonia.Input.KeyGesture(Avalonia.Input.Key.F9) };
             add.Click += (_, _) => OnBreakpointClicked(line, _breakpoints.Toggle(path, line));
             menu.Items.Add(add);
+            menu.Items.Add(BreakpointTextItem(path, line, null, log: false));
+            menu.Items.Add(BreakpointTextItem(path, line, null, log: true));
         }
 
         if (_breakpoints.Files.Count > 0)
@@ -184,6 +235,53 @@ public partial class MainWindow
         menu.PlacementTarget = margin;
         menu.Placement = PlacementMode.Pointer;
         menu.Open(margin);
+    }
+
+    /// <summary>
+    /// "Condition…" (stop only when an expression is true) or "Log Message…" (print instead of stopping, {expr}
+    /// in braces is evaluated): asks for the text; an empty one removes it, and with nothing left of a breakpoint
+    /// set this way the plain breakpoint stays.
+    /// </summary>
+    private MenuItem BreakpointTextItem(string path, int line, Breakpoint? breakpoint, bool log)
+    {
+        var header = (log, breakpoint is null) switch
+        {
+            (false, true) => L.T("debug.breakpoint.addConditional", "Add Conditional Breakpoint…"),
+            (false, false) => L.T("debug.breakpoint.editCondition", "Edit Condition…"),
+            (true, true) => L.T("debug.breakpoint.addLogpoint", "Add Logpoint…"),
+            (true, false) => L.T("debug.breakpoint.editLogMessage", "Edit Log Message…"),
+        };
+        var item = new MenuItem { Header = header };
+        item.Click += async (_, _) =>
+        {
+            var current = log ? breakpoint?.LogMessage : breakpoint?.Condition;
+            var text = await new InputDialog(
+                log ? L.T("debug.logpoint.title", "Logpoint") : L.T("debug.condition.title", "Breakpoint Condition"),
+                log ? L.T("debug.logpoint.prompt", "Message to print on line {0} instead of stopping; expressions in braces are evaluated, e.g. x = {{x}}:", line)
+                    : L.T("debug.condition.prompt", "Stop on line {0} only when this expression is true:", line),
+                current ?? "") { AllowEmpty = true }.ShowDialog<string?>(this);
+            if (text is null)
+            {
+                return; // cancelled
+            }
+
+            var updated = breakpoint?.Copy() ?? new Breakpoint { Line = line };
+            if (log)
+            {
+                updated.LogMessage = text.Trim().Length > 0 ? text.Trim() : null;
+            }
+            else
+            {
+                updated.Condition = text.Trim().Length > 0 ? text.Trim() : null;
+            }
+
+            _breakpoints.Set(path, updated);
+            if (_debug?.Client.Capabilities is { } capabilities && ((log && !capabilities.SupportsLogPoints) || (!log && !capabilities.SupportsConditionalBreakpoints)))
+            {
+                StatusText.Text = L.T("debug.breakpoint.unsupported", "This debugger does not support it: the breakpoint stops every time");
+            }
+        };
+        return item;
     }
 
     /// <summary>
@@ -294,7 +392,11 @@ public partial class MainWindow
             _debugPanel?.Show(session);
             UpdateRunButton();
             StatusText.Text = L.T("debug.starting", "Debugging: starting {0} ({1})…", session.Name, debugger.DisplayName);
-            await session.StartAsync(debugger.Type, request, configuration, TimeSpan.FromSeconds(Math.Max(5, debugger.StartTimeout)));
+            _debugFile = file;
+            _debugType = debugger.Type;
+            await session.StartAsync(debugger.Type, request, configuration, TimeSpan.FromSeconds(Math.Max(5, debugger.StartTimeout)),
+                _settings.ExceptionFilters.TryGetValue(debugger.Type, out var filters) ? filters : null);
+            _debugPanel?.Show(session); // the exception filters are known now
         }
         catch (Exception ex) when (ex is DapException or RunException or System.ComponentModel.Win32Exception or IOException or TimeoutException)
         {
@@ -360,6 +462,36 @@ public partial class MainWindow
             ? L.T("debug.terminal.stopped", "Stopped")
             : L.T("debug.terminal.exited", "Finished with code {0}", exitCode));
         session.Title = (exitCode == 0 ? "✓ " : "■ ") + session.Profile.Name[DebugTitlePrefix.Length..];
+    }
+
+    /// <summary>The panel's exception switches: remembered for this debugger, applied to the running session.</summary>
+    private void SetExceptionFilters(IReadOnlyList<string> filters)
+    {
+        if (_debugType is { } type)
+        {
+            _settings.ExceptionFilters[type] = filters.ToList();
+            SettingsStore.Save(_settings);
+        }
+
+        _ = _debug?.SetExceptionFiltersAsync(filters);
+    }
+
+    /// <summary>Ctrl+Shift+F5: the session ends and the same file is debugged again.</summary>
+    private async Task RestartDebuggingAsync()
+    {
+        if (_debug is not { } session || _debugFile is not { } file)
+        {
+            return;
+        }
+
+        await session.DisposeAsync(); // stops it and lets the adapter go
+        if (_debugTerminal is { } terminal)
+        {
+            CloseTerminal(terminal);
+            _debugTerminal = null;
+        }
+
+        await StartDebuggingAsync(file);
     }
 
     private void StopRunOrDebug()

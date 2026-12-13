@@ -44,6 +44,13 @@ public sealed class EditorService : IEditorService
 
     public IDisposable AddHoverProvider(IHoverProvider provider) => Add(_hoverProviders, provider);
 
+    /// <summary>A hover provider asked before the plugins' ones (the debugger's values during a pause).</summary>
+    public IDisposable AddFirstHoverProvider(IHoverProvider provider)
+    {
+        _hoverProviders.Insert(0, provider);
+        return new ActionDisposable(() => _hoverProviders.Remove(provider));
+    }
+
     public IDisposable AddSignatureHelpProvider(ISignatureHelpProvider provider) => Add(_signatureProviders, provider);
 
     public IDisposable AddDefinitionProvider(IDefinitionProvider provider) => Add(_definitionProviders, provider);
