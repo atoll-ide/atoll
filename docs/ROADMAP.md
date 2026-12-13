@@ -33,7 +33,7 @@ Stages 1–6 of the plan are done (editor and languages, Git, terminal, SFTP/FTP
 - [ ] WooCommerce, ACF and other stubs; a local site with a database.
 
 ### Debugging, Unity, Unreal
-- [ ] Debugging through DAP (a shared client + plugins: netcoredbg, lldb-dap, debugpy, Xdebug). Open question: whether it is needed in the first version.
+- [ ] Debugging through DAP: the shared client and its UI are part of the language engine, each language plugin declares its debugger (debugpy first, then netcoredbg, lldb-dap, Xdebug, js-debug). In progress: the DAP client is done.
 - [ ] Unity and Unreal as separate plugins.
 
 ## Missing before "comfortable to use"
@@ -55,7 +55,7 @@ Stages 1–6 of the plan are done (editor and languages, Git, terminal, SFTP/FTP
 - [ ] tree-sitter (faster highlighting and structure than TextMate) — postponed, decide whether it is needed.
 - [x] A "Problems" panel with the errors and warnings of the open files.
 - [x] Git: stash, cherry-pick, branch comparison.
-- [ ] Git: rebase with conflicts.
+- [x] Git: merge and rebase with conflicts.
 - [x] Drag and drop of files from Explorer into the editor.
 
 ### P2 — so that others can develop it

@@ -253,7 +253,7 @@ public sealed class RpcConnection : IDisposable
 
     /// <summary>
     /// With the IDE_LSP_LOG environment variable set to a file path, every message to and from the
-    /// language servers and extensions is appended there: for finding out why one does not answer as expected.
+    /// language servers, extensions, agents and debug adapters is appended there: for finding out why one does not answer as expected.
     /// </summary>
     private static readonly string? LogPath = Environment.GetEnvironmentVariable("IDE_LSP_LOG") is { Length: > 0 } path ? path : null;
 
@@ -261,7 +261,7 @@ public sealed class RpcConnection : IDisposable
 
     private static bool _logHeaderWritten;
 
-    private static void Log(string direction, ReadOnlySpan<byte> json)
+    internal static void Log(string direction, ReadOnlySpan<byte> json)
     {
         if (LogPath is null)
         {
@@ -275,7 +275,7 @@ public sealed class RpcConnection : IDisposable
             if (!_logHeaderWritten)
             {
                 _logHeaderWritten = true;
-                text = $"# {DateTime.Now:yyyy-MM-dd HH:mm} IDE_LSP_LOG: all traffic with language servers, extensions and agents — " +
+                text = $"# {DateTime.Now:yyyy-MM-dd HH:mm} IDE_LSP_LOG: all traffic with language servers, extensions, agents and debug adapters — " +
                        $"it contains the text of your files. Do not publish it, and delete it when it is no longer needed.{Environment.NewLine}" + text;
             }
 
