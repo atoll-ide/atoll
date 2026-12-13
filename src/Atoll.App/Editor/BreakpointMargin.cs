@@ -1,5 +1,6 @@
 using System;
 using Avalonia;
+using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Media;
 using AvaloniaEdit.Editing;
@@ -24,11 +25,15 @@ public sealed class BreakpointMargin : AbstractMargin
     private bool _active;
     private int? _executionLine;
 
-    public IBrush BreakpointBrush { get; set; } = new SolidColorBrush(Color.Parse("#E51400"));
-    public IBrush DisabledBrush { get; set; } = new SolidColorBrush(Color.Parse("#848484"));
-    public IBrush HoverBrush { get; set; } = new SolidColorBrush(Color.FromArgb(0x66, 0xE5, 0x14, 0x00));
-    public IBrush ExecutionBrush { get; set; } = new SolidColorBrush(Color.Parse("#FFCC00"));
+    public IBrush BreakpointBrush { get; set; } = new SolidColorBrush(Color.Parse("#E5534B"));
+    public IBrush DisabledBrush { get; set; } = new SolidColorBrush(Color.Parse("#6E7281"));
+    public IBrush HoverBrush { get; set; } = new SolidColorBrush(Color.FromArgb(0x59, 0xE5, 0x53, 0x4B));
     public IBrush GlyphBrush { get; set; } = Brushes.White;
+
+    /// <summary>The theme's accent (where the program stopped) and the editor's background (to cut the pointer out of a dot).</summary>
+    private IBrush Accent => this.TryFindResource("Ide.Accent", ActualThemeVariant, out var r) && r is IBrush b ? b : Brushes.CornflowerBlue;
+
+    private IBrush Background => this.TryFindResource("Ide.IslandBg", ActualThemeVariant, out var r) && r is IBrush b ? b : Brushes.Black;
 
     /// <summary>A breakpoint was set or removed by a click: the window says so in the status bar.</summary>
     public event Action<int, bool>? Toggled;
@@ -146,29 +151,28 @@ public sealed class BreakpointMargin : AbstractMargin
         context.DrawEllipse(fill, null, center, Radius, Radius);
         if (breakpoint.HasCondition)
         {
-            // A condition: "=" inside the dot.
-            var pen = new Pen(GlyphBrush, 1.2);
-            context.DrawLine(pen, new Point(center.X - 2, center.Y - 1.3), new Point(center.X + 2, center.Y - 1.3));
-            context.DrawLine(pen, new Point(center.X - 2, center.Y + 1.3), new Point(center.X + 2, center.Y + 1.3));
+            // A condition: a light core in the dot (it stops only sometimes); the condition is in the panel and the menu.
+            context.DrawEllipse(GlyphBrush, null, center, 1.6, 1.6);
         }
     }
 
+    /// <summary>
+    /// Where the program stopped: a small pointer in the theme's accent, the colour of the line's band; on a
+    /// breakpoint it sits over the dot with an outline of the editor's background, so both stay readable.
+    /// </summary>
     private void DrawArrow(DrawingContext context, double middle)
     {
-        var arrow = new StreamGeometry();
-        using (var g = arrow.Open())
+        var x = MarginWidth / 2 + 1;
+        var pointer = new StreamGeometry();
+        using (var g = pointer.Open())
         {
-            g.BeginFigure(new Point(2, middle - 3), true);
-            g.LineTo(new Point(8, middle - 3));
-            g.LineTo(new Point(8, middle - 6.5));
-            g.LineTo(new Point(14.5, middle));
-            g.LineTo(new Point(8, middle + 6.5));
-            g.LineTo(new Point(8, middle + 3));
-            g.LineTo(new Point(2, middle + 3));
+            g.BeginFigure(new Point(x - 4, middle - 5), true);
+            g.LineTo(new Point(x + 5, middle));
+            g.LineTo(new Point(x - 4, middle + 5));
             g.EndFigure(true);
         }
 
-        context.DrawGeometry(ExecutionBrush, new Pen(Brushes.Black, 0.6), arrow);
+        context.DrawGeometry(Accent, new Pen(Background, 1.5, lineJoin: PenLineJoin.Round), pointer);
     }
 
     private int? LineAt(Point position)
@@ -234,8 +238,9 @@ public sealed class ExecutionLineRenderer : IBackgroundRenderer
     /// <summary>True for the top frame (where the program is), false for a frame picked lower in the call stack.</summary>
     public bool IsTopFrame { get; set; } = true;
 
-    public Color TopColor { get; set; } = Color.FromArgb(0x40, 0xFF, 0xCC, 0x00);
-    public Color FrameColor { get; set; } = Color.FromArgb(0x30, 0x4E, 0xC9, 0xB0);
+    /// <summary>How strongly the theme's accent tints the line: where the program is, and a frame picked lower in the stack.</summary>
+    private const byte TopAlpha = 0x38;
+    private const byte FrameAlpha = 0x18;
 
     public KnownLayer Layer => KnownLayer.Background;
 
@@ -252,8 +257,15 @@ public sealed class ExecutionLineRenderer : IBackgroundRenderer
             return;
         }
 
-        var brush = new SolidColorBrush(IsTopFrame ? TopColor : FrameColor);
+        var accent = textView.TryFindResource("Ide.Accent", textView.ActualThemeVariant, out var r) && r is ISolidColorBrush b ? b.Color : Colors.CornflowerBlue;
         var top = visualLine.VisualTop - textView.ScrollOffset.Y;
-        drawingContext.FillRectangle(brush, new Rect(0, top, textView.Bounds.Width + textView.ScrollOffset.X, visualLine.Height));
+        var width = textView.Bounds.Width + textView.ScrollOffset.X;
+        drawingContext.FillRectangle(new SolidColorBrush(Color.FromArgb(IsTopFrame ? TopAlpha : FrameAlpha, accent.R, accent.G, accent.B)), new Rect(0, top, width, visualLine.Height));
+        if (!IsTopFrame)
+        {
+            // A frame up the stack: only an outline, so it does not look like where the program is.
+            drawingContext.DrawRectangle(null, new Pen(new SolidColorBrush(Color.FromArgb(0x66, accent.R, accent.G, accent.B)), 1),
+                new Rect(0.5, top + 0.5, width - 1, visualLine.Height - 1));
+        }
     }
 }
