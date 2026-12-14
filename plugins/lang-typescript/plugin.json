@@ -18,7 +18,7 @@
         "languages": [ "javascript", "typescript" ],
         "server": true,
         "command": "${node}",
-        "args": [ "${toolDir:js-debug}/js-debug/src/dapDebugServer.js", "${port}", "127.0.0.1" ],
+        "args": [ "${toolDir:js-debug}/src/dapDebugServer.js", "${port}", "127.0.0.1" ],
         "tools": [ "js-debug" ],
         "initialConfigurations": [
           {
@@ -45,7 +45,7 @@
         "id": "js-debug",
         "name": "js-debug",
         "version": "1.151.0",
-        "executable": "js-debug/src/dapDebugServer.js",
+        "executable": "src/dapDebugServer.js",
         "license": "MIT (github.com/microsoft/vscode-js-debug)",
         "notice": "The JavaScript debugger of VS Code as a standalone server, open source (MIT), for the Debug Adapter Protocol. It runs on the IDE's Node.js and goes into the IDE's folder; nothing is installed into the system.",
         "downloads": {

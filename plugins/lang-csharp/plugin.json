@@ -59,7 +59,7 @@
         "type": "coreclr",
         "label": "C# (netcoredbg)",
         "languages": [ "csharp" ],
-        "command": "${toolDir:netcoredbg}/netcoredbg/netcoredbg.exe",
+        "command": "${toolDir:netcoredbg}/netcoredbg.exe",
         "args": [ "--interpreter=vscode" ],
         "tools": [ "netcoredbg", "dotnet" ],
         "prepare": [
@@ -85,7 +85,7 @@
         "id": "netcoredbg",
         "name": "netcoredbg",
         "version": "3.2.0-1092",
-        "executable": "netcoredbg/netcoredbg.exe",
+        "executable": "netcoredbg.exe",
         "license": "MIT (github.com/Samsung/netcoredbg)",
         "notice": "The .NET debugger by Samsung, open source (MIT), for the Debug Adapter Protocol. It goes into the IDE's folder; nothing is installed into the system.",
         "downloads": {

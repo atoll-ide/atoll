@@ -147,7 +147,7 @@ public class LanguagePackTests
         Assert.Equal("integratedTerminal", (string?)configuration["console"]);
 
         var tool = registry.Tools.Single(t => t.Id == "js-debug");
-        Assert.Equal("js-debug/src/dapDebugServer.js", tool.Executable);
+        Assert.Equal("src/dapDebugServer.js", tool.Executable); // the archive's one top folder is not kept
         Assert.All(tool.Downloads.Values, d => Assert.Matches("^[0-9a-f]{64}$", d.Sha256));
     }
 
@@ -192,7 +192,7 @@ public class LanguagePackTests
         Assert.True(DebugPrepare.IsNeeded(debugger.FileConfiguration()!));
 
         var tool = registry.Tools.Single(t => t.Id == "netcoredbg");
-        Assert.Equal("netcoredbg/netcoredbg.exe", tool.Executable);
+        Assert.Equal("netcoredbg.exe", tool.Executable); // the archive's one top folder is not kept
         Assert.Matches("^[0-9a-f]{64}$", tool.Downloads["win-x64"].Sha256);
     }
 
