@@ -134,6 +134,32 @@ public class DebugLaunchTests
     }
 
     [Fact]
+    public void An_adapter_on_node_is_known_by_its_command_or_arguments()
+    {
+        Assert.True(DebugLaunch.RunsOnNode(new DebuggerContribution { Command = "${node}", Args = { "a.js" } }));
+        Assert.True(DebugLaunch.RunsOnNode(new DebuggerContribution { Command = "cmd", Args = { "/c", "${node}" } }));
+        Assert.False(DebugLaunch.RunsOnNode(new DebuggerContribution { Command = "${toolDir:netcoredbg}/netcoredbg.exe" }));
+    }
+
+    [Fact]
+    public void A_program_is_found_in_the_folders_of_path()
+    {
+        var dir = Path.Combine(Path.GetTempPath(), $"atoll-path-{Guid.NewGuid():N}");
+        Directory.CreateDirectory(dir);
+        try
+        {
+            File.WriteAllText(Path.Combine(dir, "node.exe"), "x");
+            var path = string.Join(Path.PathSeparator, "", "\"broken\0\"", Path.Combine(dir, "missing"), dir);
+            Assert.Equal(Path.Combine(dir, "node.exe"), DebugLaunch.FindOnPath("node.exe", path));
+            Assert.Null(DebugLaunch.FindOnPath("node.exe", Path.Combine(dir, "missing")));
+        }
+        finally
+        {
+            Directory.Delete(dir, recursive: true);
+        }
+    }
+
+    [Fact]
     public void Placeholders_the_ide_does_not_know_are_left_for_the_adapter_in_a_debug_configuration_only()
     {
         var configuration = new JsonObject { ["program"] = "${file}", ["env"] = new JsonObject { ["XDEBUG_CONFIG"] = "client_port=${port}" } };
@@ -177,6 +203,17 @@ public class DebugLaunchTests
         Assert.Equal("this PHP has no Xdebug", await DebugCheck.FirstFailureAsync([found, missing], configuration, Path.GetTempPath()));
         Assert.Contains("this PHP has no Xdebug", await DebugCheck.FirstFailureAsync(
             [new DebugCheck { Command = "no-such-php-here", Expect = "Xdebug", Message = "this PHP has no Xdebug" }], configuration, Path.GetTempPath()));
+        Assert.Contains("no program", await DebugCheck.FirstFailureAsync(
+            [new DebugCheck { Command = "${config:runtimeExecutable}", Expect = "Xdebug", Message = "no program" }], configuration, Path.GetTempPath()));
+    }
+
+    [Fact]
+    public async Task A_check_runs_with_the_variables_of_the_configuration()
+    {
+        var check = new DebugCheck { Command = "cmd", Args = ["/c", "echo", "%ATOLL_CHECK_MODULE%"], Expect = "Xdebug", Message = "no" };
+        var configuration = new JsonObject { ["program"] = "a.php", ["env"] = new JsonObject { ["ATOLL_CHECK_MODULE"] = "Xdebug" } };
+
+        Assert.Null(await DebugCheck.FirstFailureAsync([check], configuration, Path.GetTempPath()));
     }
 
     [Fact]

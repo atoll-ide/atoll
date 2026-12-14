@@ -15,6 +15,32 @@ public sealed record DebugAdapterCommand(string Program, IReadOnlyList<string> A
 /// <summary>Prepares a debugging session: the launch configuration with its placeholders filled in, and the adapter's command.</summary>
 public static class DebugLaunch
 {
+    /// <summary>Whether the adapter runs on ${node} (the IDE's Node.js, else the one on PATH).</summary>
+    public static bool RunsOnNode(DebuggerContribution debugger) =>
+        debugger.Command.Contains("${node}", StringComparison.Ordinal) || debugger.Args.Any(a => a.Contains("${node}", StringComparison.Ordinal));
+
+    /// <summary>The full path of a program in a folder of PATH, or null.</summary>
+    public static string? FindOnPath(string fileName, string? path = null)
+    {
+        foreach (var folder in (path ?? Environment.GetEnvironmentVariable("PATH") ?? "").Split(Path.PathSeparator, StringSplitOptions.RemoveEmptyEntries))
+        {
+            try
+            {
+                var candidate = Path.Combine(folder.Trim().Trim('"'), fileName);
+                if (File.Exists(candidate))
+                {
+                    return candidate;
+                }
+            }
+            catch (ArgumentException)
+            {
+                // a broken entry of PATH
+            }
+        }
+
+        return null;
+    }
+
     /// <summary>
     /// The address of an "attach" configuration: "connect": { "host", "port" } or "host" and "port" at the top
     /// (the older form); the host defaults to localhost. Null without a port, or for "launch".
