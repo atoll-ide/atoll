@@ -158,7 +158,7 @@ internal sealed class FakeAdapter : IDisposable
                     }
 
                     await EventAsync("stopped", StopReason == "exception"
-                        ? new { reason = "exception", threadId = 1, allThreadsStopped = true, hitBreakpointIds = Array.Empty<int>(), description = "Paused on exception" }
+                        ? new { reason = "exception", threadId = 1, allThreadsStopped = true, hitBreakpointIds = Array.Empty<int>(), description = (string?)"Paused on exception" }
                         : new { reason = "breakpoint", threadId = 1, allThreadsStopped = true, hitBreakpointIds = new[] { 1 }, description = (string?)null });
                 }
 

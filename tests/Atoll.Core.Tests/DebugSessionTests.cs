@@ -39,6 +39,49 @@ public class BreakpointStoreTests
     }
 
     [Fact]
+    public void Deleting_a_whole_line_keeps_the_breakpoint_of_the_line_that_moves_up_into_it()
+    {
+        var store = new BreakpointStore();
+        store.Toggle(File, 5);
+        store.Set(File, new Breakpoint { Line = 6, Condition = "x > 1" });
+
+        store.ShiftLines(File, line: 5, atLineStart: true, removedBreaks: 1, addedBreaks: 0); // line 5 deleted from its start
+
+        Assert.Equal("x > 1", store.For(File).Single(b => b.Line == 5).Condition);
+    }
+
+    [Fact]
+    public void Replacing_the_whole_text_with_as_many_lines_moves_no_breakpoint()
+    {
+        var store = new BreakpointStore();
+        foreach (var line in new[] { 2, 4, 5 })
+        {
+            store.Toggle(File, line);
+        }
+
+        // Replace All over the whole file: "a" became "b" on lines 1 and 5.
+        store.ReplaceLines(File, 1, ["a = 1", "x", "y", "z", "a()"], ["b = 1", "x", "y", "z", "b()"]);
+
+        Assert.Equal(new[] { 2, 4, 5 }, store.For(File).Select(b => b.Line));
+    }
+
+    [Fact]
+    public void A_reload_that_adds_lines_keeps_each_breakpoint_on_its_text()
+    {
+        var store = new BreakpointStore();
+        foreach (var line in new[] { 11, 13, 15 })
+        {
+            store.Toggle(File, line);
+        }
+
+        // Lines 10…15 became 10…17: a line added after 11 and one after 13, line 10 changed.
+        store.ReplaceLines(File, 10, ["v1", "first()", "x", "second()", "y", "third()"],
+            ["v2", "first()", "new", "x", "second()", "new", "y", "third()"]);
+
+        Assert.Equal(new[] { 11, 14, 17 }, store.For(File).Select(b => b.Line));
+    }
+
+    [Fact]
     public void Enter_at_the_start_of_a_line_pushes_its_breakpoint_down_but_enter_at_its_end_does_not()
     {
         var store = new BreakpointStore();

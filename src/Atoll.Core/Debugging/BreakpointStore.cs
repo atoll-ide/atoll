@@ -183,6 +183,115 @@ public sealed class BreakpointStore
     }
 
     /// <summary>
+    /// Keeps breakpoints on their code when one change replaces several lines with several others — a file reloaded
+    /// from disk (one change from the first difference to the last), "Replace All" on an open file (the whole text):
+    /// <paramref name="oldLines"/> were lines <paramref name="firstLine"/>… before it, <paramref name="newLines"/> are
+    /// after it. Lines the same at the start and the end of the block keep their breakpoints; in the part that
+    /// differs a breakpoint follows its line's text when it is still there, and with as many lines as before it stays
+    /// on its line, so a replacement that adds no lines moves nothing.
+    /// </summary>
+    public void ReplaceLines(string path, int firstLine, IReadOnlyList<string> oldLines, IReadOnlyList<string> newLines)
+    {
+        if (oldLines.Count == 0 || newLines.Count == 0)
+        {
+            return;
+        }
+
+        bool changed;
+        lock (_gate)
+        {
+            if (!_byFile.TryGetValue(Key(path), out var list) || list.Count == 0)
+            {
+                return;
+            }
+
+            int o = oldLines.Count, n = newLines.Count, delta = n - o;
+            var head = 0;
+            while (head < o && head < n && oldLines[head] == newLines[head])
+            {
+                head++;
+            }
+
+            var tail = 0;
+            while (tail < o - head && tail < n - head && oldLines[o - 1 - tail] == newLines[n - 1 - tail])
+            {
+                tail++;
+            }
+
+            var before = list.Select(b => b.Line).ToList();
+            var next = head; // in the differing part, a line's text is looked for after the last one found
+            int? lastOld = null, lastNew = null;
+            foreach (var breakpoint in list) // sorted by line
+            {
+                var i = breakpoint.Line - firstLine;
+                if (i < 0)
+                {
+                    continue; // above the change
+                }
+
+                if (i >= o)
+                {
+                    breakpoint.Line += delta; // below it
+                    continue;
+                }
+
+                int j;
+                if (i < head)
+                {
+                    j = i;
+                }
+                else if (i >= o - tail)
+                {
+                    j = i + delta;
+                }
+                else if (o == n)
+                {
+                    j = i; // as many lines as before: each stays on its line
+                }
+                else
+                {
+                    var found = -1;
+                    for (var k = next; k < n - tail; k++)
+                    {
+                        if (newLines[k] == oldLines[i])
+                        {
+                            found = k;
+                            break;
+                        }
+                    }
+
+                    if (found >= 0)
+                    {
+                        j = found;
+                        next = found + 1;
+                    }
+                    else
+                    {
+                        // Its text is gone: as far below the last line found as it was, inside the differing part.
+                        j = lastOld is { } lo && lastNew is { } ln ? ln + (i - lo) : head + (i - head);
+                        j = Math.Clamp(j, head, Math.Max(head, n - tail - 1));
+                    }
+
+                    lastOld = i;
+                    lastNew = j;
+                }
+
+                breakpoint.Line = firstLine + Math.Clamp(j, 0, n - 1);
+            }
+
+            var seen = new HashSet<int>();
+            list.RemoveAll(b => !seen.Add(b.Line));
+            list.Sort((a, b) => a.Line.CompareTo(b.Line));
+            changed = !before.SequenceEqual(list.Select(b => b.Line));
+        }
+
+        if (changed)
+        {
+            Changed?.Invoke(Key(path));
+        }
+    }
+
+    /// <summary>
     /// Keeps breakpoints on their code when the text changes. An edit starting on <paramref name="line"/>
     /// removed <paramref name="removedBreaks"/> line breaks and added <paramref name="addedBreaks"/>.
     /// Lines below it move by the difference; lines the edit joined into <paramref name="line"/> end there
@@ -206,6 +315,7 @@ public sealed class BreakpointStore
 
             var delta = addedBreaks - removedBreaks;
             var before = list.Select(b => b.Line).ToList();
+            Breakpoint? survivor = null;
             foreach (var breakpoint in list)
             {
                 if (breakpoint.Line > line + removedBreaks)
@@ -214,6 +324,11 @@ public sealed class BreakpointStore
                 }
                 else if (breakpoint.Line > line)
                 {
+                    if (atLineStart && breakpoint.Line == line + removedBreaks)
+                    {
+                        survivor = breakpoint; // whole lines deleted from the start of the edit's line: this line's code moved up into it
+                    }
+
                     breakpoint.Line = line + (atLineStart && removedBreaks == 0 ? addedBreaks : 0); // inside: joined into the edit's line
                 }
                 else if (breakpoint.Line == line && atLineStart && removedBreaks == 0)
@@ -222,7 +337,13 @@ public sealed class BreakpointStore
                 }
             }
 
-            // Two on one line after a join: the first stays.
+            // Two on one line after a join: the first stays — unless the edit's line itself was deleted, then the one
+            // of the code that is there now.
+            if (survivor is not null)
+            {
+                list.RemoveAll(b => !ReferenceEquals(b, survivor) && b.Line == survivor.Line);
+            }
+
             var seen = new HashSet<int>();
             list.RemoveAll(b => !seen.Add(b.Line));
             list.Sort((a, b) => a.Line.CompareTo(b.Line));
