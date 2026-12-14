@@ -462,7 +462,8 @@ public partial class MainWindow
                 StatusText.Text = L.T("debug.preparing", "Debugging: building {0}…", name);
                 try
                 {
-                    var prepared = await DebugPrepare.RunAsync(debugger.Prepare, context, _tree.RootPath ?? AppContext.BaseDirectory,
+                    var languageId = context.File is { } source ? _languages.LanguageIdFor(source) : null;
+                    var prepared = await DebugPrepare.RunAsync(debugger, languageId, context, _tree.RootPath ?? AppContext.BaseDirectory,
                         line => Dispatcher.UIThread.Post(() => _debugPanel?.AppendOutput(line + "\n", "stdout")));
                     context = context with { Prepared = prepared };
                 }
@@ -491,7 +492,7 @@ public partial class MainWindow
             }
 
             var client = new DapClient(connection) { RunInTerminal = RunInDebugTerminalAsync };
-            session = new DebugSession(client, _breakpoints, name);
+            session = new DebugSession(client, _breakpoints, name) { HiddenExceptionFilters = debugger.HiddenExceptionFilters };
             session.Changed += () => Dispatcher.UIThread.Post(() => OnDebugChanged(session));
             session.Output += e => Dispatcher.UIThread.Post(() => OnDebugOutput(e));
             session.Problem += text => Dispatcher.UIThread.Post(() => StatusText.Text = text);

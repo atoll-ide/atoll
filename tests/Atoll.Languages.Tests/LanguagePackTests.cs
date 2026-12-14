@@ -127,6 +127,29 @@ public class LanguagePackTests
     }
 
     [Fact]
+    public void LangCpp_Debugs_with_lldb_dap_of_the_free_compiler_after_compiling_the_file()
+    {
+        var folder = Path.Combine(RepoRoot(), "plugins", "lang-cpp");
+        var manifest = JsonSerializer.Deserialize<PluginManifest>(File.ReadAllText(Path.Combine(folder, "plugin.json")), ManifestOptions)!;
+        var registry = new LanguageRegistry(new[] { new LanguagePack(manifest.Id, folder, manifest.Contributes!) });
+
+        var debugger = registry.DebuggerFor("cpp");
+        Assert.NotNull(debugger);
+        Assert.Same(debugger, registry.DebuggerFor("c"));
+        Assert.Equal("lldb-dap", debugger.Type); // as in the lldb-dap extension's launch.json
+        Assert.Equal(["llvm-mingw"], debugger.Tools); // lldb-dap comes with the compiler: nothing else to download
+        Assert.StartsWith("${toolDir:llvm-mingw}/bin/lldb-dap", debugger.Command);
+        Assert.Equal("clang++", debugger.Prepare.Single(s => s.AppliesTo("cpp")).Command);
+        Assert.Equal("clang", debugger.Prepare.Single(s => s.AppliesTo("c")).Command);
+        Assert.All(debugger.Prepare, s => Assert.Contains("-g", s.Args));
+        Assert.EndsWith(".exe", debugger.PreparedProgram);
+        Assert.Equal(["objc_catch", "objc_throw"], debugger.HiddenExceptionFilters); // lldb-dap offers them, C/C++ has no use for them
+        var configuration = debugger.FileConfiguration()!;
+        Assert.True(DebugPrepare.IsNeeded(configuration));
+        Assert.Equal("integratedTerminal", (string?)configuration["console"]);
+    }
+
+    [Fact]
     public void LangCsharp_Debugs_with_netcoredbg_after_building_the_nearest_project()
     {
         var folder = Path.Combine(RepoRoot(), "plugins", "lang-csharp");

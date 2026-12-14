@@ -34,7 +34,7 @@ public sealed record RunPlan(string Name, IReadOnlyList<RunStep> Steps, IReadOnl
 public sealed record RunSetup(string Batch, IReadOnlyList<string> Arguments, string Title);
 
 /// <summary>A command of a runner or a configuration: program and arguments with placeholders.</summary>
-public sealed class RunCommand
+public class RunCommand
 {
     public string Command { get; set; } = "";
 

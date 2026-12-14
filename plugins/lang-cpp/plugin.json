@@ -1,8 +1,8 @@
 {
   "id": "lang-cpp",
   "name": "C/C++",
-  "description": "Hover hints, parameters, go to definition, completion and error checking — the clangd server (Apache 2.0 with the LLVM exception; a ready build from GitHub, installed into the plugin folder on the first C/C++ file, with your consent; with the free compiler its own clangd is used). Headers come from the default compiler. A project with a build needs compile_commands.json (for CMake the IDE turns it on by itself, and clangd also finds it in the build folder) or compile_flags.txt at the root. Snippets and typing rules. Built-in basic highlighting.",
-  "version": "1.5.0",
+  "description": "Hover hints, parameters, go to definition, completion and error checking — the clangd server (Apache 2.0 with the LLVM exception; a ready build from GitHub, installed into the plugin folder on the first C/C++ file, with your consent; with the free compiler its own clangd is used). Headers come from the default compiler. A project with a build needs compile_commands.json (for CMake the IDE turns it on by itself, and clangd also finds it in the build folder) or compile_flags.txt at the root. Debugging — lldb-dap from the free compiler (nothing extra to download): F5 builds the current file with clang/clang++ -g and stops on breakpoints; a CMake or other project — a configuration of type “lldb-dap” in .ide/launch.json with the program’s path. Snippets and typing rules. Built-in basic highlighting.",
+  "version": "1.6.0",
   "contributes": {
     "runners": [
       {
@@ -105,6 +105,31 @@
             "--log=error"
           ]
         }
+      }
+    ],
+    "debuggers": [
+      {
+        "type": "lldb-dap",
+        "label": "C/C++ (lldb-dap)",
+        "languages": [ "c", "cpp" ],
+        "command": "${toolDir:llvm-mingw}/bin/lldb-dap.exe",
+        "tools": [ "llvm-mingw" ],
+        "prepare": [
+          { "languages": [ "cpp" ], "command": "clang++", "args": [ "-std=c++20", "-g", "-O0", "-Wall", "-fmessage-length=0", "${file}", "-o", "${fileDirname}\\${fileBasenameNoExtension}.exe" ] },
+          { "languages": [ "c" ], "command": "clang", "args": [ "-std=c17", "-g", "-O0", "-Wall", "-fmessage-length=0", "${file}", "-o", "${fileDirname}\\${fileBasenameNoExtension}.exe" ] }
+        ],
+        "hiddenExceptionFilters": [ "objc_catch", "objc_throw" ],
+        "preparedProgram": "${fileDirname}\\${fileBasenameNoExtension}.exe",
+        "initialConfigurations": [
+          {
+            "name": "C/C++: Current File",
+            "type": "lldb-dap",
+            "request": "launch",
+            "program": "${prepared}",
+            "cwd": "${fileDirname}",
+            "console": "integratedTerminal"
+          }
+        ]
       }
     ],
     "tools": [
