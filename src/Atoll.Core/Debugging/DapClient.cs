@@ -218,6 +218,10 @@ public sealed class DapClient : IDisposable
         CancellationToken cancellationToken = default) =>
         DapJson.Read<DapEvaluateResult>(await Connection.RequestAsync("evaluate", new { expression, frameId, context }, cancellationToken));
 
+    /// <summary>The exception <paramref name="threadId"/> stopped on (only when the adapter supports "exceptionInfo").</summary>
+    public async Task<DapExceptionInfo> ExceptionInfoAsync(int threadId, CancellationToken cancellationToken = default) =>
+        DapJson.Read<DapExceptionInfo>(await Connection.RequestAsync("exceptionInfo", new { threadId }, cancellationToken));
+
     /// <summary>Changes a variable's value; the new value as the adapter shows it.</summary>
     public async Task<DapVariable> SetVariableAsync(int variablesReference, string name, string value,
         CancellationToken cancellationToken = default)

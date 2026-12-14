@@ -1,3 +1,4 @@
+using System.Linq;
 using Atoll.Core.Languages;
 
 namespace Atoll.Core.Localization;
@@ -20,6 +21,8 @@ public static class ManifestTexts
     public static string ToolName(string plugin, string tool) => $"plugin.{plugin}.tool.{tool}.name";
 
     public static string DebugCheckMessage(string plugin, string debugger, string check) => $"plugin.{plugin}.debugger.{debugger}.check.{check}.message";
+
+    public static string DebugFilterLabel(string plugin, string debugger, string filter) => $"plugin.{plugin}.debugger.{debugger}.exceptionFilter.{filter}";
 
     public static string BundleName(string id) => $"bundle.{id}.name";
 
@@ -59,6 +62,11 @@ public static class ManifestTexts
             foreach (var check in debugger.Checks)
             {
                 check.Message = Text(catalog, DebugCheckMessage(pluginId, debugger.Type, check.Id), check.Message);
+            }
+
+            foreach (var filter in debugger.ExceptionFilterLabels.Keys.ToList())
+            {
+                debugger.ExceptionFilterLabels[filter] = Text(catalog, DebugFilterLabel(pluginId, debugger.Type, filter), debugger.ExceptionFilterLabels[filter]);
             }
         }
 

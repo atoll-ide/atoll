@@ -75,6 +75,9 @@ public sealed class DebuggerContribution
     /// <summary>What the machine must have before the adapter starts (e.g. Xdebug in PHP): see <see cref="DebugCheck"/>.</summary>
     public List<DebugCheck> Checks { get; set; } = new();
 
+    /// <summary>Labels for the adapter's exception filters by id, where its own are bare ids (netcoredbg: "all").</summary>
+    public Dictionary<string, string> ExceptionFilterLabels { get; set; } = new(StringComparer.Ordinal);
+
     /// <summary>Exception filters of the adapter not to offer, e.g. lldb-dap's Objective-C ones for C/C++.</summary>
     public List<string> HiddenExceptionFilters { get; set; } = new();
 

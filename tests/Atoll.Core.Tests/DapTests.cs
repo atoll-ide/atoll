@@ -38,6 +38,9 @@ internal sealed class FakeAdapter : IDisposable
     /// <summary>Stop on a breakpoint right after "configurationDone" (false: a root that only starts children, as js-debug's).</summary>
     public bool StopAfterConfiguration { get; set; } = true;
 
+    /// <summary>Why it stops after "configurationDone" ("exception": "exceptionInfo" says what was thrown).</summary>
+    public string StopReason { get; set; } = "breakpoint";
+
     /// <summary>Close the streams on "launch": the adapter "crashes".</summary>
     public bool CrashOnLaunch { get; set; }
 
@@ -100,6 +103,7 @@ internal sealed class FakeAdapter : IDisposable
                     supportsConfigurationDoneRequest = true,
                     supportsConditionalBreakpoints = ConditionalBreakpoints,
                     supportsEvaluateForHovers = true,
+                    supportsExceptionInfoRequest = true,
                     exceptionBreakpointFilters = new object[]
                     {
                         new { filter = "raised", label = "Raised Exceptions", @default = false },
@@ -153,9 +157,18 @@ internal sealed class FakeAdapter : IDisposable
                         break;
                     }
 
-                    await EventAsync("stopped", new { reason = "breakpoint", threadId = 1, allThreadsStopped = true, hitBreakpointIds = new[] { 1 } });
+                    await EventAsync("stopped", StopReason == "exception"
+                        ? new { reason = "exception", threadId = 1, allThreadsStopped = true, hitBreakpointIds = Array.Empty<int>(), description = "Paused on exception" }
+                        : new { reason = "breakpoint", threadId = 1, allThreadsStopped = true, hitBreakpointIds = new[] { 1 }, description = (string?)null });
                 }
 
+                break;
+            case "exceptionInfo":
+                await RespondAsync(seq, command, new
+                {
+                    exceptionId = "Error", breakMode = "unhandled",
+                    description = "Error: cannot parse bad\n    at parse (app.js:3:11)",
+                });
                 break;
             case "threads":
                 await RespondAsync(seq, command, new { threads = new object[] { new { id = 1, name = "MainThread" }, new { id = "broken", name = 5 } } });

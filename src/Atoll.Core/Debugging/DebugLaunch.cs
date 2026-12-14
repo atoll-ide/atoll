@@ -19,6 +19,20 @@ public static class DebugLaunch
     public static bool RunsOnNode(DebuggerContribution debugger) =>
         debugger.Command.Contains("${node}", StringComparison.Ordinal) || debugger.Args.Any(a => a.Contains("${node}", StringComparison.Ordinal));
 
+    /// <summary>
+    /// Whether the debugger names the IDE's copy of <paramref name="toolId"/> (${toolDir:id}): then only that copy will
+    /// do. A tool it only runs by name (dotnet for the build) may be the one the machine has.
+    /// </summary>
+    public static bool NeedsToolFolder(DebuggerContribution debugger, string toolId)
+    {
+        var placeholder = "${toolDir:" + toolId + "}";
+        return new[] { debugger.Command, debugger.PreparedProgram }
+            .Concat(debugger.Args)
+            .Concat(debugger.Env.Values)
+            .Concat(debugger.Prepare.SelectMany(p => p.Args.Prepend(p.Command)))
+            .Any(text => text.Contains(placeholder, StringComparison.OrdinalIgnoreCase));
+    }
+
     /// <summary>The full path of a program in a folder of PATH, or null.</summary>
     public static string? FindOnPath(string fileName, string? path = null)
     {

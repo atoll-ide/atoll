@@ -196,6 +196,11 @@ internal static class UiTexts
                 {
                     keys[ManifestTexts.DebugCheckMessage(m.Id, d.Type, check.Id)] = check.Message;
                 }
+
+                foreach (var (filter, label) in d.ExceptionFilterLabels)
+                {
+                    keys[ManifestTexts.DebugFilterLabel(m.Id, d.Type, filter)] = label;
+                }
             }
 
             foreach (var r in c.Runners)

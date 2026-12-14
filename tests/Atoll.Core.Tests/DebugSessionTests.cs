@@ -93,6 +93,25 @@ public class BreakpointStoreTests
     }
 
     [Fact]
+    public void A_breakpoint_the_program_stopped_on_is_bound()
+    {
+        var store = new BreakpointStore();
+        store.Toggle(File, 4);
+        store.Toggle(File, 9);
+        store.ApplyAnswer(File, new[] { 4, 9 }, new[]
+        {
+            new DapBreakpoint { Id = 1, Verified = false, Message = "not bound yet" },
+            new DapBreakpoint { Id = 2, Verified = false },
+        });
+
+        store.MarkHit(new[] { 1 });
+
+        Assert.Equal(BreakpointState.Verified, store.At(File, 4)!.State);
+        Assert.Null(store.At(File, 4)!.Message);
+        Assert.Equal(BreakpointState.Unverified, store.At(File, 9)!.State);
+    }
+
+    [Fact]
     public void Saved_breakpoints_load_back_without_bad_lines_or_repeats()
     {
         var store = new BreakpointStore();
@@ -139,6 +158,21 @@ public class DebugLaunchTests
         Assert.True(DebugLaunch.RunsOnNode(new DebuggerContribution { Command = "${node}", Args = { "a.js" } }));
         Assert.True(DebugLaunch.RunsOnNode(new DebuggerContribution { Command = "cmd", Args = { "/c", "${node}" } }));
         Assert.False(DebugLaunch.RunsOnNode(new DebuggerContribution { Command = "${toolDir:netcoredbg}/netcoredbg.exe" }));
+    }
+
+    [Fact]
+    public void Only_a_tool_named_by_its_folder_must_be_the_ides_copy()
+    {
+        var debugger = new DebuggerContribution
+        {
+            Command = "${toolDir:netcoredbg}/netcoredbg.exe",
+            Tools = { "netcoredbg", "dotnet" },
+            Prepare = { new DebugPrepareStep { Command = "dotnet", Args = { "build" } } },
+        };
+
+        Assert.True(DebugLaunch.NeedsToolFolder(debugger, "netcoredbg"));
+        Assert.False(DebugLaunch.NeedsToolFolder(debugger, "dotnet"));
+        Assert.True(DebugLaunch.NeedsToolFolder(new DebuggerContribution { Env = { ["PYTHONPATH"] = "${toolDir:debugpy}" } }, "debugpy"));
     }
 
     [Fact]
@@ -343,6 +377,61 @@ public sealed class DebugSessionTests : IAsyncDisposable
         await done.Task.WaitAsync(Wait);
         _session.Changed -= Check;
     }
+
+    [Fact]
+    public void A_stop_inside_the_runtime_shows_the_first_frame_with_a_file()
+    {
+        var file = Path.GetTempFileName();
+        try
+        {
+            var runtime = new DapStackFrame { Name = "__cxa_throw", Source = new DapSource { Path = "throw.exe`__cxa_throw" }, Line = 1 };
+            var parse = new DapStackFrame { Name = "parse(int)", Source = new DapSource { Path = file }, Line = 6 };
+            Assert.Same(parse, DebugSession.FrameToShow([runtime, parse]));
+            Assert.Same(runtime, DebugSession.FrameToShow([new DapStackFrame { Name = "no source" }, runtime]));
+            Assert.Null(DebugSession.FrameToShow([]));
+        }
+        finally
+        {
+            System.IO.File.Delete(file);
+        }
+    }
+
+    [Fact]
+    public async Task Exception_filters_take_the_plugins_labels()
+    {
+        var (adapterIn, toAdapter) = TestPipe.Create();
+        var (clientIn, toClient) = TestPipe.Create();
+        using var adapter = new FakeAdapter(adapterIn, toClient);
+        await using var session = new DebugSession(new DapClient(new DapConnection(clientIn, toAdapter)), new BreakpointStore(), "app")
+        {
+            ExceptionFilterLabels = new Dictionary<string, string> { ["raised"] = "Every Raise" },
+        };
+
+        await session.StartAsync("fake", "launch", new JsonObject { ["program"] = File }, Wait).WaitAsync(Wait);
+
+        Assert.Equal(new[] { "Every Raise", "Uncaught Exceptions" }, session.OfferedExceptionFilters.Select(f => f.Label));
+        Assert.True(session.OfferedExceptionFilters.Single(f => f.Filter == "uncaught").Default);
+    }
+
+    [Fact]
+    public async Task A_stop_on_an_exception_asks_what_was_thrown()
+    {
+        _adapter.StopReason = "exception";
+
+        await _session.StartAsync("fake", "launch", new JsonObject { ["program"] = File }, Wait).WaitAsync(Wait);
+        await WaitForAsync(() => _session.State == DebugState.Stopped && _session.CurrentFrame is not null);
+
+        Assert.Equal("exception", _session.StopEvent?.Reason);
+        Assert.Equal("Error: cannot parse bad", _session.ExceptionText);
+    }
+
+    [Theory]
+    [InlineData("TypeError", "x is not a function\n at f", null, "TypeError: x is not a function")]
+    [InlineData("Error", "Error: boom", null, "Error: boom")]
+    [InlineData("", null, "message only", "message only")]
+    [InlineData("ValueError", null, null, "ValueError")]
+    public void An_exception_is_one_line_with_its_name(string id, string? description, string? message, string expected) =>
+        Assert.Equal(expected, new DapExceptionInfo { ExceptionId = id, Description = description, Details = new DapExceptionDetails { Message = message } }.Summary());
 
     [Fact]
     public async Task Start_sends_the_stored_breakpoints_and_default_exception_filters_then_stops_with_frames()

@@ -62,6 +62,8 @@
         "command": "${toolDir:netcoredbg}/netcoredbg.exe",
         "args": [ "--interpreter=vscode" ],
         "tools": [ "netcoredbg", "dotnet" ],
+        // netcoredbg names its exception filters by their ids.
+        "exceptionFilterLabels": { "all": "All Exceptions", "user-unhandled": "User-Unhandled Exceptions" },
         "prepare": [
           { "command": "dotnet", "args": [ "build", "${nearest:*.csproj}", "-nologo", "-v:q", "-clp:NoSummary" ] },
           { "command": "dotnet", "args": [ "build", "${nearest:*.csproj}", "-nologo", "-getProperty:TargetPath" ] }
