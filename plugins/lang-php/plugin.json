@@ -1,8 +1,8 @@
 {
   "id": "lang-php",
   "name": "PHP",
-  "description": "Hover hints, parameters, go to definition, completion and error checking — the Intelephense server (installed into the plugin folder on the first .php file, with your consent; the free part). Snippets and typing rules; outside <?php ?> the HTML rules apply. Highlighting — grammars from VS Code. If PHP or Composer is not on the computer, they can be downloaded into the IDE's folder (Settings → Tools): PHP 8.6 for Windows x64 and Composer 2.11, visible only to terminals and runs in the IDE.",
-  "version": "1.5.0",
+  "description": "Hover hints, parameters, go to definition, completion and error checking — the Intelephense server (installed into the plugin folder on the first .php file, with your consent; the free part). Snippets and typing rules; outside <?php ?> the HTML rules apply. Highlighting — grammars from VS Code. If PHP or Composer is not on the computer, they can be downloaded into the IDE's folder (Settings → Tools): PHP 8.6 for Windows x64 and Composer 2.11, visible only to terminals and runs in the IDE. Debugging — php-debug, the Xdebug adapter of VS Code (MIT, installed with your consent when you first press F5; runs on the IDE's Node.js); PHP itself needs the Xdebug extension: a script is debugged with a PHP that has it (set \"runtimeExecutable\" in .ide/launch.json), a site — with “PHP: Listen for Xdebug”.",
+  "version": "1.6.0",
   "contributes": {
     "runners": [
       { "language": "php", "name": "PHP", "command": "php", "args": [ "${file}" ] }
@@ -64,7 +64,68 @@
         "notice": "Intelephense is not an open-source project. Its license allows free use in any editor with LSP; hints, parameters, go to definition, completion and errors are free, while rename, “find implementations” and a few other features need a paid key (intelephense.com). An open-source alternative is Phpactor (needs PHP 8.1+); it can be added later."
       }
     ],
+    "debuggers": [
+      {
+        // php-debug talks DAP over stdio and listens for Xdebug, which runs inside PHP and connects to it.
+        "type": "php",
+        "label": "PHP (Xdebug)",
+        "languages": [ "php" ],
+        "command": "${node}",
+        "args": [ "${toolDir:php-debug}/extension/out/phpDebug.js" ],
+        "tools": [ "php-debug" ],
+        "checks": [
+          {
+            // Without Xdebug the script runs to the end and nothing ever stops: say so before starting.
+            "id": "xdebug",
+            "when": "program",
+            "command": "${config:runtimeExecutable:php}",
+            "args": [ "${config:runtimeArgs}", "-m" ],
+            "expect": "Xdebug",
+            "message": "this PHP has no Xdebug, so nothing would stop. Debug the script with a PHP that has it (XAMPP, Laragon, Local and most WordPress kits do): its path as \"runtimeExecutable\" in .ide/launch.json. For a site, use “PHP: Listen for Xdebug”."
+          }
+        ],
+        "initialConfigurations": [
+          {
+            "name": "PHP: Current Script",
+            "type": "php",
+            "request": "launch",
+            "program": "${file}",
+            "cwd": "${fileDirname}",
+            "port": 0,
+            "runtimeArgs": [ "-dxdebug.start_with_request=yes" ],
+            "env": { "XDEBUG_MODE": "debug,develop", "XDEBUG_CONFIG": "client_port=${port}" },
+            "console": "integratedTerminal"
+          },
+          {
+            "name": "PHP: Listen for Xdebug",
+            "type": "php",
+            "request": "launch",
+            "port": 9003
+          }
+        ]
+      }
+    ],
     "tools": [
+      {
+        "id": "php-debug",
+        "name": "php-debug",
+        "version": "1.40.2",
+        "executable": "extension/out/phpDebug.js",
+        "license": "MIT (github.com/xdebug/vscode-php-debug)",
+        "notice": "The Xdebug adapter of VS Code (the package of its extension), open source (MIT), for the Debug Adapter Protocol. It runs on the IDE's Node.js and goes into the IDE's folder; nothing is installed into the system. PHP itself needs the Xdebug extension.",
+        "downloads": {
+          "win-x64": {
+            "url": "https://github.com/xdebug/vscode-php-debug/releases/download/v1.40.2/php-debug-1.40.2.vsix",
+            "sha256": "17631993fe800083a2fc89a6782c8bf58a79603ad201ddff60d9b59ba2345d5f",
+            "size": 1797181
+          },
+          "win-arm64": {
+            "url": "https://github.com/xdebug/vscode-php-debug/releases/download/v1.40.2/php-debug-1.40.2.vsix",
+            "sha256": "17631993fe800083a2fc89a6782c8bf58a79603ad201ddff60d9b59ba2345d5f",
+            "size": 1797181
+          }
+        }
+      },
       {
         "id": "php",
         "name": "PHP",

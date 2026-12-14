@@ -152,6 +152,33 @@ public class LanguagePackTests
     }
 
     [Fact]
+    public void LangPhp_Debugs_with_php_debug_and_checks_for_xdebug_first()
+    {
+        var folder = Path.Combine(RepoRoot(), "plugins", "lang-php");
+        var manifest = JsonSerializer.Deserialize<PluginManifest>(File.ReadAllText(Path.Combine(folder, "plugin.json")), ManifestOptions)!;
+        var registry = new LanguageRegistry(new[] { new LanguagePack(manifest.Id, folder, manifest.Contributes!) });
+
+        var debugger = registry.DebuggerFor("php");
+        Assert.NotNull(debugger);
+        Assert.Equal("php", debugger.Type); // as in VS Code's launch.json
+        Assert.Equal("${node}", debugger.Command);
+        Assert.False(debugger.Server); // stdio
+        Assert.Equal(["php-debug"], debugger.Tools);
+
+        var configuration = debugger.FileConfiguration()!;
+        Assert.Equal(0, (int)configuration["port"]!); // the adapter picks a port and puts it into ${port}
+        Assert.Equal("client_port=${port}", (string?)configuration["env"]!["XDEBUG_CONFIG"]);
+        var check = Assert.Single(debugger.Checks);
+        Assert.True(check.AppliesTo(configuration));
+        Assert.Equal("Xdebug", check.Expect);
+        Assert.Contains(debugger.InitialConfigurations, c => (string?)c["name"] == "PHP: Listen for Xdebug" && !check.AppliesTo(c));
+
+        var tool = registry.Tools.Single(t => t.Id == "php-debug");
+        Assert.Equal("extension/out/phpDebug.js", tool.Executable); // a .vsix has several top entries: kept as they are
+        Assert.EndsWith(".vsix", tool.Downloads["win-x64"].Url);
+    }
+
+    [Fact]
     public void LangCpp_Debugs_with_lldb_dap_of_the_free_compiler_after_compiling_the_file()
     {
         var folder = Path.Combine(RepoRoot(), "plugins", "lang-cpp");
