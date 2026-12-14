@@ -169,7 +169,7 @@ public partial class MainWindow
                 }
                 catch (RunException ex)
                 {
-                    menu.Items.Add(new MenuItem { Header = L.T("run.launchJsonError", "Error in .ide/launch.json: ") + ex.Message, IsEnabled = false });
+                    menu.Items.Add(new MenuItem { Header = L.T("run.fileError", "Error in {0}", ex.Message), IsEnabled = false });
                 }
             }
         }

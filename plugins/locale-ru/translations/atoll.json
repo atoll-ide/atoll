@@ -707,7 +707,7 @@
   "run.finishedWithCode": "Завершено с кодом {0}",
   "run.jsonError": "Ошибка в .ide/run.json: ",
   "run.jsonLine": ", строка {0}",
-  "run.launchJsonError": "Ошибка в .ide/launch.json: ",
+  "run.fileError": "Ошибка в {0}",
   "run.location": "{0} из {1} · {2}",
   "run.location.keys": " · F8 / Shift+F8 — дальше / назад",
   "run.locationsHint": " · {0} · F8 — к первой",
