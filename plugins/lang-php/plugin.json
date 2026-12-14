@@ -133,7 +133,8 @@
         "executable": "php.exe",
         "minVersion": "8.1",
         "path": [ "." ],
-        "env": { "PHPRC": "${toolDir}" },
+        // No PHPRC: php.exe finds the php.ini next to it by itself, and PHPRC would make every other PHP (XAMPP,
+        // Laragon — the ones with Xdebug) read this php.ini and lose its own.
         "files": [
           {
             "path": "php.ini",

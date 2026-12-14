@@ -136,6 +136,13 @@ public partial class MainWindow : IIdeHost
         ForEachGroup(() => _highlighter.SetLanguages(_languages));
         _languageConfigs = new LanguageConfigurations(_languages);
 
+        // Installed tools whose plugin now sets other variables for them (same version): update, apply.
+        var store = new Atoll.Core.Toolchain.ToolStore(Atoll.Core.Toolchain.ToolStore.DefaultFolder);
+        if (_languages.Tools.Count(store.Refresh) > 0)
+        {
+            ApplyToolEnvironment();
+        }
+
         if (_languageHost is null)
         {
             _languageHost = new LanguageHost(this, _languages, CompilerContextAsync, _serverSettings);
