@@ -36,6 +36,9 @@ public partial class MainWindow
     private readonly BreakpointStore _breakpoints = new();
     private DebugSession? _debug;
     private TerminalSession? _debugTerminal;
+
+    /// <summary>The debug tab runs the adapter itself (<see cref="DebuggerContribution.Console"/>): stopped when the session ends.</summary>
+    private bool _debugTerminalIsAdapter;
     private Border? _debugBar;
     private StackPanel? _debugSteps;
 
@@ -477,6 +480,16 @@ public partial class MainWindow
             return;
         }
 
+        Dictionary<string, string>? serverVariables = null;
+        if (address is null && debugger.LanguageServer.Length > 0)
+        {
+            serverVariables = await DebugServerVariablesAsync(debugger);
+            if (serverVariables is null)
+            {
+                return;
+            }
+        }
+
         foreach (var tool in address is null ? debugger.Tools : [])
         {
             if (!DebugLaunch.NeedsToolFolder(debugger, tool) && await MachineHasToolAsync(tool))
@@ -545,20 +558,60 @@ public partial class MainWindow
                 {
                     ["node"] = new Atoll.Languages.Lsp.NodeRuntime(Path.Combine(Atoll.Core.Settings.SettingsStore.Folder, "runtime", "node")).NodePath ?? "node",
                 };
+                foreach (var (key, value) in serverVariables ?? [])
+                {
+                    variables[key] = value;
+                }
+
                 if (debugger.Server)
                 {
                     serverPort = DapConnection.FreePort();
                     variables["port"] = serverPort.Value.ToString(System.Globalization.CultureInfo.InvariantCulture);
                 }
 
+                var pipe = debugger.Console ? DapConnection.FreePipeName() : null;
+                if (pipe is not null)
+                {
+                    variables["pipe"] = pipe;
+                }
+
                 var command = DebugLaunch.AdapterCommand(debugger, id => ((IIdeHost)this).FindTool(id), variables);
 
                 // The adapter runs in the IDE's folder, never the project's (S9: a program named without a path
                 // must not be picked up from the project).
-                connection = serverPort is { } port
-                    ? await DapConnection.StartServerAsync(command.Program, command.Arguments, AppContext.BaseDirectory, command.Environment,
-                        port, TimeSpan.FromSeconds(Math.Max(5, debugger.StartTimeout)))
-                    : DapConnection.Start(command.Program, command.Arguments, AppContext.BaseDirectory, command.Environment);
+                if (pipe is not null)
+                {
+                    var terminal = await OpenDebugTerminalAsync(name, command.Program, command.Arguments, AppContext.BaseDirectory, command.Environment);
+                    _debugTerminalIsAdapter = true;
+                    try
+                    {
+                        connection = await DapConnection.ConnectPipeAsync(pipe, TimeSpan.FromSeconds(Math.Max(5, debugger.StartTimeout)),
+                            () => !_terminals.Contains(terminal) || terminal.HasExited);
+                        if (debugger.ConsoleKeyEvent.Length > 0)
+                        {
+                            connection.EventReceived += (name, _) =>
+                            {
+                                if (name == debugger.ConsoleKeyEvent)
+                                {
+                                    // VS Code's PowerShell extension sends "p" too: the adapter throws it away.
+                                    Dispatcher.UIThread.Post(() => terminal.SendText("p"));
+                                }
+                            };
+                        }
+                    }
+                    catch
+                    {
+                        terminal.Stop(); // what it printed stays in the tab: the reason
+                        throw;
+                    }
+                }
+                else
+                {
+                    connection = serverPort is { } port
+                        ? await DapConnection.StartServerAsync(command.Program, command.Arguments, AppContext.BaseDirectory, command.Environment,
+                            port, TimeSpan.FromSeconds(Math.Max(5, debugger.StartTimeout)))
+                        : DapConnection.Start(command.Program, command.Arguments, AppContext.BaseDirectory, command.Environment);
+                }
             }
 
             var client = new DapClient(connection) { RunInTerminal = RunInDebugTerminalAsync };
@@ -593,7 +646,26 @@ public partial class MainWindow
                 _debug = null;
             }
 
+            StopAdapterTerminal();
             UpdateRunButton();
+        }
+    }
+
+    /// <summary>The session ended: let the adapter go, then the console it ran in (its output stays in the tab).</summary>
+    private async Task EndDebugSessionAsync(DebugSession session)
+    {
+        await session.DisposeAsync();
+        if (_debug is null)
+        {
+            StopAdapterTerminal();
+        }
+    }
+
+    private void StopAdapterTerminal()
+    {
+        if (_debugTerminalIsAdapter && _debugTerminal is { HasExited: false } terminal)
+        {
+            terminal.Stop();
         }
     }
 
@@ -608,25 +680,10 @@ public partial class MainWindow
         {
             try
             {
-                if (_debugTerminal is { } previous)
-                {
-                    CloseTerminal(previous);
-                }
-
-                var title = DebugTitlePrefix + (_debug?.Name ?? arguments.Title ?? "");
-                var profile = new ShellProfile(DebugProfileId, title, arguments.Args[0], arguments.Args.Skip(1).ToList(), ShellKind.Cmd);
-                var terminal = new TerminalSession(profile, title);
-                terminal.Exited += OnTerminalExited;
-                OpenTerminalPanel();
-                TerminalHost.Children.Add(terminal.View);
-                _terminals.Add(terminal);
-                ApplyTerminalTheme(terminal);
-                ActivateTerminal(terminal);
-                _debugTerminal = terminal;
-
                 var environment = arguments.Env?.Where(e => e.Value is not null).ToDictionary(e => e.Key, e => e.Value!);
                 var folder = Directory.Exists(arguments.Cwd) ? arguments.Cwd : _tree.RootPath ?? AppContext.BaseDirectory;
-                await terminal.StartAsync(folder, environment);
+                await OpenDebugTerminalAsync(_debug?.Name ?? arguments.Title ?? "", arguments.Args[0], arguments.Args.Skip(1).ToList(), folder, environment);
+                _debugTerminalIsAdapter = false;
                 done.TrySetResult(new DapRunInTerminalResult(null));
             }
             catch (Exception ex)
@@ -637,8 +694,39 @@ public partial class MainWindow
         return done.Task;
     }
 
+    /// <summary>The tab "🐞 name" running a program (the debugged one, or an adapter that is its console); replaces the last one.</summary>
+    private async Task<TerminalSession> OpenDebugTerminalAsync(string name, string program, IReadOnlyList<string> arguments, string folder,
+        IReadOnlyDictionary<string, string>? environment)
+    {
+        if (_debugTerminal is { } previous)
+        {
+            CloseTerminal(previous);
+        }
+
+        var title = DebugTitlePrefix + name;
+        var profile = new ShellProfile(DebugProfileId, title, program, arguments.ToList(), ShellKind.Cmd);
+        var terminal = new TerminalSession(profile, title);
+        terminal.Exited += OnTerminalExited;
+        OpenTerminalPanel();
+        TerminalHost.Children.Add(terminal.View);
+        _terminals.Add(terminal);
+        ApplyTerminalTheme(terminal);
+        ActivateTerminal(terminal);
+        _debugTerminal = terminal;
+        await terminal.StartAsync(folder, environment);
+        return terminal;
+    }
+
     private void OnDebugExited(TerminalSession session, int exitCode)
     {
+        if (ReferenceEquals(session, _debugTerminal) && _debugTerminalIsAdapter && _debug is null)
+        {
+            // The adapter that was the console, let go with its session: the program's end is in the session.
+            session.WriteNotice(L.T("debug.ended", "Debugging ended"));
+            session.Title = "✓ " + session.Profile.Name[DebugTitlePrefix.Length..];
+            return;
+        }
+
         session.WriteNotice(exitCode == TerminalSession.StoppedExitCode
             ? L.T("debug.terminal.stopped", "Stopped")
             : L.T("debug.terminal.exited", "Finished with code {0}", exitCode));
@@ -675,6 +763,41 @@ public partial class MainWindow
         }
 
         await StartDebuggingAsync(file, launchName, noDebug);
+    }
+
+    /// <summary>
+    /// For a debugger that runs from a language server's files: the server installed (offered with the strip when
+    /// missing) and its placeholders, or null — then the status bar says why.
+    /// </summary>
+    private async Task<Dictionary<string, string>?> DebugServerVariablesAsync(DebuggerContribution debugger)
+    {
+        var definition = _languages.Servers.FirstOrDefault(s => s.PluginId == debugger.PluginId
+                                                              && string.Equals(s.Id, debugger.LanguageServer, StringComparison.OrdinalIgnoreCase));
+        if (definition is null || _languageHost is null)
+        {
+            StatusText.Text = L.T("debug.notStarted.tool", "Debugging not started: “{0}” is not installed", debugger.LanguageServer);
+            return null;
+        }
+
+        if (!_languageHost.IsInstalled(definition))
+        {
+            await _languageHost.OfferInstallAsync(definition);
+            if (!_languageHost.IsInstalled(definition))
+            {
+                StatusText.Text = L.T("debug.notStarted.tool", "Debugging not started: “{0}” is not installed", definition.Name);
+                return null;
+            }
+        }
+
+        var (files, data) = _languageHost.FoldersOf(definition);
+        Directory.CreateDirectory(data);
+        var host = definition.Archive?.Host is { Count: > 0 } hosts ? Atoll.Languages.Lsp.ServerInstaller.FindHost(hosts) : null;
+        return new Dictionary<string, string>
+        {
+            ["serverDir"] = files,
+            ["serverData"] = data,
+            ["serverHost"] = host ?? "",
+        };
     }
 
     /// <summary>Whether the IDE's copy or a good enough copy on the machine is there.</summary>
@@ -817,7 +940,7 @@ public partial class MainWindow
                     ? L.T("debug.ended.code", "Debugging ended · exit code {0}", code)
                     : L.T("debug.ended", "Debugging ended");
                 _debug = null;
-                _ = session.DisposeAsync();
+                _ = EndDebugSessionAsync(session);
                 break;
         }
 
