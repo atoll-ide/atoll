@@ -35,6 +35,9 @@ internal sealed class FakeAdapter : IDisposable
 
     public bool ConditionalBreakpoints { get; set; }
 
+    /// <summary>Stop on a breakpoint right after "configurationDone" (false: a root that only starts children, as js-debug's).</summary>
+    public bool StopAfterConfiguration { get; set; } = true;
+
     /// <summary>Close the streams on "launch": the adapter "crashes".</summary>
     public bool CrashOnLaunch { get; set; }
 
@@ -145,6 +148,11 @@ internal sealed class FakeAdapter : IDisposable
                 if (_pendingLaunchSeq >= 0)
                 {
                     await RespondAsync(_pendingLaunchSeq, "launch", null);
+                    if (!StopAfterConfiguration)
+                    {
+                        break;
+                    }
+
                     await EventAsync("stopped", new { reason = "breakpoint", threadId = 1, allThreadsStopped = true, hitBreakpointIds = new[] { 1 } });
                 }
 

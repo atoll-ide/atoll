@@ -57,13 +57,20 @@ public static class DebugLaunch
 
     /// <summary>
     /// The adapter's command: ${pluginDir} is the plugin's folder, ${toolDir:id} the folder of an installed
-    /// tool (<paramref name="toolDir"/> answers, null: not installed).
+    /// tool (<paramref name="toolDir"/> answers, null: not installed); <paramref name="variables"/> fills in
+    /// others, e.g. ${port} of a <see cref="DebuggerContribution.Server"/> and ${node}.
     /// </summary>
-    public static DebugAdapterCommand AdapterCommand(DebuggerContribution debugger, Func<string, string?> toolDir)
+    public static DebugAdapterCommand AdapterCommand(DebuggerContribution debugger, Func<string, string?> toolDir,
+        IReadOnlyDictionary<string, string>? variables = null)
     {
         string Fill(string text)
         {
             var result = text.Replace("${pluginDir}", debugger.PluginFolder, StringComparison.Ordinal);
+            foreach (var (name, value) in variables ?? new Dictionary<string, string>())
+            {
+                result = result.Replace("${" + name + "}", value, StringComparison.Ordinal);
+            }
+
             var start = result.IndexOf("${toolDir:", StringComparison.Ordinal);
             while (start >= 0)
             {

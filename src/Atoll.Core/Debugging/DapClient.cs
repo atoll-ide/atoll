@@ -65,6 +65,13 @@ public sealed class DapClient : IDisposable
     /// </summary>
     public Func<DapRunInTerminalArguments, Task<DapRunInTerminalResult>>? RunInTerminal { get; set; }
 
+    /// <summary>
+    /// Starts a child session the adapter asks for ("startDebugging": request, configuration) — js-debug debugs
+    /// the program itself in one. Answered at once; the child starts in the background. Without it the request
+    /// is refused and the adapter is told the IDE cannot do it.
+    /// </summary>
+    public Action<string, JsonObject>? StartDebugging { get; set; }
+
     /// <summary>The first request. <paramref name="adapterId"/> is the debugger's type, e.g. "debugpy".</summary>
     public async Task<DapCapabilities> InitializeAsync(string adapterId, string? locale = null, CancellationToken cancellationToken = default)
     {
@@ -84,7 +91,7 @@ public sealed class DapClient : IDisposable
             supportsInvalidatedEvent = false,
             supportsMemoryReferences = false,
             supportsArgsCanBeInterpretedByShell = false,
-            supportsStartDebuggingRequest = false,
+            supportsStartDebuggingRequest = StartDebugging is not null,
         }, cancellationToken);
         Capabilities = DapJson.Read<DapCapabilities>(body);
         return Capabilities;
@@ -296,6 +303,16 @@ public sealed class DapClient : IDisposable
         if (command == "runInTerminal" && RunInTerminal is { } run)
         {
             return RunAsync(run, DapJson.Read<DapRunInTerminalArguments>(arguments));
+        }
+
+        if (command == "startDebugging" && StartDebugging is { } startDebugging)
+        {
+            var request = arguments.ValueKind == JsonValueKind.Object && arguments.TryGetProperty("request", out var r) && r.ValueKind == JsonValueKind.String
+                ? r.GetString() ?? "launch" : "launch";
+            var configuration = arguments.ValueKind == JsonValueKind.Object && arguments.TryGetProperty("configuration", out var c) && c.ValueKind == JsonValueKind.Object
+                ? JsonNode.Parse(c.GetRawText()) as JsonObject : null;
+            startDebugging(request, configuration ?? throw new InvalidOperationException("startDebugging without a configuration"));
+            return null;
         }
 
         throw new InvalidOperationException(L.T("debug.request.unsupported", "the IDE does not support “{0}”", command));

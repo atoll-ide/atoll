@@ -81,6 +81,18 @@ public class BreakpointStoreTests
     }
 
     [Fact]
+    public void A_message_that_is_a_translation_key_is_not_shown()
+    {
+        var store = new BreakpointStore();
+        store.Toggle(File, 4);
+
+        store.ApplyAnswer(File, new[] { 4 }, new[] { new DapBreakpoint { Id = 1, Verified = false, Message = "breakpoint.provisionalBreakpoint" } });
+
+        Assert.Equal(BreakpointState.Unverified, store.At(File, 4)!.State);
+        Assert.Null(store.At(File, 4)!.Message);
+    }
+
+    [Fact]
     public void Saved_breakpoints_load_back_without_bad_lines_or_repeats()
     {
         var store = new BreakpointStore();
@@ -128,6 +140,44 @@ public class DebugLaunchTests
 
         var debugger = new DebuggerContribution { Type = "debugpy", Command = "${toolDir:python}/python.exe", PluginFolder = @"C:\plugins\lang-python" };
         Assert.Throws<RunException>(() => DebugLaunch.AdapterCommand(debugger, _ => null));
+    }
+
+    [Fact]
+    public void A_server_adapter_gets_its_port_and_the_ides_node()
+    {
+        var debugger = new DebuggerContribution
+        {
+            Type = "pwa-node", Server = true, Command = "${node}",
+            Args = ["${toolDir:js-debug}/js-debug/src/dapDebugServer.js", "${port}", "127.0.0.1"],
+        };
+
+        var command = DebugLaunch.AdapterCommand(debugger, id => id == "js-debug" ? @"C:\tools\js-debug@1" : null,
+            new Dictionary<string, string> { ["port"] = "51234", ["node"] = @"C:\runtime\node\node.exe" });
+
+        Assert.Equal(@"C:\runtime\node\node.exe", command.Program);
+        Assert.Equal([@"C:\tools\js-debug@1/js-debug/src/dapDebugServer.js", "51234", "127.0.0.1"], command.Arguments);
+    }
+
+    [Fact]
+    public async Task A_server_adapter_is_connected_to_once_it_listens()
+    {
+        var port = DapConnection.FreePort();
+        // A "server" that starts listening a moment later, like node loading js-debug.
+        var script = $"Start-Sleep -Milliseconds 500; $l = [Net.Sockets.TcpListener]::new([Net.IPAddress]::Loopback, {port}); $l.Start(); $c = $l.AcceptTcpClient(); Start-Sleep -Seconds 30";
+        using var connection = await DapConnection.StartServerAsync("powershell", ["-NoProfile", "-Command", script], Path.GetTempPath(), null, port, TimeSpan.FromSeconds(20));
+
+        Assert.False(connection.HasExited);
+        Assert.NotNull(connection.ProcessId);
+    }
+
+    [Fact]
+    public async Task A_server_adapter_that_never_listens_is_an_error_with_its_output()
+    {
+        var port = DapConnection.FreePort();
+        var error = await Assert.ThrowsAsync<TimeoutException>(() => DapConnection.StartServerAsync("cmd", ["/c", "echo", "no-node-here"],
+            Path.GetTempPath(), null, port, TimeSpan.FromSeconds(10)));
+
+        Assert.Contains("no-node-here", error.Message);
     }
 
     [Fact]
@@ -233,6 +283,69 @@ public sealed class DebugSessionTests : IAsyncDisposable
         var stored = Assert.Single(_breakpoints.For(File));
         Assert.Equal(5, stored.Line);
         Assert.Equal(BreakpointState.Verified, stored.State);
+    }
+
+    [Fact]
+    public async Task A_child_session_the_adapter_asks_for_gets_the_breakpoints_and_its_stop_is_shown()
+    {
+        // As js-debug: the root starts the program, the program is debugged in a child session over a second connection.
+        var (rootIn, toRoot) = TestPipe.Create();
+        var (clientIn, toClient) = TestPipe.Create();
+        using var root = new FakeAdapter(rootIn, toClient) { StopAfterConfiguration = false };
+        var (childIn, toChild) = TestPipe.Create();
+        var (childClientIn, toChildClient) = TestPipe.Create();
+        using var child = new FakeAdapter(childIn, toChildClient);
+        var connected = 0;
+        var store = new BreakpointStore();
+        store.Toggle(File, 4);
+        await using var session = new DebugSession(new DapClient(new DapConnection(clientIn, toRoot)), store, "app.js",
+            _ => Interlocked.Increment(ref connected) == 1
+                ? Task.FromResult(new DapConnection(childClientIn, toChild))
+                : throw new IOException("only one child here"));
+
+        await session.StartAsync("fake", "launch", new JsonObject { ["program"] = File }, Wait).WaitAsync(Wait);
+        var stopped = new TaskCompletionSource();
+        session.Changed += () =>
+        {
+            if (session.State == DebugState.Stopped && session.CurrentFrame is not null)
+            {
+                stopped.TrySetResult();
+            }
+        };
+        await root.RequestAsync("startDebugging", new { request = "launch", configuration = new { type = "fake", name = "app.js [1]", __pendingTargetId = "t1" } });
+        await stopped.Task.WaitAsync(Wait);
+
+        Assert.True((await root.Answers["startDebugging"].Task.WaitAsync(Wait)).GetProperty("success").GetBoolean());
+        var launch = child.Received.Single(r => r.Command == "launch").Arguments;
+        Assert.Equal("t1", launch.GetProperty("__pendingTargetId").GetString());
+        Assert.Contains("setBreakpoints", child.Commands);
+        Assert.NotSame(session.RootClient, session.Client); // variables and steps go to the child
+
+        // A breakpoint changed now goes to the child only.
+        var rootSets = root.Commands.Count(c => c == "setBreakpoints");
+        store.Toggle(File, 7);
+        await WaitUntilAsync(() => child.Commands.Count(c => c == "setBreakpoints") == 2);
+        Assert.Equal(rootSets, root.Commands.Count(c => c == "setBreakpoints"));
+
+        // Continue goes to the child; it ends, the session goes on until the root ends.
+        await session.ContinueAsync();
+        await WaitUntilAsync(() => ReferenceEquals(session.Client, session.RootClient));
+        Assert.Contains("continue", child.Commands);
+        Assert.DoesNotContain("continue", root.Commands);
+        Assert.NotEqual(DebugState.Ended, session.State);
+
+        await root.EventAsync("terminated", null);
+        await session.Ended.WaitAsync(Wait);
+    }
+
+    private static async Task WaitUntilAsync(Func<bool> condition)
+    {
+        var deadline = DateTime.UtcNow + Wait;
+        while (!condition())
+        {
+            Assert.True(DateTime.UtcNow < deadline, "timed out");
+            await Task.Delay(20);
+        }
     }
 
     [Fact]

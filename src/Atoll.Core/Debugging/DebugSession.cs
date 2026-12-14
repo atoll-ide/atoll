@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.IO;
 using System.Linq;
 using System.Text.Json.Nodes;
 using System.Threading;
@@ -27,37 +28,47 @@ public enum DebugState
 /// One debugging session over a <see cref="DapClient"/>, without UI: starts the program, keeps the
 /// breakpoints of a <see cref="BreakpointStore"/> in step with the debugger, and follows the program's
 /// state (running, stopped where, ended). Events come on a background thread; the window marshals them.
+/// An adapter may ask for child sessions ("startDebugging", js-debug debugs the program itself in one): each is
+/// another connection to the same adapter, gets the breakpoints too, and the stop, steps and variables go
+/// through the connection where the program stopped (<see cref="Client"/>).
 /// </summary>
 public sealed class DebugSession : IAsyncDisposable
 {
-    private readonly DapClient _client;
+    private readonly DapClient _client; // the root connection: starts the program, ends the session
     private readonly BreakpointStore _breakpoints;
+    private readonly Func<CancellationToken, Task<DapConnection>>? _connectChild;
+    private readonly List<DapClient> _children = new();
+    private readonly HashSet<DapClient> _ready = new(); // children configured: breakpoint changes go to them
+    private readonly CancellationTokenSource _closing = new();
+    private DapClient? _focus; // where the program stopped last, or the newest child
     private readonly object _gate = new();
     private readonly TaskCompletionSource _ended = new(TaskCreationOptions.RunContinuationsAsynchronously);
     private bool _attached;
     private bool _configured;
     private int _version; // bumped on every state change: a stack read for an old stop is dropped
 
-    public DebugSession(DapClient client, BreakpointStore breakpoints, string name)
+    /// <param name="connectChild">Opens another connection to the adapter for a child session it asks for; null: the IDE
+    /// does not offer child sessions.</param>
+    public DebugSession(DapClient client, BreakpointStore breakpoints, string name,
+        Func<CancellationToken, Task<DapConnection>>? connectChild = null)
     {
         _client = client;
         _breakpoints = breakpoints;
+        _connectChild = connectChild;
         Name = name;
 
-        client.Stopped += e => _ = OnStoppedAsync(e);
-        client.Continued += OnContinued;
-        client.Output += e => Output?.Invoke(e);
-        client.BreakpointChanged += e => _breakpoints.ApplyEvent(e.Breakpoint);
-        client.ProgramExited += code => ExitCode = code;
-        client.Terminated += restart => _ = StopAsync();
-        client.AdapterExited += () => End();
+        Wire(client, isRoot: true);
         breakpoints.Changed += OnBreakpointsChanged;
     }
 
     /// <summary>What the session is called (the configuration's name).</summary>
     public string Name { get; }
 
-    public DapClient Client => _client;
+    /// <summary>The connection to ask about the program: where it stopped (a child session's), else the root.</summary>
+    public DapClient Client => _focus ?? _client;
+
+    /// <summary>The connection the session started with (its adapter process, its capabilities).</summary>
+    public DapClient RootClient => _client;
 
     public DebugState State { get; private set; } = DebugState.Starting;
 
@@ -113,7 +124,7 @@ public sealed class DebugSession : IAsyncDisposable
         {
             foreach (var file in _breakpoints.Files)
             {
-                await SendBreakpointsAsync(file, cancellationToken);
+                await SendBreakpointsAsync(_client, file, cancellationToken);
             }
 
             // Saved filters the adapter does not know any more are dropped.
@@ -147,17 +158,20 @@ public sealed class DebugSession : IAsyncDisposable
         ExceptionFilters = filters;
         if (_configured && State != DebugState.Ended)
         {
-            await Report(() => _client.SetExceptionBreakpointsAsync(filters));
+            foreach (var client in ReadyClients())
+            {
+                await Report(() => client.SetExceptionBreakpointsAsync(filters));
+            }
         }
     }
 
-    public Task ContinueAsync() => StepAsync(t => _client.ContinueAsync(t));
+    public Task ContinueAsync() => StepAsync((c, t) => c.ContinueAsync(t));
 
-    public Task StepOverAsync() => StepAsync(t => _client.NextAsync(t));
+    public Task StepOverAsync() => StepAsync((c, t) => c.NextAsync(t));
 
-    public Task StepInAsync() => StepAsync(t => _client.StepInAsync(t));
+    public Task StepInAsync() => StepAsync((c, t) => c.StepInAsync(t));
 
-    public Task StepOutAsync() => StepAsync(t => _client.StepOutAsync(t));
+    public Task StepOutAsync() => StepAsync((c, t) => c.StepOutAsync(t));
 
     public async Task PauseAsync()
     {
@@ -166,10 +180,11 @@ public sealed class DebugSession : IAsyncDisposable
             return;
         }
 
-        var thread = ThreadId ?? (await SafeThreadsAsync()).FirstOrDefault()?.Id;
+        var client = Client;
+        var thread = ThreadId ?? (await SafeThreadsAsync(client)).FirstOrDefault()?.Id;
         if (thread is { } id)
         {
-            await Report(() => _client.PauseAsync(id));
+            await Report(() => client.PauseAsync(id));
         }
     }
 
@@ -203,6 +218,27 @@ public sealed class DebugSession : IAsyncDisposable
             }
         }
 
+        _closing.Cancel(); // no new children
+        List<DapClient> children;
+        lock (_gate)
+        {
+            children = _children.ToList();
+        }
+
+        await Task.WhenAll(children.Select(async child =>
+        {
+            using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(3));
+            try
+            {
+                await child.DisconnectAsync(terminateDebuggee: !_attached, timeout.Token);
+            }
+            catch (Exception ex) when (ex is DapException or OperationCanceledException)
+            {
+            }
+
+            child.Dispose();
+        }));
+
         if (!_client.Connection.HasExited)
         {
             using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(3));
@@ -227,9 +263,10 @@ public sealed class DebugSession : IAsyncDisposable
         _client.Dispose();
     }
 
-    private async Task StepAsync(Func<int, Task> step)
+    private async Task StepAsync(Func<DapClient, int, Task> step)
     {
         int thread;
+        DapClient client;
         lock (_gate)
         {
             if (State != DebugState.Stopped || ThreadId is not { } id)
@@ -238,6 +275,7 @@ public sealed class DebugSession : IAsyncDisposable
             }
 
             thread = id;
+            client = Client;
             // Running until the adapter says otherwise: not every adapter sends "continued" for our own requests.
             State = DebugState.Running;
             StopEvent = null;
@@ -247,19 +285,167 @@ public sealed class DebugSession : IAsyncDisposable
         }
 
         Changed?.Invoke();
-        await Report(() => step(thread));
+        await Report(() => step(client, thread));
     }
 
-    private async Task OnStoppedAsync(DapStoppedEvent e)
+    private void Wire(DapClient client, bool isRoot)
     {
-        int version;
+        client.Stopped += e => _ = OnStoppedAsync(client, e);
+        client.Continued += e => OnContinued(client, e);
+        client.Output += e => Output?.Invoke(e);
+        client.BreakpointChanged += e => _breakpoints.ApplyEvent(e.Breakpoint);
+        client.ProgramExited += code => ExitCode = code;
+        if (isRoot)
+        {
+            client.Terminated += restart => _ = StopAsync();
+            client.AdapterExited += () => End();
+        }
+        else
+        {
+            client.Terminated += restart => OnChildEnded(client);
+            client.AdapterExited += () => OnChildEnded(client);
+        }
+
+        if (_connectChild is not null)
+        {
+            client.StartDebugging = (request, configuration) => _ = StartChildAsync(request, configuration);
+        }
+    }
+
+    /// <summary>A child session the adapter asked for: a new connection, configured like the root, then started.</summary>
+    private async Task StartChildAsync(string request, JsonObject configuration)
+    {
+        if (_connectChild is null || _closing.IsCancellationRequested)
+        {
+            return;
+        }
+
+        DapClient child;
+        try
+        {
+            child = new DapClient(await _connectChild(_closing.Token)) { RunInTerminal = _client.RunInTerminal };
+        }
+        catch (Exception ex) when (ex is IOException or TimeoutException or OperationCanceledException)
+        {
+            if (!_closing.IsCancellationRequested)
+            {
+                Problem?.Invoke(L.T("debug.childNotStarted", "The debugger's child session did not start: {0}", ex.Message));
+            }
+
+            return;
+        }
+
         lock (_gate)
         {
             if (State == DebugState.Ended)
             {
+                child.Dispose();
                 return;
             }
 
+            _children.Add(child);
+            _focus = child; // the program runs there
+        }
+
+        Wire(child, isRoot: false);
+        try
+        {
+            var type = (string?)configuration["type"] ?? "";
+            await child.InitializeAsync(type, L.Language, _closing.Token);
+            await child.StartAsync(request, configuration, async () =>
+            {
+                foreach (var file in _breakpoints.Files)
+                {
+                    await SendBreakpointsAsync(child, file, _closing.Token);
+                }
+
+                if (ExceptionFilters.Count > 0 || OfferedExceptionFilters.Any())
+                {
+                    await child.SetExceptionBreakpointsAsync(ExceptionFilters, _closing.Token);
+                }
+
+                lock (_gate)
+                {
+                    _ready.Add(child);
+                }
+            }, TimeSpan.FromSeconds(30), _closing.Token);
+        }
+        catch (Exception ex) when (ex is DapException or OperationCanceledException or IOException)
+        {
+            if (!_closing.IsCancellationRequested && ex is DapException { AdapterStopped: false })
+            {
+                Problem?.Invoke(L.T("debug.childNotStarted", "The debugger's child session did not start: {0}", ex.Message));
+            }
+
+            OnChildEnded(child);
+        }
+    }
+
+    private void OnChildEnded(DapClient child)
+    {
+        lock (_gate)
+        {
+            if (!_children.Remove(child))
+            {
+                return;
+            }
+
+            _ready.Remove(child);
+            if (ReferenceEquals(_focus, child))
+            {
+                _focus = _children.LastOrDefault();
+                if (State == DebugState.Stopped)
+                {
+                    State = DebugState.Running; // what stopped is gone
+                    StopEvent = null;
+                    Frames = Array.Empty<DapStackFrame>();
+                    CurrentFrame = null;
+                    ThreadId = null;
+                    _version++;
+                }
+            }
+        }
+
+        child.Dispose();
+        Changed?.Invoke();
+    }
+
+    /// <summary>
+    /// Where breakpoint changes go: the child sessions once there are any (the program is there; js-debug's root
+    /// only keeps them for children to come, and its "not verified yet" answer would hide the child's), else the root.
+    /// </summary>
+    private List<DapClient> BreakpointClients()
+    {
+        lock (_gate)
+        {
+            return _ready.Count > 0 ? [.. _ready] : [_client];
+        }
+    }
+
+    private List<DapClient> ReadyClients()
+    {
+        lock (_gate)
+        {
+            return [_client, .. _ready];
+        }
+    }
+
+    private async Task OnStoppedAsync(DapClient client, DapStoppedEvent e)
+    {
+        int version;
+        lock (_gate)
+        {
+            if (State == DebugState.Ended || (!ReferenceEquals(client, _client) && !_children.Contains(client)))
+            {
+                return;
+            }
+
+            if (!ReferenceEquals(_focus ?? _client, client))
+            {
+                ThreadId = null; // another connection's threads
+            }
+
+            _focus = ReferenceEquals(client, _client) ? null : client;
             State = DebugState.Stopped;
             StopEvent = e;
             ThreadId = e.ThreadId ?? ThreadId;
@@ -268,13 +454,13 @@ public sealed class DebugSession : IAsyncDisposable
             version = ++_version;
         }
 
-        var thread = ThreadId ?? (await SafeThreadsAsync()).FirstOrDefault()?.Id;
+        var thread = ThreadId ?? (await SafeThreadsAsync(client)).FirstOrDefault()?.Id;
         IReadOnlyList<DapStackFrame> frames = Array.Empty<DapStackFrame>();
         if (thread is { } id)
         {
             try
             {
-                (frames, _) = await _client.StackTraceAsync(id);
+                (frames, _) = await client.StackTraceAsync(id);
             }
             catch (DapException ex)
             {
@@ -297,11 +483,11 @@ public sealed class DebugSession : IAsyncDisposable
         Changed?.Invoke();
     }
 
-    private void OnContinued(DapContinuedEvent e)
+    private void OnContinued(DapClient client, DapContinuedEvent e)
     {
         lock (_gate)
         {
-            if (State != DebugState.Stopped || (!e.AllThreadsContinued && e.ThreadId != ThreadId))
+            if (State != DebugState.Stopped || !ReferenceEquals(client, Client) || (!e.AllThreadsContinued && e.ThreadId != ThreadId))
             {
                 return;
             }
@@ -323,16 +509,19 @@ public sealed class DebugSession : IAsyncDisposable
             return; // before configuration the start sends all of them
         }
 
-        _ = SendBreakpointsAsync(path, CancellationToken.None);
+        foreach (var client in BreakpointClients())
+        {
+            _ = SendBreakpointsAsync(client, path, CancellationToken.None);
+        }
     }
 
-    private async Task SendBreakpointsAsync(string path, CancellationToken cancellationToken)
+    private async Task SendBreakpointsAsync(DapClient client, string path, CancellationToken cancellationToken)
     {
         var enabled = _breakpoints.For(path).Where(b => b.Enabled).ToList();
         var sent = enabled.Select(b => b.Line).ToList();
         try
         {
-            var answer = await _client.SetBreakpointsAsync(path, enabled.Select(b => new DapSourceBreakpoint
+            var answer = await client.SetBreakpointsAsync(path, enabled.Select(b => new DapSourceBreakpoint
             {
                 Line = b.Line,
                 Condition = NullIfEmpty(b.Condition),
@@ -341,17 +530,20 @@ public sealed class DebugSession : IAsyncDisposable
             }).ToList(), cancellationToken);
             _breakpoints.ApplyAnswer(path, sent, answer);
         }
+        catch (OperationCanceledException)
+        {
+        }
         catch (DapException ex) when (!ex.AdapterStopped)
         {
             Problem?.Invoke(L.T("debug.breakpointsNotSet", "Breakpoints of {0} were not set: {1}", System.IO.Path.GetFileName(path), ex.Message));
         }
     }
 
-    private async Task<IReadOnlyList<DapThread>> SafeThreadsAsync()
+    private static async Task<IReadOnlyList<DapThread>> SafeThreadsAsync(DapClient client)
     {
         try
         {
-            return await _client.ThreadsAsync();
+            return await client.ThreadsAsync();
         }
         catch (DapException)
         {
