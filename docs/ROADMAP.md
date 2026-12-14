@@ -33,7 +33,8 @@ Stages 1–6 of the plan are done (editor and languages, Git, terminal, SFTP/FTP
 - [ ] WooCommerce, ACF and other stubs; a local site with a database.
 
 ### Debugging, Unity, Unreal
-- [ ] Debugging through DAP: the shared client and its UI are part of the language engine, each language plugin declares its debugger (debugpy first, then netcoredbg, lldb-dap, Xdebug, js-debug). In progress: the DAP client is done.
+- [x] Debugging through DAP: the shared client and its UI are part of the language engine, each language plugin declares its debugger — Python (debugpy), C# (netcoredbg), C/C++ (lldb-dap from the free compiler), JavaScript/TypeScript (js-debug), PHP (php-debug with Xdebug). Breakpoints with conditions and logpoints, exceptions, the Debug panel, values on hover, `.ide/launch.json`.
+- [ ] Debugging: Xdebug for the IDE's PHP 8.6 (no Windows build yet), browser debugging (js-debug `pwa-chrome`).
 - [ ] Unity and Unreal as separate plugins.
 
 ## Missing before "comfortable to use"

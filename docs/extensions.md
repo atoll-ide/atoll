@@ -74,7 +74,6 @@ Any plugin (usually a language plugin) can declare programs without which the la
       "executable": "php.exe",
       "minVersion": "8.1",
       "path": [ "." ],
-      "env": { "PHPRC": "${toolDir}" },
       "license": "https://www.php.net/license/",
       "notice": "Needs the Visual C++ Redistributable.",
       "downloads": { "win-x64": { "url": "https://…/php-8.4.14-Win32-vs17-x64.zip", "sha256": "…", "size": 32000000 } }
@@ -86,7 +85,7 @@ Any plugin (usually a language plugin) can declare programs without which the la
 - `id` and `version` become the folder name `%APPDATA%\Atoll\tools\<id>@<version>\`: Latin letters, digits, `-`, `_`, `.`, `+` are allowed.
 - `executable` — the main program inside the unpacked archive (`bin/cmake.exe`). It is used to check that the installation succeeded and to look for a copy on the computer (other names can be given in `systemNames`). The IDE learns the version by running it with `versionArgs` (`--version` by default).
 - `downloads` — an archive for each platform (`win-x64`, `win-arm64`…): `.zip`, `.tar.gz` or the program itself. If the archive has one common top folder, it is stripped. `exclude` — paths inside the archive that are not unpacked.
-- `path` — folders that go on PATH (by default the folder of `executable`). `env` — environment variables; `${toolDir}` is replaced with the program's folder.
+- `path` — folders that go on PATH (by default the folder of `executable`). `env` — environment variables; `${toolDir}` is replaced with the program's folder. Set them only when the program cannot work without them: every process the IDE starts gets them, other copies of the program included (a `PHPRC` made a PHP from XAMPP read the IDE's `php.ini`).
 - `files` — files that are not in the archive: `{ "path": "php.ini", "lines": [ "extension_dir = \"${toolDir}\\ext\"", … ] }`. They are written after unpacking and only if the file does not exist yet, so the user's edits survive.
 - `launchers` — short commands: `{ "name": "composer", "command": "php", "args": [ "${toolDir}/composer.phar" ] }` becomes `composer.cmd` (for cmd and PowerShell) and `composer` (for Git Bash) in the program's folder.
 - `requires` — ids of programs this one cannot work without (Composer → PHP). They are declared in the same plugin and installed first, on one consent.
@@ -98,6 +97,41 @@ Any plugin (usually a language plugin) can declare programs without which the la
 - If two plugins declare the same program, the first description is used. An installed program stays when its plugin is disabled; it is removed on the Tools page.
 
 A plugin with code (API version 6) gets at the IDE's programs through the host: `IIdeHost.FindTool(id)` gives the folder of the IDE's copy (or null), `IIdeHost.EnsureToolAsync(id, reason)` asks with the strip above the editor when it is missing and gives the folder after installing (null if the user said no).
+
+### Debugging (`contributes.debuggers`)
+
+A language plugin declares its debugger: a program that speaks the Debug Adapter Protocol (DAP). The IDE has one DAP client and one UI for all languages — breakpoints, the Debug panel (variables, watch, call stack, breakpoints, exceptions, console), stepping, values on hover. F5 debugs the current file when its language has a debugger, Ctrl+F5 runs it without debugging, Shift+F5 stops, F9 sets a breakpoint, F10/F11/Shift+F11 step. Debugging starts only in a trusted folder.
+
+```json
+"contributes": {
+  "debuggers": [
+    {
+      "type": "debugpy", "aliases": [ "python" ], "label": "Python (debugpy)",
+      "languages": [ "python" ],
+      "command": "python", "args": [ "-m", "debugpy.adapter" ],
+      "env": { "PYTHONPATH": "${toolDir:debugpy}" },
+      "tools": [ "debugpy" ],
+      "initialConfigurations": [
+        { "name": "Python: Current File", "type": "debugpy", "request": "launch", "program": "${file}", "console": "integratedTerminal" }
+      ]
+    }
+  ]
+}
+```
+
+- `type` — the `type` of launch configurations, as in VS Code (`debugpy`, `coreclr`, `lldb-dap`, `pwa-node`, `php`); `aliases` — other types that mean the same debugger. `label` — what the IDE shows.
+- `languages` — language ids whose files F5 debugs with it; such files get the breakpoint column.
+- `command`, `args`, `env` — how to start the adapter. Variables: `${pluginDir}`, `${toolDir:<tool id>}` (the IDE's copy of a program from `contributes.tools`), `${node}` (the IDE's Node.js, else the one on PATH; if there is none, the IDE offers to download it), `${port}` (with `server`).
+- `tools` — programs from `contributes.tools` that must be installed first; the IDE asks with the strip above the editor on the first F5.
+- `initialConfigurations` — configurations in the format of VS Code's `launch.json`. F5 on a file uses the first `launch` one; "Edit Debug Configurations" writes them all into the project's `.ide/launch.json` to start from. In a configuration, the run variables (`${file}`, `${workspaceFolder}`…) are filled in; any other `${…}` is left for the adapter.
+- `server` — the adapter is a TCP server (js-debug): the IDE picks a free port, starts it with `${port}` and connects once it listens. Child sessions the adapter asks for (`startDebugging`) get their own connection to the same port.
+- `connectOnAttach` — an `attach` configuration with `connect` or `host`/`port` connects to an adapter that runs inside the program (debugpy `--listen`); nothing is started.
+- `prepare` — commands before a file is debugged (compiling): `{ "languages": [ "cpp" ], "command": "clang++", "args": [ "-g", "-O0", "${file}", "-o", "…" ] }`; `preparedProgram` — the program they make, `${prepared}` in a configuration. Debugging starts only if every step succeeded.
+- `checks` — what the machine must have before the adapter starts: `{ "id": "xdebug", "when": "program", "command": "${config:runtimeExecutable:php}", "args": [ "${config:runtimeArgs}", "-m" ], "expect": "Xdebug", "message": "this PHP has no Xdebug…" }`. The command runs with the configuration's `env`; if its output lacks `expect`, debugging does not start and a strip shows `message` with "Edit Debug Configurations". `${config:key:fallback}` is a value of the configuration; an argument that is just an array value becomes all its items. `when` — only for configurations that have this key. Ctrl+F5 skips the checks.
+- `hiddenExceptionFilters` — exception filters of the adapter not to offer (lldb-dap's Objective-C ones). `startTimeout` — seconds to wait for the adapter (30 by default).
+- The adapter runs in the IDE's folder, never the project's. A check's message is translated by the key `plugin.<id>.debugger.<type>.check.<check id>.message`.
+
+The user's own configurations live in `.ide/launch.json` — the format of VS Code's `launch.json` (comments and trailing commas allowed), so examples from a debugger's documentation can be pasted as they are. They show up in the list next to ▶ under "Debug:"; F5 debugs the chosen one.
 
 ### Settings for another plugin's language server
 
