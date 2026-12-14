@@ -437,6 +437,11 @@ public partial class MainWindow
 
         // Attaching to a program that carries its adapter (debugpy "--listen"): connect to it, nothing to install or start.
         var address = debugger.ConnectOnAttach ? DebugLaunch.AttachAddress(configuration) : null;
+        if (address is null && DebugLaunch.RunsOnNode(debugger) && !await EnsureDebugNodeAsync())
+        {
+            return;
+        }
+
         foreach (var tool in address is null ? debugger.Tools : [])
         {
             if (await ((IIdeHost)this).EnsureToolAsync(tool, L.T("debug.toolReason", "Debugging needs {0}", tool)) is null)
@@ -476,7 +481,8 @@ public partial class MainWindow
 
             configuration = DebugLaunch.Expand(configuration, context);
             var request = DebugLaunch.RequestOf(configuration);
-            if (address is null && debugger.Checks.Count > 0
+            // Ctrl+F5 ("noDebug") only runs the program: what debugging needs (Xdebug) does not matter then.
+            if (address is null && !noDebug && debugger.Checks.Count > 0
                 && await DebugCheck.FirstFailureAsync(debugger.Checks, configuration, AppContext.BaseDirectory) is { } missing)
             {
                 // E.g. a PHP without Xdebug: nothing would ever stop. The advice is long for the status bar: a strip.
@@ -629,6 +635,53 @@ public partial class MainWindow
         }
 
         await StartDebuggingAsync(file, launchName, noDebug);
+    }
+
+    /// <summary>
+    /// For an adapter that runs on ${node} (js-debug, php-debug): the IDE's own Node.js, else one on PATH, else the
+    /// strip offers to download it (otherwise only the npm language servers bring it). False: debugging cannot start.
+    /// </summary>
+    private async Task<bool> EnsureDebugNodeAsync()
+    {
+        var runtime = new Atoll.Languages.Lsp.NodeRuntime(Path.Combine(SettingsStore.Folder, "runtime", "node"));
+        if (runtime.NodePath is not null || DebugLaunch.FindOnPath(OperatingSystem.IsWindows() ? "node.exe" : "node") is not null)
+        {
+            return true;
+        }
+
+        var http = Atoll.Languages.Lsp.VerifiedDownload.Http;
+        Atoll.Languages.Lsp.NodeRelease release;
+        long? size;
+        try
+        {
+            (release, size) = await Atoll.Languages.Lsp.NodeRuntime.FindLatestAsync(http, System.Threading.CancellationToken.None);
+        }
+        catch (Exception ex)
+        {
+            StatusText.Text = L.T("debug.node.versionFailed", "Debugging not started: it needs Node.js, and its version could not be found out on nodejs.org: {0}", ex.Message);
+            return false;
+        }
+
+        var answer = await ShowBanner("debug-node",
+            L.T("debug.node.offer", "Debugging needs Node.js. Download Node.js {0}{1} into the IDE's folder?", release.Version, size is { } bytes ? " (≈ " + Megabytes(bytes) + ")" : ""),
+            [L.T("tools.install", "Install"), L.T("tools.notNow", "Not Now")]);
+        CloseBanner("debug-node", -1);
+        if (answer != 0)
+        {
+            StatusText.Text = L.T("debug.notStarted.tool", "Debugging not started: “{0}” is not installed", "Node.js");
+            return false;
+        }
+
+        StatusText.Text = L.T("debug.node.downloading", "Downloading Node.js {0}…", release.Version);
+        var error = await runtime.InstallAsync(http, release, System.Threading.CancellationToken.None);
+        if (error is not null)
+        {
+            StatusText.Text = L.T("debug.node.failed", "Node.js was not installed: {0}", error);
+            return false;
+        }
+
+        ApplyToolEnvironment(); // terminals get node, npm, npx too
+        return true;
     }
 
     private async Task ShowDebugCheckAsync(string message)

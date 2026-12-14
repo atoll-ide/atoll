@@ -83,6 +83,23 @@ public sealed class DebugCheck
                 info.ArgumentList.Add(argument);
             }
 
+            // The configuration's variables, as the program gets them from the adapter (PHPRC or PHP_INI_SCAN_DIR may
+            // be what loads Xdebug); null removes one.
+            if (configuration["env"] is JsonObject env)
+            {
+                foreach (var (name, value) in env)
+                {
+                    if (value is null)
+                    {
+                        info.Environment.Remove(name);
+                    }
+                    else if (value is JsonValue text && text.TryGetValue<string>(out var s))
+                    {
+                        info.Environment[name] = s;
+                    }
+                }
+            }
+
             string output;
             try
             {
@@ -103,8 +120,9 @@ public sealed class DebugCheck
 
                 output = await stdout + "\n" + await stderr;
             }
-            catch (Win32Exception ex)
+            catch (Exception ex) when (ex is Win32Exception or InvalidOperationException)
             {
+                // InvalidOperationException: no program at all (a ${config:key} without a value or a fallback).
                 return L.T("debug.check.notStarted", "could not start “{0}”: {1}", program, ex.Message) + " — " + check.Message;
             }
 
