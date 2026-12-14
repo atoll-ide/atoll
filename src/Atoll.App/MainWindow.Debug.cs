@@ -476,6 +476,15 @@ public partial class MainWindow
 
             configuration = DebugLaunch.Expand(configuration, context);
             var request = DebugLaunch.RequestOf(configuration);
+            if (address is null && debugger.Checks.Count > 0
+                && await DebugCheck.FirstFailureAsync(debugger.Checks, configuration, AppContext.BaseDirectory) is { } missing)
+            {
+                // E.g. a PHP without Xdebug: nothing would ever stop. The advice is long for the status bar: a strip.
+                StatusText.Text = L.T("debug.notStarted.check", "Debugging not started — the reason is above the editor");
+                _ = ShowDebugCheckAsync(missing);
+                return;
+            }
+
             DapConnection connection;
             int? serverPort = null;
             if (address is { } target)
@@ -620,6 +629,16 @@ public partial class MainWindow
         }
 
         await StartDebuggingAsync(file, launchName, noDebug);
+    }
+
+    private async Task ShowDebugCheckAsync(string message)
+    {
+        var answer = await ShowBanner("debug.check", L.T("debug.notStarted", "Debugging not started: {0}", message),
+            [L.T("debug.check.configure", "Edit Debug Configurations")]);
+        if (answer == 0)
+        {
+            await EditDebugConfigurationsAsync();
+        }
     }
 
     /// <summary>Opens .ide/launch.json of the project, creating it from the enabled debuggers' starting configurations first.</summary>

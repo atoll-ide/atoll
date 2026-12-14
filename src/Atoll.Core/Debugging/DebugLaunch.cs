@@ -44,7 +44,8 @@ public static class DebugLaunch
 
     /// <summary>
     /// A copy of <paramref name="configuration"/> with ${file}, ${workspaceFolder}, ${env:NAME} and the other
-    /// run placeholders (<see cref="RunVariables"/>) filled in, in every string, however deep.
+    /// run placeholders (<see cref="RunVariables"/>) filled in, in every string, however deep. Placeholders the IDE
+    /// does not know stay as they are: they are the adapter's (php-debug fills in ${port}).
     /// </summary>
     public static JsonObject Expand(JsonObject configuration, RunContext context) =>
         (JsonObject)ExpandNode(configuration, context)!;
@@ -103,7 +104,7 @@ public static class DebugLaunch
     {
         JsonObject obj => new JsonObject(obj.Select(p => KeyValuePair.Create(p.Key, ExpandNode(p.Value, context)))),
         JsonArray array => new JsonArray(array.Select(item => ExpandNode(item, context)).ToArray()),
-        JsonValue value when value.GetValueKind() == JsonValueKind.String => JsonValue.Create(RunVariables.Expand(value.GetValue<string>(), context)),
+        JsonValue value when value.GetValueKind() == JsonValueKind.String => JsonValue.Create(RunVariables.Expand(value.GetValue<string>(), context, keepUnknown: true)),
         null => null,
         _ => node.DeepClone(),
     };

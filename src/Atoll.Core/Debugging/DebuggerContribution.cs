@@ -72,6 +72,9 @@ public sealed class DebuggerContribution
     /// </summary>
     public bool Server { get; set; }
 
+    /// <summary>What the machine must have before the adapter starts (e.g. Xdebug in PHP): see <see cref="DebugCheck"/>.</summary>
+    public List<DebugCheck> Checks { get; set; } = new();
+
     /// <summary>Exception filters of the adapter not to offer, e.g. lldb-dap's Objective-C ones for C/C++.</summary>
     public List<string> HiddenExceptionFilters { get; set; } = new();
 

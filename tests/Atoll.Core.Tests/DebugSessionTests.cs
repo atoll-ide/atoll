@@ -134,6 +134,52 @@ public class DebugLaunchTests
     }
 
     [Fact]
+    public void Placeholders_the_ide_does_not_know_are_left_for_the_adapter_in_a_debug_configuration_only()
+    {
+        var configuration = new JsonObject { ["program"] = "${file}", ["env"] = new JsonObject { ["XDEBUG_CONFIG"] = "client_port=${port}" } };
+
+        var expanded = DebugLaunch.Expand(configuration, new RunContext(@"C:\work\a.php", @"C:\work"));
+
+        Assert.Equal(@"C:\work\a.php", (string?)expanded["program"]);
+        Assert.Equal("client_port=${port}", (string?)expanded["env"]!["XDEBUG_CONFIG"]);
+        Assert.Throws<RunException>(() => RunVariables.Expand("${port}", new RunContext(null, @"C:\work"))); // a run command: an error
+    }
+
+    [Fact]
+    public void A_check_runs_the_configurations_program_with_its_arguments()
+    {
+        var check = new DebugCheck
+        {
+            When = "program", Command = "${config:runtimeExecutable:php}", Args = ["${config:runtimeArgs}", "-m"], Expect = "Xdebug",
+        };
+
+        Assert.False(check.AppliesTo(new JsonObject { ["port"] = 9003 })); // listening for a site: nothing to check
+        var (bare, bareArguments) = check.CommandFor(new JsonObject { ["program"] = "a.php" });
+        Assert.Equal("php", bare);
+        Assert.Equal(["-m"], bareArguments);
+        var (program, arguments) = check.CommandFor(new JsonObject
+        {
+            ["program"] = "a.php", ["runtimeExecutable"] = @"C:\xampp\php\php.exe",
+            ["runtimeArgs"] = new JsonArray("-dxdebug.start_with_request=yes", "-dzend_extension=xdebug"),
+        });
+        Assert.Equal(@"C:\xampp\php\php.exe", program);
+        Assert.Equal(["-dxdebug.start_with_request=yes", "-dzend_extension=xdebug", "-m"], arguments);
+    }
+
+    [Fact]
+    public async Task A_check_fails_with_its_message_when_the_output_lacks_the_text()
+    {
+        var found = new DebugCheck { Command = "cmd", Args = ["/c", "echo", "[Zend Modules] Xdebug"], Expect = "xdebug", Message = "no" };
+        var missing = new DebugCheck { Command = "cmd", Args = ["/c", "echo", "[PHP Modules] Core"], Expect = "Xdebug", Message = "this PHP has no Xdebug" };
+        var configuration = new JsonObject { ["program"] = "a.php" };
+
+        Assert.Null(await DebugCheck.FirstFailureAsync([found], configuration, Path.GetTempPath()));
+        Assert.Equal("this PHP has no Xdebug", await DebugCheck.FirstFailureAsync([found, missing], configuration, Path.GetTempPath()));
+        Assert.Contains("this PHP has no Xdebug", await DebugCheck.FirstFailureAsync(
+            [new DebugCheck { Command = "no-such-php-here", Expect = "Xdebug", Message = "this PHP has no Xdebug" }], configuration, Path.GetTempPath()));
+    }
+
+    [Fact]
     public void A_bad_request_or_a_missing_tool_is_an_error_for_the_user()
     {
         Assert.Throws<RunException>(() => DebugLaunch.RequestOf(new JsonObject { ["request"] = "run" }));
