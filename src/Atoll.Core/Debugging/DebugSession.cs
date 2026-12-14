@@ -276,7 +276,9 @@ public sealed class DebugSession : IAsyncDisposable
     private async Task StepAsync(Func<DapClient, int, Task> step)
     {
         int thread;
+        int version;
         DapClient client;
+        DapStoppedEvent? stop;
         lock (_gate)
         {
             if (State != DebugState.Stopped || ThreadId is not { } id)
@@ -286,16 +288,35 @@ public sealed class DebugSession : IAsyncDisposable
 
             thread = id;
             client = Client;
+            stop = StopEvent;
             // Running until the adapter says otherwise: not every adapter sends "continued" for our own requests.
             State = DebugState.Running;
             StopEvent = null;
             Frames = Array.Empty<DapStackFrame>();
             CurrentFrame = null;
-            _version++;
+            version = ++_version;
         }
 
         Changed?.Invoke();
-        await Report(() => step(client, thread));
+        try
+        {
+            await step(client, thread);
+        }
+        catch (DapException ex) when (!ex.AdapterStopped)
+        {
+            // Refused: the program is still where it stopped — show that stop again instead of "running" forever.
+            Problem?.Invoke(ex.Message);
+            bool unchanged;
+            lock (_gate)
+            {
+                unchanged = version == _version && State == DebugState.Running;
+            }
+
+            if (unchanged && stop is not null)
+            {
+                await OnStoppedAsync(client, stop);
+            }
+        }
     }
 
     private void Wire(DapClient client, bool isRoot)

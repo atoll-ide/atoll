@@ -51,6 +51,9 @@ public partial class MainWindow
     /// <summary>A debugger's preparation (a build) is running: F5 waits for it.</summary>
     private bool _debugPreparing;
 
+    /// <summary>A session is being set up (trust, tools, checks, the adapter starting): F5 again does not start a second one.</summary>
+    private bool _debugStarting;
+
     /// <summary>The configuration of .ide/launch.json chosen in the ▶ list (then F5 debugs it), or null.</summary>
     private string? _debugTarget;
     private ISidePanel? _debugSlot;
@@ -331,8 +334,22 @@ public partial class MainWindow
         }
 
         var line = document.GetLineByOffset(e.Offset);
+        if (removed > 0 && added > 0)
+        {
+            // Lines replaced by lines (a reload from disk, Replace All): match them, or every breakpoint of the block
+            // would end on its first line.
+            var last = document.GetLineByOffset(e.Offset + e.RemovalLength);
+            var end = e.Offset + e.RemovalLength;
+            var oldBlock = document.GetText(line.Offset, last.EndOffset - line.Offset);
+            var newBlock = document.GetText(line.Offset, e.Offset - line.Offset) + e.InsertedText.Text + document.GetText(end, last.EndOffset - end);
+            _breakpoints.ReplaceLines(path, line.LineNumber, SplitLines(oldBlock), SplitLines(newBlock));
+            return;
+        }
+
         _breakpoints.ShiftLines(path, line.LineNumber, e.Offset == line.Offset, removed, added);
     }
+
+    private static string[] SplitLines(string text) => text.Split(["\r\n", "\r", "\n"], StringSplitOptions.None);
 
     // ---------- Starting and stepping ----------
 
@@ -348,7 +365,7 @@ public partial class MainWindow
             return;
         }
 
-        if (IsDebugging || _debugPreparing)
+        if (IsDebugging || _debugPreparing || _debugStarting)
         {
             return; // building, starting or running: F5 again does nothing, as in VS Code
         }
@@ -377,6 +394,24 @@ public partial class MainWindow
     /// without stopping anywhere.
     /// </summary>
     private async Task StartDebuggingAsync(string? file, string? launchName, bool noDebug)
+    {
+        if (_debugStarting)
+        {
+            return; // one is being set up already: two would start the program twice and leave an adapter behind
+        }
+
+        _debugStarting = true;
+        try
+        {
+            await StartDebuggingCoreAsync(file, launchName, noDebug);
+        }
+        finally
+        {
+            _debugStarting = false;
+        }
+    }
+
+    private async Task StartDebuggingCoreAsync(string? file, string? launchName, bool noDebug)
     {
         // Debugging runs the project's code: only in a trusted folder (S3), as a run does.
         if (TrustTarget() is { } folder && !_settings.IsTrusted(folder))
