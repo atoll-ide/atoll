@@ -98,6 +98,39 @@ public sealed class ToolStore
         File.WriteAllText(Path.Combine(FolderOf(definition), StampFile), JsonSerializer.Serialize(stamp, JsonOptions));
     }
 
+    /// <summary>
+    /// Brings the stamp of an installed tool in step with its plugin's description of the same version: the
+    /// variables it sets for the IDE's processes may change with the plugin (lang-php dropped PHPRC — it made every
+    /// other PHP read the IDE's php.ini). True when the stamp was rewritten.
+    /// </summary>
+    public bool Refresh(ToolDefinition definition)
+    {
+        var folder = FolderOf(definition);
+        if (Read(folder) is not { } installed || !string.Equals(installed.Version, definition.Version, StringComparison.OrdinalIgnoreCase))
+        {
+            return false;
+        }
+
+        var root = Path.GetFullPath(folder);
+        var wanted = definition.Env
+            .Where(e => e.Key.Length > 0 && !e.Key.Contains('=') && !string.Equals(e.Key, "PATH", StringComparison.OrdinalIgnoreCase))
+            .ToDictionary(e => e.Key, e => e.Value.Replace("${toolDir}", root, StringComparison.Ordinal), StringComparer.OrdinalIgnoreCase);
+        if (wanted.Count == installed.Env.Count && wanted.All(e => installed.Env.TryGetValue(e.Key, out var v) && v == e.Value))
+        {
+            return false;
+        }
+
+        try
+        {
+            WriteStamp(definition);
+            return true;
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            return false;
+        }
+    }
+
     /// <summary>Deletes an installed version. Returns an error (files in use), or null.</summary>
     public string? Remove(string id, string version)
     {

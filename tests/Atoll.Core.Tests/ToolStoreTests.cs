@@ -115,6 +115,19 @@ public sealed class ToolStoreTests : IDisposable
     }
 
     [Fact]
+    public void Store_Refresh_TakesTheVariablesOfThePluginForTheSameVersion()
+    {
+        var old = Php();
+        old.Env["PHPRC"] = "${toolDir}"; // as lang-php set it before
+        var store = Installed(new ToolStore(_dir), old);
+
+        Assert.False(store.Refresh(Php("9.0.0"))); // another version: not this install
+        Assert.True(store.Refresh(Php())); // the plugin no longer sets PHPRC
+        Assert.Empty(Assert.Single(store.Installed()).Env);
+        Assert.False(store.Refresh(Php())); // already in step
+    }
+
+    [Fact]
     public void Store_KeepsBeforeRemove()
     {
         var definition = Php();
