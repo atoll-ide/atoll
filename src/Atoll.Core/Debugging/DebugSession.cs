@@ -75,6 +75,9 @@ public sealed class DebugSession : IAsyncDisposable
     /// <summary>Why the program stopped, while <see cref="State"/> is Stopped.</summary>
     public DapStoppedEvent? StopEvent { get; private set; }
 
+    /// <summary>When it stopped on an exception: one line about it ("Error: cannot parse"), or null.</summary>
+    public string? ExceptionText { get; private set; }
+
     /// <summary>The thread the IDE shows (the one that stopped).</summary>
     public int? ThreadId { get; private set; }
 
@@ -90,9 +93,16 @@ public sealed class DebugSession : IAsyncDisposable
     /// <summary>Exception filters of the adapter the IDE does not offer (<see cref="DebuggerContribution.HiddenExceptionFilters"/>).</summary>
     public IReadOnlyCollection<string> HiddenExceptionFilters { get; init; } = Array.Empty<string>();
 
-    /// <summary>The adapter's exception filters the IDE offers to switch.</summary>
+    /// <summary>The plugin's labels for exception filters (<see cref="DebuggerContribution.ExceptionFilterLabels"/>).</summary>
+    public IReadOnlyDictionary<string, string> ExceptionFilterLabels { get; init; } = new Dictionary<string, string>();
+
+    /// <summary>The adapter's exception filters the IDE offers to switch, with the plugin's labels.</summary>
     public IEnumerable<DapExceptionFilter> OfferedExceptionFilters =>
-        _client.Capabilities.ExceptionBreakpointFilters.Where(f => !HiddenExceptionFilters.Contains(f.Filter, StringComparer.Ordinal));
+        _client.Capabilities.ExceptionBreakpointFilters
+            .Where(f => !HiddenExceptionFilters.Contains(f.Filter, StringComparer.Ordinal))
+            .Select(f => ExceptionFilterLabels.TryGetValue(f.Filter, out var label) && label.Length > 0
+                ? new DapExceptionFilter { Filter = f.Filter, Label = label, Description = f.Description, Default = f.Default, SupportsCondition = f.SupportsCondition }
+                : f);
 
     /// <summary>The program's exit code, once it exited.</summary>
     public int? ExitCode { get; private set; }
@@ -448,10 +458,16 @@ public sealed class DebugSession : IAsyncDisposable
             _focus = ReferenceEquals(client, _client) ? null : client;
             State = DebugState.Stopped;
             StopEvent = e;
+            ExceptionText = null;
             ThreadId = e.ThreadId ?? ThreadId;
             Frames = Array.Empty<DapStackFrame>();
             CurrentFrame = null;
             version = ++_version;
+        }
+
+        if (e.Reason == "breakpoint" && e.HitBreakpointIds is { Count: > 0 } hit)
+        {
+            _breakpoints.MarkHit(hit);
         }
 
         var thread = ThreadId ?? (await SafeThreadsAsync(client)).FirstOrDefault()?.Id;
@@ -468,6 +484,20 @@ public sealed class DebugSession : IAsyncDisposable
             }
         }
 
+        // The stopped event often says only "exception" (js-debug: "Paused on exception"); the message is asked for.
+        string? exception = e.Text is { Length: > 0 } said ? said : null;
+        if (e.Reason == "exception" && thread is { } stoppedThread && client.Capabilities.SupportsExceptionInfoRequest)
+        {
+            try
+            {
+                exception = (await client.ExceptionInfoAsync(stoppedThread)).Summary() ?? exception;
+            }
+            catch (Exception ex) when (ex is DapException or IOException or System.Text.Json.JsonException)
+            {
+                // the description from the event stays
+            }
+        }
+
         lock (_gate)
         {
             if (version != _version)
@@ -475,12 +505,34 @@ public sealed class DebugSession : IAsyncDisposable
                 return; // it ran on (or stopped again) meanwhile
             }
 
+            ExceptionText = e.Reason == "exception" ? exception ?? e.Description : null;
             ThreadId = thread;
             Frames = frames;
-            CurrentFrame = frames.FirstOrDefault(f => f.Source?.Path is { Length: > 0 }) ?? frames.FirstOrDefault();
+            CurrentFrame = FrameToShow(frames);
         }
 
         Changed?.Invoke();
+    }
+
+    /// <summary>
+    /// The frame to show on a stop: the first whose file is on disk — a throw stops inside the runtime
+    /// (lldb-dap: "throw.exe`__cxa_throw", a path that is no file) — else the first with a path, else the top one.
+    /// </summary>
+    public static DapStackFrame? FrameToShow(IReadOnlyList<DapStackFrame> frames) =>
+        frames.FirstOrDefault(f => f.Source?.Path is { Length: > 0 } path && IsFile(path))
+        ?? frames.FirstOrDefault(f => f.Source?.Path is { Length: > 0 })
+        ?? frames.FirstOrDefault();
+
+    private static bool IsFile(string path)
+    {
+        try
+        {
+            return Path.IsPathFullyQualified(path) && File.Exists(path);
+        }
+        catch (ArgumentException)
+        {
+            return false;
+        }
     }
 
     private void OnContinued(DapClient client, DapContinuedEvent e)

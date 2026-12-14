@@ -128,6 +128,36 @@ public sealed class DapVariable
     public string? EvaluateName { get; set; }
 }
 
+/// <summary>What "exceptionInfo" returns: the exception the thread stopped on.</summary>
+public sealed class DapExceptionInfo
+{
+    public string ExceptionId { get; set; } = "";
+    public string? Description { get; set; }
+    public string? BreakMode { get; set; }
+    public DapExceptionDetails? Details { get; set; }
+
+    /// <summary>One line for the user: the description's first line, else the details' message, with the exception's name.</summary>
+    public string? Summary()
+    {
+        var text = FirstLine(Description) ?? FirstLine(Details?.Message);
+        if (text is null)
+        {
+            return ExceptionId.Length > 0 ? ExceptionId : null;
+        }
+
+        return ExceptionId.Length > 0 && !text.Contains(ExceptionId, System.StringComparison.Ordinal) ? $"{ExceptionId}: {text}" : text;
+    }
+
+    private static string? FirstLine(string? text) =>
+        text?.Split('\n', 2)[0].Trim() is { Length: > 0 } line ? line : null;
+}
+
+public sealed class DapExceptionDetails
+{
+    public string? Message { get; set; }
+    public string? TypeName { get; set; }
+}
+
 /// <summary>What "evaluate" returns.</summary>
 public sealed class DapEvaluateResult
 {

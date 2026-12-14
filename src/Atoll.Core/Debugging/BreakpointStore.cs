@@ -322,6 +322,35 @@ public sealed class BreakpointStore
         return path;
     }
 
+    /// <summary>
+    /// The program stopped on these breakpoints (the debugger's ids): they are bound, whatever was said before —
+    /// js-debug, attached to a running program, answers "not bound yet" and never says otherwise.
+    /// </summary>
+    public void MarkHit(IReadOnlyCollection<int> ids)
+    {
+        var changed = new List<string>();
+        lock (_gate)
+        {
+            foreach (var (file, list) in _byFile)
+            {
+                foreach (var breakpoint in list.Where(b => b.AdapterId is { } id && ids.Contains(id) && b.State != BreakpointState.Verified))
+                {
+                    breakpoint.State = BreakpointState.Verified;
+                    breakpoint.Message = null;
+                    if (!changed.Contains(file))
+                    {
+                        changed.Add(file);
+                    }
+                }
+            }
+        }
+
+        foreach (var file in changed)
+        {
+            StatesChanged?.Invoke(file);
+        }
+    }
+
     /// <summary>The session ended: what the debugger said no longer holds.</summary>
     public void ForgetStates()
     {

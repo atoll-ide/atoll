@@ -444,6 +444,11 @@ public partial class MainWindow
 
         foreach (var tool in address is null ? debugger.Tools : [])
         {
+            if (!DebugLaunch.NeedsToolFolder(debugger, tool) && await MachineHasToolAsync(tool))
+            {
+                continue; // run by name: the machine's copy (an installed .NET SDK) is as good
+            }
+
             if (await ((IIdeHost)this).EnsureToolAsync(tool, L.T("debug.toolReason", "Debugging needs {0}", tool)) is null)
             {
                 StatusText.Text = L.T("debug.notStarted.tool", "Debugging not started: “{0}” is not installed", tool);
@@ -524,7 +529,7 @@ public partial class MainWindow
             var client = new DapClient(connection) { RunInTerminal = RunInDebugTerminalAsync };
             session = new DebugSession(client, _breakpoints, name, serverPort is { } childPort
                 ? token => DapConnection.ConnectAsync("127.0.0.1", childPort, TimeSpan.FromSeconds(10), token)
-                : null) { HiddenExceptionFilters = debugger.HiddenExceptionFilters };
+                : null) { HiddenExceptionFilters = debugger.HiddenExceptionFilters, ExceptionFilterLabels = debugger.ExceptionFilterLabels };
             session.Changed += () => Dispatcher.UIThread.Post(() => OnDebugChanged(session));
             session.Output += e => Dispatcher.UIThread.Post(() => OnDebugOutput(e));
             session.Problem += text => Dispatcher.UIThread.Post(() => StatusText.Text = text);
@@ -635,6 +640,19 @@ public partial class MainWindow
         }
 
         await StartDebuggingAsync(file, launchName, noDebug);
+    }
+
+    /// <summary>Whether the IDE's copy or a good enough copy on the machine is there.</summary>
+    private async Task<bool> MachineHasToolAsync(string toolId)
+    {
+        if (_languages.Tools.FirstOrDefault(t => string.Equals(t.Id, toolId, StringComparison.OrdinalIgnoreCase)) is not { } definition)
+        {
+            return false;
+        }
+
+        var lookup = Atoll.Core.Toolchain.ToolResolver.SystemLookup();
+        var status = await Task.Run(() => Atoll.Core.Toolchain.ToolResolver.ResolveAsync(definition, _toolStore, lookup));
+        return status.IsUsable;
     }
 
     /// <summary>
@@ -789,9 +807,10 @@ public partial class MainWindow
             _ => L.T("debug.stopped", "Paused"),
         };
         var where = frame.Source?.Path is { } path ? $"{Path.GetFileName(path)}:{frame.Line}" : frame.Name;
-        var details = session.StopEvent?.Text ?? session.StopEvent?.Description;
+        // The exception's message; not a description that only repeats "paused on exception".
+        var details = session.ExceptionText is { Length: > 0 } text && !text.StartsWith("Paused on", StringComparison.OrdinalIgnoreCase) ? text : null;
         StatusText.Text = L.T("debug.stopped.status", "{0} · {1}", why, where)
-                          + (details is { Length: > 0 } && session.StopEvent?.Reason == "exception" ? " · " + details : "")
+                          + (details is not null ? " · " + details : "")
                           + L.T("debug.stopped.keys", " · F5 — continue, F10 — step over, F11 — into");
 
         if (frame.Source?.Path is { } file && File.Exists(file))
