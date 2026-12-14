@@ -477,6 +477,7 @@ public partial class MainWindow
             configuration = DebugLaunch.Expand(configuration, context);
             var request = DebugLaunch.RequestOf(configuration);
             DapConnection connection;
+            int? serverPort = null;
             if (address is { } target)
             {
                 StatusText.Text = L.T("debug.connecting", "Debugging: connecting to {0}:{1}…", target.Host, target.Port);
@@ -484,15 +485,31 @@ public partial class MainWindow
             }
             else
             {
-                var command = DebugLaunch.AdapterCommand(debugger, id => ((IIdeHost)this).FindTool(id));
+                // ${node}: the IDE's own Node.js (installed with the TypeScript server), else the one on PATH.
+                var variables = new Dictionary<string, string>
+                {
+                    ["node"] = new Atoll.Languages.Lsp.NodeRuntime(Path.Combine(Atoll.Core.Settings.SettingsStore.Folder, "runtime", "node")).NodePath ?? "node",
+                };
+                if (debugger.Server)
+                {
+                    serverPort = DapConnection.FreePort();
+                    variables["port"] = serverPort.Value.ToString(System.Globalization.CultureInfo.InvariantCulture);
+                }
+
+                var command = DebugLaunch.AdapterCommand(debugger, id => ((IIdeHost)this).FindTool(id), variables);
 
                 // The adapter runs in the IDE's folder, never the project's (S9: a program named without a path
                 // must not be picked up from the project).
-                connection = DapConnection.Start(command.Program, command.Arguments, AppContext.BaseDirectory, command.Environment);
+                connection = serverPort is { } port
+                    ? await DapConnection.StartServerAsync(command.Program, command.Arguments, AppContext.BaseDirectory, command.Environment,
+                        port, TimeSpan.FromSeconds(Math.Max(5, debugger.StartTimeout)))
+                    : DapConnection.Start(command.Program, command.Arguments, AppContext.BaseDirectory, command.Environment);
             }
 
             var client = new DapClient(connection) { RunInTerminal = RunInDebugTerminalAsync };
-            session = new DebugSession(client, _breakpoints, name) { HiddenExceptionFilters = debugger.HiddenExceptionFilters };
+            session = new DebugSession(client, _breakpoints, name, serverPort is { } childPort
+                ? token => DapConnection.ConnectAsync("127.0.0.1", childPort, TimeSpan.FromSeconds(10), token)
+                : null) { HiddenExceptionFilters = debugger.HiddenExceptionFilters };
             session.Changed += () => Dispatcher.UIThread.Post(() => OnDebugChanged(session));
             session.Output += e => Dispatcher.UIThread.Post(() => OnDebugOutput(e));
             session.Problem += text => Dispatcher.UIThread.Post(() => StatusText.Text = text);
@@ -509,7 +526,7 @@ public partial class MainWindow
         }
         catch (Exception ex) when (ex is DapException or RunException or System.ComponentModel.Win32Exception or IOException or TimeoutException)
         {
-            var detail = session?.Client.Connection.StderrTail is { Length: > 0 } stderr ? " — " + stderr.Split('\n').Last(l => l.Trim().Length > 0).Trim() : "";
+            var detail = session?.RootClient.Connection.StderrTail is { Length: > 0 } stderr ? " — " + stderr.Split('\n').Last(l => l.Trim().Length > 0).Trim() : "";
             StatusText.Text = L.T("debug.notStarted", "Debugging not started: {0}", ex.Message) + detail;
             if (session is not null)
             {

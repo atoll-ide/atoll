@@ -136,6 +136,85 @@ public sealed class DapConnection : IDisposable
         return new DapConnection(process.StandardOutput.BaseStream, process.StandardInput.BaseStream, process);
     }
 
+    /// <summary>A TCP port on 127.0.0.1 nobody listens on now, for an adapter that is a server.</summary>
+    public static int FreePort()
+    {
+        var listener = new System.Net.Sockets.TcpListener(System.Net.IPAddress.Loopback, 0);
+        listener.Start();
+        var port = ((System.Net.IPEndPoint)listener.LocalEndpoint).Port;
+        listener.Stop();
+        return port;
+    }
+
+    /// <summary>
+    /// Starts an adapter that is a server (it was told to listen on 127.0.0.1:<paramref name="port"/>) and connects
+    /// to it once it listens; the connection owns the process, which ends with it and with the IDE.
+    /// </summary>
+    public static async Task<DapConnection> StartServerAsync(string fileName, IEnumerable<string> arguments, string workingDirectory,
+        IReadOnlyDictionary<string, string>? environment, int port, TimeSpan timeout, CancellationToken cancellationToken = default)
+    {
+        var info = new ProcessStartInfo(fileName)
+        {
+            RedirectStandardOutput = true,
+            RedirectStandardError = true,
+            UseShellExecute = false,
+            CreateNoWindow = true,
+            WorkingDirectory = workingDirectory,
+        };
+        foreach (var argument in arguments)
+        {
+            info.ArgumentList.Add(argument);
+        }
+
+        foreach (var (name, value) in environment ?? new Dictionary<string, string>())
+        {
+            info.Environment[name] = value;
+        }
+
+        var process = Process.Start(info) ?? throw new InvalidOperationException($"could not start {fileName}");
+        ChildProcessJob.Add(process);
+        var said = new ConcurrentQueue<string>();
+        process.OutputDataReceived += (_, e) =>
+        {
+            if (e.Data is { Length: > 0 } line && said.Count < 20)
+            {
+                said.Enqueue(line);
+            }
+        };
+        process.BeginOutputReadLine();
+
+        var deadline = DateTime.UtcNow + timeout;
+        while (true)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            var socket = new System.Net.Sockets.Socket(System.Net.Sockets.SocketType.Stream, System.Net.Sockets.ProtocolType.Tcp);
+            try
+            {
+                using var attempt = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+                attempt.CancelAfter(TimeSpan.FromSeconds(2));
+                await socket.ConnectAsync(System.Net.IPAddress.Loopback, port, attempt.Token);
+                var stream = new System.Net.Sockets.NetworkStream(socket, ownsSocket: true);
+                return new DapConnection(stream, stream, process);
+            }
+            catch (Exception ex) when (ex is System.Net.Sockets.SocketException or OperationCanceledException && !cancellationToken.IsCancellationRequested)
+            {
+                socket.Dispose();
+            }
+
+            if (process.HasExited || DateTime.UtcNow > deadline)
+            {
+                var output = string.Join(" ", said);
+                try { process.Kill(entireProcessTree: true); } catch (InvalidOperationException) { }
+                process.Dispose();
+                throw new TimeoutException(output.Length > 0
+                    ? L.T("dap.serverNotListening.output", "the debugger did not start listening on port {0}: {1}", port, output)
+                    : L.T("dap.serverNotListening", "the debugger did not start listening on port {0}", port));
+            }
+
+            await Task.Delay(100, cancellationToken);
+        }
+    }
+
     /// <summary>
     /// Sends a request and waits for its response's body (undefined when it has none). A response with
     /// "success": false throws <see cref="DapException"/>. Cancelling stops waiting; the adapter is not told
@@ -184,6 +263,7 @@ public sealed class DapConnection : IDisposable
             return;
         }
 
+        try { _input.Dispose(); } catch (Exception) { } // a server's socket; a pipe of the process goes with it anyway
         try
         {
             if (!_process.HasExited)

@@ -60,6 +60,13 @@ public sealed class Breakpoint
 /// </summary>
 public sealed class BreakpointStore
 {
+    /// <summary>
+    /// The debugger's word on a breakpoint, or null when it is no text for people: js-debug run outside VS Code sends
+    /// keys of its own translations ("breakpoint.provisionalBreakpoint").
+    /// </summary>
+    internal static string? Readable(string? message) =>
+        message is { Length: > 0 } text && text.Any(char.IsWhiteSpace) ? text : null;
+
     private readonly object _gate = new();
     private readonly Dictionary<string, List<Breakpoint>> _byFile = new(StringComparer.OrdinalIgnoreCase);
 
@@ -259,7 +266,7 @@ public sealed class BreakpointStore
 
                 var said = answer[i];
                 breakpoint.State = said.Verified ? BreakpointState.Verified : BreakpointState.Unverified;
-                breakpoint.Message = said.Message;
+                breakpoint.Message = Readable(said.Message);
                 breakpoint.AdapterId = said.Id;
                 if (said.Verified && said.Line is { } actual && actual > 0 && actual != breakpoint.Line
                     && list.All(b => b.Line != actual))
@@ -294,7 +301,7 @@ public sealed class BreakpointStore
                 if (list.FirstOrDefault(b => b.AdapterId == id) is { } breakpoint)
                 {
                     breakpoint.State = said.Verified ? BreakpointState.Verified : BreakpointState.Unverified;
-                    breakpoint.Message = said.Message;
+                    breakpoint.Message = Readable(said.Message);
                     if (said.Verified && said.Line is { } actual && actual > 0 && list.All(b => b.Line != actual))
                     {
                         breakpoint.Line = actual;

@@ -26,8 +26,8 @@ public sealed class DebuggerContribution
     public List<string> Languages { get; set; } = new();
 
     /// <summary>
-    /// The adapter's program: a name found through PATH (the IDE's tools come first) or a path; ${pluginDir}
-    /// and ${toolDir:id} are filled in.
+    /// The adapter's program: a name found through PATH (the IDE's tools come first) or a path; ${pluginDir},
+    /// ${toolDir:id} and ${node} (the IDE's own Node.js, else "node" from PATH) are filled in.
     /// </summary>
     public string Command { get; set; } = "";
 
@@ -64,6 +64,13 @@ public sealed class DebuggerContribution
     /// compiler that prints nothing. Empty: the last line the last step printed.
     /// </summary>
     public string PreparedProgram { get; set; } = "";
+
+    /// <summary>
+    /// The adapter is a server: it listens on ${port} (a free port the IDE picks, given in <see cref="Args"/>) instead
+    /// of talking over stdin/stdout, and the IDE connects to it — as js-debug's dapDebugServer does. Its
+    /// "startDebugging" requests (a child process, a worker) each get a new connection to the same port.
+    /// </summary>
+    public bool Server { get; set; }
 
     /// <summary>Exception filters of the adapter not to offer, e.g. lldb-dap's Objective-C ones for C/C++.</summary>
     public List<string> HiddenExceptionFilters { get; set; } = new();
