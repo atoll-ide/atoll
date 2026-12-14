@@ -190,6 +190,14 @@ internal static class UiTexts
                 keys[$"plugin.{m.Id}.server.{s.Id}.notice"] = s.Notice ?? "";
             }
 
+            foreach (var d in c.Debuggers)
+            {
+                foreach (var check in d.Checks)
+                {
+                    keys[ManifestTexts.DebugCheckMessage(m.Id, d.Type, check.Id)] = check.Message;
+                }
+            }
+
             foreach (var r in c.Runners)
             {
                 keys[$"plugin.{m.Id}.runner.{r.Language}.name"] = r.Name;

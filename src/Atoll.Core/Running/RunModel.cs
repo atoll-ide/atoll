@@ -148,7 +148,9 @@ public sealed record RunContext(string? File, string? WorkspaceFolder, Func<stri
 /// </summary>
 public static class RunVariables
 {
-    public static string Expand(string text, RunContext context)
+    /// <param name="keepUnknown">Leave a placeholder the IDE does not know as it is (a debug configuration's ${port} is
+    /// the adapter's to fill in, as VS Code leaves it); otherwise it is an error.</param>
+    public static string Expand(string text, RunContext context, bool keepUnknown = false)
     {
         var result = new StringBuilder();
         var i = 0;
@@ -168,12 +170,21 @@ public static class RunVariables
             }
 
             result.Append(text, i, start - i);
-            result.Append(Value(text[(start + 2)..end], context));
+            var name = text[(start + 2)..end];
+            result.Append(keepUnknown && !IsKnown(name) ? text[start..(end + 1)] : Value(name, context));
             i = end + 1;
         }
 
         return result.ToString();
     }
+
+    private static readonly HashSet<string> Names = new(StringComparer.Ordinal)
+    {
+        "prepared", "workspaceFolder", "file", "fileDirname", "fileBasename", "fileBasenameNoExtension", "fileExtname", "relativeFile",
+    };
+
+    private static bool IsKnown(string name) =>
+        Names.Contains(name) || name.StartsWith("env:", StringComparison.Ordinal) || name.StartsWith("nearest:", StringComparison.Ordinal);
 
     private static string Value(string name, RunContext context)
     {

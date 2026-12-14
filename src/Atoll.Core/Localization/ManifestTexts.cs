@@ -7,6 +7,7 @@ namespace Atoll.Core.Localization;
 /// from the manifest, so a plugin does not need keys of its own:
 /// <c>plugin.&lt;id&gt;.name</c>, <c>plugin.&lt;id&gt;.description</c>, <c>plugin.&lt;id&gt;.tool.&lt;tool&gt;.name|notice</c>,
 /// <c>plugin.&lt;id&gt;.server.&lt;server&gt;.name|notice</c>, <c>plugin.&lt;id&gt;.runner.&lt;language&gt;.name</c>,
+/// <c>plugin.&lt;id&gt;.debugger.&lt;type&gt;.check.&lt;check&gt;.message</c>,
 /// <c>plugin.&lt;id&gt;.command.&lt;command&gt;</c>, <c>plugin.&lt;id&gt;.view.&lt;view&gt;</c> and <c>….toolTip</c>;
 /// bundles of the first-run screen: <c>bundle.&lt;id&gt;.name|description</c>.
 /// </summary>
@@ -17,6 +18,8 @@ public static class ManifestTexts
     public static string PluginDescription(string id) => $"plugin.{id}.description";
 
     public static string ToolName(string plugin, string tool) => $"plugin.{plugin}.tool.{tool}.name";
+
+    public static string DebugCheckMessage(string plugin, string debugger, string check) => $"plugin.{plugin}.debugger.{debugger}.check.{check}.message";
 
     public static string BundleName(string id) => $"bundle.{id}.name";
 
@@ -48,6 +51,14 @@ public static class ManifestTexts
             if (server.Notice is { } notice)
             {
                 server.Notice = Text(catalog, $"plugin.{pluginId}.server.{server.Id}.notice", notice);
+            }
+        }
+
+        foreach (var debugger in contributes.Debuggers)
+        {
+            foreach (var check in debugger.Checks)
+            {
+                check.Message = Text(catalog, DebugCheckMessage(pluginId, debugger.Type, check.Id), check.Message);
             }
         }
 
