@@ -4,14 +4,25 @@ A preview of Atoll IDE: a fast, light IDE for Windows in the "islands" style. A 
 
 ## Install
 
-- **Installer (recommended):** `Atoll-0.4.0-Setup-x64.exe` (`-arm64` for ARM laptops). For you only — no administrator rights — or for all users. Options: a desktop shortcut, "Open in Atoll" in the Explorer context menu for files and folders, Atoll in "Open with" for code files, and the `atoll` command in terminals (`atoll .` opens the current folder).
-- **Portable:** `Atoll-0.4.0-win-x64.zip` — unpack anywhere and run `Atoll.exe`.
+- **Installer (recommended):** `Atoll-0.5.0-Setup-x64.exe` (`-arm64` for ARM laptops). For you only — no administrator rights — or for all users. Options: a desktop shortcut, "Open in Atoll" in the Explorer context menu for files and folders, Atoll in "Open with" for code files, and the `atoll` command in terminals (`atoll .` opens the current folder).
+- **Portable:** `Atoll-0.5.0-win-x64.zip` — unpack anywhere and run `Atoll.exe`.
 
 .NET is inside; nothing else is needed. Windows SmartScreen may warn about an unrecognized app (the build is not signed yet): "More info" → "Run anyway". Check downloads against `SHA256SUMS.txt` if you like. On Windows 11 the Explorer items are under "Show more options" (Shift+right click).
 
 On the first start, "What do you work on?" offers plugin bundles (web, PHP/WordPress, C#, C/C++, Python, Unity, Unreal) — pick yours, or skip and enable plugins later in Settings → Plugins.
 
 **Language:** English by default. Russian: Settings → Plugins → install "Russian Language Pack", then Settings → Appearance → Language → Русский, restart. On a Russian Windows the IDE offers the pack by itself.
+
+## New in 0.5.0
+
+- Debugging (F5) for Python, C#, C and C++, JavaScript and TypeScript (Node.js), PHP and PowerShell — through the Debug Adapter Protocol, with the debugger each language plugin brings: breakpoints in the margin (F9; conditions and logpoints from the right click), stepping (F10, F11, Shift+F11), the Debug panel with variables, watch, call stack, breakpoints and a console to evaluate expressions, values on hover, exception switches. Ctrl+F5 runs without debugging, Ctrl+Shift+F5 restarts.
+- Debuggers: debugpy (Python, needs Python on the computer), netcoredbg (C#; builds the project first), lldb-dap from the free compiler (C and C++; a file is compiled with debug info first), js-debug (Node.js, on the IDE's Node.js), php-debug with Xdebug (PHP, see below), PowerShell Editor Services (PowerShell; the same server as the hints, nothing more to download). Each is installed into the IDE's folder on the first F5, after you see what is downloaded. Microsoft's own debuggers (vsdbg) are not used: their license allows them only in Microsoft's products.
+- `.ide/launch.json` in the format of VS Code's `launch.json`: your configurations appear in the ▶ list, "Edit Debug Configurations" creates the file with the language's ready-made ones (e.g. attach to a running Python or Node.js program, listen for Xdebug); a C or C++ program built your way (CMake, make) is debugged by its path in `program`.
+- The program runs in a terminal tab "🐞 file", so it can read the keyboard; the tab stays after it ends, with the exit code.
+- PHP: debugging needs a PHP with Xdebug — XAMPP, Laragon, Local and the like have it. The PHP the IDE installs (8.6) has none yet (Xdebug for PHP 8.6 on Windows is not out), and the IDE says so instead of running without stopping. "PHP: Listen for Xdebug" waits for a web page with Xdebug, e.g. a WordPress site on a local server.
+- Debugging runs the project's code: only in a trusted folder, as running does.
+- Fixed: the IDE's PHP set `PHPRC` for every process the IDE started, so another PHP (with Xdebug) read the IDE's settings.
+- Plugins for this version: C/C++ 1.6.0, C# 1.5.0, PHP 1.6.0, PowerShell 1.3.0, Python 1.6.0, TypeScript and JavaScript 1.3.0, Russian Language Pack 1.5.0. They work in 0.4.0 too, without debugging.
 
 ## New in 0.4.0
 
