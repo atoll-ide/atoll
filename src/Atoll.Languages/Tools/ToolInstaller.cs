@@ -107,7 +107,9 @@ public sealed class ToolInstaller
             foreach (var part in definition.Parts)
             {
                 var offset = before;
-                var partProgress = progress is null ? null : new Progress<long>(bytes => progress.Report(download.Size + offset + bytes));
+                // Passed on at once: a Progress<long> here would post each report to the thread pool, out of order and
+                // sometimes after the install returned (the caller's own Progress already moves it to the UI thread).
+                var partProgress = progress is null ? null : new ShiftedProgress(progress, download.Size + offset);
                 if (await VerifiedDownload.DownloadAsync(_http, part.Url, part.Sha256, file, cancellationToken, partProgress) is { } partError)
                 {
                     return partError;
@@ -189,5 +191,10 @@ public sealed class ToolInstaller
 
         var reason = output is null ? L.T("tool.didNotStart", "did not start") : L.T("tool.exitCode", "exited with code 0x{0:X8}", output.ExitCode);
         return L.T("tool.installedBut", "{0} is installed, but {1}", definition.Name, reason) + (definition.Notice is { Length: > 0 } notice ? ". " + notice : "");
+    }
+
+    private sealed class ShiftedProgress(IProgress<long> inner, long shift) : IProgress<long>
+    {
+        public void Report(long value) => inner.Report(shift + value);
     }
 }
