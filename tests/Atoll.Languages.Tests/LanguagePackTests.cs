@@ -127,6 +127,31 @@ public class LanguagePackTests
     }
 
     [Fact]
+    public void LangTypescript_Debugs_node_with_js_debug_as_a_server_on_the_ides_node()
+    {
+        var folder = Path.Combine(RepoRoot(), "plugins", "lang-typescript");
+        var manifest = JsonSerializer.Deserialize<PluginManifest>(File.ReadAllText(Path.Combine(folder, "plugin.json")), ManifestOptions)!;
+        var registry = new LanguageRegistry(new[] { new LanguagePack(manifest.Id, folder, manifest.Contributes!) });
+
+        var debugger = registry.DebuggerFor("javascript");
+        Assert.NotNull(debugger);
+        Assert.Same(debugger, registry.DebuggerFor("typescript"));
+        Assert.Equal("pwa-node", debugger.Type); // as in VS Code's launch.json
+        Assert.True(debugger.IsOfType("node"));
+        Assert.True(debugger.Server);
+        Assert.Equal("${node}", debugger.Command);
+        Assert.Contains("${port}", debugger.Args);
+        Assert.Equal(["js-debug"], debugger.Tools);
+        var configuration = debugger.FileConfiguration()!;
+        Assert.Equal("${file}", (string?)configuration["program"]);
+        Assert.Equal("integratedTerminal", (string?)configuration["console"]);
+
+        var tool = registry.Tools.Single(t => t.Id == "js-debug");
+        Assert.Equal("js-debug/src/dapDebugServer.js", tool.Executable);
+        Assert.All(tool.Downloads.Values, d => Assert.Matches("^[0-9a-f]{64}$", d.Sha256));
+    }
+
+    [Fact]
     public void LangCpp_Debugs_with_lldb_dap_of_the_free_compiler_after_compiling_the_file()
     {
         var folder = Path.Combine(RepoRoot(), "plugins", "lang-cpp");
