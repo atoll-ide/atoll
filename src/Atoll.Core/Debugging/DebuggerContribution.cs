@@ -57,7 +57,16 @@ public sealed class DebuggerContribution
     /// Steps run before the adapter when a configuration names ${prepared} (build the project, then print the
     /// program's path): see <see cref="DebugPrepare"/>.
     /// </summary>
-    public List<Atoll.Core.Running.RunCommand> Prepare { get; set; } = new();
+    public List<DebugPrepareStep> Prepare { get; set; } = new();
+
+    /// <summary>
+    /// What ${prepared} becomes once the steps succeed, e.g. "${fileDirname}\${fileBasenameNoExtension}.exe" for a
+    /// compiler that prints nothing. Empty: the last line the last step printed.
+    /// </summary>
+    public string PreparedProgram { get; set; } = "";
+
+    /// <summary>Exception filters of the adapter not to offer, e.g. lldb-dap's Objective-C ones for C/C++.</summary>
+    public List<string> HiddenExceptionFilters { get; set; } = new();
 
     /// <summary>How long to wait for the adapter to get ready, in seconds (adapters that compile first need longer).</summary>
     public int StartTimeout { get; set; } = 30;
@@ -82,4 +91,14 @@ public sealed class DebuggerContribution
     /// <summary>The configuration F5 uses for a file: a copy of the first "launch" one, or null.</summary>
     public JsonObject? FileConfiguration() =>
         InitialConfigurations.FirstOrDefault(c => (string?)c["request"] is "launch")?.DeepClone() as JsonObject;
+}
+
+/// <summary>A step of <see cref="DebuggerContribution.Prepare"/>: a command, only for files of <see cref="Languages"/> when it names any.</summary>
+public sealed class DebugPrepareStep : Atoll.Core.Running.RunCommand
+{
+    /// <summary>Language ids the step is for (C: clang, C++: clang++). Empty: every file.</summary>
+    public List<string> Languages { get; set; } = new();
+
+    public bool AppliesTo(string? languageId) =>
+        Languages.Count == 0 || Languages.Any(l => string.Equals(l, languageId, StringComparison.OrdinalIgnoreCase));
 }

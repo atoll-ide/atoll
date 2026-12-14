@@ -21,8 +21,33 @@ public static class DebugPrepare
     public static bool IsNeeded(System.Text.Json.Nodes.JsonObject configuration) =>
         configuration.ToJsonString().Contains("${prepared}", StringComparison.Ordinal);
 
-    public static async Task<string> RunAsync(IReadOnlyList<RunCommand> steps, RunContext context, string defaultDirectory,
+    /// <summary>
+    /// A debugger's preparation for a file of <paramref name="languageId"/>: its steps for that language, then
+    /// <see cref="DebuggerContribution.PreparedProgram"/> when it names the program, else the last line printed.
+    /// </summary>
+    public static async Task<string> RunAsync(DebuggerContribution debugger, string? languageId, RunContext context, string defaultDirectory,
         Action<string> output, CancellationToken cancellationToken = default)
+    {
+        var steps = debugger.Prepare.Where(s => s.AppliesTo(languageId)).ToList<RunCommand>();
+        if (debugger.PreparedProgram.Length == 0)
+        {
+            return await RunAsync(steps, context, defaultDirectory, output, cancellationToken);
+        }
+
+        if (steps.Count > 0)
+        {
+            await RunAsync(steps, context, defaultDirectory, output, cancellationToken, needsProgram: false);
+        }
+
+        return RunVariables.Expand(debugger.PreparedProgram, context);
+    }
+
+    public static async Task<string> RunAsync(IReadOnlyList<RunCommand> steps, RunContext context, string defaultDirectory,
+        Action<string> output, CancellationToken cancellationToken = default) =>
+        await RunAsync(steps, context, defaultDirectory, output, cancellationToken, needsProgram: true) ?? "";
+
+    private static async Task<string?> RunAsync(IReadOnlyList<RunCommand> steps, RunContext context, string defaultDirectory,
+        Action<string> output, CancellationToken cancellationToken, bool needsProgram)
     {
         string? last = null;
         foreach (var step in steps)
@@ -96,6 +121,6 @@ public static class DebugPrepare
             }
         }
 
-        return last ?? throw new RunException(L.T("debug.prepare.noProgram", "the preparation printed no program to debug"));
+        return last ?? (!needsProgram ? null : throw new RunException(L.T("debug.prepare.noProgram", "the preparation printed no program to debug")));
     }
 }

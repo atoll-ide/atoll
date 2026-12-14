@@ -511,7 +511,7 @@ public sealed class DebugPanel : DockPanel
             return;
         }
 
-        foreach (var filter in session.Client.Capabilities.ExceptionBreakpointFilters)
+        foreach (var filter in session.OfferedExceptionFilters)
         {
             var on = session.ExceptionFilters.Contains(filter.Filter);
             var row = ExceptionRow(filter.Label.Length > 0 ? filter.Label : filter.Filter, on);

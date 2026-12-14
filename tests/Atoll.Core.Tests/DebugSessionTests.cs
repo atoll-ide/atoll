@@ -236,6 +236,25 @@ public sealed class DebugSessionTests : IAsyncDisposable
     }
 
     [Fact]
+    public async Task Hidden_exception_filters_are_neither_offered_nor_set()
+    {
+        var (adapterIn, toAdapter) = TestPipe.Create();
+        var (clientIn, toClient) = TestPipe.Create();
+        using var adapter = new FakeAdapter(adapterIn, toClient);
+        await using var session = new DebugSession(new DapClient(new DapConnection(clientIn, toAdapter)), new BreakpointStore(), "app")
+        {
+            HiddenExceptionFilters = ["uncaught"],
+        };
+
+        await session.StartAsync("fake", "launch", new JsonObject { ["program"] = File }, Wait, ["raised", "uncaught"]).WaitAsync(Wait);
+
+        Assert.Equal(["raised"], session.OfferedExceptionFilters.Select(f => f.Filter));
+        Assert.Equal(["raised"], session.ExceptionFilters);
+        var filters = adapter.Received.Single(r => r.Command == "setExceptionBreakpoints").Arguments.GetProperty("filters");
+        Assert.Equal(["raised"], filters.EnumerateArray().Select(f => f.GetString()));
+    }
+
+    [Fact]
     public async Task A_breakpoint_toggled_during_the_session_is_sent_at_once()
     {
         await _session.StartAsync("fake", "launch", new JsonObject(), Wait).WaitAsync(Wait);
@@ -495,6 +514,28 @@ public class DebugPrepareTests : IDisposable
 
         Assert.Contains("3", error.Message);
         Assert.DoesNotContain(shown, l => l == "never");
+    }
+
+    [Fact]
+    public async Task Steps_for_another_language_are_skipped_and_the_named_program_is_prepared()
+    {
+        var file = Path.Combine(_root, "hello.c");
+        var debugger = new DebuggerContribution
+        {
+            Prepare =
+            [
+                new DebugPrepareStep { Languages = ["cpp"], Command = "cmd", Args = ["/c", "echo", "cpp-build"] },
+                new DebugPrepareStep { Languages = ["c"], Command = "cmd", Args = ["/c", "echo", "c-build"] },
+            ],
+            PreparedProgram = "${fileDirname}\\${fileBasenameNoExtension}.exe",
+        };
+        var shown = new List<string>();
+
+        var program = await DebugPrepare.RunAsync(debugger, "c", new RunContext(file, _root), _root, line => { lock (shown) { shown.Add(line); } });
+
+        Assert.Equal(Path.Combine(_root, "hello.exe"), program);
+        Assert.Contains(shown, l => l.Trim() == "c-build");
+        Assert.DoesNotContain(shown, l => l.Contains("cpp-build"));
     }
 
     [Fact]

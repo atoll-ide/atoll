@@ -76,6 +76,13 @@ public sealed class DebugSession : IAsyncDisposable
     /// <summary>The exception filters set (ids from the adapter's capabilities): where the program stops on exceptions.</summary>
     public IReadOnlyList<string> ExceptionFilters { get; private set; } = Array.Empty<string>();
 
+    /// <summary>Exception filters of the adapter the IDE does not offer (<see cref="DebuggerContribution.HiddenExceptionFilters"/>).</summary>
+    public IReadOnlyCollection<string> HiddenExceptionFilters { get; init; } = Array.Empty<string>();
+
+    /// <summary>The adapter's exception filters the IDE offers to switch.</summary>
+    public IEnumerable<DapExceptionFilter> OfferedExceptionFilters =>
+        _client.Capabilities.ExceptionBreakpointFilters.Where(f => !HiddenExceptionFilters.Contains(f.Filter, StringComparer.Ordinal));
+
     /// <summary>The program's exit code, once it exited.</summary>
     public int? ExitCode { get; private set; }
 
@@ -110,7 +117,7 @@ public sealed class DebugSession : IAsyncDisposable
             }
 
             // Saved filters the adapter does not know any more are dropped.
-            var known = _client.Capabilities.ExceptionBreakpointFilters;
+            var known = OfferedExceptionFilters.ToList();
             var filters = exceptionFilters?.Where(f => known.Any(k => k.Filter == f)).ToList()
                           ?? known.Where(f => f.Default).Select(f => f.Filter).ToList();
             ExceptionFilters = filters;
