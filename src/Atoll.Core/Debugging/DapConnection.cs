@@ -136,6 +136,41 @@ public sealed class DapConnection : IDisposable
         return new DapConnection(process.StandardOutput.BaseStream, process.StandardInput.BaseStream, process);
     }
 
+    /// <summary>
+    /// Connects to an adapter that listens on the named pipe <paramref name="pipeName"/> of this machine, retrying while
+    /// it starts (it was told the name on its command line). The pipe closing is the adapter ending.
+    /// </summary>
+    public static async Task<DapConnection> ConnectPipeAsync(string pipeName, TimeSpan timeout, Func<bool>? gaveUp = null,
+        CancellationToken cancellationToken = default)
+    {
+        var deadline = DateTime.UtcNow + timeout;
+        while (true)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            var pipe = new System.IO.Pipes.NamedPipeClientStream(".", pipeName, System.IO.Pipes.PipeDirection.InOut, System.IO.Pipes.PipeOptions.Asynchronous);
+            try
+            {
+                using var attempt = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+                attempt.CancelAfter(TimeSpan.FromMilliseconds(500));
+                await pipe.ConnectAsync(attempt.Token);
+                return new DapConnection(pipe, pipe);
+            }
+            catch (Exception ex) when (ex is OperationCanceledException or IOException or TimeoutException && !cancellationToken.IsCancellationRequested)
+            {
+                await pipe.DisposeAsync();
+                if (DateTime.UtcNow >= deadline || gaveUp?.Invoke() == true)
+                {
+                    throw new TimeoutException(L.T("dap.pipeTimeout", "the debugger did not open its pipe in {0} s", (int)timeout.TotalSeconds));
+                }
+
+                await Task.Delay(200, cancellationToken);
+            }
+        }
+    }
+
+    /// <summary>A pipe name nobody uses, for an adapter that talks over a named pipe.</summary>
+    public static string FreePipeName() => "atoll-dap-" + Guid.NewGuid().ToString("N");
+
     /// <summary>A TCP port on 127.0.0.1 nobody listens on now, for an adapter that is a server.</summary>
     public static int FreePort()
     {

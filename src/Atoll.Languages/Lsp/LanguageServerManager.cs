@@ -729,12 +729,30 @@ public sealed partial class LanguageServerManager : ICodeCompletionProvider, ICo
     /// </summary>
     public async Task InstallAsync(IReadOnlyList<ServerDefinition> requested, bool askFirst, bool fromUser = false)
     {
+        // A server already being offered or installed (the strip shown when its file opened): this call waits for that
+        // one instead of returning at once — F5 of a debugger that runs from the server goes on once it is there.
+        var waiting = requested.Where(d => _installTasks.ContainsKey(d.Id)).Select(d => _installTasks[d.Id]).Distinct().ToList();
         var definitions = requested.Where(d => _installing.Add(d.Id)).ToList();
-        if (definitions.Count == 0)
+        if (definitions.Count > 0)
         {
-            return;
+            var task = InstallClaimedAsync(definitions, askFirst, fromUser);
+            foreach (var definition in definitions)
+            {
+                _installTasks[definition.Id] = task;
+            }
+
+            waiting.Add(task);
         }
 
+        await Task.WhenAll(waiting);
+    }
+
+    /// <summary>In-flight installs by server id (with <see cref="_installing"/>).</summary>
+    private readonly Dictionary<string, Task> _installTasks = new();
+
+    private async Task InstallClaimedAsync(List<ServerDefinition> definitions, bool askFirst, bool fromUser)
+    {
+        var claimed = definitions.ToList();
         try
         {
             // .NET servers without the .NET SDK cannot be installed: say so once and leave them out.
@@ -875,9 +893,10 @@ public sealed partial class LanguageServerManager : ICodeCompletionProvider, ICo
         }
         finally
         {
-            foreach (var definition in requested)
+            foreach (var definition in claimed)
             {
                 _installing.Remove(definition.Id);
+                _installTasks.Remove(definition.Id);
             }
         }
     }

@@ -290,6 +290,33 @@ public sealed class DapTests : IDisposable
     }
 
     [Fact]
+    public async Task An_adapter_on_a_named_pipe_is_reached_once_it_opens_it()
+    {
+        var name = DapConnection.FreePipeName();
+        var server = Task.Run(async () =>
+        {
+            await Task.Delay(400); // the adapter takes a while to start: the IDE keeps trying meanwhile
+            var pipe = new System.IO.Pipes.NamedPipeServerStream(name, System.IO.Pipes.PipeDirection.InOut, 1,
+                System.IO.Pipes.PipeTransmissionMode.Byte, System.IO.Pipes.PipeOptions.Asynchronous);
+            await pipe.WaitForConnectionAsync();
+            return pipe;
+        });
+
+        using var connection = await DapConnection.ConnectPipeAsync(name, TimeSpan.FromSeconds(10));
+        await using var adapterSide = await server;
+        Assert.True(adapterSide.IsConnected);
+        Assert.False(connection.HasExited);
+    }
+
+    [Fact]
+    public async Task A_named_pipe_nobody_opens_gives_up_when_the_adapter_is_gone()
+    {
+        var watch = System.Diagnostics.Stopwatch.StartNew();
+        await Assert.ThrowsAsync<TimeoutException>(() => DapConnection.ConnectPipeAsync(DapConnection.FreePipeName(), TimeSpan.FromSeconds(30), () => true));
+        Assert.True(watch.Elapsed < TimeSpan.FromSeconds(10)); // its console closed: no waiting for the whole timeout
+    }
+
+    [Fact]
     public async Task Without_debugging_the_launch_answer_is_enough()
     {
         var configured = false;

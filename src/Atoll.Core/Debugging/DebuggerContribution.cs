@@ -72,8 +72,30 @@ public sealed class DebuggerContribution
     /// </summary>
     public bool Server { get; set; }
 
+    /// <summary>
+    /// The adapter is the program's console: it runs in the terminal tab "🐞 name", where the program's output and
+    /// input are, and talks over the named pipe ${pipe} (a fresh name the IDE picks, given in <see cref="Args"/>) —
+    /// as PowerShell Editor Services does with -EnableConsoleRepl -DebugServicePipeName. The tab stays after the
+    /// session; the adapter in it ends with the session.
+    /// </summary>
+    public bool Console { get; set; }
+
+    /// <summary>
+    /// With <see cref="Console"/>: the adapter's event asking for a key press in its console, so its input loop wakes up
+    /// and runs what the debugger queued ("powerShell/sendKeyPress"); the IDE types one character, which the adapter
+    /// discards.
+    /// </summary>
+    public string ConsoleKeyEvent { get; set; } = "";
+
     /// <summary>What the machine must have before the adapter starts (e.g. Xdebug in PHP): see <see cref="DebugCheck"/>.</summary>
     public List<DebugCheck> Checks { get; set; } = new();
+
+    /// <summary>
+    /// The id of a language server of the plugin whose files the adapter runs from (PowerShell Editor Services is
+    /// both): nothing is downloaded twice; ${serverDir}, ${serverData} and ${serverHost} (the program the server
+    /// runs in, e.g. pwsh) are filled in, and a missing server is offered first.
+    /// </summary>
+    public string LanguageServer { get; set; } = "";
 
     /// <summary>Labels for the adapter's exception filters by id, where its own are bare ids (netcoredbg: "all").</summary>
     public Dictionary<string, string> ExceptionFilterLabels { get; set; } = new(StringComparer.Ordinal);

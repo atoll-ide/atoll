@@ -70,6 +70,12 @@ public sealed class LanguageHost : IDisposable
 
     public System.Threading.Tasks.Task InstallAsync(ServerDefinition definition) => _servers.InstallAsync(definition, askFirst: true, fromUser: true);
 
+    /// <summary>Offers a missing server with the strip above the editor (what and how big) and installs it on "Install".</summary>
+    public System.Threading.Tasks.Task OfferInstallAsync(ServerDefinition definition) => _servers.InstallAsync(definition, askFirst: true, fromUser: false);
+
+    /// <summary>The folder with the server's files (${serverDir}) and the one for its data (${pluginDir}).</summary>
+    public (string Files, string Data) FoldersOf(ServerDefinition definition) => (_installer.FolderOf(definition), _installer.DataFolderOf(definition));
+
     /// <summary>
     /// The user turned the plugin on: that is the consent to its servers (their sizes are on the plugins
     /// page), so the missing ones are installed in the background without asking.

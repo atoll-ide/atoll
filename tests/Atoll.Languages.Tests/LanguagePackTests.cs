@@ -179,6 +179,30 @@ public class LanguagePackTests
     }
 
     [Fact]
+    public void LangPowershell_Debugs_with_the_language_servers_files_in_a_console_tab()
+    {
+        var folder = Path.Combine(RepoRoot(), "plugins", "lang-powershell");
+        var manifest = JsonSerializer.Deserialize<PluginManifest>(File.ReadAllText(Path.Combine(folder, "plugin.json")), ManifestOptions)!;
+        var registry = new LanguageRegistry(new[] { new LanguagePack(manifest.Id, folder, manifest.Contributes!) });
+
+        var debugger = registry.DebuggerFor("powershell");
+        Assert.NotNull(debugger);
+        Assert.Equal("PowerShell", debugger.Type); // as in VS Code's launch.json
+        Assert.Empty(debugger.Tools); // PowerShell Editor Services is already there for the hints: nothing else to download
+        Assert.Equal("powershell", debugger.LanguageServer);
+        Assert.Contains(registry.Servers, s => s.Id == debugger.LanguageServer);
+        Assert.Equal("${serverHost}", debugger.Command);
+        Assert.True(debugger.Console); // the script's output and input are in the tab, the protocol goes over ${pipe}
+        Assert.Contains("${pipe}", debugger.Args);
+        Assert.Contains("-DebugServiceOnly", debugger.Args);
+        Assert.DoesNotContain("-Stdio", debugger.Args);
+        Assert.Equal("powerShell/sendKeyPress", debugger.ConsoleKeyEvent);
+
+        var configuration = debugger.FileConfiguration()!;
+        Assert.Equal("${file}", (string?)configuration["script"]);
+    }
+
+    [Fact]
     public void LangCpp_Debugs_with_lldb_dap_of_the_free_compiler_after_compiling_the_file()
     {
         var folder = Path.Combine(RepoRoot(), "plugins", "lang-cpp");

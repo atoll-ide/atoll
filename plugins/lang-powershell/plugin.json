@@ -1,8 +1,8 @@
 {
   "id": "lang-powershell",
   "name": "PowerShell",
-  "description": "Completion of commands, parameters and variables, hints from the help, go to definition and references, code checks by PSScriptAnalyzer, formatting, script outline — Microsoft's PowerShell Editor Services server (MIT; a PowerShell module, installed into the plugin folder on the first .ps1 file, with your consent). Runs in PowerShell 7 if it is installed, otherwise in Windows PowerShell 5.1. Typing rules and snippets. Built-in basic highlighting.",
-  "version": "1.2.0",
+  "description": "Completion of commands, parameters and variables, hints from the help, go to definition and references, code checks by PSScriptAnalyzer, formatting, script outline — Microsoft's PowerShell Editor Services server (MIT; a PowerShell module, installed into the plugin folder on the first .ps1 file, with your consent). Debugging (F5) with the same PowerShell Editor Services: breakpoints, variables, stepping; nothing more is downloaded. Runs in PowerShell 7 if it is installed, otherwise in Windows PowerShell 5.1. Typing rules and snippets. Built-in basic highlighting.",
+  "version": "1.3.0",
   "contributes": {
     "runners": [
       { "language": "powershell", "name": "PowerShell", "command": "powershell", "args": [ "-NoProfile", "-File", "${file}" ] }
@@ -13,6 +13,36 @@
         "aliases": [ "PowerShell", "pwsh" ],
         "extensions": [ ".ps1", ".psm1", ".psd1", ".pssc", ".psrc" ],
         "configuration": "language-configuration.json"
+      }
+    ],
+    // PowerShell Editor Services is also the debugger (-DebugServiceOnly): it runs from the language server's files.
+    "debuggers": [
+      {
+        "type": "PowerShell",
+        "label": "PowerShell",
+        "languages": [ "powershell" ],
+        "languageServer": "powershell",
+        "startTimeout": 60,
+        "command": "${serverHost}",
+        "args": [
+          "-NoLogo", "-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass",
+          "-File", "${serverDir}/PowerShellEditorServices/Start-EditorServices.ps1",
+          "-BundledModulesPath", "${serverDir}",
+          "-LogPath", "${serverData}/debug-logs",
+          "-SessionDetailsPath", "${serverData}/debug-session.json",
+          "-LogLevel", "Warning",
+          "-HostName", "Atoll", "-HostProfileId", "atoll", "-HostVersion", "0.1.0",
+          "-DebugServiceOnly",
+          // The script's console is the tab "🐞 file": its output and Read-Host are there; the debugger talks over a pipe.
+          "-EnableConsoleRepl",
+          "-DebugServicePipeName", "${pipe}"
+        ],
+        "console": true,
+        // Asks for a key press in the console so that PSReadLine wakes up and runs the queued script.
+        "consoleKeyEvent": "powerShell/sendKeyPress",
+        "initialConfigurations": [
+          { "name": "PowerShell: Current File", "type": "PowerShell", "request": "launch", "script": "${file}", "cwd": "${fileDirname}" }
+        ]
       }
     ],
     "snippets": [
