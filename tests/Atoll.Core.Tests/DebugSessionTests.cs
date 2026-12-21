@@ -564,6 +564,16 @@ public sealed class DebugSessionTests : IAsyncDisposable
     }
 
     [Fact]
+    public async Task A_terminated_session_ends_soon_even_if_disconnect_is_not_answered()
+    {
+        _adapter.IgnoreDisconnect = true;
+        await _session.StartAsync("fake", "launch", new JsonObject(), Wait).WaitAsync(Wait);
+
+        await _adapter.EventAsync("terminated", null);
+        await _session.Ended.WaitAsync(TimeSpan.FromSeconds(2.5)); // less than the 3 s a stop by the user waits
+    }
+
+    [Fact]
     public async Task Hidden_exception_filters_are_neither_offered_nor_set()
     {
         var (adapterIn, toAdapter) = TestPipe.Create();

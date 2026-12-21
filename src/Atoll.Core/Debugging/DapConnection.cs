@@ -90,6 +90,9 @@ public sealed class DapConnection : IDisposable
     /// <summary>The adapter ended (process exit, closed stream, broken message). Raised once. Background thread.</summary>
     public event Action? Exited;
 
+    /// <summary>The process is a server started by <see cref="StartServerAsync"/>: it does not exit when a session ends.</summary>
+    private bool IsServer { get; init; }
+
     /// <summary>
     /// Answers requests from the adapter (command, arguments) → body; null is an empty body. May return a
     /// <see cref="Task{TResult}"/> of object? to answer later. Throwing answers with "success": false and
@@ -229,7 +232,7 @@ public sealed class DapConnection : IDisposable
                 attempt.CancelAfter(TimeSpan.FromSeconds(2));
                 await socket.ConnectAsync(System.Net.IPAddress.Loopback, port, attempt.Token);
                 var stream = new System.Net.Sockets.NetworkStream(socket, ownsSocket: true);
-                return new DapConnection(stream, stream, process);
+                return new DapConnection(stream, stream, process) { IsServer = true };
             }
             catch (Exception ex) when (ex is System.Net.Sockets.SocketException or OperationCanceledException && !cancellationToken.IsCancellationRequested)
             {
@@ -346,7 +349,8 @@ public sealed class DapConnection : IDisposable
     /// <summary>Waits for the adapter to end on its own (after "disconnect"), then kills it.</summary>
     public async Task StopAsync(TimeSpan grace)
     {
-        if (_process is not null)
+        // A server waits for the next session forever: there is no exit to wait for.
+        if (_process is not null && !IsServer)
         {
             try
             {
