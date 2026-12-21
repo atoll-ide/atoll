@@ -169,8 +169,13 @@ public partial class MainWindow : IIdeHost
             {
                 _highlighter.Apply(active.GrammarScope);
                 UpdateView();
+                // The breakpoint column comes or goes with the language's debugger.
+                ShowBreakpointsOf(_view, active is { Kind: TabKind.File, IsLarge: false } ? active.EditorDocument?.FilePath : null);
             }
         });
+
+        EnsureDebugPanel();
+        UpdateRunButton(); // of the focused half: the loop above ends on the last one
     }
 
     /// <summary>Typing rules and string/comment state at an offset of the active file, by the language there.</summary>

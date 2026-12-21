@@ -96,8 +96,7 @@ public partial class MainWindow
         Command("view.debug", L.T("command.view.debug", "Show the Debug Panel"), "Ctrl+Shift+D", () => EnsureDebugPanel()?.Show(),
             when: () => _languages.Debuggers.Count > 0);
 
-        BuildDebugBar();
-        EnsureDebugPanel();
+        BuildDebugBar(); // the panel comes with the plugins: RebuildLanguages
         _editorService.AddFirstHoverProvider(new DebugHoverProvider(this));
     }
 
