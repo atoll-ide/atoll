@@ -78,4 +78,22 @@ public static class PluginSuggestions
 
         return null;
     }
+
+    /// <summary>
+    /// The plugin whose debugger starts files of <paramref name="languageId"/>, for F5 on a file no enabled plugin can
+    /// debug or run (a page: the JavaScript plugin debugs it in a browser). The user asked by pressing F5, so earlier
+    /// "don't suggest" answers do not count.
+    /// </summary>
+    public static PluginSuggestion? FindDebugger(string languageId, IEnumerable<InstalledPlugin> disabled,
+        IEnumerable<CatalogEntry> catalog, ICollection<string> installedIds)
+    {
+        if (disabled.FirstOrDefault(p => p.Contributions?.Debuggers.Any(d => d.Debugs(languageId)) == true) is { } plugin)
+        {
+            return new PluginSuggestion(plugin.Id, plugin.Name, "", IsInstalled: true, Entry: null);
+        }
+
+        return catalog.FirstOrDefault(e => !installedIds.Contains(e.Id) && e.Debugs.Contains(languageId, StringComparer.OrdinalIgnoreCase)) is { } entry
+            ? new PluginSuggestion(entry.Id, entry.Name, entry.Description, IsInstalled: false, entry)
+            : null;
+    }
 }

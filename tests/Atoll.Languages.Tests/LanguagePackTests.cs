@@ -285,4 +285,27 @@ public class LanguagePackTests
             }
         }
     }
+
+    [Theory]
+    [InlineData("pwa-chrome", "chrome", "chrome.exe")]
+    [InlineData("pwa-msedge", "msedge", "msedge.exe")]
+    public void LangTypescript_Debugs_pages_in_a_browser_with_its_own_profile(string type, string alias, string program)
+    {
+        var folder = Path.Combine(RepoRoot(), "plugins", "lang-typescript");
+        var manifest = JsonSerializer.Deserialize<PluginManifest>(File.ReadAllText(Path.Combine(folder, "plugin.json")), ManifestOptions)!;
+        var registry = new LanguageRegistry(new[] { new LanguagePack(manifest.Id, folder, manifest.Contributes!) });
+
+        var debugger = registry.DebuggerFor("html", path => path.EndsWith(program, StringComparison.OrdinalIgnoreCase))!;
+        Assert.Equal(type, debugger.Type); // as in VS Code's launch.json
+        Assert.Same(debugger, registry.DebuggerOfType(alias));
+        Assert.True(debugger.Server);
+        Assert.Equal(["js-debug"], debugger.Tools);
+        Assert.Equal("${dataDir}", (string?)debugger.Defaults["userDataDir"]);
+        Assert.Equal("${file}", (string?)debugger.FileConfiguration()!["file"]);
+        Assert.Contains(debugger.InitialConfigurations, c => c.ContainsKey("url"));
+
+        Assert.Equal("pwa-node", registry.DebuggerFor("javascript")!.Type); // F5 on a script still means Node.js
+        Assert.True(registry.TakesBreakpoints("typescriptreact"));
+        Assert.Null(registry.DebuggerFor("typescriptreact"));
+    }
 }

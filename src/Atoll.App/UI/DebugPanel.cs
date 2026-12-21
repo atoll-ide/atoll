@@ -151,7 +151,7 @@ public sealed class DebugPanel : DockPanel
     /// <summary>Text from the debugger (not the program's own output, which goes to its terminal).</summary>
     public void AppendOutput(string text, string? category)
     {
-        foreach (var line in text.Replace("\r\n", "\n").TrimEnd('\n').Split('\n'))
+        foreach (var line in DebugConsoleText.Plain(text).Replace("\r\n", "\n").TrimEnd('\n').Split('\n'))
         {
             _consoleLines.Add(category == "stderr" ? "! " + line : line);
         }

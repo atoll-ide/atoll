@@ -85,4 +85,20 @@ public class PluginSuggestionsTests
         Assert.Equal(new[] { ".php", ".phtml" }, list[0].Extensions);
         Assert.Empty(list[1].Extensions);
     }
+
+    [Fact]
+    public void ForDebugging_ThePluginWithTheDebuggerIsOffered()
+    {
+        var js = new InstalledPlugin("lang-typescript", "JS", new PluginContributions
+        {
+            Debuggers = { new Atoll.Core.Debugging.DebuggerContribution { Type = "pwa-chrome", Command = "node", Languages = { "html" } } },
+        });
+        var entry = Entry("lang-typescript", ".ts") with { Debugs = ["javascript", "html"] };
+        var none = Array.Empty<InstalledPlugin>();
+
+        Assert.True(PluginSuggestions.FindDebugger("html", [Php(), js], [entry], [])!.IsInstalled);
+        Assert.Same(entry, PluginSuggestions.FindDebugger("html", none, [Entry("lang-html", ".html"), entry], [])!.Entry);
+        Assert.Null(PluginSuggestions.FindDebugger("html", none, [entry], ["lang-typescript"]));
+        Assert.Null(PluginSuggestions.FindDebugger("css", [js], [entry], []));
+    }
 }

@@ -4,6 +4,8 @@ using System.IO;
 using System.Linq;
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using System.Threading;
+using System.Threading.Tasks;
 using Atoll.Core.Localization;
 using Atoll.Core.Running;
 
@@ -89,6 +91,78 @@ public static class DebugLaunch
     /// </summary>
     public static JsonObject Expand(JsonObject configuration, RunContext context) =>
         (JsonObject)ExpandNode(configuration, context)!;
+
+    /// <summary>Whether a default the configuration lacks asks for ${dataDir}; never for "attach": that browser has its own profile.</summary>
+    public static bool NeedsDataFolder(DebuggerContribution debugger, JsonObject configuration) =>
+        (string?)configuration["request"] != "attach" && debugger.Defaults.Any(d => !configuration.ContainsKey(d.Key) && d.Value?.ToJsonString().Contains("${dataDir}", StringComparison.Ordinal) == true);
+
+    /// <summary>
+    /// Adds the debugger's <see cref="DebuggerContribution.Defaults"/> for keys <paramref name="configuration"/> does
+    /// not have. Without an open folder those that name ${workspaceFolder} are left out: the adapter has its own.
+    /// An alias in "type" becomes the debugger's own type: js-debug knows "pwa-chrome", not VS Code's "chrome".
+    /// </summary>
+    public static void ApplyDefaults(DebuggerContribution debugger, JsonObject configuration, string? workspaceFolder, string? dataFolder)
+    {
+        configuration["type"] = debugger.Type;
+        foreach (var (key, value) in debugger.Defaults)
+        {
+            if (configuration.ContainsKey(key) || value is null)
+            {
+                continue;
+            }
+
+            var json = value.ToJsonString();
+            if ((workspaceFolder is null && json.Contains("${workspaceFolder}", StringComparison.Ordinal))
+                || (dataFolder is null && json.Contains("${dataDir}", StringComparison.Ordinal)))
+            {
+                continue;
+            }
+
+            configuration[key] = value is JsonValue text && text.TryGetValue<string>(out var s)
+                ? s.Replace("${dataDir}", dataFolder, StringComparison.Ordinal)
+                : value.DeepClone();
+        }
+    }
+
+    /// <summary>
+    /// The folder for ${dataDir}: <paramref name="folder"/>, or "folder-2", "folder-3"… while a browser of another IDE
+    /// window still uses it — a second browser on the same profile would only hand its page over to the first and quit.
+    /// The first one gets a moment: after a restart the old browser may still be closing.
+    /// </summary>
+    public static async Task<string> FreeDataFolderAsync(string folder, TimeSpan? patience = null, CancellationToken cancellationToken = default)
+    {
+        var until = DateTime.UtcNow + (patience ?? TimeSpan.FromSeconds(3));
+        while (IsInUse(folder) && DateTime.UtcNow < until)
+        {
+            await Task.Delay(100, cancellationToken);
+        }
+
+        var free = folder;
+        for (var number = 2; number < 20 && IsInUse(free); number++)
+        {
+            free = $"{folder}-{number}";
+        }
+
+        return free;
+    }
+
+    /// <summary>Chrome and Edge on Windows keep the file "lockfile" of their profile open while they run.</summary>
+    private static bool IsInUse(string folder)
+    {
+        try
+        {
+            using var _ = new FileStream(Path.Combine(folder, "lockfile"), FileMode.Open, FileAccess.ReadWrite, FileShare.None);
+            return false;
+        }
+        catch (Exception ex) when (ex is FileNotFoundException or DirectoryNotFoundException)
+        {
+            return false;
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            return true;
+        }
+    }
 
     /// <summary>"launch" or "attach" from the configuration; anything else is an error for the user.</summary>
     public static string RequestOf(JsonObject configuration) =>

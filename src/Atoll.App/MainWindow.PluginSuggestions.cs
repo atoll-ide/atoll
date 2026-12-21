@@ -26,18 +26,7 @@ public partial class MainWindow
             return; // an enabled plugin already handles it
         }
 
-        // The saved copy of the catalog, read once; the network is never touched for this.
-        if (!_catalogCacheRead)
-        {
-            _catalogCacheRead = true;
-            _catalogIndex ??= Catalog.Cached();
-        }
-
-        var catalog = _catalogIndex is { } index && index.Source == CatalogUrl ? index.Plugins : Array.Empty<CatalogEntry>();
-        var disabled = _plugins.Plugins
-            .Where(p => !p.IsActive && !p.IsBroken)
-            .Select(p => new InstalledPlugin(p.Manifest.Id, p.Manifest.Name, p.Manifest.Contributes));
-        var installed = _plugins.Plugins.Select(p => p.Manifest.Id).ToHashSet(StringComparer.Ordinal);
+        var (disabled, catalog, installed) = SuggestionSources();
         var skip = new HashSet<string>(_settings.DismissedPluginSuggestions, StringComparer.Ordinal);
         skip.UnionWith(_suggestedPlugins);
 
@@ -50,14 +39,47 @@ public partial class MainWindow
         _ = OfferPluginAsync(suggestion, PluginSuggestions.KeyOf(path));
     }
 
-    private async Task OfferPluginAsync(PluginSuggestion suggestion, string fileKey)
+    /// <summary>What can be offered: installed plugins that are off, the saved copy of the catalog, and what is installed.</summary>
+    private (IEnumerable<InstalledPlugin> Disabled, IReadOnlyList<CatalogEntry> Catalog, HashSet<string> Installed) SuggestionSources()
+    {
+        // The saved copy of the catalog, read once; the network is never touched for this.
+        if (!_catalogCacheRead)
+        {
+            _catalogCacheRead = true;
+            _catalogIndex ??= Catalog.Cached();
+        }
+
+        return (_plugins.Plugins
+                .Where(p => !p.IsActive && !p.IsBroken)
+                .Select(p => new InstalledPlugin(p.Manifest.Id, p.Manifest.Name, p.Manifest.Contributes)),
+            _catalogIndex is { } index && index.Source == CatalogUrl ? index.Plugins : Array.Empty<CatalogEntry>(),
+            _plugins.Plugins.Select(p => p.Manifest.Id).ToHashSet(StringComparer.Ordinal));
+    }
+
+    /// <summary>F5 on a file without a debugger: offers the plugin that has one. False: there is none to offer.</summary>
+    private bool OfferDebuggerFor(string path, string languageId)
+    {
+        var (disabled, catalog, installed) = SuggestionSources();
+        if (PluginSuggestions.FindDebugger(languageId, disabled, catalog, installed) is not { } suggestion)
+        {
+            return false;
+        }
+
+        StatusText.Text = L.T("debug.notStarted.check", "Debugging not started — the reason is above the editor");
+        _ = OfferPluginAsync(suggestion, PluginSuggestions.KeyOf(path), forDebugging: true);
+        return true;
+    }
+
+    private async Task OfferPluginAsync(PluginSuggestion suggestion, string fileKey, bool forDebugging = false)
     {
         var bannerId = "plugin-suggest:" + suggestion.PluginId;
         int answer;
         if (suggestion.IsInstalled)
         {
             answer = await ShowBanner(bannerId,
-                L.T("suggest.disabled", "For {0} files there is a plugin “{1}”, but it is disabled.", fileKey, suggestion.Name),
+                forDebugging
+                    ? L.T("suggest.debug.disabled", "{0} files are debugged by the plugin “{1}”, but it is disabled.", fileKey, suggestion.Name)
+                    : L.T("suggest.disabled", "For {0} files there is a plugin “{1}”, but it is disabled.", fileKey, suggestion.Name),
                 new[] { L.T("suggest.enable", "Enable"), L.T("suggest.notNow", "Not Now"), L.T("suggest.never", "Don't Suggest") });
         }
         else
@@ -66,7 +88,9 @@ public partial class MainWindow
             var from = Uri.TryCreate(entry.Url, UriKind.Absolute, out var uri) && !uri.IsFile ? uri.Host : L.T("catalog.fromDisk", "a folder on disk");
             var size = entry.Size > 0 ? Megabytes(entry.Size) : L.T("suggest.archive", "an archive");
             answer = await ShowBanner(bannerId,
-                L.T("suggest.inCatalog", "For {0} files there is a plugin “{1}” in the catalog ({2}).", fileKey, entry.Name, size),
+                forDebugging
+                    ? L.T("suggest.debug.inCatalog", "{0} files are debugged by the plugin “{1}” from the catalog ({2}).", fileKey, entry.Name, size)
+                    : L.T("suggest.inCatalog", "For {0} files there is a plugin “{1}” in the catalog ({2}).", fileKey, entry.Name, size),
                 new[] { L.T("suggest.install", "Install"), L.T("suggest.notNow", "Not Now"), L.T("suggest.never", "Don't Suggest") },
                 (entry.Description.Length > 0 ? entry.Description + "\n" : "")
                 + L.T("suggest.details.1", "“{0}” {1}: {2} will be downloaded from {3}; the checksum will be verified.", entry.Name, entry.Version, size, from)

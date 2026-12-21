@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Text.Json.Nodes;
 using System.Text.Json.Serialization;
+using Atoll.Core.Running;
 
 namespace Atoll.Core.Debugging;
 
@@ -24,6 +25,26 @@ public sealed class DebuggerContribution
 
     /// <summary>Language ids whose files F5 debugs with it.</summary>
     public List<string> Languages { get; set; } = new();
+
+    /// <summary>
+    /// Languages whose files take breakpoints of this debugger but are not started by themselves: a .tsx file is part
+    /// of a page, so F5 needs a configuration that opens the page.
+    /// </summary>
+    public List<string> BreakpointLanguages { get; set; } = new();
+
+    /// <summary>
+    /// Files of which one must exist for F5 to choose this debugger among several for the same language (chrome.exe
+    /// for Chrome, else Edge); ${env:NAME} is filled in. Empty: always. A configuration that names the type is not
+    /// affected.
+    /// </summary>
+    public List<string> PreferredIf { get; set; } = new();
+
+    /// <summary>
+    /// Values a launch configuration gets for the keys it does not have; ${dataDir} is a folder of the IDE that is kept
+    /// between sessions (a browser's profile: <see cref="DebugLaunch.FreeDataFolderAsync"/>). A value that needs the
+    /// project folder is left out when none is open.
+    /// </summary>
+    public JsonObject Defaults { get; set; } = new();
 
     /// <summary>
     /// The adapter's program: a name found through PATH (the IDE's tools come first) or a path; ${pluginDir},
@@ -122,6 +143,14 @@ public sealed class DebuggerContribution
         string.Equals(Type, type, StringComparison.OrdinalIgnoreCase) || Aliases.Any(a => string.Equals(a, type, StringComparison.OrdinalIgnoreCase));
 
     public bool Debugs(string languageId) => Languages.Any(l => string.Equals(l, languageId, StringComparison.OrdinalIgnoreCase));
+
+    /// <summary>Files of the language get the breakpoint column.</summary>
+    public bool TakesBreakpoints(string languageId) =>
+        Debugs(languageId) || BreakpointLanguages.Any(l => string.Equals(l, languageId, StringComparison.OrdinalIgnoreCase));
+
+    /// <summary>Whether what F5 needs for this debugger is on the machine (<see cref="PreferredIf"/>).</summary>
+    public bool IsPreferred(Func<string, bool> fileExists) =>
+        PreferredIf.Count == 0 || PreferredIf.Any(path => fileExists(RunVariables.Expand(path, new RunContext(null, null))));
 
     /// <summary>The configuration F5 uses for a file: a copy of the first "launch" one, or null.</summary>
     public JsonObject? FileConfiguration() =>

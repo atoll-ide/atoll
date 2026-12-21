@@ -119,8 +119,11 @@ A language plugin declares its debugger: a program that speaks the Debug Adapter
 }
 ```
 
-- `type` — the `type` of launch configurations, as in VS Code (`debugpy`, `coreclr`, `lldb-dap`, `pwa-node`, `php`); `aliases` — other types that mean the same debugger. `label` — what the IDE shows.
+- `type` — the `type` of launch configurations, as in VS Code (`debugpy`, `coreclr`, `lldb-dap`, `pwa-node`, `pwa-chrome`, `php`); `aliases` — other types that mean the same debugger (the adapter gets `type`). `label` — what the IDE shows.
 - `languages` — language ids whose files F5 debugs with it; such files get the breakpoint column.
+- `breakpointLanguages` — languages whose files only take breakpoints: a `.tsx` file is part of a page and is debugged through a configuration that opens the page.
+- `preferredIf` — files of which one must exist for F5 to choose this debugger when several debug the language (`${env:ProgramFiles}\\Google\\Chrome\\Application\\chrome.exe`); without a match the first one is used.
+- `defaults` — values for keys a configuration does not have. `${dataDir}` is a folder of the IDE kept between sessions (a browser's profile), for `launch` only. A value with `${workspaceFolder}` is left out when no folder is open.
 - `command`, `args`, `env` — how to start the adapter. Variables: `${pluginDir}`, `${toolDir:<tool id>}` (the IDE's copy of a program from `contributes.tools`), `${node}` (the IDE's Node.js, else the one on PATH; if there is none, the IDE offers to download it), `${port}` (with `server`), `${pipe}` (with `console`), `${serverDir}`, `${serverData}`, `${serverHost}` (with `languageServer`).
 - `tools` — programs from `contributes.tools` that must be installed first; the IDE asks with the strip above the editor on the first F5.
 - `initialConfigurations` — configurations in the format of VS Code's `launch.json`. F5 on a file uses the first `launch` one; "Edit Debug Configurations" writes them all into the project's `.ide/launch.json` to start from. In a configuration, the run variables (`${file}`, `${workspaceFolder}`…) are filled in; any other `${…}` is left for the adapter.
@@ -134,6 +137,8 @@ A language plugin declares its debugger: a program that speaks the Debug Adapter
 - The adapter runs in the IDE's folder, never the project's. A check's message is translated by the key `plugin.<id>.debugger.<type>.check.<check id>.message`.
 
 The user's own configurations live in `.ide/launch.json` — the format of VS Code's `launch.json` (comments and trailing commas allowed), so examples from a debugger's documentation can be pasted as they are. They show up in the list next to ▶ under "Debug:"; F5 debugs the chosen one.
+
+Pages (the TypeScript and JavaScript plugin): F5 on an `.html` file opens it in Chrome, or in Edge when there is no Chrome, with a browser profile of the IDE. For a site or a dev server (Vite, WordPress) use a configuration with its address: `{ "name": "My site", "type": "chrome", "request": "launch", "url": "http://localhost:5173" }`; `webRoot` is the folder the site's files come from (the project folder by default). To attach, start the browser with `--remote-debugging-port=9222` and its own `--user-data-dir`.
 
 ### Settings for another plugin's language server
 
