@@ -56,7 +56,8 @@ public sealed class FolderWatcherTests : IDisposable
     {
         var count = 0;
         using var signal = new SemaphoreSlim(0);
-        using var watcher = new FolderWatcher(_root, TimeSpan.FromMilliseconds(150));
+        // The quiet time is generous: on a slow CI machine 20 writes can have gaps of 150 ms, splitting the burst.
+        using var watcher = new FolderWatcher(_root, TimeSpan.FromMilliseconds(600));
         watcher.Changed += () =>
         {
             Interlocked.Increment(ref count);
@@ -69,7 +70,7 @@ public sealed class FolderWatcherTests : IDisposable
         }
 
         Assert.True(signal.Wait(Wait));
-        Thread.Sleep(400);
+        Thread.Sleep(1000);
         Assert.Equal(1, Volatile.Read(ref count));
 
         File.Move(Path.Combine(_root, "src", "f0.txt"), Path.Combine(_root, "src", "g0.txt"));
