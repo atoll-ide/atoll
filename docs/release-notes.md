@@ -4,14 +4,24 @@ A preview of Atoll IDE: a fast, light IDE for Windows in the "islands" style. A 
 
 ## Install
 
-- **Installer (recommended):** `Atoll-0.5.0-Setup-x64.exe` (`-arm64` for ARM laptops). For you only — no administrator rights — or for all users. Options: a desktop shortcut, "Open in Atoll" in the Explorer context menu for files and folders, Atoll in "Open with" for code files, and the `atoll` command in terminals (`atoll .` opens the current folder).
-- **Portable:** `Atoll-0.5.0-win-x64.zip` — unpack anywhere and run `Atoll.exe`.
+- **Installer (recommended):** `Atoll-0.6.0-Setup-x64.exe` (`-arm64` for ARM laptops). For you only — no administrator rights — or for all users. Options: a desktop shortcut, "Open in Atoll" in the Explorer context menu for files and folders, Atoll in "Open with" for code files, and the `atoll` command in terminals (`atoll .` opens the current folder).
+- **Portable:** `Atoll-0.6.0-win-x64.zip` — unpack anywhere and run `Atoll.exe`.
 
 .NET is inside; nothing else is needed. Windows SmartScreen may warn about an unrecognized app (the build is not signed yet): "More info" → "Run anyway". Check downloads against `SHA256SUMS.txt` if you like. On Windows 11 the Explorer items are under "Show more options" (Shift+right click).
 
 On the first start, "What do you work on?" offers plugin bundles (web, PHP/WordPress, C#, C/C++, Python, Unity, Unreal) — pick yours, or skip and enable plugins later in Settings → Plugins.
 
 **Language:** English by default. Russian: Settings → Plugins → install "Russian Language Pack", then Settings → Appearance → Language → Русский, restart. On a Russian Windows the IDE offers the pack by itself.
+
+## New in 0.6.0
+
+- Debugging web pages in Chrome and Edge, with the same js-debug as Node.js (nothing new to download): F5 on an `.html` file opens it in Chrome, or in Edge when there is no Chrome, and stops at breakpoints in its scripts and in `<script>` blocks. Breakpoints can be set in `.js`, `.ts`, `.jsx` and `.tsx` files; a React or Vite app is opened by a configuration with its address ("Chrome: Open Address" in "Edit Debug Configurations"), or attached to a browser started with a debugging port. Ctrl+F5 on a page opens it without debugging.
+- The browser gets its own profile in the IDE's folder, never yours, and keeps it between sessions, so a login to a local site stays.
+- F5 on a file whose debugger comes with a plugin that is off or not installed offers that plugin.
+- The ▶ button offers debugging, and the Debug panel is there, as soon as a language plugin with a debugger is on — not only after the first F5.
+- Language servers and the Codex and Claude agents are installed from lock files the plugins ship: every package of the tree has a fixed version and is checked by its SHA-512, so a changed or newer package on npm is never picked up. Servers installed by an earlier version are installed again once, the next time they are needed.
+- Fixed: a debugging session went on for a few seconds after the program or the browser was gone; launch configurations of VS Code with `"type": "chrome"` or `"node"` made js-debug fail; a debugger's error filled the status bar with its stack trace.
+- Plugins for this version: TypeScript and JavaScript 1.4.0 (browser debugging), CSS and HTML 1.3.0, JSON and YAML 1.2.0, PHP and Python 1.7.0, AI Agents 0.5.1, Russian Language Pack 1.6.0. In 0.5.0 they keep working; the browser profile, Edge and the lock files need 0.6.0.
 
 ## New in 0.5.0
 

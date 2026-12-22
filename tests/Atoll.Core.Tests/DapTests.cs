@@ -44,6 +44,9 @@ internal sealed class FakeAdapter : IDisposable
     /// <summary>Close the streams on "launch": the adapter "crashes".</summary>
     public bool CrashOnLaunch { get; set; }
 
+    /// <summary>Leave "disconnect" without an answer, as js-debug does after its browser was closed by hand.</summary>
+    public bool IgnoreDisconnect { get; set; }
+
     public IEnumerable<string> Commands => Received.Select(r => r.Command);
 
     public void Dispose()
@@ -84,6 +87,11 @@ internal sealed class FakeAdapter : IDisposable
                 var command = message.GetProperty("command").GetString()!;
                 var arguments = message.TryGetProperty("arguments", out var a) ? a : default;
                 Received.Enqueue((command, arguments));
+                if (IgnoreDisconnect && command == "disconnect")
+                {
+                    continue;
+                }
+
                 await HandleAsync(message.GetProperty("seq").GetInt32(), command, arguments);
             }
         }

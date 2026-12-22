@@ -100,6 +100,10 @@ public sealed class LanguageRegistry
                     }
 
                     server.PluginId = pack.PluginId;
+                    if (server.Npm is { Lock.Length: > 0 } npm)
+                    {
+                        npm.LockPath = Resolve(pack, npm.Lock);
+                    }
 
                     _servers.Add(server);
                 }
@@ -155,8 +159,19 @@ public sealed class LanguageRegistry
     /// <summary>Debuggers of the enabled plugins; when two plugins declare the same type, the first one wins.</summary>
     public IReadOnlyList<Atoll.Core.Debugging.DebuggerContribution> Debuggers => _debuggers;
 
-    /// <summary>The debugger for a language's files (the first plugin that names the language), or null.</summary>
-    public Atoll.Core.Debugging.DebuggerContribution? DebuggerFor(string languageId) => _debuggers.FirstOrDefault(d => d.Debugs(languageId));
+    /// <summary>
+    /// The debugger for a language's files, or null: the first that names the language and has what it needs on the
+    /// machine (<see cref="Atoll.Core.Debugging.DebuggerContribution.PreferredIf"/>), else the first that names it.
+    /// </summary>
+    public Atoll.Core.Debugging.DebuggerContribution? DebuggerFor(string languageId, Func<string, bool>? fileExists = null)
+    {
+        var debuggers = _debuggers.Where(d => d.Debugs(languageId)).ToList();
+        return debuggers.Count < 2 ? debuggers.FirstOrDefault()
+            : debuggers.FirstOrDefault(d => d.IsPreferred(fileExists ?? File.Exists)) ?? debuggers[0];
+    }
+
+    /// <summary>Some debugger stops in files of the language: they get the breakpoint column.</summary>
+    public bool TakesBreakpoints(string languageId) => _debuggers.Any(d => d.TakesBreakpoints(languageId));
 
     /// <summary>The debugger of a launch configuration's "type", or null.</summary>
     public Atoll.Core.Debugging.DebuggerContribution? DebuggerOfType(string type) =>

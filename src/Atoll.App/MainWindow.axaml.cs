@@ -284,6 +284,7 @@ public partial class MainWindow : Window
         }
 
         Title = _active is null ? "Atoll" : $"{_active.Title} — Atoll";
+        UpdateRunButton(); // whether F5 debugs or only runs depends on the file
     }
 
     private void UpdateCaretText()

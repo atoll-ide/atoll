@@ -84,6 +84,7 @@ public sealed class ClaudeSetup : IAgentSetup, IApiKeyAgent
             Packages = { $"{AdapterPackage}@{AdapterVersion}" },
             BinPackage = AdapterPackage,
             OmitOptional = true,
+            LockPath = NpmLocks.PathOf("claude-agent-acp"),
         },
     };
 

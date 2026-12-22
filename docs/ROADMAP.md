@@ -33,8 +33,8 @@ Stages 1–6 of the plan are done (editor and languages, Git, terminal, SFTP/FTP
 - [ ] WooCommerce, ACF and other stubs; a local site with a database.
 
 ### Debugging, Unity, Unreal
-- [x] Debugging through DAP: the shared client and its UI are part of the language engine, each language plugin declares its debugger — Python (debugpy), C# (netcoredbg), C/C++ (lldb-dap from the free compiler), JavaScript/TypeScript (js-debug), PHP (php-debug with Xdebug). Breakpoints with conditions and logpoints, exceptions, the Debug panel, values on hover, `.ide/launch.json`.
-- [ ] Debugging: Xdebug for the IDE's PHP 8.6 (no Windows build yet), browser debugging (js-debug `pwa-chrome`).
+- [x] Debugging through DAP: the shared client and its UI are part of the language engine, each language plugin declares its debugger — Python (debugpy), C# (netcoredbg), C/C++ (lldb-dap from the free compiler), JavaScript/TypeScript in Node.js and in Chrome/Edge (js-debug), PHP (php-debug with Xdebug). Breakpoints with conditions and logpoints, exceptions, the Debug panel, values on hover, `.ide/launch.json`.
+- [ ] Debugging: Xdebug for the IDE's PHP 8.6 (no Windows build yet).
 - [ ] Unity and Unreal as separate plugins.
 
 ## Missing before "comfortable to use"
@@ -44,7 +44,7 @@ Stages 1–6 of the plan are done (editor and languages, Git, terminal, SFTP/FTP
 - [x] **Releases and updates:** an installer and a portable archive, SHA-256 on the release page, an update check in the IDE.
 - [ ] **Signed builds** (Authenticode).
 - [x] **Speed budget:** window in ≤ 0.8 s and ≤ 150 MB working set without a project, not counting the graphics driver. The user build opens the window in 0.51–0.54 s; 138 MB with software rendering, 225 MB with the GPU, of which ~85 MB is the graphics driver (Intel). The GPU stays the default for smooth scrolling (about 2.5 times less CPU); "Appearance → Rendering → Processor" is there for those who prefer memory.
-- [ ] **Security leftovers:** pinned npm dependencies (S6), signed builds (S12).
+- [ ] **Security leftovers:** signed builds (S12). Pinned npm dependencies (S6) are done.
 - [x] **Signed plugin catalog on GitHub** (`atoll-ide/plugins`).
 - [x] **Folder trust, safe Git, own TypeScript server** (`docs/SECURITY.md`, S1–S3).
 - [x] **Never lose unsaved edits:** background copies and recovery after a crash.
@@ -61,7 +61,7 @@ Stages 1–6 of the plan are done (editor and languages, Git, terminal, SFTP/FTP
 
 ### P2 — so that others can develop it
 - [x] CI (GitHub Actions: build and tests).
-- [ ] CI: plugin packaging, dependency license check.
+- [x] CI: plugin packaging (the catalog as a build artifact), dependency license check (`tools/check_licenses.py`: NuGet and the npm locks, exceptions with reasons in `tools/license-exceptions.json`).
 - [ ] A contributor guide: how to build, how plugins work, how to write a language plugin and an extension (`docs/extensions.md` exists), code and commit rules.
 - [ ] A stable plugin API: an `Atoll.Sdk` version, a list of what can change without breaking plugins, compatibility tests.
 - [ ] Accessibility: names for all icon buttons for screen readers, keyboard navigation between panels.

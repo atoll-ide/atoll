@@ -564,6 +564,16 @@ public sealed class DebugSessionTests : IAsyncDisposable
     }
 
     [Fact]
+    public async Task A_terminated_session_ends_soon_even_if_disconnect_is_not_answered()
+    {
+        _adapter.IgnoreDisconnect = true;
+        await _session.StartAsync("fake", "launch", new JsonObject(), Wait).WaitAsync(Wait);
+
+        await _adapter.EventAsync("terminated", null);
+        await _session.Ended.WaitAsync(TimeSpan.FromSeconds(2.5)); // less than the 3 s a stop by the user waits
+    }
+
+    [Fact]
     public async Task Hidden_exception_filters_are_neither_offered_nor_set()
     {
         var (adapterIn, toAdapter) = TestPipe.Create();
@@ -889,5 +899,87 @@ public class DebugPrepareTests : IDisposable
         Assert.Equal(loose, RunVariables.Expand("${nearest:*.csproj}", new RunContext(loose, _root)));
         Assert.Equal("C:\\b\\x.dll", RunVariables.Expand("${prepared}", new RunContext(null, _root) { Prepared = "C:\\b\\x.dll" }));
         Assert.Throws<RunException>(() => RunVariables.Expand("${prepared}", new RunContext(null, _root)));
+    }
+
+    private static DebuggerContribution Browser(string type = "pwa-chrome", params string[] preferredIf) => new()
+    {
+        Type = type, Command = "node", Languages = { "html" }, BreakpointLanguages = { "typescriptreact" },
+        PreferredIf = preferredIf.ToList(),
+        Defaults = new JsonObject { ["userDataDir"] = "${dataDir}", ["webRoot"] = "${workspaceFolder}" },
+    };
+
+    [Fact]
+    public void Defaults_fill_only_what_the_configuration_lacks()
+    {
+        var page = new JsonObject { ["request"] = "launch", ["file"] = "${file}" };
+        Assert.True(DebugLaunch.NeedsDataFolder(Browser(), page));
+        DebugLaunch.ApplyDefaults(Browser(), page, @"C:\site", @"C:\data\chrome");
+        Assert.Equal(@"C:\data\chrome", (string?)page["userDataDir"]);
+        Assert.Equal("${workspaceFolder}", (string?)page["webRoot"]); // expanded with the rest of the configuration
+
+        Assert.Equal("pwa-chrome", (string?)page["type"]);
+
+        var own = new JsonObject { ["type"] = "chrome", ["request"] = "launch", ["userDataDir"] = false, ["webRoot"] = "D:/www" };
+        Assert.False(DebugLaunch.NeedsDataFolder(Browser(), own));
+        DebugLaunch.ApplyDefaults(Browser(), own, @"C:\site", null);
+        Assert.False((bool)own["userDataDir"]!);
+        Assert.Equal("D:/www", (string?)own["webRoot"]);
+        Assert.Equal("pwa-chrome", (string?)own["type"]); // VS Code's older name: the adapter does not know it
+    }
+
+    [Fact]
+    public void Defaults_that_need_a_folder_are_left_out_without_one_and_attach_has_no_profile()
+    {
+        var page = new JsonObject { ["request"] = "launch" };
+        DebugLaunch.ApplyDefaults(Browser(), page, null, @"C:\data");
+        Assert.False(page.ContainsKey("webRoot"));
+
+        var attach = new JsonObject { ["request"] = "attach", ["port"] = 9222 };
+        Assert.False(DebugLaunch.NeedsDataFolder(Browser(), attach));
+        DebugLaunch.ApplyDefaults(Browser(), attach, @"C:\site", null);
+        Assert.False(attach.ContainsKey("userDataDir"));
+    }
+
+    [Fact]
+    public void The_console_shows_text_without_color_codes()
+    {
+        Assert.Equal("Download React [0m]", DebugConsoleText.Plain("\x1b[0m\x1b[1mDownload\x1b[38;5;12m React [0m]\x1b[0m"));
+        Assert.Equal("plain", DebugConsoleText.Plain("plain"));
+    }
+
+    [Fact]
+    public async Task A_profile_another_browser_uses_is_not_shared()
+    {
+        var folder = Path.Combine(Path.GetTempPath(), "atoll-profile-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(folder);
+        try
+        {
+            Assert.Equal(folder, await DebugLaunch.FreeDataFolderAsync(folder, TimeSpan.Zero));
+            using (new FileStream(Path.Combine(folder, "lockfile"), FileMode.Create, FileAccess.Write, FileShare.Read))
+            {
+                Assert.Equal(folder + "-2", await DebugLaunch.FreeDataFolderAsync(folder, TimeSpan.Zero));
+            }
+
+            Assert.Equal(folder, await DebugLaunch.FreeDataFolderAsync(folder, TimeSpan.Zero)); // a leftover file locks nothing
+        }
+        finally
+        {
+            Directory.Delete(folder, recursive: true);
+        }
+    }
+
+    [Fact]
+    public void Of_two_browsers_the_installed_one_debugs_a_page()
+    {
+        var registry = new Atoll.Core.Languages.LanguageRegistry([new Atoll.Core.Languages.LanguagePack("js", @"C:\p",
+            new Atoll.Core.Languages.PluginContributions { Debuggers = { Browser("pwa-chrome", "chrome.exe"), Browser("pwa-msedge", "edge.exe") } })]);
+
+        Assert.Equal("pwa-chrome", registry.DebuggerFor("html", _ => true)!.Type);
+        Assert.Equal("pwa-msedge", registry.DebuggerFor("html", f => f == "edge.exe")!.Type);
+        Assert.Equal("pwa-chrome", registry.DebuggerFor("html", _ => false)!.Type); // the adapter then says what is missing
+        Assert.Null(registry.DebuggerFor("typescriptreact")); // part of a page: breakpoints, but no F5 by itself
+        Assert.True(registry.TakesBreakpoints("typescriptreact"));
+        Assert.True(registry.TakesBreakpoints("html"));
+        Assert.False(registry.TakesBreakpoints("css"));
     }
 }

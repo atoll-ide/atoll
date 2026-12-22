@@ -1,0 +1,12 @@
+{
+  "nuget": {
+    "Avalonia.Angle.Windows.Natives": "The license is a file in the package: ANGLE's BSD-3-Clause.",
+    "AvaloniaUI.DiagnosticsSupport": "Debug builds only (IncludeAssets None otherwise in Atoll.App.csproj): never in a release. The package declares no license; NuGet downloads it from nuget.org for whoever builds Debug.",
+    "xunit.abstractions": "Tests only. The license is given by a link to xunit's license.txt: Apache-2.0."
+  },
+  "npm": {
+    "intelephense": "lang-php's PHP server: free to use, the premium features are paid (see CLAUDE.md). Not shipped: the IDE downloads it from npm when the user agrees, and the install question says it is not open source.",
+    "@anthropic-ai/claude-agent-sdk": "Needed by the Claude ACP adapter (Agents plugin), Anthropic's commercial terms. Not shipped: downloaded from npm when the user sets up Claude in the chat, which runs on the user's own API key.",
+    "@anthropic-ai/claude-agent-sdk-*": "Claude Code for each platform, an optional dependency of the SDK: left out when installing (--omit=optional)."
+  }
+}

@@ -96,8 +96,7 @@ public partial class MainWindow
         Command("view.debug", L.T("command.view.debug", "Show the Debug Panel"), "Ctrl+Shift+D", () => EnsureDebugPanel()?.Show(),
             when: () => _languages.Debuggers.Count > 0);
 
-        BuildDebugBar();
-        EnsureDebugPanel();
+        BuildDebugBar(); // the panel comes with the plugins: RebuildLanguages
         _editorService.AddFirstHoverProvider(new DebugHoverProvider(this));
     }
 
@@ -176,11 +175,33 @@ public partial class MainWindow
     private bool CanDebug(string? path) =>
         path is not null && _languages.DebuggerFor(_languages.LanguageIdFor(path)) is not null;
 
+    /// <summary>
+    /// F5 on a file nothing enabled can debug or run: offers the plugin that debugs it (a page: the JavaScript plugin),
+    /// or explains that the file is part of a page and needs a configuration (.tsx). False: neither, run as usual.
+    /// </summary>
+    private bool ExplainNoDebugger(string path)
+    {
+        var language = _languages.LanguageIdFor(path);
+        if (Atoll.Core.Running.RunPlanner.RunnerFor(language, _languages.Runners) is not null)
+        {
+            return false;
+        }
+
+        if (_languages.TakesBreakpoints(language))
+        {
+            StatusText.Text = L.T("debug.notStarted.check", "Debugging not started — the reason is above the editor");
+            _ = ShowDebugCheckAsync(L.T("debug.partOfProgram", "“{0}” does not start by itself: choose a configuration that starts the program or opens its page in the list next to ▶", Path.GetFileName(path)));
+            return true;
+        }
+
+        return OfferDebuggerFor(path, language);
+    }
+
     // ---------- Breakpoints in the editor ----------
 
     private void ShowBreakpointsOf(EditorView view, string? path)
     {
-        view.BreakpointMargin?.Show(_breakpoints, path, CanDebug(path));
+        view.BreakpointMargin?.Show(_breakpoints, path, path is not null && _languages.TakesBreakpoints(_languages.LanguageIdFor(path)));
         ShowExecutionLine(view);
     }
 
@@ -381,6 +402,11 @@ public partial class MainWindow
 
         if (_runTarget is not null || !CanDebug(_active?.FilePath))
         {
+            if (_runTarget is null && _active?.FilePath is { } path && ExplainNoDebugger(path))
+            {
+                return;
+            }
+
             await StartRunAsync();
             return;
         }
@@ -504,6 +530,7 @@ public partial class MainWindow
             }
         }
 
+        CloseBanner("debug.check", -1); // the advice of an earlier attempt
         await SaveAllAsync(); // the program runs what is on screen
 
         DebugSession? session = null;
@@ -530,6 +557,14 @@ public partial class MainWindow
                     _debugPreparing = false;
                     UpdateRunButton();
                 }
+            }
+
+            if (address is null)
+            {
+                var data = DebugLaunch.NeedsDataFolder(debugger, configuration)
+                    ? await DebugLaunch.FreeDataFolderAsync(Path.Combine(SettingsStore.Folder, "debug", debugger.Type))
+                    : null;
+                DebugLaunch.ApplyDefaults(debugger, configuration, _tree.RootPath, data);
             }
 
             configuration = DebugLaunch.Expand(configuration, context);
@@ -635,7 +670,15 @@ public partial class MainWindow
         catch (Exception ex) when (ex is DapException or RunException or System.ComponentModel.Win32Exception or IOException or TimeoutException)
         {
             var detail = session?.RootClient.Connection.StderrTail is { Length: > 0 } stderr ? " — " + stderr.Split('\n').Last(l => l.Trim().Length > 0).Trim() : "";
-            StatusText.Text = L.T("debug.notStarted", "Debugging not started: {0}", ex.Message) + detail;
+            // An adapter may answer with a whole stack trace: its first line here, all of it in the panel's console.
+            var lines = ex.Message.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+            if (lines.Length > 1)
+            {
+                _debugPanel?.AppendOutput(ex.Message.TrimEnd() + "\n", "stderr");
+                detail = "";
+            }
+
+            StatusText.Text = L.T("debug.notStarted", "Debugging not started: {0}", lines.FirstOrDefault() ?? ex.Message) + detail;
             if (session is not null)
             {
                 await session.DisposeAsync();
@@ -648,6 +691,7 @@ public partial class MainWindow
 
             StopAdapterTerminal();
             UpdateRunButton();
+            _debugPanel?.Show(_debug); // not "Starting…" any more
         }
     }
 

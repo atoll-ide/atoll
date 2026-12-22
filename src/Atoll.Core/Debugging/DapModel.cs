@@ -291,3 +291,13 @@ internal static class DapJson
         DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull,
     };
 }
+
+/// <summary>Text for the Debug panel's console, which is not a terminal.</summary>
+public static partial class DebugConsoleText
+{
+    /// <summary>Without color codes (ESC[0m): js-debug turns the styles of a page's console.log("%c…") into them.</summary>
+    public static string Plain(string text) => text.Contains('\x1b') ? ColorCodes().Replace(text, "") : text;
+
+    [System.Text.RegularExpressions.GeneratedRegex(@"\x1b\[[0-9;:]*m")]
+    private static partial System.Text.RegularExpressions.Regex ColorCodes();
+}

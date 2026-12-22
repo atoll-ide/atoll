@@ -171,6 +171,10 @@ def main():
                 value = item.strip().lower()
                 if value and value not in extensions:
                     extensions.append(value)
+        # Languages its debuggers start, so F5 can offer the plugin.
+        debugs = []
+        for debugger in manifest.get('contributes', {}).get('debuggers') or []:
+            debugs += [l for l in debugger.get('languages') or [] if l not in debugs]
         entries.append({
             'id': plugin_id,
             'name': manifest.get('name') or plugin_id,
@@ -182,6 +186,7 @@ def main():
             'sha256': sha256(target),
             'size': os.path.getsize(target),
             **({'extensions': extensions} if extensions else {}),
+            **({'debugs': debugs} if debugs else {}),
             **({'tools': tools} if (tools := tool_entries(manifest)) else {}),
         })
         print(f'{file_name:40} {os.path.getsize(target) / 1024:9.0f} KB')

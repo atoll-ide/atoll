@@ -34,6 +34,22 @@ public sealed class NpmServer
     /// macOS only — and banners of protobufjs and core-js). See docs/SECURITY.md, S6.
     /// </summary>
     public bool AllowInstallScripts { get; set; }
+
+    /// <summary>
+    /// The package-lock.json the plugin ships for these packages, relative to the plugin's folder: with it the
+    /// whole tree is installed with "npm ci" exactly as locked (docs/SECURITY.md, S6). Made by tools/lock_servers.py.
+    /// </summary>
+    public string? Lock { get; set; }
+
+    /// <summary>The full path of <see cref="Lock"/>, set by whoever knows the plugin's folder; null: no lock.</summary>
+    [JsonIgnore]
+    public string? LockPath { get; set; }
+
+    private string? _lockHash;
+
+    /// <summary>The lock's hash (read once), "missing" when the file cannot be read, null without a lock.</summary>
+    [JsonIgnore]
+    public string? LockHash => LockPath is null ? null : _lockHash ??= NpmLock.Load(LockPath).Lock?.Hash ?? "missing";
 }
 
 /// <summary>
@@ -291,6 +307,12 @@ public sealed class ServerDefinition
             : Archive is { } archive
                 ? $"{archive.Package}@{archive.Version}"
                 : "";
+
+    /// <summary>
+    /// What a store folder and the install stamps are keyed by: the packages, and for a locked npm set the lock's
+    /// hash too, so a new lock (or the first one) installs a fresh copy instead of keeping an unpinned tree.
+    /// </summary>
+    public string InstallKey => Npm?.LockHash is { } hash ? $"{PackageList} lock-{hash}" : PackageList;
 
     public static List<ServerDefinition> LoadAll(string folder)
     {

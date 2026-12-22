@@ -44,6 +44,7 @@ public sealed class DebugSession : IAsyncDisposable
     private readonly object _gate = new();
     private readonly TaskCompletionSource _ended = new(TaskCreationOptions.RunContinuationsAsynchronously);
     private bool _attached;
+    private volatile bool _terminated; // the adapter said the program is gone: nothing left to wait for
     private bool _configured;
     private int _version; // bumped on every state change: a stack read for an old stop is dropped
 
@@ -251,7 +252,8 @@ public sealed class DebugSession : IAsyncDisposable
 
         if (!_client.Connection.HasExited)
         {
-            using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(3));
+            // js-debug does not answer once the browser was closed by hand: then only a moment, not the whole wait.
+            using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(_terminated ? 0.5 : 3));
             try
             {
                 await _client.DisconnectAsync(terminateDebuggee: !_attached, timeout.Token);
@@ -328,7 +330,11 @@ public sealed class DebugSession : IAsyncDisposable
         client.ProgramExited += code => ExitCode = code;
         if (isRoot)
         {
-            client.Terminated += restart => _ = StopAsync();
+            client.Terminated += restart =>
+            {
+                _terminated = true;
+                _ = StopAsync();
+            };
             client.AdapterExited += () => End();
         }
         else

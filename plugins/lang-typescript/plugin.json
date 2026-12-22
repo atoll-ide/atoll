@@ -1,8 +1,8 @@
 {
   "id": "lang-typescript",
   "name": "TypeScript and JavaScript",
-  "description": "Highlighting (grammars from VS Code), typing rules (comments, JSDoc, bracket pairs), snippets and the typescript-language-server: completion and error checking. The server is installed with npm on the first file, with your consent. Debugging of Node.js programs — js-debug, the JavaScript debugger of VS Code (MIT, installed with your consent when you first press F5; runs on the IDE's Node.js).",
-  "version": "1.3.0",
+  "description": "Highlighting (grammars from VS Code), typing rules (comments, JSDoc, bracket pairs), snippets and the typescript-language-server: completion and error checking. The server is installed with npm on the first file, with your consent. Debugging of Node.js programs and of pages in Chrome or Edge — js-debug, the JavaScript debugger of VS Code (MIT, installed with your consent when you first press F5; runs on the IDE's Node.js).",
+  "version": "1.4.0",
   "contributes": {
     "runners": [
       { "language": "javascript", "name": "Node.js", "command": "node", "args": [ "${file}" ] },
@@ -36,6 +36,88 @@
             "request": "attach",
             "port": 9229,
             "skipFiles": [ "<node_internals>/**" ]
+          }
+        ]
+      },
+      {
+        // The same js-debug drives a browser. F5 on a page opens it in Chrome, or in Edge without Chrome ("preferredIf");
+        // .jsx/.tsx only take breakpoints: they run inside a page, opened by a configuration with its address.
+        // The browser has its own profile in the IDE's folder, never the user's; it is kept, so a login to a local
+        // site is too.
+        "type": "pwa-chrome",
+        "aliases": [ "chrome" ],
+        "label": "Chrome (js-debug)",
+        "languages": [ "html" ],
+        "breakpointLanguages": [ "javascript", "typescript", "javascriptreact", "typescriptreact" ],
+        "preferredIf": [
+          "${env:ProgramFiles}\\Google\\Chrome\\Application\\chrome.exe",
+          "${env:ProgramFiles(x86)}\\Google\\Chrome\\Application\\chrome.exe",
+          "${env:LOCALAPPDATA}\\Google\\Chrome\\Application\\chrome.exe"
+        ],
+        "server": true,
+        "command": "${node}",
+        "args": [ "${toolDir:js-debug}/src/dapDebugServer.js", "${port}", "127.0.0.1" ],
+        "tools": [ "js-debug" ],
+        "defaults": {
+          "userDataDir": "${dataDir}",
+          "webRoot": "${workspaceFolder}",
+          "__workspaceFolder": "${workspaceFolder}"
+        },
+        "initialConfigurations": [
+          {
+            "name": "Chrome: Current Page",
+            "type": "pwa-chrome",
+            "request": "launch",
+            "file": "${file}"
+          },
+          {
+            "name": "Chrome: Open Address",
+            "type": "pwa-chrome",
+            "request": "launch",
+            "url": "http://localhost:5173",
+            "webRoot": "${workspaceFolder}"
+          },
+          {
+            "name": "Chrome: Attach",
+            "type": "pwa-chrome",
+            "request": "attach",
+            "port": 9222,
+            "webRoot": "${workspaceFolder}"
+          }
+        ]
+      },
+      {
+        "type": "pwa-msedge",
+        "aliases": [ "msedge", "edge" ],
+        "label": "Edge (js-debug)",
+        "languages": [ "html" ],
+        "breakpointLanguages": [ "javascript", "typescript", "javascriptreact", "typescriptreact" ],
+        "preferredIf": [
+          "${env:ProgramFiles(x86)}\\Microsoft\\Edge\\Application\\msedge.exe",
+          "${env:ProgramFiles}\\Microsoft\\Edge\\Application\\msedge.exe"
+        ],
+        "server": true,
+        "command": "${node}",
+        "args": [ "${toolDir:js-debug}/src/dapDebugServer.js", "${port}", "127.0.0.1" ],
+        "tools": [ "js-debug" ],
+        "defaults": {
+          "userDataDir": "${dataDir}",
+          "webRoot": "${workspaceFolder}",
+          "__workspaceFolder": "${workspaceFolder}"
+        },
+        "initialConfigurations": [
+          {
+            "name": "Edge: Current Page",
+            "type": "pwa-msedge",
+            "request": "launch",
+            "file": "${file}"
+          },
+          {
+            "name": "Edge: Open Address",
+            "type": "pwa-msedge",
+            "request": "launch",
+            "url": "http://localhost:5173",
+            "webRoot": "${workspaceFolder}"
           }
         ]
       }
@@ -93,6 +175,7 @@
         "npm": {
           "packages": [ "typescript-language-server@6.1.0", "typescript@6.0.3" ],
           "binPackage": "typescript-language-server",
+          "lock": "npm-locks/typescript-language-server.json",
           "args": [ "--stdio" ]
         },
         "initializationOptions": {

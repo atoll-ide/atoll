@@ -91,9 +91,22 @@ public partial class MainWindow
         RunTargetText.Text = _debugTarget ?? _runTarget ?? L.T("run.currentFile", "Current File");
     }
 
-    /// <summary>Ctrl+F5: what is chosen, without the debugger (a debug configuration runs through it with "noDebug").</summary>
-    private Task RunWithoutDebuggingAsync() =>
-        _debugTarget is { } configuration && !IsDebugging ? StartDebuggingAsync(null, configuration, noDebug: true) : StartRunAsync();
+    /// <summary>
+    /// Ctrl+F5: what is chosen, without the debugger. A debug configuration runs through it with "noDebug", and so does
+    /// a file only a debugger can start (a page).
+    /// </summary>
+    private Task RunWithoutDebuggingAsync()
+    {
+        if (_debugTarget is { } configuration && !IsDebugging)
+        {
+            return StartDebuggingAsync(null, configuration, noDebug: true);
+        }
+
+        return _runTarget is null && !IsDebugging && _active?.FilePath is { } file && CanDebug(file)
+               && RunPlanner.RunnerFor(_languages.LanguageIdFor(file), _languages.Runners) is null
+            ? StartDebuggingAsync(file, null, noDebug: true)
+            : StartRunAsync();
+    }
 
     /// <summary>The list under the ▾: the current file, the project's configurations, editing them, stopping.</summary>
     private void OnRunTargetClick(object? sender, RoutedEventArgs e)

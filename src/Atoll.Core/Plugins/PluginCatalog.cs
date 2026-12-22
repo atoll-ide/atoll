@@ -30,6 +30,9 @@ public sealed record CatalogEntry(
     /// </summary>
     public IReadOnlyList<string> Extensions { get; init; } = Array.Empty<string>();
 
+    /// <summary>Language ids whose files the plugin's debuggers start (F5), to offer the plugin when nothing else can; empty for older catalogs.</summary>
+    public IReadOnlyList<string> Debugs { get; init; } = Array.Empty<string>();
+
     /// <summary>Programs the plugin can install into the IDE's folder (from its plugin.json), for the first-run screen.</summary>
     public IReadOnlyList<CatalogTool> Tools { get; init; } = Array.Empty<CatalogTool>();
 }
@@ -412,6 +415,7 @@ public sealed class PluginCatalog
             resolved, sha, size)
         {
             Extensions = extensions,
+            Debugs = Strings(item, "debugs").ToList(),
             Tools = ReadTools(item, id),
         };
     }

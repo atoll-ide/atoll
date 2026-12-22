@@ -22,6 +22,8 @@
 
   <ItemGroup>
     <None Update="plugin.json" CopyToOutputDirectory="PreserveNewest" />
+    <!-- package-lock.json of the npm agents: "npm ci" installs exactly these trees (docs/SECURITY.md, S6). -->
+    <None Update="npm-locks\*.json" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
   <ItemGroup>
