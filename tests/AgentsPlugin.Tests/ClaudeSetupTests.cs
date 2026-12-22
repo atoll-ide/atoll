@@ -54,7 +54,7 @@ public sealed class ClaudeSetupTests : IDisposable
         var package = Path.Combine(folder, "node_modules", definition.Npm!.BinPackage);
         Write(Path.Combine(package, "package.json"), """{ "bin": { "claude-agent-acp": "dist/index.js" } }""");
         Write(Path.Combine(package, "dist", "index.js"));
-        Write(Path.Combine(folder, "ide-packages.txt"), definition.PackageList);
+        Write(Path.Combine(folder, "ide-packages.txt"), definition.InstallKey);
         Write(Path.Combine(folder, ".users", $"{definition.PluginId}+{definition.Id}"));
     }
 

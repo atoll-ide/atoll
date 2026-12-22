@@ -2,7 +2,7 @@
   "id": "lang-yaml",
   "name": "YAML",
   "description": "Hints and validation by schemas (GitHub Actions, docker-compose, Kubernetes, OpenAPI and others from schemastore.org — the schema is chosen by the file name), completion of keys and values, formatting, outline — Red Hat's yaml-language-server (MIT; npm, installed into the plugin folder on the first .yaml file, with your consent). Typing rules. Built-in basic highlighting.",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "contributes": {
     "languages": [
       {
@@ -32,6 +32,7 @@
             "yaml-language-server@2.0.0"
           ],
           "binPackage": "yaml-language-server",
+          "lock": "npm-locks/yaml-language-server.json",
           "args": [
             "--stdio"
           ]

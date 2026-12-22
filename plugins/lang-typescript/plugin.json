@@ -175,6 +175,7 @@
         "npm": {
           "packages": [ "typescript-language-server@6.1.0", "typescript@6.0.3" ],
           "binPackage": "typescript-language-server",
+          "lock": "npm-locks/typescript-language-server.json",
           "args": [ "--stdio" ]
         },
         "initializationOptions": {

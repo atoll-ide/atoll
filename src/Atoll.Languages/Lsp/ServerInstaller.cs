@@ -67,7 +67,7 @@ public sealed class ServerInstaller
 
     /// <summary>The shared store folder with the server's files (${serverDir}).</summary>
     public string FolderOf(ServerDefinition definition) =>
-        Path.Combine(_packagesFolder, definition.StoreKind, StoreKey(definition.PackageList));
+        Path.Combine(_packagesFolder, definition.StoreKind, StoreKey(definition.InstallKey));
 
     /// <summary>"typescript-language-server typescript@6" → "typescript-language-server+typescript@6" (a safe folder name).</summary>
     public static string StoreKey(string packageList)
@@ -85,11 +85,11 @@ public sealed class ServerInstaller
 
     /// <summary>Another plugin already brought these files: installing only adds a reference, nothing is downloaded.</summary>
     public bool IsInStore(ServerDefinition definition) =>
-        HasFiles(definition) && ReadStamp(FolderOf(definition)) == definition.PackageList;
+        HasFiles(definition) && ReadStamp(FolderOf(definition)) == definition.InstallKey;
 
     /// <summary>The plugin used other packages before (an older pinned version).</summary>
     public bool IsOutdated(ServerDefinition definition) =>
-        !IsInstalled(definition) && ReadStamp(DataFolderOf(definition)) is { } used && used != definition.PackageList;
+        !IsInstalled(definition) && ReadStamp(DataFolderOf(definition)) is { } used && used != definition.InstallKey;
 
     private bool HasFiles(ServerDefinition definition) =>
         definition.Npm is not null ? FindBinScript(definition) is not null
@@ -113,7 +113,7 @@ public sealed class ServerInstaller
     private void AddReference(ServerDefinition definition)
     {
         var dataFolder = DataFolderOf(definition);
-        if (ReadStamp(dataFolder) is { } previous && previous != definition.PackageList)
+        if (ReadStamp(dataFolder) is { } previous && previous != definition.InstallKey)
         {
             var old = Path.Combine(_packagesFolder, definition.StoreKind, StoreKey(previous));
             DropReference(old, Path.GetFileName(ReferenceOf(definition)));
@@ -123,7 +123,7 @@ public sealed class ServerInstaller
         Directory.CreateDirectory(Path.GetDirectoryName(reference)!);
         File.WriteAllText(reference, "");
         Directory.CreateDirectory(dataFolder);
-        File.WriteAllText(Path.Combine(dataFolder, StampFile), definition.PackageList);
+        File.WriteAllText(Path.Combine(dataFolder, StampFile), definition.InstallKey);
     }
 
     /// <summary>Removes a plugin's reference from a store set; the set itself goes when nobody refers to it.</summary>
@@ -173,7 +173,7 @@ public sealed class ServerInstaller
 
                 var stamp = ReadStamp(folder);
                 var store = FolderOf(definition);
-                if (stamp == definition.PackageList && !IsInStore(definition))
+                if (stamp == definition.InstallKey && !IsInStore(definition))
                 {
                     Directory.CreateDirectory(store);
                     foreach (var path in binaries)
@@ -189,7 +189,7 @@ public sealed class ServerInstaller
                         }
                     }
 
-                    File.WriteAllText(Path.Combine(store, StampFile), definition.PackageList);
+                    File.WriteAllText(Path.Combine(store, StampFile), definition.InstallKey);
                 }
                 else
                 {
@@ -206,7 +206,7 @@ public sealed class ServerInstaller
                     }
                 }
 
-                if (stamp == definition.PackageList && IsInStore(definition))
+                if (stamp == definition.InstallKey && IsInStore(definition))
                 {
                     AddReference(definition);
                 }
@@ -608,13 +608,19 @@ public sealed class ServerInstaller
     }
 
     /// <summary>
-    /// "node npm-cli.js install …" for a server's packages: into its own folder, no audit or funding
-    /// messages, no install scripts unless the server allows them (docs/SECURITY.md, S6).
+    /// "node npm-cli.js ci …" (with the plugin's lock) or "install …" for a server's packages: into its own
+    /// folder, no audit or funding messages, no install scripts unless the server allows them (docs/SECURITY.md, S6).
     /// </summary>
     public static List<string> NpmInstallArguments(string npmCli, string folder, NpmServer npm)
     {
-        var arguments = new List<string> { npmCli, "install", "--no-audit", "--no-fund", "--loglevel=error", "--prefix", folder };
-        arguments.AddRange(npm.Packages);
+        // With a lock: "npm ci" installs the locked tree and checks every package's SHA-512, or fails.
+        var locked = npm.LockPath is not null;
+        var arguments = new List<string> { npmCli, locked ? "ci" : "install", "--no-audit", "--no-fund", "--loglevel=error", "--prefix", folder };
+        if (!locked)
+        {
+            arguments.AddRange(npm.Packages);
+        }
+
         if (npm.OmitOptional)
         {
             arguments.Add("--omit=optional");
@@ -648,9 +654,27 @@ public sealed class ServerInstaller
                 return L.T("installer.noNode", "the IDE's Node.js is missing");
             }
 
-            // A package.json of our own keeps npm from walking up into other folders.
             var packageJson = Path.Combine(folder, "package.json");
-            if (!File.Exists(packageJson))
+            if (npm.LockPath is { } lockPath)
+            {
+                // The plugin's lock and the package.json that matches it: "npm ci" refuses anything else.
+                var (npmLock, problem) = NpmLock.Load(lockPath);
+                if (npmLock is null)
+                {
+                    return problem;
+                }
+
+                if (npmLock.Problems(npm) is { Count: > 0 } problems)
+                {
+                    return L.T("installer.badLock", "the plugin's lock file cannot be used: {0}", string.Join("; ", problems));
+                }
+
+                await File.WriteAllTextAsync(packageJson, npmLock.PackageJson(), cancellationToken);
+                File.Copy(lockPath, Path.Combine(folder, "package-lock.json"), overwrite: true);
+            }
+
+            // A package.json of our own keeps npm from walking up into other folders.
+            else if (!File.Exists(packageJson))
             {
                 await File.WriteAllTextAsync(packageJson, $"{{ \"name\": \"ide-server-{definition.Id}\", \"private\": true }}\n", cancellationToken);
             }
@@ -700,7 +724,7 @@ public sealed class ServerInstaller
 
         EnsureAfterInstall(definition);
 
-        await File.WriteAllTextAsync(Path.Combine(folder, StampFile), definition.PackageList, CancellationToken.None);
+        await File.WriteAllTextAsync(Path.Combine(folder, StampFile), definition.InstallKey, CancellationToken.None);
         AddReference(definition);
         return null;
     }

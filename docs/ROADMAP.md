@@ -44,7 +44,7 @@ Stages 1–6 of the plan are done (editor and languages, Git, terminal, SFTP/FTP
 - [x] **Releases and updates:** an installer and a portable archive, SHA-256 on the release page, an update check in the IDE.
 - [ ] **Signed builds** (Authenticode).
 - [x] **Speed budget:** window in ≤ 0.8 s and ≤ 150 MB working set without a project, not counting the graphics driver. The user build opens the window in 0.51–0.54 s; 138 MB with software rendering, 225 MB with the GPU, of which ~85 MB is the graphics driver (Intel). The GPU stays the default for smooth scrolling (about 2.5 times less CPU); "Appearance → Rendering → Processor" is there for those who prefer memory.
-- [ ] **Security leftovers:** pinned npm dependencies (S6), signed builds (S12).
+- [ ] **Security leftovers:** signed builds (S12). Pinned npm dependencies (S6) are done.
 - [x] **Signed plugin catalog on GitHub** (`atoll-ide/plugins`).
 - [x] **Folder trust, safe Git, own TypeScript server** (`docs/SECURITY.md`, S1–S3).
 - [x] **Never lose unsaved edits:** background copies and recovery after a crash.

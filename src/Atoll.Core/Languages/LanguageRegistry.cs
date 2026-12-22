@@ -100,6 +100,10 @@ public sealed class LanguageRegistry
                     }
 
                     server.PluginId = pack.PluginId;
+                    if (server.Npm is { Lock.Length: > 0 } npm)
+                    {
+                        npm.LockPath = Resolve(pack, npm.Lock);
+                    }
 
                     _servers.Add(server);
                 }

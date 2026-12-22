@@ -34,7 +34,7 @@ public sealed class ServerSetupTests : IDisposable
         Directory.CreateDirectory(package);
         File.WriteAllText(Path.Combine(package, "server.js"), "");
         File.WriteAllText(Path.Combine(package, "package.json"), $$"""{ "bin": { "{{npm.Bin ?? npm.BinPackage}}": "server.js" } }""");
-        File.WriteAllText(Path.Combine(folder, "ide-packages.txt"), definition.PackageList);
+        File.WriteAllText(Path.Combine(folder, "ide-packages.txt"), definition.InstallKey);
     }
 
     [Fact]
@@ -236,13 +236,13 @@ public sealed class ServerSetupTests : IDisposable
 
         Assert.True(definition.IsValid);
         Assert.False(definition.NeedsNode);
-        Assert.Equal("roslyn-language-server@5.13.0-1.26514.10", definition.PackageList);
+        Assert.Equal("roslyn-language-server@5.13.0-1.26514.10", definition.InstallKey);
         Assert.Equal(Path.Combine(_dir, "packages", "dotnet", "roslyn-language-server@5.13.0-1.26514.10"), installer.FolderOf(definition));
 
         var data = installer.DataFolderOf(definition);
         Directory.CreateDirectory(data);
         File.WriteAllText(Path.Combine(data, "roslyn-language-server.exe"), "");
-        File.WriteAllText(Path.Combine(data, "ide-packages.txt"), definition.PackageList);
+        File.WriteAllText(Path.Combine(data, "ide-packages.txt"), definition.InstallKey);
         installer.AdoptOldCopies(definition, Path.Combine(_dir, "servers"));
 
         Assert.True(installer.IsInstalled(definition));
@@ -369,7 +369,7 @@ public sealed class ArchiveServerTests : IDisposable
         Assert.True(definition.IsValid);
         Assert.False(definition.NeedsNode);
         Assert.Equal("archive", definition.StoreKind);
-        Assert.Equal("clangd@23.1.0", definition.PackageList);
+        Assert.Equal("clangd@23.1.0", definition.InstallKey);
         Assert.Equal(Path.Combine(_dir, "packages", "archive", "clangd@23.1.0"), Installer(new FakeServer([])).FolderOf(definition));
         Assert.NotNull(definition.Archive!.ForThisMachine());
 

@@ -2,7 +2,7 @@
   "id": "lang-php",
   "name": "PHP",
   "description": "Hover hints, parameters, go to definition, completion and error checking — the Intelephense server (installed into the plugin folder on the first .php file, with your consent; the free part). Snippets and typing rules; outside <?php ?> the HTML rules apply. Highlighting — grammars from VS Code. If PHP or Composer is not on the computer, they can be downloaded into the IDE's folder (Settings → Tools): PHP 8.6 for Windows x64 and Composer 2.11, visible only to terminals and runs in the IDE. Debugging — php-debug, the Xdebug adapter of VS Code (MIT, installed with your consent when you first press F5; runs on the IDE's Node.js); PHP itself needs the Xdebug extension: a script is debugged with a PHP that has it (set \"runtimeExecutable\" in .ide/launch.json), a site — with “PHP: Listen for Xdebug”.",
-  "version": "1.6.0",
+  "version": "1.7.0",
   "contributes": {
     "runners": [
       { "language": "php", "name": "PHP", "command": "php", "args": [ "${file}" ] }
@@ -42,6 +42,7 @@
             "intelephense@1.18.5"
           ],
           "binPackage": "intelephense",
+          "lock": "npm-locks/intelephense.json",
           "args": [
             "--stdio"
           ]

@@ -72,6 +72,7 @@ public sealed class CodexSetup : IAgentSetup
             Packages = { $"{AdapterPackage}@{AdapterVersion}" },
             BinPackage = AdapterPackage,
             OmitOptional = true,
+            LockPath = NpmLocks.PathOf("codex-acp"),
         },
     };
 
@@ -86,6 +87,7 @@ public sealed class CodexSetup : IAgentSetup
         {
             Packages = { $"{CodexPackage}@{CodexVersion}" },
             BinPackage = CodexPackage,
+            LockPath = NpmLocks.PathOf("codex"),
         },
     };
 

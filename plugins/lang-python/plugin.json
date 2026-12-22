@@ -2,7 +2,7 @@
   "id": "lang-python",
   "name": "Python",
   "description": "Hover hints, parameters, go to definition, completion and error checking — the basedpyright server (MIT, based on Pyright; installed into the plugin folder on the first .py file, with your consent). Debugging — debugpy (MIT, installed with your consent when you first press F5). Snippets and typing rules. Highlighting — grammars from VS Code.",
-  "version": "1.6.0",
+  "version": "1.7.0",
   "contributes": {
     "runners": [
       { "language": "python", "name": "Python", "command": "python", "args": [ "${file}" ] }
@@ -43,6 +43,7 @@
             "basedpyright@1.40.2"
           ],
           "binPackage": "basedpyright",
+          "lock": "npm-locks/basedpyright.json",
           "bin": "basedpyright-langserver",
           "args": [
             "--stdio"

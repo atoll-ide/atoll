@@ -89,7 +89,7 @@ public sealed class CodexSetupTests : IDisposable
             Write(Path.Combine(folder, program));
         }
 
-        Write(Path.Combine(folder, "ide-packages.txt"), definition.PackageList);
+        Write(Path.Combine(folder, "ide-packages.txt"), definition.InstallKey);
         Write(Path.Combine(folder, ".users", $"{definition.PluginId}+{definition.Id}"));
     }
 
