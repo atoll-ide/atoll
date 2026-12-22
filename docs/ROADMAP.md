@@ -61,7 +61,7 @@ Stages 1–6 of the plan are done (editor and languages, Git, terminal, SFTP/FTP
 
 ### P2 — so that others can develop it
 - [x] CI (GitHub Actions: build and tests).
-- [ ] CI: plugin packaging, dependency license check.
+- [x] CI: plugin packaging (the catalog as a build artifact), dependency license check (`tools/check_licenses.py`: NuGet and the npm locks, exceptions with reasons in `tools/license-exceptions.json`).
 - [ ] A contributor guide: how to build, how plugins work, how to write a language plugin and an extension (`docs/extensions.md` exists), code and commit rules.
 - [ ] A stable plugin API: an `Atoll.Sdk` version, a list of what can change without breaking plugins, compatibility tests.
 - [ ] Accessibility: names for all icon buttons for screen readers, keyboard navigation between panels.

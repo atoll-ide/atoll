@@ -24,3 +24,17 @@ jobs:
 
       - name: Test
         run: dotnet test Atoll.slnx -c Release --no-build
+
+      - name: Check dependency licenses
+        run: python -I tools/check_licenses.py
+
+      # Every plugin must pack into the catalog (zip + index.json with SHA-256). Not signed here: the signing key
+      # stays with the maintainer, the release catalog is signed locally (tools/CatalogSigner).
+      - name: Pack plugins
+        run: python -I tools/pack_plugins.py --out artifacts/catalog
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: plugin-catalog
+          path: artifacts/catalog
+          retention-days: 7
