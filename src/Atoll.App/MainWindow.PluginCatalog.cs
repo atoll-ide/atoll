@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Threading;
@@ -7,6 +8,7 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Layout;
 using Avalonia.Media;
+using Atoll.App.Plugins;
 using Atoll.Core.Plugins;
 using Atoll.Core.Settings;
 using Atoll.Sdk;
@@ -101,6 +103,10 @@ public partial class MainWindow
         header.Children.Add(buttons);
         header.Children.Add(new TextBlock { Text = L.T("catalog.available", "Available"), FontWeight = FontWeight.SemiBold, VerticalAlignment = VerticalAlignment.Center }.WithFontSize(UiFont.Large));
         section.Children.Add(header);
+        if (_plugins.Plugins.Where(p => p.WaitingVersion is not null).ToList() is { Count: > 0 } waiting)
+        {
+            section.Children.Add(RestartCard(waiting));
+        }
 
         string? note = null;
         if (CatalogUrl is null)
@@ -132,7 +138,7 @@ public partial class MainWindow
         foreach (var entry in index.Plugins.OrderBy(e => e.IsLanguage).ThenBy(e => e.Name, StringComparer.CurrentCultureIgnoreCase))
         {
             var installed = _plugins.Plugins.FirstOrDefault(p => p.Manifest.Id == entry.Id && !p.IsBroken);
-            var newer = installed is null || PluginCatalog.CompareVersions(entry.Version, installed.Manifest.Version) > 0;
+            var newer = installed is null || PluginCatalog.CompareVersions(entry.Version, installed.WaitingVersion ?? installed.Manifest.Version) > 0;
             if (!newer)
             {
                 continue;
@@ -148,6 +154,34 @@ public partial class MainWindow
         }
 
         return section;
+    }
+
+    /// <summary>Updates that are installed but whose old code is still loaded: which ones, and a button to restart.</summary>
+    private Control RestartCard(IReadOnlyList<PluginInfo> waiting)
+    {
+        var info = new StackPanel { Spacing = 4 };
+        info.Children.Add(new TextBlock { Text = L.T("catalog.waiting", "Updates are installed. Restart Atoll to use them"), FontWeight = FontWeight.SemiBold, TextWrapping = TextWrapping.Wrap }.WithFontSize(UiFont.Large));
+        info.Children.Add(Caption(string.Join("\n", waiting.Select(p => $"{p.Manifest.Name}  {p.Manifest.Version} → {p.WaitingVersion}"))));
+
+        var restart = new Button
+        {
+            Content = L.T("catalog.restart", "Restart Atoll"),
+            MinWidth = 96,
+            HorizontalContentAlignment = HorizontalAlignment.Center,
+            VerticalAlignment = VerticalAlignment.Top,
+            Margin = new Thickness(16, 0, 0, 0),
+        };
+        restart.Classes.Add("chip");
+        ToolTip.SetTip(restart, L.T("catalog.restart.tip", "Open files come back; terminals and running programs are closed"));
+        restart.Click += (_, _) => RestartIde();
+
+        var row = new Grid { ColumnDefinitions = new ColumnDefinitions("*,Auto") };
+        row.Children.Add(info);
+        Grid.SetColumn(restart, 1);
+        row.Children.Add(restart);
+        var card = new Border { Padding = new Thickness(14, 12), Child = row };
+        card.Classes.Add("surface");
+        return card;
     }
 
     private Control CatalogRow(CatalogEntry entry, string? installedVersion)
@@ -217,13 +251,20 @@ public partial class MainWindow
         string? file = null;
         try
         {
+            var downloading = true;
             var progress = new Progress<long>(bytes =>
             {
+                if (!downloading)
+                {
+                    return; // reports are posted: the last one can come after the install and hide what it said
+                }
+
                 StatusText.Text = entry.Size > 0
                     ? L.T("catalog.downloading.percent", "Downloading “{0}”: {1}%", entry.Name, bytes * 100 / entry.Size)
                     : L.T("catalog.downloading.bytes", "Downloading “{0}”: {1}", entry.Name, Megabytes(bytes));
             });
             file = await Catalog.DownloadAsync(entry, Path.Combine(SettingsStore.Folder, "catalog", "downloads"), progress, CancellationToken.None);
+            downloading = false;
 
             var package = PluginPackage.Inspect(file, IdeApi.Version);
             if (PluginCatalog.Mismatch(entry, package) is { } mismatch)

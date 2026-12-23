@@ -761,6 +761,13 @@ public partial class MainWindow
         base.OnClosing(e);
     }
 
+    /// <summary>Closes the IDE as usual (unsaved files are asked about, the session is saved) and starts it again.</summary>
+    private void RestartIde()
+    {
+        Program.RestartRequested = true;
+        Close();
+    }
+
     private async Task ConfirmCloseWindowAsync()
     {
         var dirty = OnePerFile(_tabs.Where(t => t.IsDirty)).ToList();
@@ -773,6 +780,7 @@ public partial class MainWindow
 
         if (answer == ConfirmResult.Cancel)
         {
+            Program.RestartRequested = false;
             return;
         }
 
@@ -782,6 +790,7 @@ public partial class MainWindow
             {
                 if (!await SaveAsync(tab))
                 {
+                    Program.RestartRequested = false;
                     return; // Keep the window open if something could not be saved.
                 }
             }

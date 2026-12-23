@@ -99,6 +99,11 @@ public partial class MainWindow
         // place; they are what the next start loads.
         if (result.NeedsRestart || existing is { CanUnload: false, Instance: not null })
         {
+            if (existing is not null)
+            {
+                existing.WaitingVersion = package.Version; // the page stops offering it and offers a restart instead
+            }
+
             RestoreAfterFailedInstall(existing, wasEnabled); // the old version keeps working until then
             StatusText.Text = L.T("install.afterRestart", "“{0}” {1} installed — it starts working after the IDE restarts (the old version is in use now)", package.Name, package.Version);
             return;

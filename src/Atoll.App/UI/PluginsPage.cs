@@ -154,7 +154,9 @@ public sealed class PluginsPage : UserControl
 
         var state = new TextBlock
         {
-            Text = StateText(plugin) + (plugin.IsUserInstalled ? L.T("pluginsPage.userInstalled", " · installed by you") : ""),
+            Text = StateText(plugin)
+                   + (plugin.WaitingVersion is { } waiting ? L.T("pluginsPage.waiting", " · {0} is installed and starts working after a restart", waiting) : "")
+                   + (plugin.IsUserInstalled ? L.T("pluginsPage.userInstalled", " · installed by you") : ""),
             TextWrapping = TextWrapping.Wrap,
         };
         state.Classes.Add("caption");
