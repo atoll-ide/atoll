@@ -80,7 +80,7 @@ public partial class MainWindow
                 forDebugging
                     ? L.T("suggest.debug.disabled", "{0} files are debugged by the plugin “{1}”, but it is disabled.", fileKey, suggestion.Name)
                     : L.T("suggest.disabled", "For {0} files there is a plugin “{1}”, but it is disabled.", fileKey, suggestion.Name),
-                new[] { L.T("suggest.enable", "Enable"), L.T("suggest.notNow", "Not Now"), L.T("suggest.never", "Don't Suggest") });
+                new[] { L.T("suggest.enable", "Enable"), L.T("suggest.notNow", "Not Now"), L.T("suggest.never", "Don't Suggest") }, fileKey: fileKey);
         }
         else
         {
@@ -94,7 +94,7 @@ public partial class MainWindow
                 new[] { L.T("suggest.install", "Install"), L.T("suggest.notNow", "Not Now"), L.T("suggest.never", "Don't Suggest") },
                 (entry.Description.Length > 0 ? entry.Description + "\n" : "")
                 + L.T("suggest.details.1", "“{0}” {1}: {2} will be downloaded from {3}; the checksum will be verified.", entry.Name, entry.Version, size, from)
-                + L.T("suggest.details.2", "It can be removed on the Plugins page."));
+                + L.T("suggest.details.2", "It can be removed on the Plugins page."), fileKey);
         }
 
         switch (answer)

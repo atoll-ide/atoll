@@ -3,6 +3,7 @@ using System.Linq;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Layout;
+using Atoll.Sdk.UI;
 using Atoll.Core.Localization;
 using Atoll.Core.Settings;
 
@@ -18,6 +19,8 @@ public partial class MainWindow
     private Control AppearanceContent()
     {
         var page = new StackPanel { Spacing = 0 };
+        page.Children.Add(new TextBlock { Text = L.T("settings.appearance", "Appearance"), FontWeight = Avalonia.Media.FontWeight.SemiBold, Margin = new Thickness(0, 0, 0, 14) }
+            .WithFontSize(Atoll.Sdk.UI.UiFont.Title));
         page.Children.Add(BuildLanguageRow());
         page.Children.Add(_themePanel);
         page.Children.Add(BuildRenderingRow());
@@ -56,7 +59,7 @@ public partial class MainWindow
         var block = new StackPanel { Spacing = 6, Margin = new Thickness(0, 0, 0, 18) };
         block.Children.Add(new TextBlock { Text = L.T("appearance.language", "LANGUAGE"), Classes = { "header" } });
 
-        var row = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 10 };
+        var row = new WrapPanel { ItemSpacing = 10, LineSpacing = 6 };
         var button = new Button { Content = LanguageTitle(_settings.Language), MinWidth = 200, HorizontalContentAlignment = HorizontalAlignment.Left };
         AutomationPropertiesName(button, L.T("appearance.language.button", "Interface language"));
         var note = new TextBlock { VerticalAlignment = VerticalAlignment.Center };

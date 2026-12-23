@@ -11,7 +11,7 @@
         <!-- Tabs -->
         <!-- A thin scrollbar in its own row under the tabs (only when they do not fit); the wheel
              also scrolls them sideways, and the active tab is kept in view -->
-        <Grid ColumnDefinitions="*,Auto">
+        <Grid ColumnDefinitions="*,Auto,Auto">
         <ScrollViewer x:Name="TabScroll" Classes="tabScroll" HorizontalScrollBarVisibility="Auto"
                       VerticalScrollBarVisibility="Disabled" Margin="4,4,4,0">
             <ItemsControl x:Name="TabStrip">
@@ -44,8 +44,16 @@
             </ItemsControl>
         </ScrollViewer>
 
+        <!-- All tabs in a menu; only when they do not fit -->
+        <Button Grid.Column="1" x:Name="TabListButton" Classes="icon" IsVisible="False" Margin="0,6,6,0" VerticalAlignment="Top"
+                ToolTip.Tip="{l:T 'tabs.list', 'All Tabs'}" Click="OnTabListClick">
+            <Viewbox Width="14" Height="14">
+                <Path Width="24" Height="24" Data="{x:Static l:Icons.ChevronDown}" />
+            </Viewbox>
+        </Button>
+
         <!-- Code / side by side / pane only, for a file with a pane (e.g. the Markdown preview) -->
-        <StackPanel Grid.Column="1" x:Name="PaneModeBar" Orientation="Horizontal" IsVisible="False"
+        <StackPanel Grid.Column="2" x:Name="PaneModeBar" Orientation="Horizontal" IsVisible="False"
                     VerticalAlignment="Center" Margin="4,4,8,0">
             <ToggleButton x:Name="PaneModeCode" Classes="option" Content="{l:T 'panes.code', 'Code'}" Tag="Code"
                           ToolTip.Tip="{l:T 'panes.code.tip', 'Code only'}" Click="OnPaneModeClick" />

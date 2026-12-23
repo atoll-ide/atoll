@@ -211,6 +211,11 @@
             <Setter Property="Stroke" Value="{DynamicResource Ide.TextMuted}" />
         </Style>
 
+        <!-- Buttons with only a picture: the tooltip is also their name for screen readers (a name set on the button wins) -->
+        <Style Selector="Button.icon, Button.windowButton, Button.topIcon, Button.tabClose">
+            <Setter Property="AutomationProperties.Name" Value="{ReflectionBinding $self.(ToolTip.Tip)}" />
+        </Style>
+
         <!-- ===== Flat buttons in the top bar ===== -->
         <Style Selector="Button.flat">
             <Setter Property="Background" Value="Transparent" />
@@ -435,7 +440,8 @@
             <Setter Property="Background" Value="{DynamicResource Ide.Surface2}" />
             <Setter Property="Foreground" Value="{DynamicResource Ide.TextMuted}" />
             <Setter Property="BorderThickness" Value="0" />
-            <Setter Property="MinWidth" Value="340" />
+            <Setter Property="HorizontalAlignment" Value="Stretch" />
+            <Setter Property="MaxWidth" Value="420" />
             <Setter Property="Padding" Value="{DynamicResource Ide.Pad.SearchBox}" />
             <Setter Property="HorizontalContentAlignment" Value="Center" />
         </Style>

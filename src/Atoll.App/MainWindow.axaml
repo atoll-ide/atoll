@@ -11,7 +11,7 @@
         x:Class="Atoll.App.MainWindow"
         Title="Atoll"
         Icon="/Assets/atoll.ico"
-        Width="1320" Height="820" MinWidth="900" MinHeight="560"
+        Width="1320" Height="820" MinWidth="720" MinHeight="480"
         WindowDecorations="BorderOnly"
         ExtendClientAreaToDecorationsHint="True"
         Background="{DynamicResource Ide.WindowBg}"
@@ -45,15 +45,17 @@
                 </StackPanel>
 
                 <!-- Search field in the middle, like in Fleet: opens the palette. -->
-                <Button Grid.Column="1" Classes="searchBox" HorizontalAlignment="Center" Margin="12,0"
+                <Button Grid.Column="1" Classes="searchBox" Margin="12,0"
+                        AutomationProperties.Name="{Binding #WorkspaceText.Text}"
                         Click="OnSearchBoxClick">
-                    <StackPanel Orientation="Horizontal" Spacing="10">
-                        <Path Classes="searchIcon" Data="M 5,0 A 5,5 0 1 1 4.99,0 M 8.6,8.6 L 12,12"
+                    <!-- A dock panel, not a stack: in a narrow window the text is cut with "…", the shortcut stays -->
+                    <DockPanel HorizontalSpacing="10">
+                        <Path DockPanel.Dock="Left" Classes="searchIcon" Data="M 5,0 A 5,5 0 1 1 4.99,0 M 8.6,8.6 L 12,12"
                               VerticalAlignment="Center" />
+                        <TextBlock DockPanel.Dock="Right" Text="Ctrl+P" Classes="caption" VerticalAlignment="Center" />
                         <TextBlock x:Name="WorkspaceText" Text="{l:T 'search.box', 'Search files and commands'}"
                                    VerticalAlignment="Center" TextTrimming="CharacterEllipsis" MaxWidth="360" />
-                        <TextBlock Text="Ctrl+P" Classes="caption" VerticalAlignment="Center" />
-                    </StackPanel>
+                    </DockPanel>
                 </Button>
 
                 <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="2" VerticalAlignment="Center">
@@ -458,8 +460,8 @@
     <!-- ===== Palette (Ctrl+P / Ctrl+Shift+P). Clicking outside the island closes it. ===== -->
     <Panel x:Name="PaletteLayer" IsVisible="False" Background="Transparent"
            PointerPressed="OnPaletteBackdropPressed">
-        <Border Classes="island" Width="640" VerticalAlignment="Top" HorizontalAlignment="Center"
-                Margin="0,52,0,0" Padding="8" BoxShadow="0 12 32 0 #66000000">
+        <Border Classes="island" MaxWidth="640" VerticalAlignment="Top" HorizontalAlignment="Stretch"
+                Margin="12,52,12,0" Padding="8" BoxShadow="0 12 32 0 #66000000">
             <StackPanel Spacing="6">
                 <TextBox x:Name="PaletteInput" Classes="paletteInput"
                          PlaceholderText="{l:T 'palette.placeholder', 'File name · “&gt;” for commands'}" />

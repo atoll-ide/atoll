@@ -63,6 +63,14 @@ public partial class MainWindow
         // for a horizontal swipe.
         ui.TabScroll.AddHandler(PointerWheelChangedEvent, OnTabStripWheel, RoutingStrategies.Tunnel);
 
+        ui.TabScroll.SizeChanged += (_, _) => ScrollTabIntoView(ui.TabStrip, group.Active);
+        ui.TabScroll.ScrollChanged += (_, _) => ui.UpdateTabListButton();
+        ui.TabListClick += (_, _) => ShowTabList(group);
+        if (group.View.Minimap is { Parent: Control codeHost })
+        {
+            codeHost.SizeChanged += (_, _) => InGroup(group, UpdateMinimap);
+        }
+
         // A click anywhere in the half (before the editor or a tab handles it) or the keyboard focus moving
         // into it makes it the focused half.
         ui.AddHandler(PointerPressedEvent, (_, _) => FocusGroup(group), RoutingStrategies.Tunnel, handledEventsToo: true);
@@ -78,6 +86,26 @@ public partial class MainWindow
         MovePart(BannerHost, PrimaryGroup.BannerSlot);
         MovePart(FindBar, PrimaryGroup.CodeGrid);
         GroupSplitter.Width = GroupSplitterWidth;
+    }
+
+    /// <summary>All tabs of a half in a menu: for the ones that do not fit in the strip.</summary>
+    private void ShowTabList(EditorGroup group)
+    {
+        var menu = new MenuFlyout { Placement = PlacementMode.BottomEdgeAlignedRight };
+        foreach (var tab in group.Tabs)
+        {
+            var item = new MenuItem
+            {
+                Header = new TextBlock { Text = tab.IsDirty ? tab.Title + " •" : tab.Title }, // a text block: "_" in a name is not an access key
+                ToggleType = MenuItemToggleType.Radio,
+                IsChecked = ReferenceEquals(tab, group.Active),
+            };
+            ToolTip.SetTip(item, tab.ToolTip);
+            item.Click += (_, _) => Activate(tab);
+            menu.Items.Add(item);
+        }
+
+        menu.ShowAt(group.Ui.TabListButton);
     }
 
     private static void MovePart(Control part, Panel target)

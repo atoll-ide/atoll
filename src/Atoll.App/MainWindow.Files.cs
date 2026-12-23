@@ -757,6 +757,7 @@ public partial class MainWindow
             return;
         }
 
+        SavePlacement();
         SaveSession();
         base.OnClosing(e);
     }

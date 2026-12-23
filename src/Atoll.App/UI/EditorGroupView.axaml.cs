@@ -26,6 +26,18 @@ public partial class EditorGroupView : UserControl
     /// <summary>"Код / Рядом / Просмотр" of a file with a pane.</summary>
     public event EventHandler<RoutedEventArgs>? PaneModeClick;
 
+    /// <summary>The button with the list of all tabs.</summary>
+    public event EventHandler<RoutedEventArgs>? TabListClick;
+
+    /// <summary>The list button is there while the tabs do not fit (counting the room the button itself takes).</summary>
+    public void UpdateTabListButton()
+    {
+        var room = TabScroll.Viewport.Width + (TabListButton.IsVisible ? TabListButton.Bounds.Width + TabListButton.Margin.Left + TabListButton.Margin.Right : 0);
+        TabListButton.IsVisible = TabScroll.Extent.Width > room + 0.5;
+    }
+
+    private void OnTabListClick(object? sender, RoutedEventArgs e) => TabListClick?.Invoke(sender, e);
+
     private void OnTabPointerPressed(object? sender, PointerPressedEventArgs e) => TabPointerPressed?.Invoke(sender, e);
 
     private void OnTabCloseClick(object? sender, RoutedEventArgs e) => TabCloseClick?.Invoke(sender, e);

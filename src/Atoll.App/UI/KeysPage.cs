@@ -101,7 +101,7 @@ public sealed class KeysPage : UserControl
             text.Children.Add(conflict);
         }
 
-        var keys = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 4, VerticalAlignment = VerticalAlignment.Center };
+        var keys = new WrapPanel { ItemSpacing = 4, LineSpacing = 4, VerticalAlignment = VerticalAlignment.Center };
         if (_recordingId == command.Id)
         {
             var wait = new TextBlock { Text = L.T("keysPage.pressShortcut", "Press a shortcut…"), VerticalAlignment = VerticalAlignment.Center, Foreground = this.FindResource("Ide.Accent") as IBrush };
@@ -141,13 +141,10 @@ public sealed class KeysPage : UserControl
             actions.Children.Add(reset);
         }
 
-        var row = new Grid { ColumnDefinitions = new ColumnDefinitions("*,Auto,Auto"), Margin = new Thickness(0, 3, 0, 3), MinHeight = 32 };
-        row.Children.Add(text);
-        Grid.SetColumn(keys, 1);
-        row.Children.Add(keys);
-        Grid.SetColumn(actions, 2);
-        row.Children.Add(actions);
-        return row;
+        var side = new WrapPanel { LineSpacing = 4, VerticalAlignment = VerticalAlignment.Center };
+        side.Children.Add(keys);
+        side.Children.Add(actions);
+        return new SideBySide(text, side, minMain: 200) { Margin = new Thickness(0, 3, 0, 3), MinHeight = 32 };
     }
 
     private static Button SmallButton(string text, Action click)

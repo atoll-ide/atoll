@@ -23,6 +23,8 @@ public partial class MainWindow
 
     private const double DefaultLeftWidth = 260;
     private const double DefaultRightWidth = 320;
+    private const double IconBarWidth = 40; // Button.activity with the bar's margins (App.axaml)
+    private const double MinDraggedWidth = 160;
     private const string FilesPanelId = "core.files";
     private const string SearchPanelId = "core.search";
 
@@ -31,6 +33,9 @@ public partial class MainWindow
     private SidePanelSlot _searchPanel = null!;
     private double _leftWidth = DefaultLeftWidth;
     private double _rightWidth = DefaultRightWidth;
+
+    /// <summary>The right island was opened by the user last: in a window with room for one it stays.</summary>
+    private bool _keepRight;
 
     private enum SidePanel { Files, Search }
 
@@ -56,12 +61,19 @@ public partial class MainWindow
         }
         else
         {
-            ShowPanel(_panels.FirstOrDefault(p => p.Options.Id == _settings.LeftPanel && p.Side == Side.Left) ?? _filesPanel);
+            ShowPanel(_panels.FirstOrDefault(p => p.Options.Id == _settings.LeftPanel && p.Side == Side.Left) ?? _filesPanel, byUser: false);
         }
 
         // Remember the widths the user drags the islands to.
-        LeftSplitter.DragCompleted += (_, _) => RememberWidths();
-        RightSplitter.DragCompleted += (_, _) => RememberWidths();
+        LeftSplitter.DragCompleted += (_, _) => RememberWidth(Side.Left);
+        RightSplitter.DragCompleted += (_, _) => RememberWidth(Side.Right);
+        BodyGrid.SizeChanged += (_, e) =>
+        {
+            if (e.WidthChanged)
+            {
+                LayoutIslands();
+            }
+        };
     }
 
     ISidePanel IIdeHost.AddSidePanel(SidePanelOptions options) => AddPanel(options, builtIn: false);
@@ -81,7 +93,7 @@ public partial class MainWindow
             var collapsed = side == Side.Left ? _settings.LeftIslandCollapsed : _settings.RightIslandCollapsed;
             if (saved == options.Id && !collapsed)
             {
-                ShowPanel(slot);
+                ShowPanel(slot, byUser: false);
             }
         }
 
@@ -93,7 +105,8 @@ public partial class MainWindow
     private Grid Host(Side side) => side == Side.Left ? SideGrid : RightGrid;
 
     /// <summary>Opens a panel in its island (unfolding it) and hides the others there.</summary>
-    private void ShowPanel(SidePanelSlot slot)
+    /// <param name="byUser">Asked for now, not brought back from the last session: in a narrow window it wins over the other island.</param>
+    private void ShowPanel(SidePanelSlot slot, bool byUser = true)
     {
         if (slot.IsDisposed)
         {
@@ -126,6 +139,11 @@ public partial class MainWindow
         var title = side == Side.Left ? LeftTitle : RightTitle;
         title.Text = slot.Options.Title.ToUpperInvariant();
         title.IsVisible = slot.Options.ShowTitle && !ReferenceEquals(slot, _filesPanel); // the tree shows the project's name itself
+
+        if (byUser)
+        {
+            _keepRight = side == Side.Right;
+        }
 
         SetCollapsed(side, false);
         if (side == Side.Left)
@@ -164,44 +182,57 @@ public partial class MainWindow
 
     private bool IsCollapsed(Side side) => side == Side.Left ? !LeftIsland.IsVisible : !RightIsland.IsVisible;
 
+    /// <summary>What the user wants: the island open or folded. A window without room may still fold it (<see cref="LayoutIslands"/>).</summary>
     private void SetCollapsed(Side side, bool collapsed)
     {
-        var columns = BodyGrid.ColumnDefinitions;
         if (side == Side.Left)
         {
-            if (!collapsed && !LeftIsland.IsVisible)
-            {
-                columns[1].Width = new GridLength(_leftWidth);
-            }
-            else if (collapsed && LeftIsland.IsVisible)
-            {
-                _leftWidth = columns[1].ActualWidth > 0 ? columns[1].ActualWidth : _leftWidth;
-                columns[1].Width = new GridLength(0);
-            }
-
-            LeftIsland.IsVisible = !collapsed;
-            LeftSplitter.IsVisible = !collapsed;
             _settings.LeftIslandCollapsed = collapsed;
         }
         else
         {
-            var any = _panels.Any(p => p.Side == Side.Right);
-            var show = !collapsed && any;
-            if (show && !RightIsland.IsVisible)
-            {
-                columns[5].Width = new GridLength(_rightWidth);
-                columns[4].Width = new GridLength(4);
-            }
-            else if (!show && RightIsland.IsVisible)
-            {
-                _rightWidth = columns[5].ActualWidth > 0 ? columns[5].ActualWidth : _rightWidth;
-                columns[5].Width = new GridLength(0);
-                columns[4].Width = new GridLength(0);
-            }
-
-            RightIsland.IsVisible = show;
-            RightSplitter.IsVisible = show;
             _settings.RightIslandCollapsed = collapsed;
+        }
+
+        LayoutIslands();
+    }
+
+    /// <summary>
+    /// Gives the islands their widths in the window as it is now: the editor keeps its minimum, an island that
+    /// does not fit folds by itself and comes back when the window grows (IslandLayout). The settings keep what the user chose.
+    /// </summary>
+    private void LayoutIslands()
+    {
+        var bars = (LeftBar.Children.Count > 0 ? IconBarWidth : 0) + (RightBar.IsVisible ? IconBarWidth : 0);
+        // Before the first layout there is no width yet: as in a wide window, SizeChanged corrects it before anything is drawn.
+        var available = BodyGrid.Bounds.Width > 0 ? BodyGrid.Bounds.Width - bars : double.PositiveInfinity;
+        // An island without an open panel (all moved away, the plugin is off) is not there at all.
+        var wantLeft = !_settings.LeftIslandCollapsed && _panels.Any(p => p.Side == Side.Left && p.IsSelected);
+        var wantRight = !_settings.RightIslandCollapsed && _panels.Any(p => p.Side == Side.Right && p.IsSelected);
+        var fit = IslandLayout.Fit(available, wantLeft ? _leftWidth : 0, wantRight ? _rightWidth : 0, _keepRight);
+
+        var columns = BodyGrid.ColumnDefinitions;
+        var rightAppears = fit.Right > 0 && !RightIsland.IsVisible;
+        var leftAppears = fit.Left > 0 && !LeftIsland.IsVisible;
+        columns[1].Width = new GridLength(fit.Left);
+        columns[2].Width = new GridLength(fit.Left > 0 ? IslandLayout.Splitter : 0);
+        columns[4].Width = new GridLength(fit.Right > 0 ? IslandLayout.Splitter : 0);
+        columns[5].Width = new GridLength(fit.Right);
+        // The splitters stop here too.
+        columns[1].MinWidth = fit.Left > 0 ? Math.Min(fit.Left, MinDraggedWidth) : 0;
+        columns[5].MinWidth = fit.Right > 0 ? Math.Min(fit.Right, MinDraggedWidth) : 0;
+        columns[3].MinWidth = double.IsInfinity(available) ? 0
+            : Math.Clamp(available - fit.Left - fit.Right - 2 * IslandLayout.Splitter, 0, IslandLayout.MinEditor);
+
+        LeftIsland.IsVisible = LeftSplitter.IsVisible = fit.Left > 0;
+        RightIsland.IsVisible = RightSplitter.IsVisible = fit.Right > 0;
+        foreach (var panel in _panels)
+        {
+            panel.UpdateMark();
+            if (panel.IsVisible && (panel.Side == Side.Right ? rightAppears : leftAppears))
+            {
+                panel.Options.Shown?.Invoke(); // it may have missed changes while folded
+            }
         }
     }
 
@@ -210,11 +241,7 @@ public partial class MainWindow
     {
         var right = _panels.Where(p => p.Side == Side.Right).ToList();
         RightBar.IsVisible = right.Count > 0;
-        if (right.Count == 0)
-        {
-            SetCollapsed(Side.Right, true);
-            _settings.RightIslandCollapsed = false; // nothing to fold: the next panel moved there opens
-        }
+        LayoutIslands(); // the icon bar takes room
     }
 
     private void MovePanel(SidePanelSlot slot)
@@ -238,10 +265,6 @@ public partial class MainWindow
             {
                 ShowPanel(next);
             }
-            else
-            {
-                SetCollapsed(from, true);
-            }
         }
 
         UpdateRightIsland();
@@ -249,15 +272,15 @@ public partial class MainWindow
         SettingsStore.Save(_settings);
     }
 
-    private void RememberWidths()
+    /// <summary>Only the dragged island: the other one may be narrower than the user wants because of the window.</summary>
+    private void RememberWidth(Side side)
     {
         var columns = BodyGrid.ColumnDefinitions;
-        if (LeftIsland.IsVisible && columns[1].ActualWidth > 0)
+        if (side == Side.Left && LeftIsland.IsVisible && columns[1].ActualWidth > 0)
         {
             _leftWidth = _settings.LeftIslandWidth = columns[1].ActualWidth;
         }
-
-        if (RightIsland.IsVisible && columns[5].ActualWidth > 0)
+        else if (side == Side.Right && RightIsland.IsVisible && columns[5].ActualWidth > 0)
         {
             _rightWidth = _settings.RightIslandWidth = columns[5].ActualWidth;
         }
@@ -280,11 +303,7 @@ public partial class MainWindow
             var next = _panels.FirstOrDefault(p => p.Side == slot.Side);
             if (next is not null)
             {
-                ShowPanel(next);
-            }
-            else
-            {
-                SetCollapsed(slot.Side, true);
+                ShowPanel(next, byUser: false);
             }
         }
 
@@ -340,12 +359,15 @@ public partial class MainWindow
         public void SetSelected(bool selected)
         {
             IsSelected = selected;
-            Button.Classes.Set("selected", selected);
+            UpdateMark();
             if (Content is not null)
             {
                 Content.IsVisible = selected;
             }
         }
+
+        /// <summary>The icon is lit only while the panel can be seen, not when its island is folded.</summary>
+        public void UpdateMark() => Button.Classes.Set("selected", IsVisible);
 
         public void Show() => _owner.ShowPanel(this);
 

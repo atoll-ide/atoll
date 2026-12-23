@@ -122,7 +122,7 @@ public sealed class EditorSettingsPage : UserControl
 
     private static Control Segments(IReadOnlyList<(string Title, bool Selected, Action Click)> items)
     {
-        var panel = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 4 };
+        var panel = new WrapPanel { ItemSpacing = 4, LineSpacing = 4 };
         foreach (var (title, selected, click) in items)
         {
             panel.Children.Add(Segment(title, selected, click));
@@ -142,8 +142,7 @@ public sealed class EditorSettingsPage : UserControl
 
     private static Control Toggle(bool value, Action<bool> set)
     {
-        var toggle = new ToggleButton { Content = value ? L.T("editorPage.on", "On") : L.T("editorPage.off", "Off"), IsChecked = value, MinWidth = 104, HorizontalContentAlignment = HorizontalAlignment.Center };
-        toggle.Classes.Add("chip");
+        var toggle = PluginCard.Switch(value, "");
         toggle.IsCheckedChanged += (_, _) => set(toggle.IsChecked == true);
         return toggle;
     }
@@ -151,19 +150,19 @@ public sealed class EditorSettingsPage : UserControl
     private static Control Row(string title, string? caption, Control control)
     {
         var text = new StackPanel { Spacing = 2, VerticalAlignment = VerticalAlignment.Center };
-        text.Children.Add(new TextBlock { Text = title });
+        text.Children.Add(new TextBlock { Text = title, TextWrapping = TextWrapping.Wrap });
         if (caption is not null)
         {
             text.Children.Add(Caption(caption));
         }
 
-        var row = new Grid { ColumnDefinitions = new ColumnDefinitions("*,Auto"), Margin = new Thickness(0, 6, 0, 6) };
-        row.Children.Add(text);
         control.VerticalAlignment = VerticalAlignment.Center;
-        control.Margin = new Thickness(16, 0, 0, 0);
-        Grid.SetColumn(control, 1);
-        row.Children.Add(control);
-        return row;
+        if (control is ToggleSwitch)
+        {
+            Avalonia.Automation.AutomationProperties.SetName(control, title);
+        }
+
+        return new SideBySide(text, control, minMain: 200) { Margin = new Thickness(0, 6, 0, 6) };
     }
 
     private static TextBlock Header(string text, double top = 0) =>
