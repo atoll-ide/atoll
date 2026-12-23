@@ -195,6 +195,9 @@ public sealed class AppSettings
 
     public double RightIslandWidth { get; set; }
 
+    /// <summary>Where the window was when it was closed; null — the default size in the middle of the screen.</summary>
+    public WindowPlacement? Window { get; set; }
+
     /// <summary>Plugins the user asked not to be offered when a file they handle is opened ("Не предлагать").</summary>
     public List<string> DismissedPluginSuggestions { get; set; } = new();
 
