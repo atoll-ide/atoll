@@ -25,6 +25,7 @@ public sealed class AgentConnection : IDisposable
     private AcpClient? _client;
     private int _turns;
     private bool _disposed;
+    private volatile bool _stale;
 
     /// <param name="start">Starts the agent process (not yet initialized).</param>
     public AgentConnection(Func<AcpClient> start, string clientName, string clientVersion, TimeSpan idleTimeout)
@@ -66,6 +67,7 @@ public sealed class AgentConnection : IDisposable
             }
 
             _client?.Dispose();
+            _stale = false;
             var client = _start();
             _client = client;
             client.Exited += () => OnExited(client);
@@ -122,6 +124,19 @@ public sealed class AgentConnection : IDisposable
         }
     }
 
+    /// <summary>
+    /// What the process was started with changed (the proxy): it stops as soon as no turn runs, and the next use
+    /// starts a new one. Does not wait.
+    /// </summary>
+    public void RenewWhenFree()
+    {
+        if (_client is not null)
+        {
+            _stale = true;
+            ArmIdle();
+        }
+    }
+
     public void Dispose()
     {
         _gate.Wait();
@@ -153,7 +168,7 @@ public sealed class AgentConnection : IDisposable
     {
         if (Volatile.Read(ref _turns) == 0 && !_disposed)
         {
-            _idle.Change(IdleTimeout, Timeout.InfiniteTimeSpan);
+            _idle.Change(_stale ? TimeSpan.Zero : IdleTimeout, Timeout.InfiniteTimeSpan);
         }
     }
 

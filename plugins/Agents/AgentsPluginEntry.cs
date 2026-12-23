@@ -78,6 +78,7 @@ public sealed class AgentsPluginEntry : IIdePlugin
 
         host.RootFolderChanged += OnRootFolderChanged;
         host.TrustChanged += OnTrustChanged;
+        host.ProxyChanged += OnProxyChanged;
         host.Editor.ActiveChanged += OnActiveChanged;
     }
 
@@ -87,6 +88,7 @@ public sealed class AgentsPluginEntry : IIdePlugin
         {
             host.RootFolderChanged -= OnRootFolderChanged;
             host.TrustChanged -= OnTrustChanged;
+            host.ProxyChanged -= OnProxyChanged;
             host.Editor.ActiveChanged -= OnActiveChanged;
         }
 
@@ -301,6 +303,14 @@ public sealed class AgentsPluginEntry : IIdePlugin
     }
 
     private void OnActiveChanged() => _panel?.UpdateAttachments();
+
+    private void OnProxyChanged()
+    {
+        foreach (var chat in _chats ?? [])
+        {
+            chat.ProxyChanged();
+        }
+    }
 
     private void OnTrustChanged()
     {
