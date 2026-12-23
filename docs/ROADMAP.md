@@ -32,6 +32,10 @@ Stages 1–6 of the plan are done (editor and languages, Git, terminal, SFTP/FTP
 - [x] PHP server with WordPress stubs, snippets, PHPCS with WordPress standards (check on open and save, fix with phpcbf), WP-CLI commands, the Hooks tab. Found by WordPress's own files: a site, its wp-content, a theme or a plugin.
 - [ ] WooCommerce, ACF and other stubs; a local site with a database.
 
+### Proxy
+- [x] An http proxy for the IDE and what it starts (Settings → Tools), and the Xray plugin: subscriptions, vless, vmess, trojan and ss links or a client config through Xray-core.
+- [ ] Editing and checking Xray configs, SFTP through the proxy.
+
 ### Debugging, Unity, Unreal
 - [x] Debugging through DAP: the shared client and its UI are part of the language engine, each language plugin declares its debugger — Python (debugpy), C# (netcoredbg), C/C++ (lldb-dap from the free compiler), JavaScript/TypeScript in Node.js and in Chrome/Edge (js-debug), PHP (php-debug with Xdebug). Breakpoints with conditions and logpoints, exceptions, the Debug panel, values on hover, `.ide/launch.json`.
 - [ ] Debugging: Xdebug for the IDE's PHP 8.6 (no Windows build yet).

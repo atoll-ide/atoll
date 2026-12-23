@@ -65,5 +65,9 @@
   "plugin.wordpress.description": "Для сайтов, тем и плагинов на WordPress (нужен плагин PHP): подсказки по функциям, классам и хукам WordPress, сниппеты, проверка по WordPress Coding Standards (PHP_CodeSniffer) с исправлением, команды WP-CLI и вкладка «Хуки» со всеми действиями и фильтрами папки. Включается только в папке WordPress.",
   "plugin.wordpress.name": "WordPress",
   "plugin.wordpress.tool.phpcs-wordpress.name": "PHP_CodeSniffer + WordPress Coding Standards",
-  "plugin.wordpress.tool.wp-cli.name": "WP-CLI"
+  "plugin.wordpress.tool.wp-cli.name": "WP-CLI",
+  "plugin.xray.description": "Прокси для IDE через Xray-core: вставьте адрес подписки, ссылку vless, vmess, trojan или ss (или конфиг Xray) и подключитесь. Через него идут загрузки IDE и запущенные из неё терминалы, git по https, npm и агенты; остальной компьютер не затрагивается.",
+  "plugin.xray.name": "Xray",
+  "plugin.xray.tool.xray-core.name": "Xray-core",
+  "plugin.xray.tool.xray-core.notice": "Официальная сборка из выпусков XTLS/Xray-core, без изменений. Работает, только пока вы подключены, и принимает соединения только с этого компьютера (127.0.0.1)."
 }

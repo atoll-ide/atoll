@@ -1,0 +1,28 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Xray: a proxy for the IDE and what it starts, through Xray-core (a separate program, installed from its releases). -->
+  <PropertyGroup>
+    <RootNamespace>XrayPlugin</RootNamespace>
+    <AssemblyName>XrayPlugin</AssemblyName>
+  </PropertyGroup>
+
+  <!--
+    Avalonia, Atoll.Sdk and Atoll.Core are already loaded by the IDE: compile against them,
+    but do not copy them into the plugin folder.
+  -->
+  <ItemGroup>
+    <PackageReference Include="Avalonia" Version="12.1.6" ExcludeAssets="runtime" PrivateAssets="all" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Atoll.Sdk\Atoll.Sdk.csproj" Private="false" />
+    <ProjectReference Include="..\..\src\Atoll.Core\Atoll.Core.csproj" Private="false" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <None Update="plugin.json" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="XrayPlugin.Tests" />
+  </ItemGroup>
+</Project>
