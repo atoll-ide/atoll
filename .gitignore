@@ -14,6 +14,9 @@ publish/
 .vscode/
 *.swp
 
+# Python
+__pycache__/
+
 # OS
 Thumbs.db
 Desktop.ini

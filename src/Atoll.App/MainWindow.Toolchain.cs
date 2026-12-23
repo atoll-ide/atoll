@@ -38,7 +38,13 @@ public partial class MainWindow
                 InstalledCopy: _toolStore.FindAny,
                 PluginName: id => _plugins.Plugins.FirstOrDefault(p => p.Manifest.Id == id)?.Manifest.Name ?? id,
                 Size: Megabytes),
-                new CppActions(CppCompilerChoice, SetCppCompilerChoice, InstallMsvcAsync, IsMsvcInstalling));
+                new CppActions(CppCompilerChoice, SetCppCompilerChoice, InstallMsvcAsync, IsMsvcInstalling),
+                new ProxyActions(() => _settings.Proxy, value =>
+                {
+                    _settings.Proxy = value;
+                    Atoll.Core.Settings.SettingsStore.Save(_settings);
+                    Atoll.Core.Network.IdeProxy.SetUser(value);
+                }));
             ToolsChanged += () => _ = _toolsPage.RefreshPluginToolsAsync();
             _ = _toolsPage.LoadAsync(force: false);
         }

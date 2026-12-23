@@ -56,6 +56,7 @@ class Program
 
         // Settings, plugin manifests and the UI language: the window's texts are taken from it as it is built.
         Startup.Run();
+        Atoll.Core.Network.IdeProxy.SetUser(Startup.Settings.Proxy);
 
         BuildAvaloniaApp().StartWithClassicDesktopLifetime(args);
     }

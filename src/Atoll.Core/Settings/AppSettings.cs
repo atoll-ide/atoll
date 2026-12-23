@@ -204,6 +204,9 @@ public sealed class AppSettings
     /// </summary>
     public string? Rendering { get; set; }
 
+    /// <summary>The http proxy ("http://host:port") of the IDE and the processes it starts; null — as the system is set up (Atoll.Core.Network.IdeProxy).</summary>
+    public string? Proxy { get; set; }
+
     /// <summary>Look for a newer Atoll on GitHub once a day (Atoll.Core.Updates.UpdateCheck).</summary>
     public bool CheckForUpdates { get; set; } = true;
 

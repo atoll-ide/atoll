@@ -74,6 +74,19 @@ public interface IIdeHost
     /// </summary>
     Task<string?> EnsureToolAsync(string toolId, string? reason = null) => Task.FromResult<string?>(null);
 
+    /// <summary>
+    /// Sends the IDE's downloads and the processes it starts from now on (terminals, git over https, npm, agents)
+    /// through a local http proxy, until the result is disposed. It wins over the user's proxy in the settings;
+    /// the system's settings are not touched, and processes already running keep what they have. API version 7.
+    /// </summary>
+    IDisposable UseProxy(Uri address) => NoOp.Instance;
+
+    /// <summary>
+    /// The proxy came, went or changed (a plugin's or the user's). A process of yours that uses the network was
+    /// started with the old one: start it again. API version 7.
+    /// </summary>
+    event Action? ProxyChanged;
+
     // ---------- UI ----------
 
     /// <summary>

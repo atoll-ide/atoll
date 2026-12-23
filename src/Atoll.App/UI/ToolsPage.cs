@@ -39,6 +39,9 @@ public sealed record CppActions(
     Func<Task> InstallMsvc,
     Func<bool> IsMsvcInstalling);
 
+/// <summary>The proxy of the settings (the window keeps and applies it).</summary>
+public sealed record ProxyActions(Func<string?> Get, Action<string?> Set);
+
 /// <summary>
 /// "Инструменты" page: which compilers, SDKs and programs the IDE found for building and running
 /// code, and what is missing. The search runs only when the page is opened or refreshed.
@@ -58,7 +61,7 @@ public sealed class ToolsPage : UserControl
     private bool _scanning;
 
     /// <param name="scan">Returns the report; true forces a new search instead of the remembered one.</param>
-    public ToolsPage(Func<bool, Task<ToolchainReport>> scan, ToolActions? tools = null, CppActions? cpp = null)
+    public ToolsPage(Func<bool, Task<ToolchainReport>> scan, ToolActions? tools = null, CppActions? cpp = null, ProxyActions? proxy = null)
     {
         _scan = scan;
         _tools = tools;
@@ -88,11 +91,60 @@ public sealed class ToolsPage : UserControl
             Margin = new Thickness(0, 0, 0, 6),
         }.WithFontSize(UiFont.Title));
         content.Children.Add(intro);
+        if (proxy is not null)
+        {
+            content.Children.Add(ProxySection(proxy));
+        }
+
         content.Children.Add(header);
         content.Children.Add(_pluginTools);
         content.Children.Add(_cpp);
         content.Children.Add(_list);
         Content = new ScrollViewer { Content = content };
+    }
+
+    /// <summary>The http proxy: applied with Enter or on leaving the field, an address that is not one is said below it.</summary>
+    private static Control ProxySection(ProxyActions proxy)
+    {
+        var hint = new TextBlock { TextWrapping = TextWrapping.Wrap, Classes = { "caption" } };
+        var input = new TextBox { Classes = { "sideInput" }, Text = proxy.Get(), PlaceholderText = "http://host:port" };
+        void ShowHint(bool wrong)
+        {
+            hint.Classes.Set("caption", !wrong);
+            hint.Text = wrong
+                ? L.T("toolsPage.proxy.wrong", "Not an http proxy address: “http://host:port”, without a name and password. The previous one stays.")
+                : L.T("toolsPage.proxy.hint", "For the IDE's downloads and what it starts from now on: terminals, git over https, npm, agents. Empty — as Windows is set up.");
+        }
+
+        void Accept()
+        {
+            var text = input.Text?.Trim() ?? "";
+            Uri? address = null;
+            var wrong = text.Length > 0 && !Atoll.Core.Network.IdeProxy.TryParse(text, out address);
+            ShowHint(wrong);
+            var value = address is null ? null : $"http://{address.Authority}";
+            if (!wrong && value != proxy.Get())
+            {
+                proxy.Set(value);
+            }
+        }
+
+        input.LostFocus += (_, _) => Accept();
+        input.KeyDown += (_, e) =>
+        {
+            if (e.Key == Avalonia.Input.Key.Enter)
+            {
+                e.Handled = true;
+                Accept();
+            }
+        };
+        ShowHint(wrong: false);
+
+        var section = new StackPanel { Spacing = 6, Margin = new Thickness(0, 0, 0, 18) };
+        section.Children.Add(new TextBlock { Classes = { "header" }, Text = L.T("toolsPage.proxy", "PROXY SERVER") });
+        section.Children.Add(input);
+        section.Children.Add(hint);
+        return section;
     }
 
     public async Task LoadAsync(bool force)

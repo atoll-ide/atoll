@@ -40,10 +40,12 @@ public partial class MainWindow : IIdeHost
     public event Action<string>? FileSaved;
     public event Action? WindowActivated;
     public event Action? FilesChangedOnDisk;
+    public event Action? ProxyChanged;
 
     private void InitPlugins()
     {
         Activated += (_, _) => WindowActivated?.Invoke();
+        Atoll.Core.Network.IdeProxy.Changed += () => Avalonia.Threading.Dispatcher.UIThread.Post(() => ProxyChanged?.Invoke());
 
         var clock = Stopwatch.StartNew();
         _plugins = Startup.Plugins; // manifests were read before the window, for the UI language
@@ -247,6 +249,8 @@ public partial class MainWindow : IIdeHost
         await InstallToolAsync(definition, askFirst: true, reason);
         return _toolStore.FindAny(definition)?.Folder;
     }
+
+    IDisposable IIdeHost.UseProxy(Uri address) => Atoll.Core.Network.IdeProxy.Use(address);
 
     string? IIdeHost.RootFolder => _tree.RootPath;
 
