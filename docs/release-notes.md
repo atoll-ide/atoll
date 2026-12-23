@@ -4,14 +4,25 @@ A preview of Atoll IDE: a fast, light IDE for Windows in the "islands" style. A 
 
 ## Install
 
-- **Installer (recommended):** `Atoll-0.6.0-Setup-x64.exe` (`-arm64` for ARM laptops). For you only — no administrator rights — or for all users. Options: a desktop shortcut, "Open in Atoll" in the Explorer context menu for files and folders, Atoll in "Open with" for code files, and the `atoll` command in terminals (`atoll .` opens the current folder).
-- **Portable:** `Atoll-0.6.0-win-x64.zip` — unpack anywhere and run `Atoll.exe`.
+- **Installer (recommended):** `Atoll-0.7.0-Setup-x64.exe` (`-arm64` for ARM laptops). For you only — no administrator rights — or for all users. Options: a desktop shortcut, "Open in Atoll" in the Explorer context menu for files and folders, Atoll in "Open with" for code files, and the `atoll` command in terminals (`atoll .` opens the current folder).
+- **Portable:** `Atoll-0.7.0-win-x64.zip` — unpack anywhere and run `Atoll.exe`.
 
 .NET is inside; nothing else is needed. Windows SmartScreen may warn about an unrecognized app (the build is not signed yet): "More info" → "Run anyway". Check downloads against `SHA256SUMS.txt` if you like. On Windows 11 the Explorer items are under "Show more options" (Shift+right click).
 
 On the first start, "What do you work on?" offers plugin bundles (web, PHP/WordPress, C#, C/C++, Python, Unity, Unreal) — pick yours, or skip and enable plugins later in Settings → Plugins.
 
 **Language:** English by default. Russian: Settings → Plugins → install "Russian Language Pack", then Settings → Appearance → Language → Русский, restart. On a Russian Windows the IDE offers the pack by itself.
+
+## New in 0.7.0
+
+- A proxy for the IDE: the new **Xray** plugin (Settings → Plugins). Paste the subscription address your provider gave you, a vless, vmess, trojan or ss link, or an Xray client config, choose a server and connect. The IDE's downloads, git over https, npm, the agents of the Agents panel and terminals opened after connecting go through it; the rest of the computer does not, and no system setting is changed. Xray-core (MPL-2.0, about 16 MB) is installed into the IDE's folder after you agree.
+- The panel shows the country sites see you in (one request to cloudflare.com when you connect or press "Check"). When the connection breaks, nothing silently goes around the proxy: the IDE asks whether to reconnect or work without it.
+- Links and subscription addresses are kept encrypted, the key is in Windows Credential Manager; the proxy listens only on this computer.
+- Not through the proxy: SSH and SFTP, the web commands of Windows PowerShell 5.1, and programs that ignore `HTTP_PROXY`. Terminals already open keep the old connection: open new ones, for Claude Code too.
+- An ordinary http proxy can be set without the plugin: Settings → Tools → "Proxy server".
+- An agent that was running when the proxy came or went starts again with the next question; the conversation goes on.
+- For plugin authors: plugin API 7 — `IIdeHost.UseProxy` and `ProxyChanged`.
+- Plugins for this version: Xray 1.0.0, AI Agents 0.6.0, Russian Language Pack 1.7.0. They need 0.7.0; an older IDE keeps the versions it has.
 
 ## New in 0.6.0
 
