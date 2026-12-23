@@ -48,6 +48,7 @@ public sealed class ChatPanel : UserControl
     private readonly Ellipse _dot;
     private readonly TextBlock _agentName;
     private readonly Border _gate;
+    private readonly ScrollViewer _gateScroll;
     private readonly ContentControl _gateIcon;
     private readonly TextBlock _gateTitle;
     private readonly TextBlock _gateText;
@@ -174,6 +175,7 @@ public sealed class ChatPanel : UserControl
         gateContent.Children.Add(_keyInput);
         gateContent.Children.Add(_gateButton);
         _gate = new Border { Classes = { "surface" }, Padding = new Thickness(16, 18), Margin = new Thickness(0, 8), CornerRadius = new CornerRadius(10), Child = gateContent };
+        _gateScroll = new ScrollViewer { Content = _gate, HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled };
 
         // ---------- conversation ----------
         _emptyFolder = new TextBlock { Classes = { "caption" }, TextAlignment = TextAlignment.Center, TextWrapping = TextWrapping.Wrap };
@@ -307,12 +309,12 @@ public sealed class ChatPanel : UserControl
         var root = new DockPanel { Margin = new Thickness(6, 2, 6, 6) };
         DockPanel.SetDock(header, Dock.Top);
         DockPanel.SetDock(_limitsCard, Dock.Top);
-        DockPanel.SetDock(_gate, Dock.Top);
+        DockPanel.SetDock(_gateScroll, Dock.Top);
         DockPanel.SetDock(bottom, Dock.Bottom);
         root.Children.Add(header);
         root.Children.Add(_limitsCard);
-        root.Children.Add(_gate);
-        root.Children.Add(bottom);
+        root.Children.Add(bottom); // before the card: in a low window the card scrolls, the field stays whole
+        root.Children.Add(_gateScroll);
         root.Children.Add(_scroll);
         Content = root;
 
@@ -572,7 +574,7 @@ public sealed class ChatPanel : UserControl
         });
 
         var gate = Gate(state);
-        _gate.IsVisible = gate.Title is not null;
+        _gate.IsVisible = _gateScroll.IsVisible = gate.Title is not null;
         _gateIcon.Content = gate.Title is null ? null : Ui.Icon(Icons.Agent, 28, state == ChatState.Error ? "Ide.Error" : "Ide.Accent");
         _gateTitle.Text = gate.Title;
         _gateText.Text = gate.Text;
@@ -583,8 +585,10 @@ public sealed class ChatPanel : UserControl
 
         var ready = state == ChatState.Ready;
         _scroll.IsVisible = ready || _chat.Transcript is not null;
+        // While something has to be installed or signed in to first, there is nobody to write to: no field that looks broken.
+        _composer.IsVisible = ready || state is ChatState.Starting || _chat.Transcript is not null;
         _composer.IsEnabled = ready;
-        _composer.Opacity = ready ? 1 : 0.5;
+        _composer.Opacity = ready ? 1 : 0.7;
         var running = _chat.IsTurnRunning;
         _send.Content = Ui.Icon(running ? Icons.Stop : Icons.Send, running ? 11 : 15, "Ide.WindowBg");
         ToolTip.SetTip(_send, running ? L.T("agents.stop.tip", "Stop (Esc)") : L.T("agents.send.tip", "Send (Enter)"));
