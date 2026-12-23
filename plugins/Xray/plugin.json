@@ -1,0 +1,36 @@
+{
+  "id": "xray",
+  "name": "Xray",
+  "description": "A proxy for the IDE through Xray-core: paste a subscription address, a vless, vmess, trojan or ss link (or an Xray config) and connect. The IDE's downloads and the terminals, git over https, npm and agents it starts go through it; the rest of the computer is not touched.",
+  "version": "1.0.0",
+  "apiVersion": 7,
+  "assembly": "XrayPlugin.dll",
+  "entryType": "XrayPlugin.XrayPluginEntry",
+  "contributes": {
+    "tools": [
+      {
+        "id": "xray-core",
+        "name": "Xray-core",
+        "version": "26.11.9",
+        "executable": "xray.exe",
+        "systemNames": [ "xray" ],
+        "versionArgs": "version",
+        "exclude": [ "wintun.dll", "LICENSE-Wintun", "xray_no_window.cmd", "xray_no_window.ps1", "xray_no_window.vbs" ],
+        "license": "MPL-2.0 (github.com/XTLS/Xray-core)",
+        "notice": "The official build from the releases of XTLS/Xray-core, unchanged. It runs only while you are connected and listens only on this computer (127.0.0.1).",
+        "downloads": {
+          "win-x64": {
+            "url": "https://github.com/XTLS/Xray-core/releases/download/v26.11.9/Xray-windows-64.zip",
+            "sha256": "1262522266337b824f07beb8e1375786b437683b3890105469088f8e17e0a69d",
+            "size": 16697596
+          },
+          "win-arm64": {
+            "url": "https://github.com/XTLS/Xray-core/releases/download/v26.11.9/Xray-windows-arm64-v8a.zip",
+            "sha256": "9fdd48ff890e54ffdc37f92df9037c940fe4d4f914755b70cc644b97e9678a83",
+            "size": 15008516
+          }
+        }
+      }
+    ]
+  }
+}

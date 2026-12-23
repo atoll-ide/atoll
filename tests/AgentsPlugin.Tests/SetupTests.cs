@@ -205,6 +205,29 @@ public sealed class AgentConnectionTests : IDisposable
     }
 
     [Fact]
+    public async Task A_new_proxy_renews_the_agent_after_the_running_turn()
+    {
+        using var connection = new AgentConnection(() => StartAgent(), "Atoll", "1", TimeSpan.FromMinutes(10));
+        connection.RenewWhenFree(); // nothing runs: nothing to do
+        var first = await connection.GetAsync().WaitAsync(Wait);
+        var stopped = new TaskCompletionSource<string?>();
+        connection.Stopped += reason => stopped.TrySetResult(reason);
+
+        using (connection.BeginTurn())
+        {
+            connection.RenewWhenFree();
+            await Task.Delay(200);
+            Assert.True(connection.IsRunning); // the answer is not cut off
+        }
+
+        Assert.Null(await stopped.Task.WaitAsync(Wait));
+        Assert.NotSame(first, await connection.GetAsync().WaitAsync(Wait));
+        await Task.Delay(200);
+        Assert.True(connection.IsRunning); // the new one is not stale
+        Assert.Equal(2, _starts);
+    }
+
+    [Fact]
     public async Task A_running_turn_keeps_the_agent_alive()
     {
         using var connection = new AgentConnection(() => StartAgent(), "Atoll", "1", TimeSpan.FromMilliseconds(100));

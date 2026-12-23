@@ -670,6 +670,9 @@ public sealed class ChatController : IAcpClientHost, IDisposable
         _connection.Dispose();
     }
 
+    /// <summary>The IDE's proxy changed: the agent starts again with it at the next prompt; the conversation goes on.</summary>
+    public void ProxyChanged() => _connection.RenewWhenFree();
+
     /// <summary>A new agent process in the open folder (the user profile without one), answering to this chat.</summary>
     private AcpClient StartAgent()
     {
@@ -694,6 +697,7 @@ public sealed class ChatController : IAcpClientHost, IDisposable
         }
 
         Set(ChatState.Starting, L.T("agents.starting", "Starting {0}…", _setup.Name));
+        using var busy = _connection.BeginTurn(); // not stopped in the middle, for idleness or a new proxy
         try
         {
             var client = await _connection.GetAsync();

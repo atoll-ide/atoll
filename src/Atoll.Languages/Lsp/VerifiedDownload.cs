@@ -22,7 +22,7 @@ public static class VerifiedDownload
 
     private static HttpClient CreateHttp()
     {
-        var http = new HttpClient { Timeout = TimeSpan.FromMinutes(10) };
+        var http = new HttpClient(Atoll.Core.Network.IdeProxy.CreateHandler()) { Timeout = TimeSpan.FromMinutes(10) };
         http.DefaultRequestHeaders.UserAgent.ParseAdd("IDE-language-tools/0.1");
         return http;
     }

@@ -95,6 +95,7 @@ Changes and staging, commit, branches, pull and push, stash, cherry-pick, blame,
 - **Terminal:** PowerShell, cmd, Git Bash, WSL, with completion of commands, paths and branch names.
 - **AI agents:** Codex in the chat panel through the Agent Client Protocol, other agents from the ACP registry, Claude Code in a terminal tab. Every edit an agent makes can be reviewed and rolled back.
 - **WordPress:** hints for WordPress functions and hooks, the WordPress Coding Standards with fixes, WP-CLI, every hook of the folder in one tab.
+- **A proxy for the IDE (Xray plugin):** paste a subscription address or a vless, vmess, trojan or ss link and connect; the IDE's downloads, git over https, npm, agents and new terminals go through it, the rest of the computer does not. An ordinary http proxy: Settings → Tools.
 - **Server sync over SFTP/FTPS:** only changed files, both ways, with a preview before anything is sent or deleted.
 - **Editor:** multiple cursors, folding, minimap, breadcrumbs, split view, snippets, encodings and line endings, Markdown preview, CSV as a table, images.
 - **Never lose your work:** unsaved edits are backed up and come back after a crash.

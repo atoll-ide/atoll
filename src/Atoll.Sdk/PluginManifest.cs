@@ -85,6 +85,7 @@ public static class IdeApi
     /// from the theme), new icons.
     /// 6: other plugins' settings for a language server (<see cref="IIdeHost.AddLanguageServerSettings"/>), the IDE's programs
     /// (<see cref="IIdeHost.FindTool"/>, <see cref="IIdeHost.EnsureToolAsync"/>), tools of several archives ("parts").
+    /// 7: a proxy for the IDE and its processes (<see cref="IIdeHost.UseProxy"/>, <see cref="IIdeHost.ProxyChanged"/>).
     /// </summary>
-    public const int Version = 6;
+    public const int Version = 7;
 }

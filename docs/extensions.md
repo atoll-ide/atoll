@@ -144,6 +144,10 @@ Pages (the TypeScript and JavaScript plugin): F5 on an `.html` file opens it in 
 
 A plugin with code can lay settings over a language server of a language plugin (API version 6): `IIdeHost.AddLanguageServerSettings("php", settings)`. Objects are merged key by key, arrays are joined without repeats, other values are replaced; a running server gets `workspace/didChangeConfiguration`. Disposing the result takes the settings back. This is how the WordPress plugin adds `"intelephense": { "stubs": [ "wordpress" ] }` in a WordPress folder: the PHP plugin lists Intelephense's default stubs in its own settings, so the WordPress stubs come on top of them instead of replacing them.
 
+### A proxy for the IDE
+
+A plugin with code can send the IDE's traffic through a local http proxy (API version 7): `IIdeHost.UseProxy(new Uri("http://127.0.0.1:8080"))`. The IDE's own downloads follow it at once; processes started from then on get `HTTP_PROXY`, `HTTPS_PROXY`, `NO_PROXY` (this computer, `.local`, `.test`, `.localhost` and what the user already had) and `NODE_USE_ENV_PROXY=1`. Processes already running keep their environment: `IIdeHost.ProxyChanged` tells a plugin to start its own again (the Agents plugin does). It wins over the user's proxy in Settings → Tools; disposing the result takes it back. The Xray plugin works this way.
+
 ### UI languages (`contributes.localizations`)
 
 The IDE's own language is English. Other UI languages come as language-pack plugins, shaped like VS Code language packs (`plugins/locale-ru` is the Russian one):

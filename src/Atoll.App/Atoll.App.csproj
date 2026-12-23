@@ -9,7 +9,7 @@
     <!-- The atoll: a ring of islands around a lagoon. Drawn by tools/draw_icon.ps1 (all sizes, then the .ico). -->
     <ApplicationIcon>Assets\atoll.ico</ApplicationIcon>
     <!-- The IDE's version: releases are tagged v<Version> on GitHub. -->
-    <Version>0.6.0</Version>
+    <Version>0.7.0</Version>
     <Product>Atoll IDE</Product>
   </PropertyGroup>
 
@@ -50,6 +50,7 @@
     <ProjectReference Include="..\..\plugins\Sftp\SftpPlugin.csproj" ReferenceOutputAssembly="false" Private="false" />
     <ProjectReference Include="..\..\plugins\Todo\TodoExtension.csproj" ReferenceOutputAssembly="false" Private="false" />
     <ProjectReference Include="..\..\plugins\WordPress\WordPressPlugin.csproj" ReferenceOutputAssembly="false" Private="false" />
+    <ProjectReference Include="..\..\plugins\Xray\XrayPlugin.csproj" ReferenceOutputAssembly="false" Private="false" />
   </ItemGroup>
 
   <!--
@@ -102,6 +103,7 @@
     <IdeCodePlugin Include="SftpPlugin" InBox="false" />
     <IdeCodePlugin Include="TodoExtension" InBox="false" />
     <IdeCodePlugin Include="WordPressPlugin" InBox="false" />
+    <IdeCodePlugin Include="XrayPlugin" InBox="false" />
   </ItemGroup>
 
   <Target Name="PublishCodePlugins" AfterTargets="Publish">
