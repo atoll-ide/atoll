@@ -54,7 +54,8 @@ public partial class MainWindow
         }, builtIn: true);
         _searchPanel.ShownByUser = () => OpenProjectSearch();
 
-        SearchView.IsVisible = false;
+        // Both are in the window from the start: only the panel that opens is seen, whichever it is.
+        SearchView.IsVisible = FilesView.IsVisible = false;
         if (_settings.LeftIslandCollapsed)
         {
             SetCollapsed(Side.Left, true);
@@ -146,7 +147,11 @@ public partial class MainWindow
         }
 
         SetCollapsed(side, false);
-        if (side == Side.Left)
+        if (!byUser)
+        {
+            // Brought back at startup: the saved choice stays, its plugin may not have added the panel yet.
+        }
+        else if (side == Side.Left)
         {
             _settings.LeftPanel = slot.Options.Id;
         }
@@ -209,7 +214,8 @@ public partial class MainWindow
         // An island without an open panel (all moved away, the plugin is off) is not there at all.
         var wantLeft = !_settings.LeftIslandCollapsed && _panels.Any(p => p.Side == Side.Left && p.IsSelected);
         var wantRight = !_settings.RightIslandCollapsed && _panels.Any(p => p.Side == Side.Right && p.IsSelected);
-        var fit = IslandLayout.Fit(available, wantLeft ? _leftWidth : 0, wantRight ? _rightWidth : 0, _keepRight);
+        var minEditor = _groups.Count > 1 ? IslandLayout.MinTwoEditors : IslandLayout.MinEditor;
+        var fit = IslandLayout.Fit(available, wantLeft ? _leftWidth : 0, wantRight ? _rightWidth : 0, _keepRight, minEditor);
 
         var columns = BodyGrid.ColumnDefinitions;
         var rightAppears = fit.Right > 0 && !RightIsland.IsVisible;
@@ -222,7 +228,7 @@ public partial class MainWindow
         columns[1].MinWidth = fit.Left > 0 ? Math.Min(fit.Left, MinDraggedWidth) : 0;
         columns[5].MinWidth = fit.Right > 0 ? Math.Min(fit.Right, MinDraggedWidth) : 0;
         columns[3].MinWidth = double.IsInfinity(available) ? 0
-            : Math.Clamp(available - fit.Left - fit.Right - 2 * IslandLayout.Splitter, 0, IslandLayout.MinEditor);
+            : Math.Clamp(available - fit.Left - fit.Right - 2 * IslandLayout.Splitter, 0, minEditor);
 
         LeftIsland.IsVisible = LeftSplitter.IsVisible = fit.Left > 0;
         RightIsland.IsVisible = RightSplitter.IsVisible = fit.Right > 0;

@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using Avalonia;
+using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
 using Avalonia.Input;
@@ -100,6 +101,7 @@ public partial class MainWindow
                 ToggleType = MenuItemToggleType.Radio,
                 IsChecked = ReferenceEquals(tab, group.Active),
             };
+            AutomationProperties.SetName(item, tab.Title); // the header is a control, a screen reader does not see its text
             ToolTip.SetTip(item, tab.ToolTip);
             item.Click += (_, _) => Activate(tab);
             menu.Items.Add(item);
@@ -197,6 +199,7 @@ public partial class MainWindow
         GroupsGrid.Children.Add(ui);
         var group = CreateGroup(ui);
         _groups.Add(group);
+        LayoutIslands(); // two halves need more room
         LayoutGroups();
 
         InGroup(group, () =>
@@ -289,6 +292,7 @@ public partial class MainWindow
         }
 
         _groups.Remove(group);
+        LayoutIslands();
         group.View.Completion.Reset();
         GroupsGrid.Children.Remove(group.Ui);
         LayoutGroups();

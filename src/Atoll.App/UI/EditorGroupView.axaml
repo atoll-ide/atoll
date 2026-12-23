@@ -11,7 +11,7 @@
         <!-- Tabs -->
         <!-- A thin scrollbar in its own row under the tabs (only when they do not fit); the wheel
              also scrolls them sideways, and the active tab is kept in view -->
-        <Grid ColumnDefinitions="*,Auto,Auto">
+        <Grid x:Name="TabHeader" ColumnDefinitions="*,Auto,Auto" RowDefinitions="Auto,Auto">
         <ScrollViewer x:Name="TabScroll" Classes="tabScroll" HorizontalScrollBarVisibility="Auto"
                       VerticalScrollBarVisibility="Disabled" Margin="4,4,4,0">
             <ItemsControl x:Name="TabStrip">

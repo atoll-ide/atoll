@@ -194,7 +194,8 @@
               </Grid>
             </Border>
 
-            <GridSplitter Grid.Column="2" x:Name="LeftSplitter" Background="Transparent" ResizeDirection="Columns" />
+            <!-- Wider than its column: the whole gap between the islands can be grabbed -->
+            <GridSplitter Grid.Column="2" x:Name="LeftSplitter" Margin="-3,0,-5,0" Background="Transparent" ResizeDirection="Columns" />
 
             <!-- Editor island on top, terminal island below (rows 1-2 have zero height while hidden) -->
             <Grid Grid.Column="3" x:Name="EditorColumn">
@@ -413,7 +414,7 @@
                 </Border>
             </Grid>
 
-            <GridSplitter Grid.Column="4" x:Name="RightSplitter" Background="Transparent" ResizeDirection="Columns" IsVisible="False" />
+            <GridSplitter Grid.Column="4" x:Name="RightSplitter" Margin="-4,0" Background="Transparent" ResizeDirection="Columns" IsVisible="False" />
 
             <!-- The right island: only when a panel was moved there -->
             <Border Grid.Column="5" x:Name="RightIsland" Classes="island" Padding="4,6,4,4" IsVisible="False">

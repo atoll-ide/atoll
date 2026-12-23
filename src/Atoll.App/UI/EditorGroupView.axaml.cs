@@ -12,9 +12,28 @@ namespace Atoll.App.UI;
 /// </summary>
 public partial class EditorGroupView : UserControl
 {
+    private const double MinWidthForPaneModes = 400;
+
     public EditorGroupView()
     {
         InitializeComponent();
+        TabHeader.SizeChanged += (_, e) =>
+        {
+            if (e.WidthChanged)
+            {
+                PlacePaneModeBar(e.NewSize.Width);
+            }
+        };
+    }
+
+    /// <summary>In a narrow half the "Code / Side by Side / Preview" buttons go under the tabs: next to them no tab would be seen.</summary>
+    private void PlacePaneModeBar(double width)
+    {
+        var below = width < MinWidthForPaneModes;
+        Grid.SetRow(PaneModeBar, below ? 1 : 0);
+        Grid.SetColumn(PaneModeBar, below ? 0 : 2);
+        Grid.SetColumnSpan(PaneModeBar, below ? 3 : 1);
+        PaneModeBar.HorizontalAlignment = below ? Avalonia.Layout.HorizontalAlignment.Left : Avalonia.Layout.HorizontalAlignment.Right;
     }
 
     /// <summary>A press on a tab (sender: the tab's border, DataContext: the tab).</summary>

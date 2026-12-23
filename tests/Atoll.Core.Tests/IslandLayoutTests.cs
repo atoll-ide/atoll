@@ -30,6 +30,16 @@ public class IslandLayoutTests
     }
 
     [Fact]
+    public void A_split_editor_keeps_more_room()
+    {
+        var fit = IslandLayout.Fit(1240, 260, 320, keepRight: false, IslandLayout.MinTwoEditors);
+        Assert.Equal(new IslandLayout.Widths(260, 320), fit);
+
+        fit = IslandLayout.Fit(1000, 260, 320, keepRight: false, IslandLayout.MinTwoEditors);
+        Assert.Equal(new IslandLayout.Widths(260, 0), fit);
+    }
+
+    [Fact]
     public void One_island_is_never_folded()
     {
         Assert.Equal(IslandLayout.MinLeft, IslandLayout.Fit(500, 400, 0, keepRight: false).Left);

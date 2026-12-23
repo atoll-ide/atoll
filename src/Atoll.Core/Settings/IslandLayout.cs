@@ -12,6 +12,9 @@ public static class IslandLayout
     /// <summary>Below this the code is a column of fragments and the settings do not fit.</summary>
     public const double MinEditor = 420;
 
+    /// <summary>The same for two halves side by side.</summary>
+    public const double MinTwoEditors = 640;
+
     public const double MinLeft = 200;
     public const double MinRight = 260;
 
@@ -26,7 +29,8 @@ public static class IslandLayout
     /// <param name="left">The width the user gave the left island; 0 — they folded it.</param>
     /// <param name="right">The same for the right one.</param>
     /// <param name="keepRight">The user opened the right island last: when only one fits, it stays, not the left one.</param>
-    public static Widths Fit(double available, double left, double right, bool keepRight)
+    /// <param name="minEditor">What the editor keeps: more when it is split.</param>
+    public static Widths Fit(double available, double left, double right, bool keepRight, double minEditor = MinEditor)
     {
         if (left <= 0 && right <= 0)
         {
@@ -35,7 +39,7 @@ public static class IslandLayout
 
         if (left > 0 && right > 0)
         {
-            var room = available - MinEditor - 2 * Splitter;
+            var room = available - minEditor - 2 * Splitter;
             if (left + right <= room)
             {
                 return new Widths(left, right);
@@ -54,7 +58,7 @@ public static class IslandLayout
         }
 
         // One island always stays: the user asked for it, and the window's own minimum leaves room for the editor.
-        var alone = available - MinEditor - Splitter;
+        var alone = available - minEditor - Splitter;
         return left > 0
             ? new Widths(Math.Clamp(alone, Math.Min(left, MinLeft), left), 0)
             : new Widths(0, Math.Clamp(alone, Math.Min(right, MinRight), right));
