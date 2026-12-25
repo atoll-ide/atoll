@@ -27,6 +27,7 @@ public sealed class Catalog
     private readonly Dictionary<string, string> _texts = new(StringComparer.Ordinal);
     private readonly Dictionary<string, Dictionary<PluralCategory, string>> _plurals = new(StringComparer.Ordinal);
     private readonly List<string> _errors = new();
+    private readonly List<string> _readmeFolders = new();
 
     public Catalog(string language)
     {
@@ -120,6 +121,28 @@ public sealed class Catalog
     /// <summary>All forms of a plural key (for checks), or null.</summary>
     public IReadOnlyDictionary<PluralCategory, string>? PluralForms(string key) =>
         _plurals.TryGetValue(key, out var forms) ? forms : null;
+
+    /// <summary>A language pack's folder with translated READMEs of plugins, <c>&lt;id&gt;.md</c>; read when a page is opened.</summary>
+    public void AddReadmeFolder(string folder) => _readmeFolders.Add(folder);
+
+    /// <summary>The translated README of a plugin, ready to show; null without one.</summary>
+    public string? Readme(string pluginId)
+    {
+        if (!Plugins.PluginPackage.IsValidId(pluginId))
+        {
+            return null;
+        }
+
+        foreach (var folder in _readmeFolders)
+        {
+            if (Plugins.PluginReadme.ReadFile(Path.Combine(folder, pluginId + ".md")) is { } text)
+            {
+                return text;
+            }
+        }
+
+        return null;
+    }
 
     /// <summary>Adds the keys of one translation file; keys already there stay. A bad file is noted in <see cref="Errors"/>.</summary>
     public void AddFile(string path)

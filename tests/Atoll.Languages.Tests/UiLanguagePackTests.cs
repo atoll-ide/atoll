@@ -109,6 +109,11 @@ public sealed class UiLanguagePackTests
             }
 
             var manifestKeys = UiTexts.ManifestKeys();
+            foreach (var missing in manifestKeys.Keys.Where(k => (k.EndsWith(".summary") || (k.Contains(".tool.") && k.EndsWith(".description")) || k.Contains(".changes.") || k.Contains(".screenshot.")) && catalog.Text(k) is null))
+            {
+                problems.Add($"not translated: \"{missing}\": \"{manifestKeys[missing]}\"");
+            }
+
             foreach (var stale in catalog.Keys.Where(k => !texts.ContainsKey(k) && !manifestKeys.ContainsKey(k)).OrderBy(k => k, StringComparer.Ordinal))
             {
                 problems.Add($"not in the code or in a plugin.json / bundles.json any more: {stale}");
@@ -172,6 +177,17 @@ internal static class UiTexts
             var m = JsonSerializer.Deserialize<PluginManifest>(File.ReadAllText(file), options)!;
             keys[ManifestTexts.PluginName(m.Id)] = m.Name;
             keys[ManifestTexts.PluginDescription(m.Id)] = m.Description;
+            keys[ManifestTexts.PluginSummary(m.Id)] = m.Summary;
+            if (m.Changes.Length > 0)
+            {
+                keys[ManifestTexts.PluginChanges(m.Id, m.Version)] = m.Changes;
+            }
+
+            foreach (var shot in m.Screenshots)
+            {
+                keys[ManifestTexts.Screenshot(m.Id, Path.GetFileNameWithoutExtension(shot.File))] = shot.Caption;
+            }
+
             var c = m.Contributes;
             if (c is null)
             {
@@ -181,6 +197,7 @@ internal static class UiTexts
             foreach (var t in c.Tools)
             {
                 keys[ManifestTexts.ToolName(m.Id, t.Id)] = t.Name;
+                keys[$"plugin.{m.Id}.tool.{t.Id}.description"] = t.Description ?? "";
                 keys[$"plugin.{m.Id}.tool.{t.Id}.notice"] = t.Notice ?? "";
             }
 

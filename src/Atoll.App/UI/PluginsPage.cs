@@ -2,12 +2,15 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using Avalonia;
+using Avalonia.Automation;
 using Avalonia.Controls;
-using Avalonia.Controls.Primitives;
 using Avalonia.Layout;
 using Avalonia.Media;
 using Atoll.App.Plugins;
+using Atoll.Core.Editing;
 using Atoll.Core.Localization;
+using Atoll.Core.Plugins;
+using Atoll.Sdk;
 using Atoll.Sdk.UI;
 
 namespace Atoll.App.UI;
@@ -15,53 +18,71 @@ namespace Atoll.App.UI;
 /// <summary>What the plugins page shows of the catalog: made by the window, which owns the downloads.</summary>
 /// <param name="Restart">Installed updates that wait for a restart, or null.</param>
 /// <param name="Note">Loading, an error, no catalog — or null.</param>
-public sealed record CatalogView(Control? Restart, string? Note, IReadOnlyList<CatalogItem> Updates, IReadOnlyList<CatalogItem> Available);
-
-/// <summary>A plugin of the catalog; <paramref name="Version"/> is "old → new" for an update.</summary>
-public sealed record CatalogItem(string Id, string Name, string Version, string Description, Control Action);
+public sealed record CatalogView(Control? Restart, string? Note, IReadOnlyList<CatalogEntry> Entries);
 
 /// <summary>A small button above the lists: refresh, the catalog's address…</summary>
 public sealed record PluginsPageAction(string Title, string Tip, Action Click);
 
+/// <summary>What the plugins page asks the window to do or to make.</summary>
+public sealed record PluginsPageHost
+{
+    public required Func<PluginManager> Manager { get; init; }
+
+    public required Func<CatalogView> Catalog { get; init; }
+
+    public required Action<PluginInfo, bool> SetEnabled { get; init; }
+
+    /// <summary>Removes a plugin the user installed.</summary>
+    public required Action<PluginInfo> Uninstall { get; init; }
+
+    /// <summary>The install or update button of a catalog plugin (installed version or null); the last one: with the download size.</summary>
+    public required Func<CatalogEntry, string?, bool, Button> InstallButton { get; init; }
+
+    /// <summary>More about a plugin that is on (a language plugin's server with an install button), or null.</summary>
+    public required Func<PluginInfo, Control?> Details { get; init; }
+
+    /// <summary>The palette commands of a plugin that is on, with their shortcuts.</summary>
+    public required Func<PluginInfo, IReadOnlyList<(string Title, string? Shortcut)>> Commands { get; init; }
+
+    public required ScreenshotLoader Screenshots { get; init; }
+
+    /// <summary>Shows a plugin's screenshots large, starting with the given one.</summary>
+    public required Action<CatalogEntry, int> OpenScreenshots { get; init; }
+
+    public required Action Restart { get; init; }
+
+    public required IReadOnlyList<PluginsPageAction> Actions { get; init; }
+}
+
 /// <summary>
-/// The Plugins page: the installed plugins with a switch each (updates first) and, on the second tab, the
-/// catalog; one filter for both. Turning a plugin on loads it right away; turning it off removes its tabs
-/// and commands at once, and its code leaves memory at the next start.
+/// The Plugins page: the list on the left (installed, catalog, updates), the chosen plugin on the right with its
+/// README. Turning a plugin on loads it right away; turning it off removes its tabs and commands at once, and its
+/// code leaves memory at the next start.
 /// </summary>
 public sealed class PluginsPage : UserControl
 {
-    private readonly Func<PluginManager> _manager;
-    private readonly Action<PluginInfo, bool> _setEnabled;
-    private readonly Func<PluginInfo, Control?>? _details;
-    private readonly Action<PluginInfo>? _uninstall;
-    private readonly Func<CatalogView> _catalog;
-    private readonly StackPanel _list = new() { Spacing = 8 };
-    private readonly TextBox _filter = new() { Classes = { "sideInput" }, PlaceholderText = L.T("pluginsPage.filter", "Find a plugin") };
-    private readonly Button _installedTab = new() { Classes = { "segment" } };
-    private readonly Button _catalogTab = new() { Classes = { "segment" } };
-    private readonly HashSet<string> _expanded = new(StringComparer.Ordinal);
-    private bool _showCatalog;
+    /// <summary>A plugin of the page: installed, in the catalog, or both.</summary>
+    private sealed record Row(PluginListItem Item, PluginInfo? Plugin, CatalogEntry? Entry);
 
-    /// <param name="details">Extra lines under a plugin (e.g. a language plugin's server with an install button), or null.</param>
-    /// <param name="uninstall">Removes a plugin the user installed; null hides the buttons.</param>
-    public PluginsPage(Func<PluginManager> manager, Action<PluginInfo, bool> setEnabled, Func<PluginInfo, Control?>? details,
-        Action<PluginInfo>? uninstall, Func<CatalogView> catalog, IReadOnlyList<PluginsPageAction> actions)
+    private readonly PluginsPageHost _host;
+    private readonly ListDetailsView _view;
+    private readonly StackPanel _notes = new() { Spacing = 8 };
+    private readonly Button _stateButton = new() { Classes = { "flat", "small" }, VerticalAlignment = VerticalAlignment.Stretch };
+    private readonly Dictionary<PluginListTab, Button> _tabs = new();
+
+    private Dictionary<string, Row> _rows = new(StringComparer.Ordinal);
+    private PluginListTab _tab = PluginListTab.Installed;
+    private PluginListState _state = PluginListState.All;
+
+    public PluginsPage(PluginsPageHost host)
     {
-        _manager = manager;
-        _setEnabled = setEnabled;
-        _details = details;
-        _uninstall = uninstall;
-        _catalog = catalog;
-
-        var content = new StackPanel { MaxWidth = 720, Margin = new Thickness(28, 22, 28, 28), Spacing = 12 };
-        var intro = new StackPanel { Spacing = 6 };
-        intro.Children.Add(new TextBlock { Text = L.T("pluginsPage.title", "Plugins"), FontWeight = FontWeight.SemiBold }.WithFontSize(UiFont.Title));
-        intro.Children.Add(Caption(L.T("pluginsPage.intro.1", "Git, server sync, language support and the AI chat are separate plugins. ")
-                                   + L.T("pluginsPage.intro.2", "A disabled plugin is not loaded at startup and takes no memory or time.")));
-        content.Children.Add(intro);
+        _host = host;
+        _stateButton.Click += (_, _) => ChooseState();
+        _view = new ListDetailsView(DetailsOf, L.T("pluginsPage.filter", "Find a plugin"), L.T("pluginsPage.back", "All Plugins"), _stateButton);
+        _view.SearchChanged += Refresh;
 
         var buttons = new WrapPanel { ItemSpacing = 6, LineSpacing = 6 };
-        foreach (var action in actions)
+        foreach (var action in host.Actions)
         {
             var button = new Button { Content = action.Title, Classes = { "small" } };
             ToolTip.SetTip(button, action.Tip);
@@ -69,168 +90,380 @@ public sealed class PluginsPage : UserControl
             buttons.Children.Add(button);
         }
 
-        content.Children.Add(buttons);
+        var title = new TextBlock { Text = L.T("pluginsPage.title", "Plugins"), FontWeight = FontWeight.SemiBold }.WithFontSize(UiFont.Title);
+        _view.Header.Children.Add(new SideBySide(title, buttons, minMain: 120));
 
-        var tabs = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 4 };
-        tabs.Children.Add(_installedTab);
-        tabs.Children.Add(_catalogTab);
-        _installedTab.Click += (_, _) => ShowTab(catalog: false);
-        _catalogTab.Click += (_, _) => ShowTab(catalog: true);
-        _filter.TextChanged += (_, _) => Refresh();
-        Avalonia.Automation.AutomationProperties.SetName(_filter, L.T("pluginsPage.filter", "Find a plugin"));
-        content.Children.Add(new SideBySide(_filter, tabs, minMain: 160) { Gap = 8 });
-        content.Children.Add(_list);
+        var tabs = new WrapPanel { ItemSpacing = 4, LineSpacing = 4 };
+        foreach (var tab in Enum.GetValues<PluginListTab>())
+        {
+            var button = new Button { Classes = { "segment" } };
+            button.Click += (_, _) => ShowTab(tab);
+            _tabs[tab] = button;
+            tabs.Children.Add(button);
+        }
 
-        Content = new ScrollViewer { Content = content };
+        _view.Header.Children.Add(tabs);
+        _view.Header.Children.Add(_notes);
+        Content = _view;
     }
 
-    private void ShowTab(bool catalog)
-    {
-        _showCatalog = catalog;
-        Refresh();
-    }
+    /// <summary>Puts the cursor into the search field (Ctrl+F).</summary>
+    public void FocusSearch() => _view.FocusSearch();
 
-    /// <summary>Rebuilds the lists from the current state of the plugins and the catalog.</summary>
+    /// <summary>Shows the current state of the plugins and the catalog; the choice, the scrolling and the focus stay.</summary>
     public void Refresh()
     {
-        _list.Children.Clear();
-        var catalog = _catalog();
-        var manager = _manager();
-        _installedTab.Content = L.T("pluginsPage.tab.installed", "Installed · {0}", manager.Plugins.Count);
-        _catalogTab.Content = L.T("pluginsPage.tab.catalog", "Catalog · {0}", catalog.Available.Count);
-        _installedTab.Classes.Set("selected", !_showCatalog);
-        _catalogTab.Classes.Set("selected", _showCatalog);
+        var catalog = _host.Catalog();
+        _rows = Rows(catalog);
 
+        _notes.Children.Clear();
         if (catalog.Restart is { } restart)
         {
-            _list.Children.Add(restart);
+            _notes.Children.Add(restart);
         }
 
         if (catalog.Note is { } note)
         {
-            _list.Children.Add(Caption(note));
+            _notes.Children.Add(Details.Caption(note));
         }
 
-        var before = _list.Children.Count;
-        if (_showCatalog)
+        _notes.IsVisible = _notes.Children.Count > 0;
+
+        foreach (var (tab, button) in _tabs)
         {
-            AddCatalogItems(catalog.Available);
-            if (_list.Children.Count == before && (Filter.Length > 0 || catalog.Note is null))
+            var count = PluginList.Count(_rows.Values.Select(r => r.Item), tab);
+            button.Content = tab switch
             {
-                _list.Children.Add(Caption(Filter.Length > 0
-                    ? L.T("pluginsPage.nothingFound", "Nothing found")
-                    : L.T("pluginsPage.catalogEmpty", "Everything in the catalog is already installed")));
+                PluginListTab.Installed => L.T("pluginsPage.tab.installed", "Installed · {0}", count),
+                PluginListTab.Catalog => L.T("pluginsPage.tab.catalog", "Catalog · {0}", count),
+                _ => L.T("pluginsPage.tab.updates", "Updates · {0}", count),
+            };
+            button.Classes.Set("selected", tab == _tab);
+        }
+
+        _stateButton.IsVisible = _tab == PluginListTab.Installed;
+        _stateButton.Content = StateContent();
+        AutomationProperties.SetName(_stateButton, L.T("pluginsPage.state.tip", "Show: {0}", StateName(_state)));
+
+        var groups = PluginList.Build(_rows.Values.Select(r => r.Item), _tab, _state, _view.SearchText)
+            .Select(g => new ListRowGroup(g.Group.ToString(), GroupName(g.Group), g.Items.Select(i => ListRowOf(_rows[i.Id])).ToList()))
+            .ToList();
+        _view.Show(groups, EmptyText(catalog.Note is not null), _rows.ContainsKey);
+    }
+
+    // ---------- What there is ----------
+
+    private Dictionary<string, Row> Rows(CatalogView catalog)
+    {
+        var rows = new Dictionary<string, Row>(StringComparer.Ordinal);
+        var entries = catalog.Entries.ToDictionary(e => e.Id, StringComparer.Ordinal);
+        foreach (var plugin in _host.Manager().Plugins)
+        {
+            var manifest = plugin.Manifest;
+            // A folder whose plugin.json could not be read may have the name of another plugin.
+            var id = plugin.IsBroken ? "broken:" + plugin.Folder : manifest.Id;
+            var entry = plugin.IsBroken ? null : entries.GetValueOrDefault(manifest.Id);
+            var hasUpdate = entry is not null && PluginCatalog.CompareVersions(entry.Version, plugin.WaitingVersion ?? manifest.Version) > 0;
+            var group = manifest.IsLanguagePack ? PluginGroup.Languages : manifest.IsUiLanguagePack ? PluginGroup.UiLanguages : PluginGroup.Features;
+            // An installed version from before summaries: the catalog has one.
+            var summary = PluginList.SummaryOf(manifest.Summary.Length > 0 ? manifest.Summary : entry?.Summary ?? "", manifest.Description);
+            rows[id] = new Row(new PluginListItem(id, manifest.Name, summary, manifest.Description, group, true, plugin.IsActive, hasUpdate), plugin, entry);
+        }
+
+        foreach (var entry in catalog.Entries.Where(e => !rows.ContainsKey(e.Id)))
+        {
+            var group = entry.IsLanguage ? PluginGroup.Languages : entry.IsUiLanguage ? PluginGroup.UiLanguages : PluginGroup.Features;
+            rows[entry.Id] = new Row(new PluginListItem(entry.Id, entry.Name, PluginList.SummaryOf(entry.Summary, entry.Description), entry.Description,
+                group, false, false, false), null, entry);
+        }
+
+        return rows;
+    }
+
+    private static string IconOf(Row row) => row.Plugin?.Manifest.Icon is { Length: > 0 } own ? own : row.Entry?.Icon ?? "";
+
+    private static bool NeedsNewerIde(CatalogEntry entry) => entry.ApiVersion > IdeApi.Version;
+
+    // ---------- The list ----------
+
+    private void ShowTab(PluginListTab tab)
+    {
+        _tab = tab;
+        _view.Restart();
+        Refresh();
+    }
+
+    private static string GroupName(PluginGroup group) => group switch
+    {
+        PluginGroup.Features => L.T("pluginsPage.group.features", "IDE Features"),
+        PluginGroup.Languages => L.T("pluginsPage.group.languages", "Languages"),
+        _ => L.T("pluginsPage.group.uiLanguages", "Interface Languages"),
+    };
+
+    /// <summary>Why the list is empty; null when a note above it says that already.</summary>
+    private string? EmptyText(bool hasNote)
+    {
+        if (_view.SearchText.Length > 0 || (_tab == PluginListTab.Installed && _state != PluginListState.All))
+        {
+            return L.T("pluginsPage.nothingFound", "Nothing found");
+        }
+
+        return _tab switch
+        {
+            PluginListTab.Installed => L.T("pluginsPage.noPlugins", "No plugins found. The IDE looks for them in {0}", _host.Manager().Folder),
+            _ when hasNote => null,
+            PluginListTab.Updates => L.T("pluginsPage.upToDate", "All plugins are up to date"),
+            _ => L.T("pluginsPage.catalogEmpty", "Everything in the catalog is already installed"),
+        };
+    }
+
+    private ListRow ListRowOf(Row row)
+    {
+        var (notice, isError) = Problem(row);
+        return new ListRow(row.Item.Id, IconOf(row), row.Item.Name, row.Item.Summary)
+        {
+            Notice = notice,
+            IsError = isError,
+            IsDimmed = row.Plugin is { IsActive: false },
+            Action = HasRowAction(row) ? () => RowAction(row) : null,
+        };
+    }
+
+    /// <summary>What must not wait until the plugin is opened: it does not work, or not yet.</summary>
+    private (string? Text, bool IsError) Problem(Row row)
+    {
+        if (row.Plugin is not { } plugin)
+        {
+            return (row.Entry is { } entry && NeedsNewerIde(entry) ? L.T("catalog.needsNewerIde", "Needs a Newer IDE") : null, false);
+        }
+
+        if (plugin.Error is not null
+            || plugin is { IsActive: true, Instance: Extensions.ProcessPlugin { Session.State: Core.Extensions.ExtensionState.Crashed or Core.Extensions.ExtensionState.Failed } })
+        {
+            return (StateText(plugin), true);
+        }
+
+        if (plugin.WaitingVersion is { } waiting)
+        {
+            return (L.T("pluginsPage.row.waiting", "Version {0} works after a restart", waiting), false);
+        }
+
+        return row.Item.HasUpdate
+            ? (L.T("pluginsPage.row.update", "Update: {0} → {1}", plugin.Manifest.Version, row.Entry!.Version), false)
+            : (null, false);
+    }
+
+    private bool HasRowAction(Row row) =>
+        (row.Plugin is not null && _tab != PluginListTab.Updates) || (row.Entry is { } entry && !NeedsNewerIde(entry));
+
+    private Control RowAction(Row row)
+    {
+        if (row.Plugin is { } plugin && _tab != PluginListTab.Updates)
+        {
+            var toggle = Toggle(plugin);
+            toggle.Margin = new Thickness(6, -4, -4, -4); // air at the row's edge
+            return toggle;
+        }
+
+        var button = _host.InstallButton(row.Entry!, row.Plugin?.Manifest.Version, false);
+        button.Margin = new Thickness(6, 0, 8, 0);
+        return button;
+    }
+
+    private ToggleSwitch Toggle(PluginInfo plugin)
+    {
+        var toggle = IdeSwitch.Create(plugin.IsActive, plugin.Manifest.Name);
+        ToolTip.SetTip(toggle, plugin.IsActive ? L.T("pluginsPage.on", "Enabled") : L.T("pluginsPage.off", "Disabled"));
+        toggle.IsEnabled = !plugin.IsBroken; // plugin.json could not be read: nothing to turn on
+        toggle.IsCheckedChanged += (_, _) => _host.SetEnabled(plugin, toggle.IsChecked == true);
+        return toggle;
+    }
+
+    private static string StateName(PluginListState state) => state switch
+    {
+        PluginListState.Enabled => L.T("pluginsPage.state.enabled", "Enabled"),
+        PluginListState.Disabled => L.T("pluginsPage.state.disabled", "Disabled"),
+        _ => L.T("pluginsPage.state.all", "All"),
+    };
+
+    private Control StateContent()
+    {
+        var row = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 4 };
+        row.Children.Add(new TextBlock { Text = StateName(_state), VerticalAlignment = VerticalAlignment.Center });
+        row.Children.Add(Icons.View(Icons.ChevronDown, 10));
+        return row;
+    }
+
+    private void ChooseState()
+    {
+        var menu = new MenuFlyout { Placement = PlacementMode.BottomEdgeAlignedRight };
+        foreach (var state in Enum.GetValues<PluginListState>())
+        {
+            var item = new MenuItem { Header = StateName(state), ToggleType = MenuItemToggleType.Radio, IsChecked = state == _state };
+            item.Click += (_, _) =>
+            {
+                _state = state;
+                Refresh();
+            };
+            menu.Items.Add(item);
+        }
+
+        menu.ShowAt(_stateButton);
+    }
+
+    // ---------- The chosen plugin ----------
+
+    private IEnumerable<Control> DetailsOf(string id)
+    {
+        if (!_rows.TryGetValue(id, out var row))
+        {
+            yield break;
+        }
+
+        var (item, plugin, entry) = row;
+        var version = plugin?.Manifest.Version ?? entry?.Version ?? "";
+        var state = plugin is null ? L.T("pluginsPage.notInstalled", "Not installed") : StateText(plugin);
+        yield return Details.Head(IconOf(row), item.Name, version.Length > 0 && plugin?.Error is null ? $"{version} · {state}" : state,
+            plugin is not null && Problem(row).IsError);
+        yield return DetailActions(row);
+
+        if (plugin?.WaitingVersion is { } waiting)
+        {
+            yield return Details.Caption(L.T("pluginsPage.waitingFor", "Version {0} is installed and starts working after a restart.", waiting));
+        }
+
+        if (entry is { Changes.Length: > 0 } && (item.HasUpdate || plugin?.WaitingVersion == entry.Version))
+        {
+            yield return Details.Section(L.T("pluginsPage.whatsNew", "New in {0}", entry.Version), Details.Text(entry.Changes));
+        }
+
+        if (entry is { Screenshots.Count: > 0 })
+        {
+            yield return new ScreenshotStrip(entry.Screenshots, _host.Screenshots, index => _host.OpenScreenshots(entry, index));
+        }
+
+        var readme = ReadmeOf(row);
+        if (readme is not null)
+        {
+            var page = new StackPanel { Spacing = 7 };
+            var blocks = HoverMarkdown.Parse(readme);
+            MarkdownView.AddBlocks(page, blocks, this);
+            for (var i = 1; i < blocks.Count; i++)
+            {
+                if (blocks[i] is MarkdownParagraph { Heading: true })
+                {
+                    page.Children[i].Margin = new Thickness(0, 9, 0, 0); // a heading belongs to what is below it
+                }
             }
 
-            return;
+            yield return page;
+        }
+        else if (item.Description.Length > 0)
+        {
+            yield return Details.Section(L.T("pluginsPage.about", "Description"), Details.Text(item.Description));
         }
 
-        if (catalog.Updates.Any(Matches))
+        if (item.Group == PluginGroup.UiLanguages)
         {
-            AddTitle(L.T("pluginsPage.group.updates", "Updates"), null);
-            AddCatalogItems(catalog.Updates);
+            yield return Details.Caption(L.T("pluginsPage.uiLanguages.hint", "The language is chosen in Settings → Appearance and applies after a restart."));
         }
 
-        if (manager.Plugins.Count == 0)
+        if (plugin is { IsActive: true })
         {
-            _list.Children.Add(Caption(L.T("pluginsPage.noPlugins", "No plugins found. The IDE looks for them in {0}", manager.Folder)));
-            return;
+            if (_host.Commands(plugin) is { Count: > 0 } commands)
+            {
+                yield return Details.Section(L.T("pluginsPage.commands", "Commands (Ctrl+Shift+P)"),
+                    Details.Text(string.Join("\n", commands.Select(c => c.Shortcut is { } keys ? $"{c.Title}   {keys}" : c.Title))));
+            }
+
+            if (_host.Details(plugin) is { } more)
+            {
+                yield return more;
+            }
         }
 
-        AddGroup(L.T("pluginsPage.group.features", "IDE Features"), null,
-            Sorted(manager.Plugins.Where(p => !p.Manifest.IsLanguagePack && !p.Manifest.IsUiLanguagePack)));
-        AddGroup(L.T("pluginsPage.group.languages", "Languages"),
-            L.T("pluginsPage.languages.hint.1", "Each language is a separate plugin: highlighting, snippets, a language server (completion, errors). ")
-            + L.T("pluginsPage.languages.hint.2", "Without the plugin, a file gets the built-in basic highlighting."),
-            Sorted(manager.Plugins.Where(p => p.Manifest.IsLanguagePack)));
-        AddGroup(L.T("pluginsPage.group.uiLanguages", "Interface Languages"),
-            L.T("pluginsPage.uiLanguages.hint", "The language is chosen in Settings → Appearance and applies after a restart."),
-            Sorted(manager.Plugins.Where(p => p.Manifest.IsUiLanguagePack)));
-        if (_list.Children.Count == before)
-        {
-            _list.Children.Add(Caption(L.T("pluginsPage.nothingFound", "Nothing found")));
-        }
+        yield return Details.Section(L.T("pluginsPage.facts", "Details"), Details.Facts(FactsOf(row)));
     }
 
-    private string Filter => _filter.Text?.Trim() ?? "";
+    /// <summary>In the UI language if there is one, else the plugin's own, else the catalog's (an installed version from before READMEs).</summary>
+    private static string? ReadmeOf(Row row) =>
+        row.Plugin is { IsBroken: true } ? null
+        : L.Current.Readme(row.Item.Id) ?? (row.Plugin is { } plugin ? PluginReadme.Read(plugin.Folder) : null) ?? row.Entry?.Readme;
 
-    private bool Matches(CatalogItem item) => Matches(item.Id, item.Name, item.Description);
-
-    private bool Matches(params string[] texts) =>
-        Filter.Length == 0 || texts.Any(t => t.Contains(Filter, StringComparison.CurrentCultureIgnoreCase));
-
-    private void AddCatalogItems(IEnumerable<CatalogItem> items)
+    /// <summary>What plugin.json and the catalog say about the plugin.</summary>
+    private static List<(string, string)> FactsOf(Row row)
     {
-        foreach (var item in items.Where(Matches))
+        var facts = new List<(string, string)>();
+        void Add(string name, IEnumerable<string> values)
         {
-            _list.Children.Add(PluginCard.Create("catalog:" + item.Id, item.Name, item.Version, item.Description, _expanded, item.Action));
+            var text = string.Join(", ", values.Distinct(StringComparer.OrdinalIgnoreCase));
+            if (text.Length > 0)
+            {
+                facts.Add((name, text));
+            }
         }
+
+        var contributes = row.Plugin?.Manifest.Contributes;
+        Add(L.T("pluginsPage.fact.files", "Files"), contributes is null
+            ? row.Entry?.Extensions ?? []
+            : contributes.Languages.SelectMany(l => l.Extensions.Concat(l.Filenames)));
+        Add(L.T("pluginsPage.fact.servers", "Language server"), row.Plugin is { IsActive: true } ? [] : contributes?.LanguageServers.Select(s => s.PackageList) ?? []);
+        Add(L.T("pluginsPage.fact.debuggers", "Debugging"), contributes?.Debuggers.Select(d => d.Label) ?? row.Entry?.Debugs ?? []);
+        Add(L.T("pluginsPage.fact.tools", "Programs"), contributes?.Tools.Select(t => $"{t.Name} {t.Version}") ?? row.Entry?.Tools.Select(t => t.Name) ?? []);
+        facts.Add((L.T("pluginsPage.fact.source", "Source"), row.Plugin switch
+        {
+            { IsUserInstalled: true } => L.T("pluginsPage.source.user", "Installed by you"),
+            not null => L.T("pluginsPage.source.builtIn", "Comes with Atoll"),
+            _ => L.T("pluginsPage.source.catalog", "From the catalog"),
+        }));
+        facts.Add((L.T("pluginsPage.fact.id", "Id"), row.Plugin?.Manifest.Id ?? row.Item.Id));
+        return facts;
     }
 
-    // By id, as the folders are read at start: a plugin installed by the user (found first) or just now
-    // stays in the same place as the built-in one it replaces.
-    private List<PluginInfo> Sorted(IEnumerable<PluginInfo> plugins) =>
-        plugins.Where(p => Matches(p.Manifest.Id, p.Manifest.Name, p.Manifest.Description))
-            .OrderBy(p => p.Manifest.Id, StringComparer.OrdinalIgnoreCase).ToList();
-
-    private void AddTitle(string title, string? caption)
+    private Control DetailActions(Row row)
     {
-        _list.Children.Add(new TextBlock
+        var actions = new WrapPanel { ItemSpacing = 8, LineSpacing = 8 };
+        if (row.Plugin?.WaitingVersion is not null)
         {
-            Text = title,
-            FontWeight = FontWeight.SemiBold,
-            Margin = new Thickness(0, _list.Children.Count == 0 ? 0 : 14, 0, 0),
-        }.WithFontSize(UiFont.Large));
-        if (caption is not null)
-        {
-            _list.Children.Add(Caption(caption));
-        }
-    }
-
-    private void AddGroup(string title, string? caption, IReadOnlyList<PluginInfo> plugins)
-    {
-        if (plugins.Count == 0)
-        {
-            return;
+            var restart = new Button { Content = L.T("catalog.restart", "Restart Atoll"), Classes = { "primary", "small" }, Tag = "restart" };
+            ToolTip.SetTip(restart, L.T("catalog.restart.tip", "Open files come back; terminals and running programs are closed"));
+            restart.Click += (_, _) => _host.Restart();
+            actions.Children.Add(restart);
         }
 
-        AddTitle(title, caption);
-        foreach (var plugin in plugins)
+        if (row.Entry is { } entry && (row.Plugin is null || row.Item.HasUpdate))
         {
-            _list.Children.Add(BuildRow(plugin));
-        }
-    }
+            var install = _host.InstallButton(entry, row.Plugin?.Manifest.Version, true);
+            install.Tag = "install";
+            if (!NeedsNewerIde(entry))
+            {
+                install.Classes.Add("primary");
+            }
 
-    private Control BuildRow(PluginInfo plugin)
-    {
-        var manifest = plugin.Manifest;
-        var below = new StackPanel { Spacing = 4 };
-        below.Children.Add(Caption(StateText(plugin)
-            + (plugin.WaitingVersion is { } waiting ? L.T("pluginsPage.waiting", " · {0} is installed and starts working after a restart", waiting) : "")
-            + (plugin.IsUserInstalled ? L.T("pluginsPage.userInstalled", " · installed by you") : "")));
-        if (plugin.IsActive && _details?.Invoke(plugin) is { } details)
-        {
-            below.Children.Add(details);
+            actions.Children.Add(install);
         }
 
-        var actions = new WrapPanel { ItemSpacing = 10 };
-        if (plugin.IsUserInstalled && _uninstall is not null)
+        if (row.Plugin is not { } plugin)
         {
-            var remove = new Button { Content = L.T("pluginsPage.remove", "Remove"), Classes = { "flat", "small" }, VerticalAlignment = VerticalAlignment.Center };
-            remove.Click += (_, _) => _uninstall(plugin);
+            return actions;
+        }
+
+        var toggle = Toggle(plugin);
+        toggle.Tag = "toggle";
+        toggle.OnContent = L.T("pluginsPage.on", "Enabled");
+        toggle.OffContent = L.T("pluginsPage.off", "Disabled");
+        toggle.Margin = new Thickness(0, -4, 8, -4);
+        actions.Children.Insert(0, toggle);
+
+        if (plugin.IsUserInstalled)
+        {
+            var remove = new Button { Content = L.T("pluginsPage.remove", "Remove"), Classes = { "small" }, Tag = "remove" };
+            remove.Click += (_, _) => _host.Uninstall(plugin);
             actions.Children.Add(remove);
         }
 
-        var toggle = PluginCard.Switch(plugin.IsActive, manifest.Name);
-        ToolTip.SetTip(toggle, plugin.IsActive ? L.T("pluginsPage.on", "Enabled") : L.T("pluginsPage.off", "Disabled"));
-        toggle.IsEnabled = !plugin.IsBroken; // plugin.json could not be read: nothing to turn on
-        toggle.IsCheckedChanged += (_, _) => _setEnabled(plugin, toggle.IsChecked == true);
-        actions.Children.Add(toggle);
-
-        return PluginCard.Create(manifest.Id, manifest.Name, manifest.Version, manifest.Description, _expanded, actions, below);
+        return actions;
     }
-
-    private static TextBlock Caption(string text) => new() { Text = text, TextWrapping = TextWrapping.Wrap, Classes = { "caption" } };
 
     private static string StateText(PluginInfo plugin)
     {

@@ -413,7 +413,7 @@ public sealed class SyntaxHighlighter
         var theme = new Dictionary<string, object>
         {
             ["name"] = string.IsNullOrEmpty(c.Name) ? "IDE" : c.Name,
-            ["type"] = Oklch.FromColor(c.Background).L < 0.6 ? "dark" : "light",
+            ["type"] = IsDark(c) ? "dark" : "light",
             ["tokenColors"] = rules,
         };
 
@@ -422,8 +422,11 @@ public sealed class SyntaxHighlighter
         return ThemeReader.ReadThemeSync(reader);
     }
 
+    private static bool IsDark(ThemeColors c) => Oklch.FromColor(c.Background).L < 0.6;
+
     private static void AddOwnRules(List<object> rules, ThemeColors c, string text)
     {
+        var isDark = IsDark(c);
         string Hex(SyntaxGroup group) => ColorHex.ToHex(c.Syntax(group));
         var keyword = Hex(SyntaxGroup.Keyword);
         var function = Hex(SyntaxGroup.Function);
@@ -456,6 +459,11 @@ public sealed class SyntaxHighlighter
             Rule(new[] { "markup.heading", "markup.bold" }, keyword, "bold"),
             Rule(new[] { "markup.italic" }, text, "italic"),
             Rule(new[] { "markup.underline.link" }, function),
+            // Differences: the colors of the marks in the margin (MainWindow.Gutter.cs).
+            Rule(new[] { "markup.inserted", "punctuation.definition.inserted" }, isDark ? "#73C991" : "#2E8B57"),
+            Rule(new[] { "markup.deleted", "punctuation.definition.deleted" }, isDark ? "#F48771" : "#C72E2E"),
+            Rule(new[] { "meta.diff.header", "meta.diff.index" }, Hex(SyntaxGroup.Comment)),
+            Rule(new[] { "meta.diff.range", "punctuation.definition.range.diff" }, function),
             Rule(new[] { "invalid", "invalid.illegal" }, "#F14C4C"),
         });
     }

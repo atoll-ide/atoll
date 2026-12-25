@@ -68,9 +68,20 @@ public partial class MainWindow : IIdeHost
     {
         if (_pluginsPage is null)
         {
-            _pluginsPage = new PluginsPage(() => _plugins, SetPluginEnabled, LanguageServerDetails,
-                uninstall: plugin => _ = UninstallPluginAsync(plugin),
-                catalog: BuildCatalogView, PluginsPageActions());
+            _pluginsPage = new PluginsPage(new PluginsPageHost
+            {
+                Manager = () => _plugins,
+                Catalog = BuildCatalogView,
+                SetEnabled = SetPluginEnabled,
+                Uninstall = plugin => _ = UninstallPluginAsync(plugin),
+                InstallButton = CatalogButton,
+                Details = LanguageServerDetails,
+                Commands = plugin => plugin.CommandIds.Where(_commandsById.ContainsKey).Select(id => (_commandsById[id].Title, ShortcutOf(id))).ToList(),
+                Screenshots = ScreenshotLoader,
+                OpenScreenshots = OpenScreenshots,
+                Restart = RestartIde,
+                Actions = PluginsPageActions(),
+            });
             if (_languageHost is { } host)
             {
                 host.ServersChanged += () => _pluginsPage.Refresh();
@@ -263,6 +274,7 @@ public partial class MainWindow : IIdeHost
     IDisposable IIdeHost.AddCommand(string id, string title, KeyGesture? gesture, Action execute)
     {
         var commandId = "plugin:" + id;
+        _plugins.Activating?.CommandIds.Add(commandId);
         Command(commandId, title, gesture is null ? null : GestureText(gesture.Key, gesture.KeyModifiers), execute);
         return new ActionDisposable(() => RemoveCommand(commandId));
     }

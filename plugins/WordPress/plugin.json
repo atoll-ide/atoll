@@ -1,7 +1,14 @@
 {
   "id": "wordpress",
   "name": "WordPress",
+  "summary": "Hints, hooks, coding standards and WP-CLI",
   "description": "For sites, themes and plugins on WordPress (needs the PHP plugin): hints for WordPress functions, classes and hooks, snippets, a check against the WordPress Coding Standards (PHP_CodeSniffer) with fixes, WP-CLI commands and the Hooks tab with every action and filter of the folder. Turns itself on only in a WordPress folder.",
+  "icon": "WP",
+  "screenshots": [
+    { "file": "standards.webp", "caption": "A check against the WordPress Coding Standards" },
+    { "file": "hint.webp", "caption": "A hint for a WordPress function" },
+    { "file": "hooks.webp", "caption": "The hooks of the folder" }
+  ],
   "version": "1.0.0",
   "apiVersion": 6,
   "assembly": "WordPressPlugin.dll",
@@ -14,6 +21,7 @@
       {
         "id": "phpcs-wordpress",
         "name": "PHP_CodeSniffer + WordPress Coding Standards",
+        "description": "Checks PHP files against the WordPress Coding Standards and fixes many problems by itself (phpcs and phpcbf).",
         "version": "3.13.6-wpcs3.4.1",
         "executable": "bin/phpcs",
         "systemNames": [ "atoll-phpcs-wordpress" ],
@@ -73,6 +81,7 @@
       {
         "id": "wp-cli",
         "name": "WP-CLI",
+        "description": "The command line of WordPress: updates, plugins, users, caches without opening the admin pages.",
         "version": "3.0.1",
         "executable": "wp-cli.phar",
         "systemNames": [ "wp" ],

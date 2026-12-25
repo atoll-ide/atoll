@@ -71,7 +71,16 @@ public partial class MainWindow
         SearchQuery.SelectAll();
     }
 
-    private void OpenFileSearch(bool replace) => OpenFind(replace);
+    private void OpenFileSearch(bool replace)
+    {
+        if (SettingsSearch is { } focusSearch)
+        {
+            focusSearch();
+            return;
+        }
+
+        OpenFind(replace);
+    }
 
     // ---------- Searching ----------
 

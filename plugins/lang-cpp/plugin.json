@@ -1,7 +1,12 @@
 {
   "id": "lang-cpp",
   "name": "C/C++",
+  "summary": "clangd: hints, completion, errors; debugging",
   "description": "Hover hints, parameters, go to definition, completion and error checking — the clangd server (Apache 2.0 with the LLVM exception; a ready build from GitHub, installed into the plugin folder on the first C/C++ file, with your consent; with the free compiler its own clangd is used). Headers come from the default compiler. A project with a build needs compile_commands.json (for CMake the IDE turns it on by itself, and clangd also finds it in the build folder) or compile_flags.txt at the root. Debugging — lldb-dap from the free compiler (nothing extra to download): F5 builds the current file with clang/clang++ -g and stops on breakpoints; a CMake or other project — a configuration of type “lldb-dap” in .ide/launch.json with the program’s path. Snippets and typing rules. Built-in basic highlighting.",
+  "icon": "C++",
+  "screenshots": [
+    { "file": "hint.webp", "caption": "A hint for a method, and an error below" }
+  ],
   "version": "1.6.0",
   "contributes": {
     "runners": [
@@ -136,6 +141,7 @@
       {
         "id": "cmake",
         "name": "CMake",
+        "description": "Describes how a C or C++ project is built and prepares the build. Most libraries come with a CMakeLists.txt.",
         "version": "4.5.1",
         "executable": "bin/cmake.exe",
         "minVersion": "3.21",
@@ -159,6 +165,7 @@
       {
         "id": "ninja",
         "name": "Ninja",
+        "description": "Runs the build that CMake prepared, on all processor cores and only what changed.",
         "version": "1.13.2",
         "executable": "ninja.exe",
         "systemNames": [ "ninja.exe" ],
@@ -181,6 +188,7 @@
       {
         "id": "llvm-mingw",
         "name": "Free C/C++ Compiler (LLVM/Clang + MinGW)",
+        "description": "A free C and C++ compiler for Windows with its libraries and a debugger. Enough to build and run your own programs.",
         "version": "20261117",
         "executable": "bin/clang++.exe",
         "systemNames": [ "x86_64-w64-mingw32-clang++.exe", "aarch64-w64-mingw32-clang++.exe" ],

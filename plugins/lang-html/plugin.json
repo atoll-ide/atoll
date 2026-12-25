@@ -1,7 +1,12 @@
 {
   "id": "lang-html",
   "name": "HTML",
+  "summary": "Tags, attributes and validation",
   "description": "Hints for tags and attributes, validation, completion (including CSS and JS inside the page) — the HTML server from VS Code (vscode-langservers-extracted, MIT; installed into the plugin folder on the first file). Snippets and typing rules. Highlighting — grammars from VS Code.",
+  "icon": "<>",
+  "screenshots": [
+    { "file": "hint.webp", "caption": "A hint for a tag" }
+  ],
   "version": "1.3.0",
   "contributes": {
     "grammars": [

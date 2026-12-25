@@ -1,7 +1,12 @@
 {
   "id": "lang-csharp",
   "name": "C#",
+  "summary": "Roslyn: hints, completion, errors; debugging",
   "description": "Hover hints, parameters, go to definition, completion and error checking — Roslyn, Microsoft's C# language server (MIT; a .NET tool, installed into the plugin folder on the first .cs file, with your consent; needs .NET SDK 10+). Finds projects (.sln, .slnx, .csproj) by itself. Telemetry is off. Debugging — netcoredbg (Samsung, MIT; installed with your consent when you first press F5): builds the project with dotnet build first. Snippets and typing rules. Highlighting — grammars from VS Code.",
+  "icon": "C#",
+  "screenshots": [
+    { "file": "hint.webp", "caption": "A hint with the type of a variable" }
+  ],
   "version": "1.5.0",
   "contributes": {
     "runners": [
@@ -86,6 +91,7 @@
       {
         "id": "netcoredbg",
         "name": "netcoredbg",
+        "description": "The debugger for C#: breakpoints, stepping, variables. Used when you press F5.",
         "version": "3.2.0-1092",
         "executable": "netcoredbg.exe",
         "license": "MIT (github.com/Samsung/netcoredbg)",
@@ -101,6 +107,7 @@
       {
         "id": "dotnet",
         "name": ".NET SDK",
+        "description": "Builds and runs C# projects and brings the dotnet command. The C# language server needs it too.",
         "version": "10.0",
         "executable": "dotnet.exe",
         "minVersion": "10.0",

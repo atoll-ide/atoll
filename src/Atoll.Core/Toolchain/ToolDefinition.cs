@@ -21,6 +21,9 @@ public sealed class ToolDefinition
     /// <summary>Readable name, e.g. "PHP".</summary>
     public string Name { get; set; } = "";
 
+    /// <summary>What the program is for, in a sentence or two: shown on the Tools page.</summary>
+    public string? Description { get; set; }
+
     /// <summary>The version the archives are, e.g. "8.4.14".</summary>
     public string Version { get; set; } = "";
 
@@ -120,7 +123,8 @@ public sealed class ToolDefinition
     /// <summary>A copy of this description for one found release: its version and the file for this machine.</summary>
     public ToolDefinition WithRelease(string version, ArchiveDownload download) => new()
     {
-        Id = Id, Name = Name, Version = version, Executable = Executable, Path = Path.ToList(),
+        Id = Id, Name = Name,
+        Description = Description, Version = version, Executable = Executable, Path = Path.ToList(),
         Env = new Dictionary<string, string>(Env, StringComparer.OrdinalIgnoreCase), VersionArgs = VersionArgs, MinVersion = MinVersion,
         SystemNames = SystemNames.ToList(), Exclude = Exclude.ToList(), Files = Files.ToList(), Parts = Parts.ToList(), Launchers = Launchers.ToList(),
         Requires = Requires.ToList(), BeforeRemove = BeforeRemove.ToList(), License = License, Notice = Notice, PluginId = PluginId,

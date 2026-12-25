@@ -1,7 +1,12 @@
 {
   "id": "lang-css",
   "name": "CSS, SCSS, Less",
+  "summary": "Properties, values and validation",
   "description": "Hints for properties and values (with browser support), validation, completion — the CSS server from VS Code (vscode-langservers-extracted, MIT; installed into the plugin folder on the first file). Snippets and typing rules for CSS, SCSS and Less. Highlighting — grammars from VS Code.",
+  "icon": "CSS",
+  "screenshots": [
+    { "file": "hint.webp", "caption": "What a property does and which browsers know it" }
+  ],
   "version": "1.3.0",
   "contributes": {
     "grammars": [
