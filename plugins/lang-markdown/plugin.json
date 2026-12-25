@@ -4,6 +4,9 @@
   "summary": "Links, headings and broken link checks",
   "description": "Go to links and headings (F12), hover hints on links, completion of links to files and headings, checking of broken links — the marksman server (MIT; a ready program from GitHub, installed into the plugin folder on the first .md file, with your consent). Snippets and typing rules. Built-in basic highlighting.",
   "icon": "MD",
+  "screenshots": [
+    { "file": "hint.webp", "caption": "The target of a link on hover" }
+  ],
   "version": "1.1.0",
   "contributes": {
     "languages": [

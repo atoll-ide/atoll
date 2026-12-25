@@ -109,7 +109,7 @@ public sealed class UiLanguagePackTests
             }
 
             var manifestKeys = UiTexts.ManifestKeys();
-            foreach (var missing in manifestKeys.Keys.Where(k => (k.EndsWith(".summary") || (k.Contains(".tool.") && k.EndsWith(".description")) || k.Contains(".changes.")) && catalog.Text(k) is null))
+            foreach (var missing in manifestKeys.Keys.Where(k => (k.EndsWith(".summary") || (k.Contains(".tool.") && k.EndsWith(".description")) || k.Contains(".changes.") || k.Contains(".screenshot.")) && catalog.Text(k) is null))
             {
                 problems.Add($"not translated: \"{missing}\": \"{manifestKeys[missing]}\"");
             }
@@ -181,6 +181,11 @@ internal static class UiTexts
             if (m.Changes.Length > 0)
             {
                 keys[ManifestTexts.PluginChanges(m.Id, m.Version)] = m.Changes;
+            }
+
+            foreach (var shot in m.Screenshots)
+            {
+                keys[ManifestTexts.Screenshot(m.Id, Path.GetFileNameWithoutExtension(shot.File))] = shot.Caption;
             }
 
             var c = m.Contributes;

@@ -175,6 +175,9 @@ public static class Icons
     /// <summary>An arrow to the left: back to the list.</summary>
     public const string Back = "M 20 12 L 4.5 12 M 11 5.5 L 4.5 12 L 11 18.5";
 
+    /// <summary>An arrow to the right: the next one.</summary>
+    public const string Forward = "M 4 12 L 19.5 12 M 13 5.5 L 19.5 12 L 13 18.5";
+
     /// <summary>
     /// An icon drawn as a theme-colored line (the "icon" class: muted, brighter when the pointer is over its
     /// button), <paramref name="size"/> pixels square.

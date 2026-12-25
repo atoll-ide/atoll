@@ -4,6 +4,11 @@
   "summary": "Hints, hooks, coding standards and WP-CLI",
   "description": "For sites, themes and plugins on WordPress (needs the PHP plugin): hints for WordPress functions, classes and hooks, snippets, a check against the WordPress Coding Standards (PHP_CodeSniffer) with fixes, WP-CLI commands and the Hooks tab with every action and filter of the folder. Turns itself on only in a WordPress folder.",
   "icon": "WP",
+  "screenshots": [
+    { "file": "standards.webp", "caption": "A check against the WordPress Coding Standards" },
+    { "file": "hint.webp", "caption": "A hint for a WordPress function" },
+    { "file": "hooks.webp", "caption": "The hooks of the folder" }
+  ],
   "version": "1.0.0",
   "apiVersion": 6,
   "assembly": "WordPressPlugin.dll",

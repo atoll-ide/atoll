@@ -44,6 +44,11 @@ public sealed record PluginsPageHost
     /// <summary>The palette commands of a plugin that is on, with their shortcuts.</summary>
     public required Func<PluginInfo, IReadOnlyList<(string Title, string? Shortcut)>> Commands { get; init; }
 
+    public required ScreenshotLoader Screenshots { get; init; }
+
+    /// <summary>Shows a plugin's screenshots large, starting with the given one.</summary>
+    public required Action<CatalogEntry, int> OpenScreenshots { get; init; }
+
     public required Action Restart { get; init; }
 
     public required IReadOnlyList<PluginsPageAction> Actions { get; init; }
@@ -330,6 +335,11 @@ public sealed class PluginsPage : UserControl
         if (entry is { Changes.Length: > 0 } && (item.HasUpdate || plugin?.WaitingVersion == entry.Version))
         {
             yield return Details.Section(L.T("pluginsPage.whatsNew", "New in {0}", entry.Version), Details.Text(entry.Changes));
+        }
+
+        if (entry is { Screenshots.Count: > 0 })
+        {
+            yield return new ScreenshotStrip(entry.Screenshots, _host.Screenshots, index => _host.OpenScreenshots(entry, index));
         }
 
         var readme = ReadmeOf(row);

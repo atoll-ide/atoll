@@ -50,7 +50,7 @@ First everything 1.0 needs, then the new features. The details of many items are
 - [ ] 1.0 after two weeks of beta without lost data or crashes.
 
 ### Block 2 — after 1.0: new features
-1. [ ] Plugins page. Done before 1.0, so that the new fields of plugin.json are there when the API is frozen: a list with icons and summaries, the details next to it, what is new in an update, a README of every plugin; the Tools page looks the same. Left: tags, pictures.
+1. [ ] Plugins page. Done before 1.0, so that the new fields of plugin.json are there when the API is frozen: a list with icons and summaries, the details next to it, what is new in an update, a README of every plugin; screenshots; the Tools page looks the same. Left: tags.
 2. [ ] The browser that opens links.
 3. [ ] Help with commands in the terminal.
 4. [ ] Full-stack Node.js (its own section below), with the plugin for testing HTTP requests.

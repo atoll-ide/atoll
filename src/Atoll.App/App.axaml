@@ -559,6 +559,16 @@
         <Style Selector="Button.pluginRow:pointerover /template/ ContentPresenter#PART_ContentPresenter, Button.pluginRow:pressed /template/ ContentPresenter#PART_ContentPresenter">
             <Setter Property="Background" Value="Transparent" />
         </Style>
+        <Style Selector="Button.screenshot">
+            <Setter Property="Background" Value="{DynamicResource Ide.Surface2}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource Ide.Border}" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="Padding" Value="0" />
+            <Setter Property="ClipToBounds" Value="True" />
+        </Style>
+        <Style Selector="Button.screenshot:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="BorderBrush" Value="{DynamicResource Ide.Accent}" />
+        </Style>
         <Style Selector="Border.pluginIcon">
             <Setter Property="Background" Value="{DynamicResource Ide.IslandBg}" />
             <Setter Property="BorderBrush" Value="{DynamicResource Ide.Border}" />

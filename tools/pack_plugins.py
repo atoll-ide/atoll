@@ -8,6 +8,8 @@ Data plugins (plugins/lang-*) are taken from the sources; plugins with code from
 
 Without --base-url the zips are named relative to index.json: the folder works as a catalog on disk
 («Адрес каталога…» on the plugins page). With it, the links point to where the zips will be uploaded.
+--screenshots <folder> adds the pictures of plugin.json's "screenshots": they are copied to <out>/screenshots/ and
+have to be published next to index.json, in the repository of the catalog.
 A catalog the IDE fetches over https must be signed (index.json.sig, docs/SECURITY.md S4): sign after packing,
 and do not change index.json afterwards. The example extension "todo" is left out unless named in --only.
 """
@@ -15,11 +17,13 @@ import argparse
 import hashlib
 import json
 import os
+import shutil
 import sys
 import zipfile
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SKIP_FILES = {'.pdb'}  # debugging symbols: not for users
+MAX_SCREENSHOT = 1 << 20  # Atoll.Core PluginScreenshots.MaxBytes
 NOT_IN_CATALOG = {'todo'}  # the example extension: for plugin authors, not for users
 
 
@@ -131,6 +135,24 @@ def readme(folder):
         return f.read()
 
 
+def screenshots(manifest, source, out):
+    """Copies the pictures of "screenshots" to out/screenshots/<id>/ and returns their entries for the index."""
+    result = []
+    for shot in manifest.get('screenshots') or []:
+        path = os.path.join(source, manifest['id'], shot['file'])
+        if not os.path.isfile(path):
+            sys.exit(f"{manifest['id']}: no screenshot {path}")
+        if os.path.getsize(path) > MAX_SCREENSHOT:
+            sys.exit(f'{path}: larger than {MAX_SCREENSHOT // 1024} KB, the IDE would not show it')
+        file = f"screenshots/{manifest['id']}/{shot['file']}"
+        target = os.path.join(out, file)
+        os.makedirs(os.path.dirname(target), exist_ok=True)
+        if os.path.abspath(path) != os.path.abspath(target):
+            shutil.copyfile(path, target)
+        result.append({'file': file, 'sha256': sha256(path), 'caption': shot.get('caption', '')})
+    return result
+
+
 def pack(folder, target):
     with zipfile.ZipFile(target, 'w', zipfile.ZIP_DEFLATED) as z:
         for root, dirs, files in os.walk(folder):
@@ -155,6 +177,7 @@ def main():
     parser.add_argument('--out', required=True, help='folder for the zips and index.json')
     parser.add_argument('--config', default='Release', help='build configuration of plugins with code (Release)')
     parser.add_argument('--base-url', default='', help='where the zips will be downloaded from (ends with /)')
+    parser.add_argument('--screenshots', help='folder with <plugin id>/<file> of the pictures; without it the catalog has none')
     parser.add_argument('--only', nargs='*', help='plugin ids to pack (default: all)')
     args = parser.parse_args()
 
@@ -196,6 +219,7 @@ def main():
             **({'readme': text} if (text := readme(folder)) else {}),
             'apiVersion': manifest.get('apiVersion', 1),
             'kind': 'language' if is_language else 'locale' if is_locale else 'feature',
+            **({'screenshots': shots} if args.screenshots and (shots := screenshots(manifest, args.screenshots, out)) else {}),
             'url': args.base_url + file_name,
             'sha256': sha256(target),
             'size': os.path.getsize(target),

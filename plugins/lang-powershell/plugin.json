@@ -4,6 +4,9 @@
   "summary": "Completion, script checks and debugging",
   "description": "Completion of commands, parameters and variables, hints from the help, go to definition and references, code checks by PSScriptAnalyzer, formatting, script outline — Microsoft's PowerShell Editor Services server (MIT; a PowerShell module, installed into the plugin folder on the first .ps1 file, with your consent). Debugging (F5) with the same PowerShell Editor Services: breakpoints, variables, stepping; nothing more is downloaded. Runs in PowerShell 7 if it is installed, otherwise in Windows PowerShell 5.1. Typing rules and snippets. Built-in basic highlighting.",
   "icon": ">_",
+  "screenshots": [
+    { "file": "hint.webp", "caption": "Help for a command, and an alias underlined" }
+  ],
   "version": "1.3.0",
   "contributes": {
     "runners": [

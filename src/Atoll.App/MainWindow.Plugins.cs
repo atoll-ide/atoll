@@ -77,6 +77,8 @@ public partial class MainWindow : IIdeHost
                 InstallButton = CatalogButton,
                 Details = LanguageServerDetails,
                 Commands = plugin => plugin.CommandIds.Where(_commandsById.ContainsKey).Select(id => (_commandsById[id].Title, ShortcutOf(id))).ToList(),
+                Screenshots = ScreenshotLoader,
+                OpenScreenshots = OpenScreenshots,
                 Restart = RestartIde,
                 Actions = PluginsPageActions(),
             });

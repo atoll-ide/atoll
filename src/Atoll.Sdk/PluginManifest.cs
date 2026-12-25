@@ -29,6 +29,12 @@ public sealed class PluginManifest
     /// <summary>What is new in <see cref="Version"/>: goes to the catalog, shown to those who are offered the update.</summary>
     public string Changes { get; set; } = "";
 
+    /// <summary>
+    /// Pictures of the plugin at work, up to <see cref="Atoll.Core.Plugins.PluginScreenshots.MaxCount"/>. Only the catalog uses them: the files are
+    /// published next to it (tools/pack_plugins.py --screenshots), a package has none.
+    /// </summary>
+    public List<ManifestScreenshot> Screenshots { get; set; } = new();
+
     public string Version { get; set; } = "";
 
     /// <summary>
@@ -80,6 +86,16 @@ public sealed class PluginManifest
 
     /// <summary>Adds a UI language (a translation of the IDE), not a programming language.</summary>
     public bool IsUiLanguagePack => Contributes is { Localizations.Count: > 0, Languages.Count: 0 } && !HasCode;
+}
+
+/// <summary>A picture in <see cref="PluginManifest.Screenshots"/>.</summary>
+public sealed class ManifestScreenshot
+{
+    /// <summary>A .webp or .png file in the plugin's folder of screenshots: "changes.webp".</summary>
+    public string File { get; set; } = "";
+
+    /// <summary>What it shows, in a few words; screen readers read it.</summary>
+    public string Caption { get; set; } = "";
 }
 
 /// <summary>The version of the plugin API (Atoll.Sdk, plugin.json) this IDE speaks.</summary>

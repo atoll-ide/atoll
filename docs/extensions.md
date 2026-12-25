@@ -35,6 +35,8 @@ A folder (or a `.zip` of it) with `plugin.json` at the root and the program next
 
 Put a `README.md` next to `plugin.json`: the Plugins page shows it when the plugin is chosen, and the catalog carries it, so it is read before an install too. Headings, lists, **bold**, *italic*, `code`, code blocks and `https` links work; pictures, tables and HTML do not, and only the first 32 KB are read. What to write: what it does, how to start, what is downloaded, limits. The files, servers, debuggers, programs and commands of the plugin are listed below it by themselves. A language pack translates it with `readme/<plugin id>.md`.
 
+`screenshots` (up to 6) are shown above it: `[ { "file": "panel.webp", "caption": "What it shows" } ]`. They are for the catalog only and are not put into the package: `python -I tools/pack_plugins.py --out <folder> --screenshots <pictures>` takes them from `<pictures>/<plugin id>/`, writes their SHA-256 into `index.json` and copies them to `<folder>/screenshots/`, to be published next to it. PNG or WebP, at most 1 MB and 4096 pixels a side; lossless WebP of a window of about 1240×760 takes 25–55 KB. The IDE fetches a picture when the plugin's page is opened.
+
 - `id` — lowercase Latin letters, digits, dot, hyphen.
 - `apiVersion` — 2 (with it an older IDE says "needs a newer IDE" instead of ignoring the extension).
 - `process.command` — a file in the plugin folder (`bin/tool.exe`), or, if there is no such file, a command from PATH (`node`, `python`). `args` — arguments; the working folder is the plugin folder, so `"command": "node", "args": ["main.js"]` works.

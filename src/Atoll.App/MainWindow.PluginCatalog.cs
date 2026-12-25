@@ -35,6 +35,19 @@ public partial class MainWindow
 
     private PluginCatalog Catalog => _catalog ??= new PluginCatalog(Path.Combine(SettingsStore.Folder, "catalog"));
 
+    private ScreenshotLoader? _screenshotLoader;
+
+    private ScreenshotLoader ScreenshotLoader => _screenshotLoader ??= new ScreenshotLoader(Catalog.Screenshots);
+
+    private const string ScreenshotsTab = "plugin-screenshots";
+
+    /// <summary>One tab for all plugins: the next plugin's screenshots take the place of the last one's.</summary>
+    private void OpenScreenshots(CatalogEntry entry, int index)
+    {
+        ((IIdeHost)this).CloseView(ScreenshotsTab);
+        ((IIdeHost)this).OpenView(ScreenshotsTab, entry.Name, new ScreenshotsView(entry.Screenshots, index, ScreenshotLoader));
+    }
+
     /// <summary>The address of index.json: the settings, else the official catalog.</summary>
     private string? CatalogUrl => string.IsNullOrWhiteSpace(_settings.PluginCatalogUrl) ? DefaultCatalogUrl : _settings.PluginCatalogUrl.Trim();
 

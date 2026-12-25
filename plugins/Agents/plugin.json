@@ -5,6 +5,10 @@
   "description": "The Agents panel on the right: Codex with your ChatGPT subscription through the Agent Client Protocol. Answers as they are generated, the agent's commands with their output, the agent's questions as buttons. The adapter and Node.js are installed only with your consent; your Codex from VS Code is picked up by itself. Claude Code with your Claude subscription — the official program in a terminal tab (it signs in by itself).",
   "icon": "M 5 4.5 L 19 4.5 A 2 2 0 0 1 21 6.5 L 21 15 A 2 2 0 0 1 19 17 L 11 17 L 6.5 20.5 L 6.5 17 L 5 17 A 2 2 0 0 1 3 15 L 3 6.5 A 2 2 0 0 1 5 4.5 Z M 12 7.5 Q 12.5 10.25 15 10.75 Q 12.5 11.25 12 14 Q 11.5 11.25 9 10.75 Q 11.5 10.25 12 7.5 Z",
   "changes": "Claude Code opens again after its terminal tab is closed. The temporary file with your MCP servers is removed when the tab is closed.",
+  "screenshots": [
+    { "file": "menu.webp", "caption": "Codex, Claude Code in a terminal and other agents" },
+    { "file": "registry.webp", "caption": "Agents of the ACP registry" }
+  ],
   "version": "0.6.1",
   "apiVersion": 7,
   "assembly": "AgentsPlugin.dll",

@@ -45,6 +45,9 @@ public sealed record CatalogEntry(
     /// <summary>README.md in English, ready to show (<see cref="PluginReadme"/>); null for older catalogs.</summary>
     public string? Readme { get; init; }
 
+    /// <summary>Pictures of the plugin at work, fetched only when its page is open; empty for older catalogs.</summary>
+    public IReadOnlyList<CatalogScreenshot> Screenshots { get; init; } = Array.Empty<CatalogScreenshot>();
+
     /// <summary>A translation of the IDE, not a programming language.</summary>
     public bool IsUiLanguage { get; init; }
 
@@ -103,6 +106,7 @@ public sealed class PluginCatalog
         _cacheFolder = cacheFolder;
         _open = open ?? OpenDefault;
         _trustedKeys = trustedKeys ?? CatalogSignature.TrustedKeys;
+        Screenshots = new PluginScreenshots(Path.Combine(cacheFolder, "screenshots"), _open);
     }
 
     private static readonly Lazy<HttpClient> Http = new(() =>
@@ -131,6 +135,9 @@ public sealed class PluginCatalog
         var path = uri is { IsFile: true } ? uri.LocalPath : location;
         return File.OpenRead(path);
     }
+
+    /// <summary>The pictures of the catalog's plugins.</summary>
+    public PluginScreenshots Screenshots { get; }
 
     private string CachePath => Path.Combine(_cacheFolder, "index.json");
 
@@ -199,6 +206,7 @@ public sealed class PluginCatalog
 
         var text = System.Text.Encoding.UTF8.GetString(bytes);
         var plugins = Parse(text, indexUrl);
+        Screenshots.Forget(plugins);
         try
         {
             Directory.CreateDirectory(_cacheFolder);
@@ -388,6 +396,36 @@ public sealed class PluginCatalog
         return tools;
     }
 
+    /// <summary>"screenshots" of an entry. Their files are relative to the index: a picture is never fetched from another server.</summary>
+    private static List<CatalogScreenshot> ReadScreenshots(JsonElement item, string pluginId, string indexUrl)
+    {
+        var result = new List<CatalogScreenshot>();
+        if (!item.TryGetProperty("screenshots", out var array) || array.ValueKind != JsonValueKind.Array)
+        {
+            return result;
+        }
+
+        foreach (var shot in array.EnumerateArray())
+        {
+            if (result.Count == PluginScreenshots.MaxCount)
+            {
+                break;
+            }
+
+            if (shot.ValueKind != JsonValueKind.Object || Str(shot, "file") is not { Length: > 0 and < 200 } file || file.Contains(':') || file.Contains("..")
+                || Str(shot, "sha256") is not { Length: 64 } sha || !sha.All(Uri.IsHexDigit) || Resolve(indexUrl, file) is not { } url)
+            {
+                continue;
+            }
+
+            var name = Path.GetFileNameWithoutExtension(file);
+            result.Add(new CatalogScreenshot(url, sha.ToLowerInvariant(),
+                ManifestTexts.Text(L.Current, ManifestTexts.Screenshot(pluginId, name), Str(shot, "caption") ?? "")));
+        }
+
+        return result;
+    }
+
     private static CatalogEntry? ReadEntry(JsonElement item, string indexUrl)
     {
         if (item.ValueKind != JsonValueKind.Object)
@@ -436,6 +474,7 @@ public sealed class PluginCatalog
             Icon = Str(item, "icon") ?? "",
             Changes = ManifestTexts.Text(L.Current, ManifestTexts.PluginChanges(id, Str(item, "version") ?? ""), Str(item, "changes") ?? ""),
             Readme = PluginReadme.Prepare(Str(item, "readme")),
+            Screenshots = ReadScreenshots(item, id, indexUrl),
             IsUiLanguage = Str(item, "kind") == "locale" || id.StartsWith("locale-", StringComparison.Ordinal),
         };
     }
