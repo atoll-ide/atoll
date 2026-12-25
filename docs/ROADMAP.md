@@ -43,7 +43,9 @@ First everything 1.0 needs, then the new features. The details of many items are
 
 **1.4 Release**
 - [ ] Updating from the IDE: download, check, restart (today the banner opens the release page).
-- [ ] Signed builds (Authenticode). Needs a certificate, which only the owner can order: start early.
+- [ ] Releases built on GitHub (`.github/workflows/release.yml`): written, to be tried there; then `release.ps1 -Publish` from a computer is no longer used.
+- [x] Privacy page and code signing policy (`docs/PRIVACY.md`, `docs/CODE-SIGNING.md`).
+- [ ] Signed builds (Authenticode): good to have, 1.0 does not wait for them. Apply to SignPath Foundation during the beta (free for open source; it wants a project people already know); otherwise a Certum open source certificate.
 - [ ] Beta: no new features; clean Windows 10 and 11, ARM64, a slow laptop, large projects, 10–20 testers.
 - [ ] 1.0 after two weeks of beta without lost data or crashes.
 
