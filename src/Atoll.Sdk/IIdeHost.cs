@@ -213,6 +213,7 @@ public sealed class TerminalRequest
 /// <summary>A terminal tab a plugin opened.</summary>
 public interface ITerminalTab
 {
+    /// <summary>The program ended, or the tab was closed.</summary>
     bool HasExited { get; }
 
     /// <summary>Shows the terminal panel with this tab in front.</summary>
@@ -221,7 +222,7 @@ public interface ITerminalTab
     /// <summary>Closes the tab (stops the program if it still runs).</summary>
     void Close();
 
-    /// <summary>The program ended, with its exit code (on the UI thread).</summary>
+    /// <summary>The program ended, with its exit code; a tab closed before that gives a negative one (once, on the UI thread).</summary>
     event Action<int>? Exited;
 }
 
