@@ -15,6 +15,18 @@ public partial class MainWindow
 {
     private WindowPlacement? _normalPlace;
 
+    /// <summary>
+    /// The hint of the "Minimize" button comes with a delay, when the window is already gone from the screen: it
+    /// would stay behind as a visible window of a minimized IDE.
+    /// </summary>
+    static MainWindow() => ToolTip.ToolTipOpeningEvent.AddClassHandler<Control>((control, e) =>
+    {
+        if (GetTopLevel(control) is Window { WindowState: WindowState.Minimized })
+        {
+            e.Cancel = true;
+        }
+    });
+
     /// <summary>Before the window is shown, so it does not jump.</summary>
     private void InitPlacement()
     {
