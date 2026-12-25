@@ -4,14 +4,26 @@ A preview of Atoll IDE: a fast, light IDE for Windows in the "islands" style. A 
 
 ## Install
 
-- **Installer (recommended):** `Atoll-0.7.0-Setup-x64.exe` (`-arm64` for ARM laptops). For you only — no administrator rights — or for all users. Options: a desktop shortcut, "Open in Atoll" in the Explorer context menu for files and folders, Atoll in "Open with" for code files, and the `atoll` command in terminals (`atoll .` opens the current folder).
-- **Portable:** `Atoll-0.7.0-win-x64.zip` — unpack anywhere and run `Atoll.exe`.
+- **Installer (recommended):** `Atoll-0.8.0-Setup-x64.exe` (`-arm64` for ARM laptops). For you only — no administrator rights — or for all users. Options: a desktop shortcut, "Open in Atoll" in the Explorer context menu for files and folders, Atoll in "Open with" for code files, and the `atoll` command in terminals (`atoll .` opens the current folder).
+- **Portable:** `Atoll-0.8.0-win-x64.zip` — unpack anywhere and run `Atoll.exe`.
 
 .NET is inside; nothing else is needed. Windows SmartScreen may warn about an unrecognized app (the build is not signed yet): "More info" → "Run anyway". Check downloads against `SHA256SUMS.txt` if you like. On Windows 11 the Explorer items are under "Show more options" (Shift+right click).
 
 On the first start, "What do you work on?" offers plugin bundles (web, PHP/WordPress, C#, C/C++, Python, Unity, Unreal) — pick yours, or skip and enable plugins later in Settings → Plugins.
 
 **Language:** English by default. Russian: Settings → Plugins → install "Russian Language Pack", then Settings → Appearance → Language → Русский, restart. On a Russian Windows the IDE offers the pack by itself.
+
+## New in 0.8.0
+
+- **Server sync no longer loses files (update the Server Sync plugin to 1.3.0).** A file somebody changed on the server while your preview was open was overwritten or deleted by "Run"; now it becomes a conflict, and you choose. Also: when a server refuses to replace a file, the old one stays; a server profile pointed at another folder no longer offers to delete the files that are not there; a local folder that became a link or cannot be read is left alone on the server; server names that differ only in case are skipped with a note.
+- Server sync: a wrong FTPS password is reported at once, not after a minute.
+- Claude Code opens again after its terminal tab is closed; before, only after restarting the IDE. The temporary file with your MCP servers, which can hold keys, is removed when the tab is closed or the IDE exits.
+- The window adapts to its size: the side islands get narrower, then fold, and come back when there is room; it works from 720×480. The size and place of the window are remembered. The whole gap between islands can be dragged.
+- Settings → Plugins: a search field, "Installed" and "Catalog" tabs, updates on top, switches to turn plugins on and off. A plugin update that waits for a restart says so and has a "Restart Atoll" button.
+- The icon of a closed side panel is no longer lit.
+- No telemetry, now in writing: [what goes over the network, and when](https://github.com/atoll-ide/atoll/blob/main/docs/PRIVACY.md).
+- This release is built on GitHub from the public source ([how](https://github.com/atoll-ide/atoll/blob/main/.github/workflows/release.yml)).
+- Plugins for this version: Server Sync 1.3.0, AI Agents 0.6.1, Russian Language Pack 1.8.0. They work in 0.7.0 too.
 
 ## New in 0.7.0
 
