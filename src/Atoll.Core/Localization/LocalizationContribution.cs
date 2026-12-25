@@ -84,6 +84,7 @@ public static class LanguagePacks
             }
 
             var root = System.IO.Path.GetFullPath(folder);
+            catalog.AddReadmeFolder(System.IO.Path.Combine(root, "readme"));
             foreach (var file in pack.Translations)
             {
                 var path = System.IO.Path.GetFullPath(System.IO.Path.Combine(root, file.Path));

@@ -107,7 +107,13 @@ public partial class MainWindow
 
     private void OpenPluginsPage() => OpenSettings(PluginsSection);
 
-    private bool IsPluginsPageOpen => _active is { Kind: TabKind.Settings } && _settingsView?.Current == PluginsSection && _pluginsPage is not null;
+    /// <summary>Puts the cursor into the search field of the open settings page; null when it has none.</summary>
+    private Action? SettingsSearch => _active is not { Kind: TabKind.Settings } ? null : _settingsView?.Current switch
+    {
+        PluginsSection when _pluginsPage is { } plugins => plugins.FocusSearch,
+        ToolsSection when _toolsPage is { } tools => tools.FocusSearch,
+        _ => null,
+    };
 
     private void OpenToolsPage() => OpenSettings(ToolsSection);
 

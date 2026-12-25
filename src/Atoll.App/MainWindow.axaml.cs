@@ -173,7 +173,7 @@ public partial class MainWindow : Window
         Command("palette.files", L.T("command.palette.files", "Go to File"), "Ctrl+P", () => OpenPalette(""));
         Command("palette.commands", L.T("command.palette.commands", "Command Palette"), "Ctrl+Shift+P", () => OpenPalette(CommandPrefix), palette: false);
         Command("search.inFiles", L.T("command.search.inFiles", "Find in Files"), "Ctrl+Shift+F", OpenProjectSearch);
-        Command("find.inFile", L.T("command.find.inFile", "Find in File"), "Ctrl+F", () => OpenFileSearch(replace: false), () => editorOpen() || (IsPluginsPageOpen && !PaletteLayer.IsVisible));
+        Command("find.inFile", L.T("command.find.inFile", "Find in File"), "Ctrl+F", () => OpenFileSearch(replace: false), () => editorOpen() || (SettingsSearch is not null && !PaletteLayer.IsVisible));
         Command("find.replace", L.T("command.find.replace", "Replace in File"), "Ctrl+H", () => OpenFileSearch(replace: true), editorOpen);
         Command("tabs.close", L.T("command.tabs.close", "Close Tab"), "Ctrl+W", () =>
         {

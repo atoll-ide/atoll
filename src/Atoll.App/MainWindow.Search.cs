@@ -73,9 +73,9 @@ public partial class MainWindow
 
     private void OpenFileSearch(bool replace)
     {
-        if (IsPluginsPageOpen)
+        if (SettingsSearch is { } focusSearch)
         {
-            _pluginsPage!.FocusSearch();
+            focusSearch();
             return;
         }
 

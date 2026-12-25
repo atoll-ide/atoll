@@ -25,7 +25,7 @@ namespace Atoll.App;
 public partial class MainWindow
 {
     /// <summary>Re-read the list when the page opens if the copy is older than this.</summary>
-    private static readonly TimeSpan CatalogMaxAge = TimeSpan.FromHours(6);
+    private static readonly TimeSpan CatalogMaxAge = TimeSpan.FromHours(1);
 
     private PluginCatalog? _catalog;
     private CatalogIndex? _catalogIndex;

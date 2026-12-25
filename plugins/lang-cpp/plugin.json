@@ -138,6 +138,7 @@
       {
         "id": "cmake",
         "name": "CMake",
+        "description": "Describes how a C or C++ project is built and prepares the build. Most libraries come with a CMakeLists.txt.",
         "version": "4.5.1",
         "executable": "bin/cmake.exe",
         "minVersion": "3.21",
@@ -161,6 +162,7 @@
       {
         "id": "ninja",
         "name": "Ninja",
+        "description": "Runs the build that CMake prepared, on all processor cores and only what changed.",
         "version": "1.13.2",
         "executable": "ninja.exe",
         "systemNames": [ "ninja.exe" ],
@@ -183,6 +185,7 @@
       {
         "id": "llvm-mingw",
         "name": "Free C/C++ Compiler (LLVM/Clang + MinGW)",
+        "description": "A free C and C++ compiler for Windows with its libraries and a debugger. Enough to build and run your own programs.",
         "version": "20261117",
         "executable": "bin/clang++.exe",
         "systemNames": [ "x86_64-w64-mingw32-clang++.exe", "aarch64-w64-mingw32-clang++.exe" ],

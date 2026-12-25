@@ -12,7 +12,7 @@ namespace Atoll.App.UI;
 public static class PluginIconView
 {
     /// <param name="icon">The "icon" of plugin.json (see <see cref="PluginIcon"/>); anything else gives the common plugin icon.</param>
-    public static Border Create(string icon, string name, double size)
+    public static Border Create(string icon, double size)
     {
         var box = new Border { Classes = { "pluginIcon" }, Width = size, Height = size, VerticalAlignment = VerticalAlignment.Center };
         if (PluginIcon.IsLetters(icon))

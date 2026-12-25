@@ -112,6 +112,7 @@
       {
         "id": "php-debug",
         "name": "php-debug",
+        "description": "Connects the IDE with Xdebug, the debugger inside PHP. Used when you press F5.",
         "version": "1.40.2",
         "executable": "extension/out/phpDebug.js",
         "license": "MIT (github.com/xdebug/vscode-php-debug)",
@@ -132,6 +133,7 @@
       {
         "id": "php",
         "name": "PHP",
+        "description": "Runs PHP files. Checks of the code and tools like Composer work through it.",
         "version": "8.6.0",
         "executable": "php.exe",
         "minVersion": "8.1",
@@ -168,6 +170,7 @@
       {
         "id": "composer",
         "name": "Composer",
+        "description": "Installs the libraries of a PHP project by its composer.json.",
         "version": "2.11.2",
         "executable": "composer.phar",
         "systemNames": [ "composer" ],

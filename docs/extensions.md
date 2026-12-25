@@ -33,6 +33,8 @@ A folder (or a `.zip` of it) with `plugin.json` at the root and the program next
 
 `summary` (up to about 60 characters), `icon` and `changes` are optional. The `icon` is a line drawing — SVG path data in a 24×24 box, in the theme's color, like the icon of a tab — or up to three characters (`"C#"`). An older IDE ignores them.
 
+Put a `README.md` next to `plugin.json`: the Plugins page shows it when the plugin is chosen, and the catalog carries it, so it is read before an install too. Headings, lists, **bold**, *italic*, `code`, code blocks and `https` links work; pictures, tables and HTML do not, and only the first 32 KB are read. What to write: what it does, how to start, what is downloaded, limits. The files, servers, debuggers, programs and commands of the plugin are listed below it by themselves. A language pack translates it with `readme/<plugin id>.md`.
+
 - `id` — lowercase Latin letters, digits, dot, hyphen.
 - `apiVersion` — 2 (with it an older IDE says "needs a newer IDE" instead of ignoring the extension).
 - `process.command` — a file in the plugin folder (`bin/tool.exe`), or, if there is no such file, a command from PATH (`node`, `python`). `args` — arguments; the working folder is the plugin folder, so `"command": "node", "args": ["main.js"]` works.
@@ -79,6 +81,7 @@ Any plugin (usually a language plugin) can declare programs without which the la
       "executable": "php.exe",
       "minVersion": "8.1",
       "path": [ "." ],
+      "description": "Runs PHP files. Shown on the Tools page.",
       "license": "https://www.php.net/license/",
       "notice": "Needs the Visual C++ Redistributable.",
       "downloads": { "win-x64": { "url": "https://…/php-8.4.14-Win32-vs17-x64.zip", "sha256": "…", "size": 32000000 } }

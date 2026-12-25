@@ -109,7 +109,7 @@ public sealed class UiLanguagePackTests
             }
 
             var manifestKeys = UiTexts.ManifestKeys();
-            foreach (var missing in manifestKeys.Keys.Where(k => (k.EndsWith(".summary") || k.Contains(".changes.")) && catalog.Text(k) is null))
+            foreach (var missing in manifestKeys.Keys.Where(k => (k.EndsWith(".summary") || (k.Contains(".tool.") && k.EndsWith(".description")) || k.Contains(".changes.")) && catalog.Text(k) is null))
             {
                 problems.Add($"not translated: \"{missing}\": \"{manifestKeys[missing]}\"");
             }
@@ -192,6 +192,7 @@ internal static class UiTexts
             foreach (var t in c.Tools)
             {
                 keys[ManifestTexts.ToolName(m.Id, t.Id)] = t.Name;
+                keys[$"plugin.{m.Id}.tool.{t.Id}.description"] = t.Description ?? "";
                 keys[$"plugin.{m.Id}.tool.{t.Id}.notice"] = t.Notice ?? "";
             }
 

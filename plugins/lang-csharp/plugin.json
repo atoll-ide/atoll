@@ -88,6 +88,7 @@
       {
         "id": "netcoredbg",
         "name": "netcoredbg",
+        "description": "The debugger for C#: breakpoints, stepping, variables. Used when you press F5.",
         "version": "3.2.0-1092",
         "executable": "netcoredbg.exe",
         "license": "MIT (github.com/Samsung/netcoredbg)",
@@ -103,6 +104,7 @@
       {
         "id": "dotnet",
         "name": ".NET SDK",
+        "description": "Builds and runs C# projects and brings the dotnet command. The C# language server needs it too.",
         "version": "10.0",
         "executable": "dotnet.exe",
         "minVersion": "10.0",

@@ -9,7 +9,7 @@ As on any connection, a service the IDE contacts sees your IP address. This page
 | When | Where | What is sent |
 |---|---|---|
 | Once a day, a few seconds after the start | `api.github.com` | A request for the list of Atoll releases, with the program name `Atoll-IDE`. **Turn it off in Settings → About.** |
-| When you open Settings → Plugins (if the list is older than six hours), and on the first-run screen | `raw.githubusercontent.com` | A request for the plugin catalog |
+| When you open Settings → Plugins (if the list is older than an hour), and on the first-run screen | `raw.githubusercontent.com` | A request for the plugin catalog |
 
 ## What happens after you ask for it
 

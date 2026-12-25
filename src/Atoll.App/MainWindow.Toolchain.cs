@@ -25,6 +25,16 @@ public partial class MainWindow
         return _toolchain;
     }
 
+    /// <summary>A plugin's icon: its own, or the catalog's for a version installed before icons.</summary>
+    private string PluginIconOf(string id) =>
+        _plugins.Plugins.FirstOrDefault(p => p.Manifest.Id == id)?.Manifest.Icon is { Length: > 0 } own ? own
+        : (_catalogIndex ??= Catalog.Cached())?.Plugins.FirstOrDefault(e => e.Id == id)?.Icon ?? "";
+
+    /// <summary>The name of a plugin that can install the program, but is off or not installed; null without one.</summary>
+    private string? PluginOffering(string toolId) =>
+        _plugins.Plugins.FirstOrDefault(p => p.Manifest.Contributes?.Tools.Any(t => t.Id == toolId) == true)?.Manifest.Name
+        ?? (_catalogIndex ??= Catalog.Cached())?.Plugins.FirstOrDefault(e => e.Tools.Any(t => t.Id == toolId))?.Name;
+
     /// <summary>The tools page (a section of "Настройки"); the search starts when it is first built.</summary>
     private ToolsPage EnsureToolsPage()
     {
@@ -37,6 +47,8 @@ public partial class MainWindow
                 IsInstalling: IsToolInstalling,
                 InstalledCopy: _toolStore.FindAny,
                 PluginName: id => _plugins.Plugins.FirstOrDefault(p => p.Manifest.Id == id)?.Manifest.Name ?? id,
+                PluginIcon: PluginIconOf,
+                OfferedBy: PluginOffering,
                 Size: Megabytes),
                 new CppActions(CppCompilerChoice, SetCppCompilerChoice, InstallMsvcAsync, IsMsvcInstalling),
                 new ProxyActions(() => _settings.Proxy, value =>

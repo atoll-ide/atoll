@@ -16,6 +16,7 @@
       {
         "id": "phpcs-wordpress",
         "name": "PHP_CodeSniffer + WordPress Coding Standards",
+        "description": "Checks PHP files against the WordPress Coding Standards and fixes many problems by itself (phpcs and phpcbf).",
         "version": "3.13.6-wpcs3.4.1",
         "executable": "bin/phpcs",
         "systemNames": [ "atoll-phpcs-wordpress" ],
@@ -75,6 +76,7 @@
       {
         "id": "wp-cli",
         "name": "WP-CLI",
+        "description": "The command line of WordPress: updates, plugins, users, caches without opening the admin pages.",
         "version": "3.0.1",
         "executable": "wp-cli.phar",
         "systemNames": [ "wp" ],

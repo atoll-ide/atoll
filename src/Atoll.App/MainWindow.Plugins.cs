@@ -76,6 +76,7 @@ public partial class MainWindow : IIdeHost
                 Uninstall = plugin => _ = UninstallPluginAsync(plugin),
                 InstallButton = CatalogButton,
                 Details = LanguageServerDetails,
+                Commands = plugin => plugin.CommandIds.Where(_commandsById.ContainsKey).Select(id => (_commandsById[id].Title, ShortcutOf(id))).ToList(),
                 Restart = RestartIde,
                 Actions = PluginsPageActions(),
             });
@@ -271,6 +272,7 @@ public partial class MainWindow : IIdeHost
     IDisposable IIdeHost.AddCommand(string id, string title, KeyGesture? gesture, Action execute)
     {
         var commandId = "plugin:" + id;
+        _plugins.Activating?.CommandIds.Add(commandId);
         Command(commandId, title, gesture is null ? null : GestureText(gesture.Key, gesture.KeyModifiers), execute);
         return new ActionDisposable(() => RemoveCommand(commandId));
     }

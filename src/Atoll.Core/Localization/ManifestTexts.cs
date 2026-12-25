@@ -6,7 +6,7 @@ namespace Atoll.Core.Localization;
 /// <summary>
 /// Texts of plugin.json (written in English) in the UI language. A language pack translates them by keys built
 /// from the manifest, so a plugin does not need keys of its own:
-/// <c>plugin.&lt;id&gt;.name</c>, <c>plugin.&lt;id&gt;.summary</c>, <c>plugin.&lt;id&gt;.description</c>, <c>plugin.&lt;id&gt;.changes.&lt;version&gt;</c>, <c>plugin.&lt;id&gt;.tool.&lt;tool&gt;.name|notice</c>,
+/// <c>plugin.&lt;id&gt;.name</c>, <c>plugin.&lt;id&gt;.summary</c>, <c>plugin.&lt;id&gt;.description</c>, <c>plugin.&lt;id&gt;.changes.&lt;version&gt;</c>, <c>plugin.&lt;id&gt;.tool.&lt;tool&gt;.name|description|notice</c>,
 /// <c>plugin.&lt;id&gt;.server.&lt;server&gt;.name|notice</c>, <c>plugin.&lt;id&gt;.runner.&lt;language&gt;.name</c>,
 /// <c>plugin.&lt;id&gt;.debugger.&lt;type&gt;.check.&lt;check&gt;.message</c>,
 /// <c>plugin.&lt;id&gt;.command.&lt;command&gt;</c>, <c>plugin.&lt;id&gt;.view.&lt;view&gt;</c> and <c>….toolTip</c>;
@@ -47,6 +47,11 @@ public static class ManifestTexts
         foreach (var tool in contributes.Tools)
         {
             tool.Name = Text(catalog, ToolName(pluginId, tool.Id), tool.Name);
+            if (tool.Description is { } description)
+            {
+                tool.Description = Text(catalog, $"plugin.{pluginId}.tool.{tool.Id}.description", description);
+            }
+
             if (tool.Notice is { } notice)
             {
                 tool.Notice = Text(catalog, $"plugin.{pluginId}.tool.{tool.Id}.notice", notice);

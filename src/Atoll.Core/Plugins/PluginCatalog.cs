@@ -42,6 +42,9 @@ public sealed record CatalogEntry(
     /// <summary>What is new in this version; empty if the plugin does not say.</summary>
     public string Changes { get; init; } = "";
 
+    /// <summary>README.md in English, ready to show (<see cref="PluginReadme"/>); null for older catalogs.</summary>
+    public string? Readme { get; init; }
+
     /// <summary>A translation of the IDE, not a programming language.</summary>
     public bool IsUiLanguage { get; init; }
 
@@ -432,6 +435,7 @@ public sealed class PluginCatalog
             Summary = ManifestTexts.Text(L.Current, ManifestTexts.PluginSummary(id), Str(item, "summary") ?? ""),
             Icon = Str(item, "icon") ?? "",
             Changes = ManifestTexts.Text(L.Current, ManifestTexts.PluginChanges(id, Str(item, "version") ?? ""), Str(item, "changes") ?? ""),
+            Readme = PluginReadme.Prepare(Str(item, "readme")),
             IsUiLanguage = Str(item, "kind") == "locale" || id.StartsWith("locale-", StringComparison.Ordinal),
         };
     }

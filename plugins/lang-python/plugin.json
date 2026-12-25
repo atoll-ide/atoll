@@ -108,6 +108,7 @@
       {
         "id": "debugpy",
         "name": "debugpy",
+        "description": "The debugger for Python: breakpoints, stepping, variables. Used when you press F5.",
         "version": "1.8.22",
         "executable": "debugpy/__init__.py",
         "license": "MIT (github.com/microsoft/debugpy)",
@@ -128,6 +129,7 @@
       {
         "id": "python",
         "name": "Python",
+        "description": "Runs Python files and installs packages with pip.",
         "version": "3.15",
         "executable": "python.exe",
         "minVersion": "3.10",

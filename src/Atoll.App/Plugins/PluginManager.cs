@@ -47,6 +47,9 @@ public sealed class PluginInfo
     /// </summary>
     public string? WaitingVersion { get; internal set; }
 
+    /// <summary>Ids of the palette commands it added when it was turned on, in that order.</summary>
+    public List<string> CommandIds { get; } = new();
+
     /// <summary>Can be replaced or removed without a restart: only data, or a separate process.</summary>
     public bool CanUnload => Instance is null or ProcessPlugin;
 }
@@ -88,6 +91,9 @@ public sealed class PluginManager
     public string? UserFolder => _userFolder;
 
     public IReadOnlyList<PluginInfo> Plugins => _plugins;
+
+    /// <summary>The plugin that is being turned on right now: what the host gets, it gets from this one.</summary>
+    public PluginInfo? Activating { get; private set; }
 
     /// <summary>An extension process started, stopped or crashed (UI thread): the plugins page shows it.</summary>
     public Action? ExtensionStateChanged { get; set; }
@@ -284,6 +290,8 @@ public sealed class PluginManager
                                                ?? throw new InvalidOperationException(L.T("plugin.createFailed", "could not create {0}", type.FullName)));
             }
 
+            plugin.CommandIds.Clear();
+            Activating = plugin;
             plugin.Instance.Activate(host);
             plugin.IsActive = true;
             plugin.Error = null;
@@ -299,6 +307,10 @@ public sealed class PluginManager
             }
 
             return false;
+        }
+        finally
+        {
+            Activating = null;
         }
     }
 

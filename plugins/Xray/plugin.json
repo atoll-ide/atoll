@@ -13,6 +13,7 @@
       {
         "id": "xray-core",
         "name": "Xray-core",
+        "description": "The program that connects to your proxy server and passes the traffic of the IDE through it.",
         "version": "26.11.9",
         "executable": "xray.exe",
         "systemNames": [ "xray" ],

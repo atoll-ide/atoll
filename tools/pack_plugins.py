@@ -122,6 +122,15 @@ def read_bundles():
         return json.loads(strip_jsonc(f.read()))
 
 
+def readme(folder):
+    """README.md for the plugins page: in the index it can be read before the plugin is installed."""
+    path = os.path.join(folder, 'README.md')
+    if not os.path.isfile(path):
+        return ''
+    with open(path, encoding='utf-8-sig') as f:
+        return f.read()
+
+
 def pack(folder, target):
     with zipfile.ZipFile(target, 'w', zipfile.ZIP_DEFLATED) as z:
         for root, dirs, files in os.walk(folder):
@@ -184,6 +193,7 @@ def main():
             **({'icon': manifest['icon']} if manifest.get('icon') else {}),
             **({'changes': manifest['changes']} if manifest.get('changes') else {}),
             'version': version,
+            **({'readme': text} if (text := readme(folder)) else {}),
             'apiVersion': manifest.get('apiVersion', 1),
             'kind': 'language' if is_language else 'locale' if is_locale else 'feature',
             'url': args.base_url + file_name,
