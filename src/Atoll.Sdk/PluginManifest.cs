@@ -15,7 +15,19 @@ public sealed class PluginManifest
 
     public string Name { get; set; } = "";
 
+    /// <summary>One line for the list of plugins, up to about 60 characters; without it, the first sentence of <see cref="Description"/>.</summary>
+    public string Summary { get; set; } = "";
+
     public string Description { get; set; } = "";
+
+    /// <summary>
+    /// The picture in the list of plugins: SVG path data in a 24×24 box, drawn as a line in the theme's color, or up to
+    /// three characters ("C#"). See <see cref="Atoll.Core.Plugins.PluginIcon"/>.
+    /// </summary>
+    public string Icon { get; set; } = "";
+
+    /// <summary>What is new in <see cref="Version"/>: goes to the catalog, shown to those who are offered the update.</summary>
+    public string Changes { get; set; } = "";
 
     public string Version { get; set; } = "";
 
@@ -61,6 +73,7 @@ public sealed class PluginManifest
     public void Localize(Atoll.Core.Localization.Catalog catalog)
     {
         Name = Atoll.Core.Localization.ManifestTexts.Text(catalog, Atoll.Core.Localization.ManifestTexts.PluginName(Id), Name);
+        Summary = Atoll.Core.Localization.ManifestTexts.Text(catalog, Atoll.Core.Localization.ManifestTexts.PluginSummary(Id), Summary);
         Description = Atoll.Core.Localization.ManifestTexts.Text(catalog, Atoll.Core.Localization.ManifestTexts.PluginDescription(Id), Description);
         Atoll.Core.Localization.ManifestTexts.Localize(Id, Contributes, catalog);
     }

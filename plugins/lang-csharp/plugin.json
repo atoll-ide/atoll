@@ -1,7 +1,9 @@
 {
   "id": "lang-csharp",
   "name": "C#",
+  "summary": "Roslyn: hints, completion, errors; debugging",
   "description": "Hover hints, parameters, go to definition, completion and error checking — Roslyn, Microsoft's C# language server (MIT; a .NET tool, installed into the plugin folder on the first .cs file, with your consent; needs .NET SDK 10+). Finds projects (.sln, .slnx, .csproj) by itself. Telemetry is off. Debugging — netcoredbg (Samsung, MIT; installed with your consent when you first press F5): builds the project with dotnet build first. Snippets and typing rules. Highlighting — grammars from VS Code.",
+  "icon": "C#",
   "version": "1.5.0",
   "contributes": {
     "runners": [

@@ -1,7 +1,9 @@
 {
   "id": "lang-python",
   "name": "Python",
+  "summary": "basedpyright: hints, completion, errors; debugging",
   "description": "Hover hints, parameters, go to definition, completion and error checking — the basedpyright server (MIT, based on Pyright; installed into the plugin folder on the first .py file, with your consent). Debugging — debugpy (MIT, installed with your consent when you first press F5). Snippets and typing rules. Highlighting — grammars from VS Code.",
+  "icon": "PY",
   "version": "1.7.0",
   "contributes": {
     "runners": [

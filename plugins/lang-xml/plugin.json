@@ -1,7 +1,9 @@
 {
   "id": "lang-xml",
   "name": "XML",
+  "summary": "Validation, tag completion and formatting",
   "description": "Markup validation and by XSD/DTD schemas (including xsi:schemaLocation links), completion of tags and attributes by the schema, auto-closing tags, formatting, outline, renaming the paired tag — the LemMinX server by Eclipse/Red Hat (EPL-2.0; a ready program without Java, installed into the plugin folder on the first .xml file, with your consent). Project files .csproj/.props, .xaml/.axaml, .svg, .xsl. Typing rules and snippets. Built-in basic highlighting.",
+  "icon": "</>",
   "version": "1.1.0",
   "contributes": {
     "languages": [

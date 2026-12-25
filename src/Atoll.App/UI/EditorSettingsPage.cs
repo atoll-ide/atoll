@@ -142,7 +142,7 @@ public sealed class EditorSettingsPage : UserControl
 
     private static Control Toggle(bool value, Action<bool> set)
     {
-        var toggle = PluginCard.Switch(value, "");
+        var toggle = IdeSwitch.Create(value, "");
         toggle.IsCheckedChanged += (_, _) => set(toggle.IsChecked == true);
         return toggle;
     }

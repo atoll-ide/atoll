@@ -12,7 +12,10 @@ A folder (or a `.zip` of it) with `plugin.json` at the root and the program next
 {
   "id": "todo",
   "name": "TODO",
-  "description": "What it does, in a sentence or two; shown on the Plugins page.",
+  "summary": "One line for the list of plugins",
+  "description": "What it does, in a sentence or two; shown when the plugin is chosen on the Plugins page.",
+  "icon": "M 4 6.5 L 20 6.5 …",
+  "changes": "What is new in this version; shown to those who are offered the update.",
   "version": "1.0.0",
   "apiVersion": 2,
   "process": {
@@ -27,6 +30,8 @@ A folder (or a `.zip` of it) with `plugin.json` at the root and the program next
   }
 }
 ```
+
+`summary` (up to about 60 characters), `icon` and `changes` are optional. The `icon` is a line drawing — SVG path data in a 24×24 box, in the theme's color, like the icon of a tab — or up to three characters (`"C#"`). An older IDE ignores them.
 
 - `id` — lowercase Latin letters, digits, dot, hyphen.
 - `apiVersion` — 2 (with it an older IDE says "needs a newer IDE" instead of ignoring the extension).

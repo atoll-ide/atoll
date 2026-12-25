@@ -107,6 +107,8 @@ public partial class MainWindow
 
     private void OpenPluginsPage() => OpenSettings(PluginsSection);
 
+    private bool IsPluginsPageOpen => _active is { Kind: TabKind.Settings } && _settingsView?.Current == PluginsSection && _pluginsPage is not null;
+
     private void OpenToolsPage() => OpenSettings(ToolsSection);
 
     /// <summary>Opens (or switches to) the "Settings" tab on the given section.</summary>

@@ -71,7 +71,16 @@ public partial class MainWindow
         SearchQuery.SelectAll();
     }
 
-    private void OpenFileSearch(bool replace) => OpenFind(replace);
+    private void OpenFileSearch(bool replace)
+    {
+        if (IsPluginsPageOpen)
+        {
+            _pluginsPage!.FocusSearch();
+            return;
+        }
+
+        OpenFind(replace);
+    }
 
     // ---------- Searching ----------
 

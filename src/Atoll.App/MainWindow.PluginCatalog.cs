@@ -110,26 +110,9 @@ public partial class MainWindow
             note = L.T("catalog.notRefreshed", "The list was not refreshed: {0}", _catalogError) + (_catalogIndex?.Source == CatalogUrl ? L.T("catalog.showingPrevious", " Showing the previous one.") : "");
         }
 
-        var updates = new List<CatalogItem>();
-        var available = new List<CatalogItem>();
         // Only the list read from the current address: not a copy left from a catalog turned off or replaced.
-        if (_catalogIndex is { } index && index.Source == CatalogUrl)
-        {
-            foreach (var entry in index.Plugins.OrderBy(e => e.IsLanguage).ThenBy(e => e.Name, StringComparer.CurrentCultureIgnoreCase))
-            {
-                var installed = _plugins.Plugins.FirstOrDefault(p => p.Manifest.Id == entry.Id && !p.IsBroken);
-                if (installed is null)
-                {
-                    available.Add(CatalogRow(entry, null));
-                }
-                else if (PluginCatalog.CompareVersions(entry.Version, installed.WaitingVersion ?? installed.Manifest.Version) > 0)
-                {
-                    updates.Add(CatalogRow(entry, installed.Manifest.Version));
-                }
-            }
-        }
-
-        return new CatalogView(restart, note, updates, available);
+        var entries = _catalogIndex is { } index && index.Source == CatalogUrl ? index.Plugins : [];
+        return new CatalogView(restart, note, entries);
     }
 
     /// <summary>Updates that are installed but whose old code is still loaded: which ones, and a button to restart.</summary>
@@ -151,24 +134,19 @@ public partial class MainWindow
         return new Border { Classes = { "surface" }, Padding = new Thickness(14, 12), Child = new SideBySide(info, restart) };
     }
 
-    private CatalogItem CatalogRow(CatalogEntry entry, string? installedVersion)
+    /// <summary>"Install" or "Update" for the plugins page.</summary>
+    private Button CatalogButton(CatalogEntry entry, string? installedVersion, bool withSize)
     {
         var compatible = entry.ApiVersion <= IdeApi.Version;
-        var size = entry.Size > 0 ? $" · {Megabytes(entry.Size)}" : "";
+        var size = withSize && entry.Size > 0 ? $" · {Megabytes(entry.Size)}" : "";
         var button = new Button
         {
             Content = !compatible ? L.T("catalog.needsNewerIde", "Needs a Newer IDE") : installedVersion is null ? L.T("catalog.install", "Install{0}", size) : L.T("catalog.update", "Update{0}", size),
             IsEnabled = compatible && !_catalogBusy,
             Classes = { "small" },
-            HorizontalAlignment = HorizontalAlignment.Left,
         };
-        if (installedVersion is not null && compatible)
-        {
-            button.Classes.Add("primary");
-        }
-
         button.Click += (_, _) => _ = InstallFromCatalogAsync(entry);
-        return new CatalogItem(entry.Id, entry.Name, installedVersion is null ? entry.Version : $"{installedVersion} → {entry.Version}", entry.Description, button);
+        return button;
     }
 
     /// <summary>Asks first (what, how big, from where), downloads with a checksum check, then installs as from a file.</summary>

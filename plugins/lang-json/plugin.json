@@ -1,7 +1,9 @@
 {
   "id": "lang-json",
   "name": "JSON",
+  "summary": "Hints and validation by schemas",
   "description": "Hints and validation by schemas (package.json, tsconfig.json, composer.json, appsettings.json and others from schemastore.org), completion of keys and values — the JSON server from VS Code (vscode-langservers-extracted, MIT; installed into the plugin folder on the first file). Typing rules. Built-in basic highlighting.",
+  "icon": "{}",
   "version": "1.2.0",
   "contributes": {
     "languages": [

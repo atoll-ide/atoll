@@ -164,6 +164,7 @@ def main():
         pack(folder, target)
         languages = manifest.get('contributes', {}).get('languages') or []
         is_language = bool(languages)
+        is_locale = not is_language and bool(manifest.get('contributes', {}).get('localizations'))
         # Files the plugin is for, so the IDE can offer it when such a file is opened.
         extensions = []
         for language in languages:
@@ -178,10 +179,13 @@ def main():
         entries.append({
             'id': plugin_id,
             'name': manifest.get('name') or plugin_id,
+            **({'summary': manifest['summary']} if manifest.get('summary') else {}),
             'description': manifest.get('description', ''),
+            **({'icon': manifest['icon']} if manifest.get('icon') else {}),
+            **({'changes': manifest['changes']} if manifest.get('changes') else {}),
             'version': version,
             'apiVersion': manifest.get('apiVersion', 1),
-            'kind': 'language' if is_language else 'feature',
+            'kind': 'language' if is_language else 'locale' if is_locale else 'feature',
             'url': args.base_url + file_name,
             'sha256': sha256(target),
             'size': os.path.getsize(target),

@@ -68,9 +68,17 @@ public partial class MainWindow : IIdeHost
     {
         if (_pluginsPage is null)
         {
-            _pluginsPage = new PluginsPage(() => _plugins, SetPluginEnabled, LanguageServerDetails,
-                uninstall: plugin => _ = UninstallPluginAsync(plugin),
-                catalog: BuildCatalogView, PluginsPageActions());
+            _pluginsPage = new PluginsPage(new PluginsPageHost
+            {
+                Manager = () => _plugins,
+                Catalog = BuildCatalogView,
+                SetEnabled = SetPluginEnabled,
+                Uninstall = plugin => _ = UninstallPluginAsync(plugin),
+                InstallButton = CatalogButton,
+                Details = LanguageServerDetails,
+                Restart = RestartIde,
+                Actions = PluginsPageActions(),
+            });
             if (_languageHost is { } host)
             {
                 host.ServersChanged += () => _pluginsPage.Refresh();

@@ -1,7 +1,9 @@
 {
   "id": "lang-hlsl",
   "name": "Shaders: HLSL, GLSL, WGSL",
+  "summary": "Highlighting, completion and compiler errors",
   "description": "HLSL, GLSL and WGSL highlighting, error checking by the compiler (HLSL — DirectX Shader Compiler, GLSL — glslang, WGSL — naga), completion of built-in functions and types, hints, function parameters, go to definition, outline, formatting — the shader-language-server (MIT; a ready program from GitHub, installed into the plugin folder on the first shader file, with your consent). Typing rules.",
+  "icon": "M 12 3 L 20 7.5 L 20 16.5 L 12 21 L 4 16.5 L 4 7.5 Z M 4 7.5 L 12 12 L 20 7.5 M 12 12 L 12 21",
   "version": "1.1.0",
   "contributes": {
     "languages": [

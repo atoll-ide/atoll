@@ -1,7 +1,9 @@
 {
   "id": "todo",
   "name": "TODO",
+  "summary": "Every TODO, FIXME and HACK of the project",
   "description": "The TODO tab: every TODO, FIXME and HACK in the project by file; a click opens the line, the list refreshes on save. An example of an extension as a separate program (C#).",
+  "icon": "M 4 6.5 L 5.5 8 L 8.5 5 M 11.5 6.5 L 20 6.5 M 4 12.5 L 5.5 14 L 8.5 11 M 11.5 12.5 L 20 12.5 M 4.5 18.5 L 7.5 18.5 M 11.5 18.5 L 20 18.5",
   "version": "1.0.0",
   "apiVersion": 2,
   "process": {

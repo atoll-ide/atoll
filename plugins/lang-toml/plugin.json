@@ -1,7 +1,9 @@
 {
   "id": "lang-toml",
   "name": "TOML",
+  "summary": "Completion, validation by schemas, formatting",
   "description": "TOML highlighting, validation, completion and hints by schemas (Cargo.toml, pyproject.toml and others from schemastore.org), formatting and outline — the taplo server (MIT; a ready program from GitHub, installed into the plugin folder on the first .toml file, with your consent). Typing rules.",
+  "icon": "[]",
   "version": "1.0.0",
   "contributes": {
     "languages": [

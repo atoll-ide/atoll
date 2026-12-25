@@ -6,7 +6,7 @@ namespace Atoll.Core.Localization;
 /// <summary>
 /// Texts of plugin.json (written in English) in the UI language. A language pack translates them by keys built
 /// from the manifest, so a plugin does not need keys of its own:
-/// <c>plugin.&lt;id&gt;.name</c>, <c>plugin.&lt;id&gt;.description</c>, <c>plugin.&lt;id&gt;.tool.&lt;tool&gt;.name|notice</c>,
+/// <c>plugin.&lt;id&gt;.name</c>, <c>plugin.&lt;id&gt;.summary</c>, <c>plugin.&lt;id&gt;.description</c>, <c>plugin.&lt;id&gt;.changes.&lt;version&gt;</c>, <c>plugin.&lt;id&gt;.tool.&lt;tool&gt;.name|notice</c>,
 /// <c>plugin.&lt;id&gt;.server.&lt;server&gt;.name|notice</c>, <c>plugin.&lt;id&gt;.runner.&lt;language&gt;.name</c>,
 /// <c>plugin.&lt;id&gt;.debugger.&lt;type&gt;.check.&lt;check&gt;.message</c>,
 /// <c>plugin.&lt;id&gt;.command.&lt;command&gt;</c>, <c>plugin.&lt;id&gt;.view.&lt;view&gt;</c> and <c>….toolTip</c>;
@@ -17,6 +17,11 @@ public static class ManifestTexts
     public static string PluginName(string id) => $"plugin.{id}.name";
 
     public static string PluginDescription(string id) => $"plugin.{id}.description";
+
+    public static string PluginSummary(string id) => $"plugin.{id}.summary";
+
+    /// <summary>With the version: a language pack made for another version must not describe this one.</summary>
+    public static string PluginChanges(string id, string version) => $"plugin.{id}.changes.{version}";
 
     public static string ToolName(string plugin, string tool) => $"plugin.{plugin}.tool.{tool}.name";
 

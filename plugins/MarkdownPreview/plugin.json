@@ -1,7 +1,9 @@
 {
   "id": "markdown-preview",
   "name": "Markdown Preview",
+  "summary": "Markdown next to the code, export to HTML",
   "description": "A preview of Markdown files next to the code or instead of it (Ctrl+Shift+V), scrolling with the code, export to HTML.",
+  "icon": "M 5 4.5 L 19 4.5 A 2 2 0 0 1 21 6.5 L 21 17.5 A 2 2 0 0 1 19 19.5 L 5 19.5 A 2 2 0 0 1 3 17.5 L 3 6.5 A 2 2 0 0 1 5 4.5 Z M 12 4.5 L 12 19.5 M 15 9 L 18 9 M 15 12 L 18 12 M 15 15 L 17 15",
   "version": "1.1.0",
   "apiVersion": 4,
   "assembly": "MarkdownPreview.dll",

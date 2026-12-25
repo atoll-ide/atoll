@@ -33,6 +33,18 @@ public sealed record CatalogEntry(
     /// <summary>Language ids whose files the plugin's debuggers start (F5), to offer the plugin when nothing else can; empty for older catalogs.</summary>
     public IReadOnlyList<string> Debugs { get; init; } = Array.Empty<string>();
 
+    /// <summary>One line about the plugin for lists; empty for older catalogs.</summary>
+    public string Summary { get; init; } = "";
+
+    /// <summary>See <see cref="PluginIcon"/>; empty for older catalogs.</summary>
+    public string Icon { get; init; } = "";
+
+    /// <summary>What is new in this version; empty if the plugin does not say.</summary>
+    public string Changes { get; init; } = "";
+
+    /// <summary>A translation of the IDE, not a programming language.</summary>
+    public bool IsUiLanguage { get; init; }
+
     /// <summary>Programs the plugin can install into the IDE's folder (from its plugin.json), for the first-run screen.</summary>
     public IReadOnlyList<CatalogTool> Tools { get; init; } = Array.Empty<CatalogTool>();
 }
@@ -417,6 +429,10 @@ public sealed class PluginCatalog
             Extensions = extensions,
             Debugs = Strings(item, "debugs").ToList(),
             Tools = ReadTools(item, id),
+            Summary = ManifestTexts.Text(L.Current, ManifestTexts.PluginSummary(id), Str(item, "summary") ?? ""),
+            Icon = Str(item, "icon") ?? "",
+            Changes = ManifestTexts.Text(L.Current, ManifestTexts.PluginChanges(id, Str(item, "version") ?? ""), Str(item, "changes") ?? ""),
+            IsUiLanguage = Str(item, "kind") == "locale" || id.StartsWith("locale-", StringComparison.Ordinal),
         };
     }
 
