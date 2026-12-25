@@ -2,7 +2,7 @@
   "id": "sftp",
   "name": "Server Sync",
   "description": "The Server tab: the project folder ↔ a server over SFTP or FTPS. Only changed files travel, a preview comes before any transfer, deletions need a confirmation. Passwords live in Windows Credential Manager.",
-  "version": "1.2.0",
+  "version": "1.3.0",
   "apiVersion": 5,
   "assembly": "SftpPlugin.dll",
   "entryType": "SftpPlugin.SyncPluginEntry"

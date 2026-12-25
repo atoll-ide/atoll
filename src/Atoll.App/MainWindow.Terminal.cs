@@ -234,7 +234,6 @@ public partial class MainWindow
         session.Exited -= OnTerminalExited;
         _terminals.RemoveAt(index);
         TerminalHost.Children.Remove(session.View);
-        session.Dispose();
         if (session == _runSession)
         {
             _runSession = null; // closing a run's tab stops the program (Dispose kills it)
@@ -251,6 +250,8 @@ public partial class MainWindow
         {
             ActivateTerminal(_terminals[Math.Min(index, _terminals.Count - 1)]);
         }
+
+        session.Dispose(); // last: it tells the tab's plugin, which may open another tab at once
     }
 
     /// <summary>
@@ -285,13 +286,13 @@ public partial class MainWindow
 
     private void DisposeTerminals()
     {
-        foreach (var session in _terminals)
+        var sessions = _terminals.ToList();
+        _terminals.Clear();
+        foreach (var session in sessions)
         {
             session.Exited -= OnTerminalExited;
             session.Dispose();
         }
-
-        _terminals.Clear();
     }
 
     private MenuFlyout BuildShellMenu()

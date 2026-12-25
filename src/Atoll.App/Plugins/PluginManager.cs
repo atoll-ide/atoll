@@ -41,6 +41,12 @@ public sealed class PluginInfo
     /// <summary>Turned off after it was loaded: its code stays in memory until a restart (an extension process just ends).</summary>
     public bool NeedsRestartToFreeMemory => Instance is not null and not ProcessPlugin && !IsActive;
 
+    /// <summary>
+    /// The version already installed over this one that waits for a restart (this one's code is loaded);
+    /// null if there is none.
+    /// </summary>
+    public string? WaitingVersion { get; internal set; }
+
     /// <summary>Can be replaced or removed without a restart: only data, or a separate process.</summary>
     public bool CanUnload => Instance is null or ProcessPlugin;
 }

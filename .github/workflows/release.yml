@@ -1,0 +1,95 @@
+name: Release
+
+# Builds the installers and portable archives of a release from this repository's source, on GitHub's machines, so
+# that anyone can see what a download was made of. Started by hand on main: Actions -> Release -> Run workflow.
+# With "draft" it also creates a draft release; a maintainer looks at it and publishes it.
+# A pull request that changes how releases are built only builds them.
+
+on:
+  workflow_dispatch:
+    inputs:
+      draft:
+        description: Create a draft release v<Version> with the files
+        type: boolean
+        default: false
+  pull_request:
+    paths:
+      - .github/workflows/release.yml
+      - tools/release.ps1
+      - installer/**
+
+permissions:
+  contents: read
+
+env:
+  # Inno Setup 7 makes the installers; the runner has version 6 only. The checksum is GitHub's for the release file.
+  INNO_URL: https://github.com/jrsoftware/issrc/releases/download/is-7_1_1/innosetup-7.1.1-x64.exe
+  INNO_SHA256: 8a5a6711c3766a6e5fb74f280ba0e3551e719ce94538d901fdbd1f8f9920b3f0
+
+jobs:
+  build:
+    runs-on: windows-latest
+    timeout-minutes: 45
+    steps:
+      # Actions are pinned to commits: a moved tag must not change what a release is built with.
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9 # v4
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Install Inno Setup
+        shell: pwsh
+        run: |
+          $setup = Join-Path $env:RUNNER_TEMP 'innosetup.exe'
+          Invoke-WebRequest $env:INNO_URL -OutFile $setup
+          $hash = (Get-FileHash $setup -Algorithm SHA256).Hash
+          if ($hash -ne $env:INNO_SHA256) { throw "Inno Setup: SHA-256 is $hash" }
+          $p = Start-Process $setup -ArgumentList '/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART', '/ALLUSERS' -Wait -PassThru
+          if ($p.ExitCode -ne 0) { throw "Inno Setup: exit code $($p.ExitCode)" }
+
+      - name: Test and build
+        shell: pwsh
+        run: tools/release.ps1 -RequireInstallers -Out artifacts/release-ci
+
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: release
+          path: |
+            artifacts/release-ci/*.zip
+            artifacts/release-ci/*.exe
+            artifacts/release-ci/SHA256SUMS.txt
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 14
+
+  draft:
+    if: github.event_name == 'workflow_dispatch' && inputs.draft && github.ref == 'refs/heads/main'
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write # only this job, which runs nothing from the build
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: release
+          path: release
+
+      - name: Create the draft
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version=$(sed -n 's:.*<Version>\(.*\)</Version>.*:\1:p' src/Atoll.App/Atoll.App.csproj)
+          test -n "$version"
+          (cd release && sha256sum -c <(tr -d '\r' < SHA256SUMS.txt))
+          if gh release view "v$version" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo "Release v$version already exists: raise <Version> in Atoll.App.csproj"; exit 1
+          fi
+          gh release create "v$version" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --draft --prerelease \
+            --title "Atoll IDE $version" --notes-file docs/release-notes.md release/*

@@ -115,6 +115,17 @@ public static class ThemeEngine
         SetBrush(res, "MenuFlyoutSubItemChevronSubMenuOpened", p.Text);
 
         // Text fields: the same surface when focused (Fluent turns it black or white) and a thin accent line.
+        SetBrush(res, "TextControlBackground", p.Surface2);
+        SetBrush(res, "TextControlBorderBrush", p.Border);
+        SetBrush(res, "TextControlBorderBrushPointerOver", p.Border);
+        SetBrush(res, "TextControlForeground", p.Text);
+        SetBrush(res, "TextControlForegroundPointerOver", p.Text);
+        foreach (var state in new[] { "", "PointerOver", "Focused" })
+        {
+            SetBrush(res, "TextControlPlaceholderForeground" + state, p.TextMuted);
+        }
+
+        SetValue(res, "TextControlPlaceholderOpacity", 1.0); // Fluent makes the hint half transparent on top of its color: too pale to read
         SetBrush(res, "TextControlBackgroundFocused", p.Surface2);
         SetBrush(res, "TextControlBackgroundPointerOver", p.Surface2);
         SetBrush(res, "TextControlBorderBrushFocused", p.Accent);
@@ -144,6 +155,17 @@ public static class ThemeEngine
             SetBrush(res, "CheckBoxCheckGlyphForegroundIndeterminate" + state, p.WindowBg);
             SetBrush(res, "CheckBoxCheckBackgroundStrokeUnchecked" + state, state.Length == 0 ? p.TextMuted : p.Text);
             SetBrush(res, "CheckBoxCheckBackgroundFillUnchecked" + state, state.Length == 0 ? Colors.Transparent : p.Surface2);
+        }
+
+        // Switches: the accent when on, a muted frame when off.
+        foreach (var state in new[] { "", "PointerOver", "Pressed" })
+        {
+            SetBrush(res, "ToggleSwitchFillOn" + state, state.Length == 0 ? p.Accent : Mix(p.Accent, Colors.White, 0.15));
+            SetBrush(res, "ToggleSwitchStrokeOn" + state, state.Length == 0 ? p.Accent : Mix(p.Accent, Colors.White, 0.15));
+            SetBrush(res, "ToggleSwitchKnobFillOn" + state, p.WindowBg);
+            SetBrush(res, "ToggleSwitchFillOff" + state, state.Length == 0 ? Colors.Transparent : p.Border);
+            SetBrush(res, "ToggleSwitchStrokeOff" + state, state.Length == 0 ? p.TextMuted : p.Text);
+            SetBrush(res, "ToggleSwitchKnobFillOff" + state, state.Length == 0 ? p.TextMuted : p.Text);
         }
 
         var variant = p.IsDark ? ThemeVariant.Dark : ThemeVariant.Light;

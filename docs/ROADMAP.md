@@ -20,6 +20,49 @@ Stages 1–6 of the plan are done (editor and languages, Git, terminal, SFTP/FTP
 - **AI agents (plugin):** Codex through ACP — chat, Markdown, agent steps, permissions, attachments, remaining limits, review of each turn's changes with undo; Claude Code in a terminal tab.
 - **Security:** folder trust (restricted mode), signed plugin catalog, see `docs/SECURITY.md`.
 
+## Order of work
+
+First everything 1.0 needs, then the new features. The details of many items are in the sections below.
+
+### Block 1 — up to 1.0
+
+**1.1 Never lose work, open any project**
+- [x] Claude Code opens again after its terminal tab is closed.
+- [ ] Manual checks: go through the open ones in the checklist, SFTP/FTPS first (a mistake there can delete files on a server; tested against a local server and five ways to lose a file fixed, a real hosting is left).
+- [ ] Local file history: bring back an earlier version without Git.
+- [ ] `.editorconfig`: indentation, line endings and encoding by the project's rules.
+- [ ] Several windows: two projects at the same time.
+
+**1.2 A plugin API that stays**
+- [ ] A version of `Atoll.Sdk`, rules of what may change, compatibility tests. Before freezing it, check it against block 2 (several servers for one file, plugin pages, HTTP requests, databases).
+- [ ] A contributor guide.
+
+**1.3 For everyone**
+- [ ] Accessibility: the whole IDE from the keyboard, names for screen readers, high contrast.
+- [ ] Documentation for users: first steps, keys, common questions; a small site.
+
+**1.4 Release**
+- [ ] Updating from the IDE: download, check, restart (today the banner opens the release page).
+- [ ] Releases built on GitHub (`.github/workflows/release.yml`): written, to be tried there; then `release.ps1 -Publish` from a computer is no longer used.
+- [x] Privacy page and code signing policy (`docs/PRIVACY.md`, `docs/CODE-SIGNING.md`).
+- [ ] Signed builds (Authenticode): good to have, 1.0 does not wait for them. Apply to SignPath Foundation during the beta (free for open source; it wants a project people already know); otherwise a Certum open source certificate.
+- [ ] Beta: no new features; clean Windows 10 and 11, ARM64, a slow laptop, large projects, 10–20 testers.
+- [ ] 1.0 after two weeks of beta without lost data or crashes.
+
+### Block 2 — after 1.0: new features
+1. [ ] Plugins page: icons, tags, a page with the details.
+2. [ ] The browser that opens links.
+3. [ ] Help with commands in the terminal.
+4. [ ] Full-stack Node.js (its own section below), with the plugin for testing HTTP requests.
+
+### Block 3 — after 1.0: planned before
+- [ ] From other IDEs: several folders in one project, inlay hints and semantic highlighting, GitHub pull requests, terminals side by side, moving settings to another computer.
+- [ ] WordPress: WooCommerce, ACF and other stubs, a local site with a database.
+- [ ] Xray: editing and checking configs, SFTP through the proxy.
+- [ ] Xdebug for PHP 8.6, when there is a Windows build.
+- [ ] Unity, then Unreal, as separate plugins.
+- [ ] tree-sitter, if it proves necessary; Linux and macOS.
+
 ## Left from the plan
 
 ### AI agents
@@ -40,6 +83,20 @@ Stages 1–6 of the plan are done (editor and languages, Git, terminal, SFTP/FTP
 - [x] Debugging through DAP: the shared client and its UI are part of the language engine, each language plugin declares its debugger — Python (debugpy), C# (netcoredbg), C/C++ (lldb-dap from the free compiler), JavaScript/TypeScript in Node.js and in Chrome/Edge (js-debug), PHP (php-debug with Xdebug). Breakpoints with conditions and logpoints, exceptions, the Debug panel, values on hover, `.ide/launch.json`.
 - [ ] Debugging: Xdebug for the IDE's PHP 8.6 (no Windows build yet).
 - [ ] Unity and Unreal as separate plugins.
+
+### Full-stack Node.js
+In the suggested order. "Testing HTTP requests" and the terminal's help with commands (P1 below) belong here too.
+- [ ] Scripts from `package.json` (npm, pnpm, yarn) in Run, with debugging on F5.
+- [ ] Several language servers for one file (today it is one): needed for ESLint and Tailwind next to TypeScript, and for ruff in Python.
+- [ ] ESLint and Biome: the project's rules, problems and fixes.
+- [ ] Formatting by the project's config: Prettier, Biome.
+- [ ] Emmet in HTML, CSS and JSX.
+- [ ] Tailwind CSS: class completion.
+- [ ] Tests: Vitest, Jest, Playwright — run and debug one test, a list of the failed ones.
+- [ ] Databases: PostgreSQL, MySQL, SQLite — tables and queries, as a plugin.
+- [ ] Vue, Svelte, Astro — a plugin each.
+- [ ] Prisma, GraphQL, `.env` files.
+- [ ] Docker: Dockerfile and Compose.
 
 ## Missing before "comfortable to use"
 
@@ -62,6 +119,11 @@ Stages 1–6 of the plan are done (editor and languages, Git, terminal, SFTP/FTP
 - [x] Git: stash, cherry-pick, branch comparison.
 - [x] Git: merge and rebase with conflicts.
 - [x] Drag and drop of files from Explorer into the editor.
+- [x] Bug: after its terminal tab was closed, Claude Code did not open again until the IDE restarted.
+- [ ] Plugins page: an icon and tags for every plugin, filtering by tag, and a page with the details (description, screenshots, version history) kept in the plugin's folder on GitHub.
+- [ ] Testing HTTP requests (like Postman), as a plugin.
+- [ ] A setting for the browser that opens links: the system default or one of the installed browsers.
+- [ ] Terminal: help with commands — names of programs and shell commands (system ones too), subcommands and options with short descriptions (git, npm and other common tools), values from the project such as `package.json` scripts after `npm run`.
 
 ### P2 — so that others can develop it
 - [x] CI (GitHub Actions: build and tests).

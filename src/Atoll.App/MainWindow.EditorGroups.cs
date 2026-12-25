@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using Avalonia;
+using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
 using Avalonia.Input;
@@ -63,6 +64,14 @@ public partial class MainWindow
         // for a horizontal swipe.
         ui.TabScroll.AddHandler(PointerWheelChangedEvent, OnTabStripWheel, RoutingStrategies.Tunnel);
 
+        ui.TabScroll.SizeChanged += (_, _) => ScrollTabIntoView(ui.TabStrip, group.Active);
+        ui.TabScroll.ScrollChanged += (_, _) => ui.UpdateTabListButton();
+        ui.TabListClick += (_, _) => ShowTabList(group);
+        if (group.View.Minimap is { Parent: Control codeHost })
+        {
+            codeHost.SizeChanged += (_, _) => InGroup(group, UpdateMinimap);
+        }
+
         // A click anywhere in the half (before the editor or a tab handles it) or the keyboard focus moving
         // into it makes it the focused half.
         ui.AddHandler(PointerPressedEvent, (_, _) => FocusGroup(group), RoutingStrategies.Tunnel, handledEventsToo: true);
@@ -78,6 +87,27 @@ public partial class MainWindow
         MovePart(BannerHost, PrimaryGroup.BannerSlot);
         MovePart(FindBar, PrimaryGroup.CodeGrid);
         GroupSplitter.Width = GroupSplitterWidth;
+    }
+
+    /// <summary>All tabs of a half in a menu: for the ones that do not fit in the strip.</summary>
+    private void ShowTabList(EditorGroup group)
+    {
+        var menu = new MenuFlyout { Placement = PlacementMode.BottomEdgeAlignedRight };
+        foreach (var tab in group.Tabs)
+        {
+            var item = new MenuItem
+            {
+                Header = new TextBlock { Text = tab.IsDirty ? tab.Title + " •" : tab.Title }, // a text block: "_" in a name is not an access key
+                ToggleType = MenuItemToggleType.Radio,
+                IsChecked = ReferenceEquals(tab, group.Active),
+            };
+            AutomationProperties.SetName(item, tab.Title); // the header is a control, a screen reader does not see its text
+            ToolTip.SetTip(item, tab.ToolTip);
+            item.Click += (_, _) => Activate(tab);
+            menu.Items.Add(item);
+        }
+
+        menu.ShowAt(group.Ui.TabListButton);
     }
 
     private static void MovePart(Control part, Panel target)
@@ -169,6 +199,7 @@ public partial class MainWindow
         GroupsGrid.Children.Add(ui);
         var group = CreateGroup(ui);
         _groups.Add(group);
+        LayoutIslands(); // two halves need more room
         LayoutGroups();
 
         InGroup(group, () =>
@@ -261,6 +292,7 @@ public partial class MainWindow
         }
 
         _groups.Remove(group);
+        LayoutIslands();
         group.View.Completion.Reset();
         GroupsGrid.Children.Remove(group.Ui);
         LayoutGroups();

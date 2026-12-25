@@ -77,7 +77,6 @@ public sealed class ThemePanel : StackPanel
     {
         Colors = initial.Clone();
         IsModified = modified;
-        Margin = new Thickness(12);
         Spacing = 2;
 
         // ---- Header: name, save while changed ----

@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Threading;
@@ -7,6 +8,8 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Layout;
 using Avalonia.Media;
+using Atoll.App.Plugins;
+using Atoll.App.UI;
 using Atoll.Core.Plugins;
 using Atoll.Core.Settings;
 using Atoll.Sdk;
@@ -16,8 +19,8 @@ using Atoll.Core.Localization;
 namespace Atoll.App;
 
 /// <summary>
-/// "Доступные" on the plugins page: the catalog (index.json + .zip packages on GitHub or in any folder),
-/// with install and update buttons. Nothing is fetched until the page is opened.
+/// The catalog on the plugins page (index.json + .zip packages on GitHub or in any folder): what can be
+/// installed and updated. Nothing is fetched until the page is opened.
 /// </summary>
 public partial class MainWindow
 {
@@ -77,30 +80,20 @@ public partial class MainWindow
         }
     }
 
-    /// <summary>The "Доступные" block of the plugins page.</summary>
-    private Control BuildCatalogSection()
+    /// <summary>The buttons above the lists of the plugins page.</summary>
+    private IReadOnlyList<PluginsPageAction> PluginsPageActions() =>
+    [
+        new(L.T("catalog.bundles", "Bundles…"), L.T("catalog.bundles.tip", "“What do you work on?”: ready plugin bundles for the web, PHP, C#, C++, Python, Unity, Unreal"), OpenWelcome),
+        new(L.T("pluginsPage.installFromFile", "Install from File…"), L.T("pluginsPage.installFromFile.tip", "A plugin in a .zip archive (plugin.json at the archive's root). Before installing, the IDE shows what plugin it is."), () => _ = InstallPluginFromFileAsync()),
+        new(L.T("catalog.refresh", "Refresh List"), L.T("catalog.refresh.tip", "Read the list of plugins from the catalog again"), () => _ = RefreshCatalogAsync()),
+        new(L.T("catalog.address", "Catalog Address…"), L.T("catalog.address.tip", "Where to take the plugin list from: a link to index.json (for example, in a GitHub repository) or a folder on disk"), () => _ = AskCatalogUrlAsync()),
+    ];
+
+    /// <summary>The catalog as the plugins page shows it now.</summary>
+    private CatalogView BuildCatalogView()
     {
-        var section = new StackPanel { Spacing = 8, Margin = new Thickness(0, 0, 0, 6) };
-        var header = new DockPanel();
-        var buttons = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 6 };
-        DockPanel.SetDock(buttons, Dock.Right);
-        var refresh = new Button { Content = L.T("catalog.refresh", "Refresh List"), IsEnabled = CatalogUrl is not null && !_catalogBusy };
-        refresh.Classes.Add("small");
-        refresh.Click += (_, _) => _ = RefreshCatalogAsync();
-        var address = new Button { Content = L.T("catalog.address", "Catalog Address…") };
-        address.Classes.Add("small");
-        ToolTip.SetTip(address, L.T("catalog.address.tip", "Where to take the plugin list from: a link to index.json (for example, in a GitHub repository) or a folder on disk"));
-        address.Click += (_, _) => _ = AskCatalogUrlAsync();
-        var bundles = new Button { Content = L.T("catalog.bundles", "Bundles…") };
-        bundles.Classes.Add("small");
-        ToolTip.SetTip(bundles, L.T("catalog.bundles.tip", "“What do you work on?”: ready plugin bundles for the web, PHP, C#, C++, Python, Unity, Unreal"));
-        bundles.Click += (_, _) => OpenWelcome();
-        buttons.Children.Add(bundles);
-        buttons.Children.Add(refresh);
-        buttons.Children.Add(address);
-        header.Children.Add(buttons);
-        header.Children.Add(new TextBlock { Text = L.T("catalog.available", "Available"), FontWeight = FontWeight.SemiBold, VerticalAlignment = VerticalAlignment.Center }.WithFontSize(UiFont.Large));
-        section.Children.Add(header);
+        var waiting = _plugins.Plugins.Where(p => p.WaitingVersion is not null).ToList();
+        var restart = waiting.Count > 0 ? RestartCard(waiting) : null;
 
         string? note = null;
         if (CatalogUrl is null)
@@ -117,72 +110,65 @@ public partial class MainWindow
             note = L.T("catalog.notRefreshed", "The list was not refreshed: {0}", _catalogError) + (_catalogIndex?.Source == CatalogUrl ? L.T("catalog.showingPrevious", " Showing the previous one.") : "");
         }
 
-        if (note is not null)
-        {
-            section.Children.Add(Caption(note));
-        }
-
+        var updates = new List<CatalogItem>();
+        var available = new List<CatalogItem>();
         // Only the list read from the current address: not a copy left from a catalog turned off or replaced.
-        if (_catalogIndex is not { } index || index.Source != CatalogUrl)
+        if (_catalogIndex is { } index && index.Source == CatalogUrl)
         {
-            return section;
-        }
-
-        var offered = 0;
-        foreach (var entry in index.Plugins.OrderBy(e => e.IsLanguage).ThenBy(e => e.Name, StringComparer.CurrentCultureIgnoreCase))
-        {
-            var installed = _plugins.Plugins.FirstOrDefault(p => p.Manifest.Id == entry.Id && !p.IsBroken);
-            var newer = installed is null || PluginCatalog.CompareVersions(entry.Version, installed.Manifest.Version) > 0;
-            if (!newer)
+            foreach (var entry in index.Plugins.OrderBy(e => e.IsLanguage).ThenBy(e => e.Name, StringComparer.CurrentCultureIgnoreCase))
             {
-                continue;
+                var installed = _plugins.Plugins.FirstOrDefault(p => p.Manifest.Id == entry.Id && !p.IsBroken);
+                if (installed is null)
+                {
+                    available.Add(CatalogRow(entry, null));
+                }
+                else if (PluginCatalog.CompareVersions(entry.Version, installed.WaitingVersion ?? installed.Manifest.Version) > 0)
+                {
+                    updates.Add(CatalogRow(entry, installed.Manifest.Version));
+                }
             }
-
-            offered++;
-            section.Children.Add(CatalogRow(entry, installed?.Manifest.Version));
         }
 
-        if (offered == 0)
-        {
-            section.Children.Add(Caption(L.T("catalog.allInstalled", "Everything in the catalog is already installed ({0} plugins).", index.Plugins.Count)));
-        }
-
-        return section;
+        return new CatalogView(restart, note, updates, available);
     }
 
-    private Control CatalogRow(CatalogEntry entry, string? installedVersion)
+    /// <summary>Updates that are installed but whose old code is still loaded: which ones, and a button to restart.</summary>
+    private Control RestartCard(IReadOnlyList<PluginInfo> waiting)
     {
         var info = new StackPanel { Spacing = 4 };
-        var title = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
-        title.Children.Add(new TextBlock { Text = entry.Name, FontWeight = FontWeight.SemiBold }.WithFontSize(UiFont.Large));
-        title.Children.Add(Caption(installedVersion is null ? entry.Version : $"{installedVersion} → {entry.Version}"));
-        info.Children.Add(title);
-        if (entry.Description.Length > 0)
-        {
-            info.Children.Add(new TextBlock { Text = entry.Description, TextWrapping = TextWrapping.Wrap });
-        }
+        info.Children.Add(new TextBlock { Text = L.T("catalog.waiting", "Updates are installed. Restart Atoll to use them"), FontWeight = FontWeight.SemiBold, TextWrapping = TextWrapping.Wrap }.WithFontSize(UiFont.Large));
+        info.Children.Add(Caption(string.Join("\n", waiting.Select(p => $"{p.Manifest.Name}  {p.Manifest.Version} → {p.WaitingVersion}"))));
 
+        var restart = new Button
+        {
+            Content = L.T("catalog.restart", "Restart Atoll"),
+            VerticalAlignment = VerticalAlignment.Top,
+        };
+        restart.Classes.Add("primary");
+        ToolTip.SetTip(restart, L.T("catalog.restart.tip", "Open files come back; terminals and running programs are closed"));
+        restart.Click += (_, _) => RestartIde();
+
+        return new Border { Classes = { "surface" }, Padding = new Thickness(14, 12), Child = new SideBySide(info, restart) };
+    }
+
+    private CatalogItem CatalogRow(CatalogEntry entry, string? installedVersion)
+    {
         var compatible = entry.ApiVersion <= IdeApi.Version;
         var size = entry.Size > 0 ? $" · {Megabytes(entry.Size)}" : "";
         var button = new Button
         {
             Content = !compatible ? L.T("catalog.needsNewerIde", "Needs a Newer IDE") : installedVersion is null ? L.T("catalog.install", "Install{0}", size) : L.T("catalog.update", "Update{0}", size),
             IsEnabled = compatible && !_catalogBusy,
-            MinWidth = 96,
-            HorizontalContentAlignment = HorizontalAlignment.Center,
-            VerticalAlignment = VerticalAlignment.Top,
-            Margin = new Thickness(16, 0, 0, 0),
+            Classes = { "small" },
+            HorizontalAlignment = HorizontalAlignment.Left,
         };
-        button.Classes.Add("chip");
-        button.Click += (_, _) => _ = InstallFromCatalogAsync(entry);
+        if (installedVersion is not null && compatible)
+        {
+            button.Classes.Add("primary");
+        }
 
-        var row = new Grid { ColumnDefinitions = new ColumnDefinitions("*,Auto") };
-        row.Children.Add(info);
-        Grid.SetColumn(button, 1);
-        row.Children.Add(button);
-        var card = new Border { Padding = new Thickness(14, 12), Child = row };
-        card.Classes.Add("surface");
-        return card;
+        button.Click += (_, _) => _ = InstallFromCatalogAsync(entry);
+        return new CatalogItem(entry.Id, entry.Name, installedVersion is null ? entry.Version : $"{installedVersion} → {entry.Version}", entry.Description, button);
     }
 
     /// <summary>Asks first (what, how big, from where), downloads with a checksum check, then installs as from a file.</summary>
@@ -217,13 +203,20 @@ public partial class MainWindow
         string? file = null;
         try
         {
+            var downloading = true;
             var progress = new Progress<long>(bytes =>
             {
+                if (!downloading)
+                {
+                    return; // reports are posted: the last one can come after the install and hide what it said
+                }
+
                 StatusText.Text = entry.Size > 0
                     ? L.T("catalog.downloading.percent", "Downloading “{0}”: {1}%", entry.Name, bytes * 100 / entry.Size)
                     : L.T("catalog.downloading.bytes", "Downloading “{0}”: {1}", entry.Name, Megabytes(bytes));
             });
             file = await Catalog.DownloadAsync(entry, Path.Combine(SettingsStore.Folder, "catalog", "downloads"), progress, CancellationToken.None);
+            downloading = false;
 
             var package = PluginPackage.Inspect(file, IdeApi.Version);
             if (PluginCatalog.Mismatch(entry, package) is { } mismatch)

@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Threading;
+using System.Threading.Tasks;
 using Atoll.Core.Files;
 using Xunit;
 
@@ -52,26 +53,72 @@ public sealed class FolderWatcherTests : IDisposable
     }
 
     [Fact]
-    public void ReportsCreatedDeletedAndRenamedOnceAfterABurst()
+    public void ABurstIsReportedOnce()
     {
+        // Timers the test fires itself: with real ones a slow CI machine paused inside the burst and split it.
+        var time = new ManualTime();
         var count = 0;
-        using var signal = new SemaphoreSlim(0);
-        // The quiet time is generous: on a slow CI machine 20 writes can have gaps of 150 ms, splitting the burst.
-        using var watcher = new FolderWatcher(_root, TimeSpan.FromMilliseconds(600));
-        watcher.Changed += () =>
-        {
-            Interlocked.Increment(ref count);
-            signal.Release();
-        };
+        using var watcher = new FolderWatcher(_root, time: time);
+        watcher.Changed += () => count++;
+        var quiet = time.Timers[0];
 
         for (var i = 0; i < 20; i++)
         {
             File.WriteAllText(Path.Combine(_root, "src", $"f{i}.txt"), "");
         }
 
+        Assert.True(SpinWait.SpinUntil(() => quiet.Started >= 20, Wait)); // every new file starts the wait again
+        Assert.Equal(FolderWatcher.Delay, quiet.Due);
+        Assert.Equal(0, count);
+        quiet.Fire();
+        Assert.Equal(1, count);
+    }
+
+    private sealed class ManualTime : TimeProvider
+    {
+        public List<ManualTimer> Timers { get; } = new();
+
+        public override ITimer CreateTimer(TimerCallback callback, object? state, TimeSpan dueTime, TimeSpan period)
+        {
+            var timer = new ManualTimer(() => callback(state));
+            Timers.Add(timer);
+            return timer;
+        }
+    }
+
+    private sealed class ManualTimer(Action callback) : ITimer
+    {
+        private int _started;
+
+        public int Started => Volatile.Read(ref _started);
+
+        public TimeSpan Due { get; private set; }
+
+        public void Fire() => callback();
+
+        public bool Change(TimeSpan dueTime, TimeSpan period)
+        {
+            Due = dueTime;
+            Interlocked.Increment(ref _started);
+            return true;
+        }
+
+        public void Dispose()
+        {
+        }
+
+        public ValueTask DisposeAsync() => ValueTask.CompletedTask;
+    }
+
+    [Fact]
+    public void ReportsCreatedRenamedAndDeleted()
+    {
+        using var signal = new SemaphoreSlim(0);
+        using var watcher = new FolderWatcher(_root, TimeSpan.FromMilliseconds(100));
+        watcher.Changed += () => signal.Release();
+
+        File.WriteAllText(Path.Combine(_root, "src", "f0.txt"), "");
         Assert.True(signal.Wait(Wait));
-        Thread.Sleep(1000);
-        Assert.Equal(1, Volatile.Read(ref count));
 
         File.Move(Path.Combine(_root, "src", "f0.txt"), Path.Combine(_root, "src", "g0.txt"));
         Assert.True(signal.Wait(Wait));

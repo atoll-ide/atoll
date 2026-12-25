@@ -117,7 +117,7 @@ public partial class MainWindow
             new SettingsSection(AppearanceSection, L.T("settings.appearance", "Appearance"), Icons.Appearance, () => new ScrollViewer
             {
                 Content = AppearanceContent(),
-                Padding = new Thickness(28, 18, 28, 28),
+                Padding = new Thickness(28, 22, 28, 28),
             }),
             new SettingsSection(EditorSection, L.T("settings.editor", "Editor"), Icons.Editor, () => _editorSettingsPage ??= new EditorSettingsPage(EditorPrefs, () =>
             {
@@ -134,7 +134,7 @@ public partial class MainWindow
             new SettingsSection(ToolsSection, L.T("settings.tools", "Tools"), Icons.Tools, () => EnsureToolsPage()),
             new SettingsSection(AboutSection, L.T("settings.about", "About"), Icons.Info, () => new ScrollViewer
             {
-                Content = new AboutPage(AppVersion, () => _settings.CheckForUpdates,
+                Content = new AboutPage(AppVersion, _startedIn, () => _settings.CheckForUpdates,
                     on =>
                     {
                         _settings.CheckForUpdates = on;

@@ -94,7 +94,11 @@ public sealed class SyncProfile
     [JsonIgnore]
     public string ServerKey => $"{(Protocol == SyncProtocol.Sftp ? "sftp" : "ftps")}://{Host.ToLowerInvariant()}:{EffectivePort}";
 
-    /// <summary>What is wrong with the profile, in Russian; null if it can be used.</summary>
+    /// <summary>Which two folders the profile joins: when this changes, the base of the last sync says nothing any more.</summary>
+    [JsonIgnore]
+    public string Places => $"{ServerKey}|{User}|{RemoteRoot.TrimEnd('/')}|{Path.TrimEndingDirectorySeparator(LocalRoot).ToLowerInvariant()}";
+
+    /// <summary>What is wrong with the profile, in the user's language; null if it can be used.</summary>
     public string? Problem()
     {
         if (Host.Trim().Length == 0)
@@ -163,6 +167,15 @@ public sealed class SyncProfileStore
         var temp = File + ".tmp";
         System.IO.File.WriteAllText(temp, JsonSerializer.Serialize(Profiles, JsonOptions));
         System.IO.File.Move(temp, File, overwrite: true);
+    }
+
+    /// <summary>
+    /// Forgets what was synced. Needed when the profile starts to point elsewhere: against another folder the old
+    /// base would call every file it does not find there deleted, and offer to delete it on the other side too.
+    /// </summary>
+    public void ForgetBase(SyncProfile profile)
+    {
+        try { System.IO.File.Delete(BaseFileOf(profile)); } catch (DirectoryNotFoundException) { }
     }
 
     /// <summary>Forgets the profile and its base (the secret is removed by the caller).</summary>

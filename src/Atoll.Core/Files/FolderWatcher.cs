@@ -17,17 +17,19 @@ public sealed class FolderWatcher : IDisposable
 
     private readonly string _root;
     private readonly FileSystemWatcher _watcher;
-    private readonly Timer _timer;
-    private readonly Timer _contentTimer;
+    private readonly ITimer _timer;
+    private readonly ITimer _contentTimer;
     private readonly TimeSpan _delay;
     private int _disposed;
 
-    public FolderWatcher(string root, TimeSpan? delay = null)
+    /// <param name="time">Whose timers wait for the quiet; null: the system's (tests bring their own).</param>
+    public FolderWatcher(string root, TimeSpan? delay = null, TimeProvider? time = null)
     {
         _root = Path.GetFullPath(root);
         _delay = delay ?? Delay;
-        _timer = new Timer(_ => Fire());
-        _contentTimer = new Timer(_ => FireContent());
+        time ??= TimeProvider.System;
+        _timer = time.CreateTimer(_ => Fire(), null, Timeout.InfiniteTimeSpan, Timeout.InfiniteTimeSpan);
+        _contentTimer = time.CreateTimer(_ => FireContent(), null, Timeout.InfiniteTimeSpan, Timeout.InfiniteTimeSpan);
         _watcher = new FileSystemWatcher(_root)
         {
             IncludeSubdirectories = true,

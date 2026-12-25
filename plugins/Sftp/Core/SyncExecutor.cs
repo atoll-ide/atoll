@@ -32,8 +32,8 @@ public sealed class SyncResult
 
 /// <summary>
 /// Carries out a <see cref="SyncPlan"/>: several connections in parallel, the base updated after every
-/// file. A local file is replaced only through a temporary file next to it, and only if it has not
-/// changed since the plan was made; deletions happen only when allowed.
+/// file. A local file is replaced only through a temporary file next to it. On either side a file is replaced
+/// or deleted only if it has not changed since the plan was made; deletions happen only when allowed.
 /// </summary>
 public sealed class SyncExecutor
 {
@@ -171,7 +171,7 @@ public sealed class SyncExecutor
         return result;
     }
 
-    /// <summary>Does one step; returns the action as a conflict if verification found the files different.</summary>
+    /// <summary>Does one step; returns a conflict instead if the files turned out different or the server's changed meanwhile.</summary>
     private async Task<SyncAction?> RunOneAsync(IRemoteFiles remote, SyncAction action, CancellationToken cancellation)
     {
         var path = action.Path;
@@ -181,6 +181,11 @@ public sealed class SyncExecutor
             case SyncActionKind.Upload:
             {
                 EnsureLocalUnchanged(full, action.Local);
+                if (await ChangedOnServerAsync(remote, action, cancellation).ConfigureAwait(false) is { } newer)
+                {
+                    return newer;
+                }
+
                 var hash = LocalFiles.HashOf(full);
                 FileState remoteState;
                 await using (var stream = new FileStream(full, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete, 81920, useAsync: true))
@@ -221,6 +226,11 @@ public sealed class SyncExecutor
             }
 
             case SyncActionKind.DeleteRemote:
+                if (await ChangedOnServerAsync(remote, action, cancellation).ConfigureAwait(false) is { } changed)
+                {
+                    return changed;
+                }
+
                 await remote.DeleteAsync(path, cancellation).ConfigureAwait(false);
                 _base.Remove(path);
                 return null;
@@ -234,6 +244,36 @@ public sealed class SyncExecutor
             default:
                 throw new InvalidOperationException(L.T("sftp.exec.cannotRun", "cannot run: {0}", action.Kind));
         }
+    }
+
+    /// <summary>
+    /// The preview may have been open for a while, and someone may have edited the site meanwhile: their version
+    /// must not be overwritten or deleted. Null when the server's file is still as the plan saw it.
+    /// </summary>
+    private static async Task<SyncAction?> ChangedOnServerAsync(IRemoteFiles remote, SyncAction action, CancellationToken cancellation)
+    {
+        var now = await remote.StatAsync(action.Path, cancellation).ConfigureAwait(false);
+        if (action.Kind == SyncActionKind.DeleteRemote && now is null)
+        {
+            return null; // already gone
+        }
+
+        var same = (now, action.Remote) switch
+        {
+            (null, null) => true,
+            ({ } n, { } planned) => n.Size == planned.Size && (n.Modified - planned.Modified).Duration() <= remote.TimePrecision,
+            _ => false,
+        };
+        if (same)
+        {
+            return null;
+        }
+
+        var kind = action.Local is null ? ConflictKind.LocalDeletedRemoteChanged
+            : now is null ? ConflictKind.LocalChangedRemoteDeleted
+            : action.Remote is null ? ConflictKind.BothNew
+            : ConflictKind.BothChanged;
+        return action with { Kind = SyncActionKind.Conflict, Remote = now, Conflict = kind };
     }
 
     /// <summary>

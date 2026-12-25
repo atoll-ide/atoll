@@ -179,10 +179,7 @@ public partial class MainWindow
         };
 
         Editor.IsVisible = mode != EditorPaneMode.Pane;
-        if (_view.Minimap is { } minimap)
-        {
-            minimap.IsVisible = EditorPrefs.Minimap && Editor.IsVisible; // not over the table or the preview
-        }
+        UpdateMinimap();
 
         PaneSplitter.IsVisible = mode == EditorPaneMode.Split;
         PaneHost.IsVisible = mode != EditorPaneMode.Code;

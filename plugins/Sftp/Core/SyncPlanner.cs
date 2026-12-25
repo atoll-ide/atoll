@@ -91,8 +91,14 @@ public sealed class SyncPlan
     /// <summary>Local files with a new time but the same content: only the base needs the new time.</summary>
     public IReadOnlyList<(string Path, DateTimeOffset Modified)> TouchedLocal { get; }
 
-    /// <summary>Server names that cannot be a local file safely ("..", "a:b", "x\y"): skipped, shown as a warning.</summary>
+    /// <summary>
+    /// Server names that cannot be a local file safely ("..", "a:b", "x\y", or "A.txt" next to "a.txt", one file in
+    /// Windows): skipped, shown as a warning.
+    /// </summary>
     public IReadOnlyList<string> UnsafeRemotePaths { get; }
+
+    /// <summary>Synced files left alone, because their local folder is a link now or could not be read.</summary>
+    public IReadOnlyList<string> NotSeen { get; init; } = [];
 
     public IEnumerable<SyncAction> Of(SyncActionKind kind) => Actions.Where(a => a.Kind == kind);
 
@@ -118,6 +124,7 @@ public static class SyncPlanner
     public static readonly TimeSpan LocalTimePrecision = TimeSpan.FromSeconds(2);
 
     /// <param name="hashOf">SHA-256 of a local file by relative path; called only when a time changed but the size did not.</param>
+    /// <param name="notSeen">Local folders and links whose contents are unknown (<see cref="LocalFiles.Scan"/>).</param>
     public static SyncPlan Plan(
         IReadOnlyDictionary<string, BaseEntry> syncBase,
         IReadOnlyDictionary<string, FileState> local,
@@ -125,11 +132,15 @@ public static class SyncPlanner
         SyncDirection direction,
         IgnoreRules rules,
         TimeSpan remoteTimePrecision,
-        Func<string, string?> hashOf)
+        Func<string, string?> hashOf,
+        IReadOnlyCollection<string>? notSeen = null)
     {
         var actions = new List<SyncAction>();
         var touched = new List<(string, DateTimeOffset)>();
-        var unsafeRemote = remote.Keys.Where(p => !SyncPaths.IsSafe(p)).OrderBy(p => p, StringComparer.Ordinal).ToList();
+        var clashes = CaseClashes(remote.Keys);
+        var unsafeRemote = remote.Keys.Where(p => !SyncPaths.IsSafe(p) || clashes.Contains(p)).OrderBy(p => p, StringComparer.Ordinal).ToList();
+        var unknown = new HashSet<string>(notSeen ?? [], StringComparer.OrdinalIgnoreCase);
+        var leftAlone = new List<string>();
 
         var paths = new SortedSet<string>(StringComparer.Ordinal);
         paths.UnionWith(local.Keys);
@@ -140,6 +151,21 @@ public static class SyncPlanner
         {
             if (rules.IsIgnored(path, isDirectory: false))
             {
+                continue;
+            }
+
+            if (clashes.Contains(path))
+            {
+                continue;
+            }
+
+            if (unknown.Count > 0 && IsUnder(path, unknown))
+            {
+                if (syncBase.ContainsKey(path))
+                {
+                    leftAlone.Add(path);
+                }
+
                 continue;
             }
 
@@ -157,7 +183,52 @@ public static class SyncPlanner
             }
         }
 
-        return new SyncPlan(actions, touched, unsafeRemote);
+        return new SyncPlan(actions, touched, unsafeRemote) { NotSeen = leftAlone };
+    }
+
+    /// <summary>The path itself or one of its folders is in <paramref name="folders"/>.</summary>
+    private static bool IsUnder(string path, HashSet<string> folders)
+    {
+        for (var end = path.Length; end > 0; end = path.LastIndexOf('/', end - 1))
+        {
+            if (folders.Contains(path[..end]))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /// <summary>
+    /// Server files that Windows cannot tell apart, because they or their folders differ only in case. Synced, one
+    /// would overwrite the other, and the next sync would take the other for deleted. In any case: the set ignores it.
+    /// </summary>
+    private static HashSet<string> CaseClashes(IEnumerable<string> remote)
+    {
+        var all = remote as ICollection<string> ?? remote.ToList();
+        var seen = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        var clashing = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var path in all)
+        {
+            for (var end = path.Length; end > 0; end = path.LastIndexOf('/', end - 1))
+            {
+                var part = path[..end];
+                if (!seen.TryAdd(part, part))
+                {
+                    if (seen[part] == part)
+                    {
+                        break; // its folders were looked at with the first file in it
+                    }
+
+                    clashing.Add(part);
+                }
+            }
+        }
+
+        return clashing.Count == 0
+            ? clashing
+            : new HashSet<string>(all.Where(p => IsUnder(p, clashing)), StringComparer.OrdinalIgnoreCase);
     }
 
     private static (SyncActionKind, ConflictKind)? Decide(

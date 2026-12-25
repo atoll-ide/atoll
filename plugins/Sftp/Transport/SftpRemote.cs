@@ -304,12 +304,15 @@ internal sealed class SftpRemote : IRemoteFiles, IRemoteBrowser
             }
         }
 
-        if (targetExists)
+        if (!targetExists)
         {
-            _client.DeleteFile(target);
+            _client.RenameFile(temp, target);
+            return;
         }
 
-        _client.RenameFile(temp, target);
+        RemoteReplace.ViaBackupAsync(temp, target,
+            (from, to) => { _client.RenameFile(from, to); return Task.CompletedTask; },
+            path => { _client.DeleteFile(path); return Task.CompletedTask; }).GetAwaiter().GetResult(); // completes synchronously
     }
 
     private async Task<Renci.SshNet.Sftp.SftpFileAttributes?> StatAttributesAsync(string full, CancellationToken cancellation)

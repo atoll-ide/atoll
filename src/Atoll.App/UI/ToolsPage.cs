@@ -259,7 +259,7 @@ public sealed class ToolsPage : UserControl
                 L.T("toolsPage.cpp.default.text.1", "For your own projects. A project that requires a particular compiler (a Visual Studio solution, Unreal,") +
                 L.T("toolsPage.cpp.default.text.2", "a compiler in CMakePresets.json) gets it regardless of this choice."), warn: effective is null);
 
-            var buttons = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, Margin = new Thickness(0, 4, 0, 0) };
+            var buttons = new WrapPanel { ItemSpacing = 8, LineSpacing = 6, Margin = new Thickness(0, 4, 0, 0) };
             foreach (var (id, label, available) in new[]
                      {
                          ((string?)null, L.T("toolsPage.cpp.automatic", "Automatic"), true),
@@ -306,7 +306,7 @@ public sealed class ToolsPage : UserControl
                 L.T("toolsPage.msvc.text.5", "is free for individuals, open-source projects, education and organizations of up to 5 people, except large ones (more than 250") +
                 L.T("toolsPage.msvc.text.6", "computers or 1 million dollars of revenue a year) — those need Professional or Enterprise."),
                 warn: false);
-            var buttons = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, Margin = new Thickness(0, 4, 0, 0) };
+            var buttons = new WrapPanel { ItemSpacing = 8, LineSpacing = 6, Margin = new Thickness(0, 4, 0, 0) };
             if (_cppActions is { } msvcActions)
             {
                 var install = new Button { Content = installing ? L.T("toolsPage.msvc.installing", "Installing…") : L.T("toolsPage.msvc.install", "Install with the Microsoft Installer…"), IsEnabled = !installing };
@@ -367,7 +367,7 @@ public sealed class ToolsPage : UserControl
         {
             var card = AddCard(_pluginTools, tool.Name, L.T("toolsPage.ideCopy", "{0} · IDE copy · {1}", tool.Version, tool.Executable),
                 L.T("toolsPage.ideCopy.unused", "No enabled plugin asks for it; it stays on the PATH of the IDE's terminals until it is removed."), warn: false);
-            var buttons = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 4, 0, 0) };
+            var buttons = new WrapPanel { ItemSpacing = 8, LineSpacing = 6, Margin = new Thickness(0, 4, 0, 0) };
             buttons.Children.Add(RemoveButton(tool, actions));
             card.Children.Add(buttons);
         }
@@ -392,7 +392,7 @@ public sealed class ToolsPage : UserControl
                    + (definition.Notice is { Length: > 0 } notice && status.Source != ToolSource.Ide ? "\n" + notice : "");
         var card = AddCard(target, definition.Name, state, hint, warn);
 
-        var buttons = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, Margin = new Thickness(0, 4, 0, 0) };
+        var buttons = new WrapPanel { ItemSpacing = 8, LineSpacing = 6, Margin = new Thickness(0, 4, 0, 0) };
         if (status.Source != ToolSource.Ide)
         {
             if (status.CanInstall)

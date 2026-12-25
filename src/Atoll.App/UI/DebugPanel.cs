@@ -39,7 +39,7 @@ public sealed class DebugPanel : DockPanel
     private readonly StackPanel _breakpointRows = new();
     private readonly SelectableTextBlock _console = new() { TextWrapping = TextWrapping.Wrap, Margin = new Thickness(10, 4, 10, 4) };
     private readonly ScrollViewer _consoleScroll;
-    private readonly TextBox _input = new();
+    private readonly TextBox _input = new() { Classes = { "sideInput" } };
     private readonly List<string> _consoleLines = new();
     private readonly HashSet<string> _expanded = new(StringComparer.Ordinal) { "scope:0" };
     private readonly List<string> _history = new();
@@ -74,7 +74,7 @@ public sealed class DebugPanel : DockPanel
         DockPanel.SetDock(consoleSection, Dock.Bottom);
         Children.Add(consoleSection);
 
-        var watchInput = new TextBox { PlaceholderText = L.T("debugPanel.watch.add", "Add an expression to watch (Enter)"), Margin = new Thickness(8, 2, 8, 4) };
+        var watchInput = new TextBox { Classes = { "sideInput" }, PlaceholderText = L.T("debugPanel.watch.add", "Add an expression to watch (Enter)"), Margin = new Thickness(8, 2, 8, 4) };
         watchInput.KeyDown += (_, e) =>
         {
             if (e.Key == Key.Enter && watchInput.Text?.Trim() is { Length: > 0 } expression)

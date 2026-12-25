@@ -31,11 +31,15 @@ public partial class MainWindow : Window
 
     private readonly EditorService _editorService = new();
 
+    /// <summary>The startup time, for Settings → About.</summary>
+    private string _startedIn = "";
+
     public MainWindow()
     {
         InitializeComponent();
 
         _settings = Startup.Settings;
+        InitPlacement();
 
         // An error in drawing or in an event handler must not close the IDE with unsaved files:
         // it is logged and the IDE goes on (AvaloniaEdit's next layout pass usually works).
@@ -87,11 +91,12 @@ public partial class MainWindow : Window
             OfferUiLanguagePack();
             StartCommandLine();
             ScheduleUpdateCheck();
+            _startedIn = L.T("about.started", "Started in {0} ms, plugins — {1} ms of it", startMs, _pluginsStartMs);
             StatusText.Text = restored > 0
                 ? L.Plural("status.restoredBackups", restored,
                     "Unsaved edits restored after a crash: {0} file — it is not saved, save what you need",
                     "Unsaved edits restored after a crash: {0} files — they are not saved, save what you need")
-                : L.T("status.ready", "Ready · started in {0} ms", startMs) + (_pluginsStartMs > 0 ? L.T("status.ready.plugins", " (plugins {0} ms)", _pluginsStartMs) : "");
+                : L.T("status.idle", "Ready");
         };
 
         UpdateView();
@@ -265,6 +270,7 @@ public partial class MainWindow : Window
         }
 
         ApplyPaneLayout();
+        ShowTopBanner(); // some strips are only for one kind of file
 
         if (_active is { Kind: TabKind.File, Format: { } format })
         {

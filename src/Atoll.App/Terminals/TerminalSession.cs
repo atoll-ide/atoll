@@ -30,6 +30,7 @@ public sealed class TerminalSession : ObservableObject, IDisposable
     private int _cols = 80;
     private int _rows = 24;
     private bool _disposed;
+    private bool _exitRaised;
     private bool _isActive;
     private string _title;
 
@@ -147,7 +148,10 @@ public sealed class TerminalSession : ObservableObject, IDisposable
         set => Set(ref _isActive, value);
     }
 
-    /// <summary>Raised on the UI thread with the exit code when the shell ends.</summary>
+    /// <summary>
+    /// Raised once on the UI thread with the exit code when the shell ends, or with <see cref="StoppedExitCode"/>
+    /// when the tab is closed before that.
+    /// </summary>
     public event Action<TerminalSession, int>? Exited;
 
     /// <param name="extraEnvironment">Variables added for this process (a plugin's program).</param>
@@ -361,8 +365,17 @@ public sealed class TerminalSession : ObservableObject, IDisposable
         }
 
         FlushPending();
+        RaiseExited(exitCode);
+    }
+
+    private void RaiseExited(int exitCode)
+    {
         HasExited = true;
-        Exited?.Invoke(this, exitCode);
+        if (!_exitRaised)
+        {
+            _exitRaised = true;
+            Exited?.Invoke(this, exitCode);
+        }
     }
 
     /// <summary>
@@ -427,6 +440,9 @@ public sealed class TerminalSession : ObservableObject, IDisposable
         }
 
         Model.Dispose();
+
+        // The process is being killed and reports nothing itself: whoever opened the tab must still learn it is gone.
+        RaiseExited(StoppedExitCode);
     }
 
     /// <summary>Kills the shell with its child processes (dev servers, watchers) off the UI thread.</summary>

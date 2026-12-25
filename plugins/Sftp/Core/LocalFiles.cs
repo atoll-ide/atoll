@@ -14,7 +14,11 @@ public static class LocalFiles
     /// All files under <paramref name="root"/> except excluded ones. Excluded folders are not entered;
     /// links and junctions are not followed (they can loop or point outside the project).
     /// </summary>
-    public static Dictionary<string, FileState> Scan(string root, IgnoreRules rules, CancellationToken cancellation = default)
+    /// <param name="notSeen">
+    /// Gets the relative paths of links and of folders that could not be read. What is under them is unknown, not
+    /// deleted: a sync must leave it alone on the server too. The root itself has to be readable.
+    /// </param>
+    public static Dictionary<string, FileState> Scan(string root, IgnoreRules rules, CancellationToken cancellation = default, ICollection<string>? notSeen = null)
     {
         var result = new Dictionary<string, FileState>(StringComparer.Ordinal);
         var pending = new Stack<string>();
@@ -22,14 +26,17 @@ public static class LocalFiles
         while (pending.Count > 0)
         {
             cancellation.ThrowIfCancellationRequested();
-            var dir = new DirectoryInfo(pending.Pop());
-            IEnumerable<FileSystemInfo> entries;
+            var folder = pending.Pop();
+            var isRoot = ReferenceEquals(folder, root);
+            var dir = new DirectoryInfo(folder);
+            List<FileSystemInfo> entries;
             try
             {
-                entries = dir.EnumerateFileSystemInfos();
+                entries = [.. dir.EnumerateFileSystemInfos()];
             }
-            catch (Exception ex) when (ex is UnauthorizedAccessException or IOException)
+            catch (Exception ex) when (!isRoot && (ex is UnauthorizedAccessException or IOException))
             {
+                notSeen?.Add(SyncPaths.FromLocal(root, dir.FullName));
                 continue; // a folder we may not read: skip it, like Explorer does
             }
 
@@ -37,6 +44,7 @@ public static class LocalFiles
             {
                 if ((entry.Attributes & FileAttributes.ReparsePoint) != 0)
                 {
+                    notSeen?.Add(SyncPaths.FromLocal(root, entry.FullName));
                     continue;
                 }
 

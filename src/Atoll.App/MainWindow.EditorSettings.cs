@@ -49,6 +49,25 @@ public partial class MainWindow
     /// <summary>The editor settings on every editor.</summary>
     private void ApplyEditorSettings() => ForEachGroup(ApplyEditorSettingsToView);
 
+    /// <summary>Narrower than this, the code needs the minimap's room more.</summary>
+    private const double MinWidthForMinimap = 480;
+
+    /// <summary>The minimap of the focused half: turned on, over code (not a table or a preview) and with room for it.</summary>
+    private void UpdateMinimap()
+    {
+        if (_view.Minimap is not { Parent: Avalonia.Controls.Control host } minimap)
+        {
+            return;
+        }
+
+        var shown = EditorPrefs.Minimap && (host.Bounds.Width <= 0 || host.Bounds.Width >= MinWidthForMinimap);
+        minimap.IsVisible = shown && Editor.IsVisible;
+        // One position marker, not two that disagree: with the minimap it is the scroll bar (the wheel still scrolls).
+        Editor.VerticalScrollBarVisibility = shown
+            ? Avalonia.Controls.Primitives.ScrollBarVisibility.Hidden
+            : Avalonia.Controls.Primitives.ScrollBarVisibility.Auto;
+    }
+
     /// <summary>The editor settings on the focused half's editor.</summary>
     private void ApplyEditorSettingsToView()
     {
@@ -59,14 +78,7 @@ public partial class MainWindow
         Editor.Options.ShowSpaces = prefs.ShowWhitespace;
         Editor.Options.ShowTabs = prefs.ShowWhitespace;
         Editor.Options.HighlightCurrentLine = prefs.HighlightCurrentLine;
-        if (_view.Minimap is { } minimap)
-        {
-            minimap.IsVisible = prefs.Minimap && Editor.IsVisible;
-            // One position marker, not two that disagree: with the minimap it is the scroll bar (the wheel still scrolls).
-            Editor.VerticalScrollBarVisibility = prefs.Minimap
-                ? Avalonia.Controls.Primitives.ScrollBarVisibility.Hidden
-                : Avalonia.Controls.Primitives.ScrollBarVisibility.Auto;
-        }
+        UpdateMinimap();
         Editor.Options.ShowColumnRulers = prefs.Ruler > 0;
         // No columns at all when the ruler is off: AvaloniaEdit 12.0.0 hands the positions to the ruler again
         // whenever its pen changes (every theme change) without looking at ShowColumnRulers, and its default

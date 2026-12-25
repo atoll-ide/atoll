@@ -69,9 +69,8 @@ public partial class MainWindow : IIdeHost
         if (_pluginsPage is null)
         {
             _pluginsPage = new PluginsPage(() => _plugins, SetPluginEnabled, LanguageServerDetails,
-                installFromFile: () => _ = InstallPluginFromFileAsync(),
                 uninstall: plugin => _ = UninstallPluginAsync(plugin),
-                catalog: BuildCatalogSection);
+                catalog: BuildCatalogView, PluginsPageActions());
             if (_languageHost is { } host)
             {
                 host.ServersChanged += () => _pluginsPage.Refresh();
@@ -200,7 +199,6 @@ public partial class MainWindow : IIdeHost
         foreach (var server in servers)
         {
             var installed = host.IsInstalled(server);
-            var row = new StackPanel { Orientation = Avalonia.Layout.Orientation.Horizontal, Spacing = 10 };
             var text = new TextBlock
             {
                 Text = installed
@@ -210,13 +208,11 @@ public partial class MainWindow : IIdeHost
                 TextWrapping = Avalonia.Media.TextWrapping.Wrap,
             };
             text.Classes.Add("caption");
-            var button = new Button { Content = installed ? L.T("plugins.server.remove", "Remove Server") : L.T("plugins.server.install", "Install Server") };
-            button.Classes.Add("chip");
+            var button = new Button { Content = installed ? L.T("plugins.server.remove", "Remove Server") : L.T("plugins.server.install", "Install Server"), HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Left };
+            button.Classes.Add("small");
             var target = server;
             button.Click += (_, _) => _ = installed ? host.UninstallAsync(target) : host.InstallAsync(target);
-            row.Children.Add(button);
-            row.Children.Add(text);
-            panel.Children.Add(row);
+            panel.Children.Add(new SideBySide(text, button, minMain: 200));
         }
 
         return panel;

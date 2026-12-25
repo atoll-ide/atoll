@@ -14,12 +14,22 @@ class Program
         StartupClock = Stopwatch.StartNew();
     }
 
+    /// <summary>Set before the window closes: the IDE starts again when this process is done.</summary>
+    public static bool RestartRequested { get; set; }
+
+    /// <summary>A restarted IDE waits for the old process: until it ends, plugin files are locked and the data folder is taken.</summary>
+    private const string RestartedFrom = "--restarted-from=";
+
     // Initialization code. Don't use any Avalonia, third-party APIs or any
     // SynchronizationContext-reliant code before AppMain is called: things aren't initialized
     // yet and stuff might break.
     [STAThread]
     public static void Main(string[] args)
     {
+        // As it was given to us: PATH and the proxy variables are changed below, and a restarted IDE must not inherit that.
+        var environment = Environment.GetEnvironmentVariables();
+        WaitForOldProcess(args);
+
         // Paths to open ("Open in Atoll", `atoll .`): relative to the folder the IDE was started from, so they are
         // made absolute before the current folder changes below.
         var startFolder = Environment.CurrentDirectory;
@@ -59,6 +69,51 @@ class Program
         Atoll.Core.Network.IdeProxy.SetUser(Startup.Settings.Proxy);
 
         BuildAvaloniaApp().StartWithClassicDesktopLifetime(args);
+
+        if (RestartRequested)
+        {
+            StartAgain(environment);
+        }
+    }
+
+    private static void StartAgain(System.Collections.IDictionary environment)
+    {
+        if (Environment.ProcessPath is not { } program)
+        {
+            return;
+        }
+
+        var start = new ProcessStartInfo(program) { UseShellExecute = false };
+        start.ArgumentList.Add(RestartedFrom + Environment.ProcessId);
+        start.Environment.Clear();
+        foreach (System.Collections.DictionaryEntry variable in environment)
+        {
+            start.Environment[(string)variable.Key] = (string?)variable.Value;
+        }
+
+        Process.Start(start)?.Dispose();
+    }
+
+    private static void WaitForOldProcess(string[] args)
+    {
+        foreach (var arg in args)
+        {
+            if (!arg.StartsWith(RestartedFrom, StringComparison.Ordinal) || !int.TryParse(arg.AsSpan(RestartedFrom.Length), out var id))
+            {
+                continue;
+            }
+
+            try
+            {
+                using var old = Process.GetProcessById(id);
+                old.WaitForExit(10_000);
+                StartupClock.Restart(); // the wait is not part of the startup time
+            }
+            catch (Exception e) when (e is ArgumentException or InvalidOperationException or System.ComponentModel.Win32Exception)
+            {
+                // Already gone.
+            }
+        }
     }
 
     // Avalonia configuration, don't remove; also used by visual designer.

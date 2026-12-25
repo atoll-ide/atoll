@@ -14,16 +14,17 @@ namespace Atoll.App.UI;
 /// </summary>
 public sealed class AboutPage : StackPanel
 {
-    public AboutPage(string version, Func<bool> checkForUpdates, Action<bool> setCheckForUpdates,
+    public AboutPage(string version, string started, Func<bool> checkForUpdates, Action<bool> setCheckForUpdates,
         Action checkNow, Action<string> openUrl, Action openLogs)
     {
         Spacing = 10;
-        Margin = new Thickness(28, 18, 28, 28);
+        Margin = new Thickness(28, 22, 28, 28);
         MaxWidth = 720;
         HorizontalAlignment = HorizontalAlignment.Left;
 
-        Children.Add(new TextBlock { Text = "Atoll IDE", FontWeight = FontWeight.SemiBold }.WithFontSize(UiFont.Display));
+        Children.Add(new TextBlock { Text = "Atoll IDE", FontWeight = FontWeight.SemiBold }.WithFontSize(UiFont.Title));
         Children.Add(Caption(L.T("about.version", "Version {0} · preview · MIT license", version)));
+        Children.Add(Caption(started));
         Children.Add(Caption(L.T("about.what", "A fast, light IDE: a small core, everything else as plugins.")));
 
         var links = new WrapPanel { Orientation = Orientation.Horizontal, ItemSpacing = 8, LineSpacing = 8, Margin = new Thickness(0, 6, 0, 0) };

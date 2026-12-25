@@ -104,7 +104,9 @@ Changes and staging, commit, branches, pull and push, stash, cherry-pick, blame,
 
 ## Download
 
-[Releases](https://github.com/atoll-ide/atoll/releases): the installer `Atoll-<version>-Setup-x64.exe` (or `-arm64`; adds "Open in Atoll" to Explorer and the `atoll` command) or a portable `.zip`. .NET is inside, nothing else to install. SHA-256 sums are on the release page.
+[Releases](https://github.com/atoll-ide/atoll/releases): the installer `Atoll-<version>-Setup-x64.exe` (or `-arm64`; adds "Open in Atoll" to Explorer and the `atoll` command) or a portable `.zip`. .NET is inside, nothing else to install. SHA-256 sums are on the release page. The builds are not signed yet: [Code signing policy](docs/CODE-SIGNING.md).
+
+No telemetry and no account. What goes over the network, and when: [Privacy](docs/PRIVACY.md).
 
 ## Building
 
@@ -113,7 +115,7 @@ C# + [Avalonia](https://avaloniaui.net), .NET 10.
 - Run: `dotnet run --project src/Atoll.App -c Release` (a development build with all plugins).
 - Tests: `dotnet test Atoll.slnx`.
 - The user build (core + Git + Markdown preview, everything else from the catalog; .NET inside, ReadyToRun): `dotnet publish src/Atoll.App -c Release -p:IdeUserBuild=true -o <folder>`.
-- A release (x64 and ARM64 `.zip` + `SHA256SUMS.txt`): `powershell -ExecutionPolicy Bypass -File tools/release.ps1` (`-Publish` creates the GitHub release).
+- A release (x64 and ARM64 `.zip` + `SHA256SUMS.txt`): `powershell -ExecutionPolicy Bypass -File tools/release.ps1` (`-Publish` creates the GitHub release). On GitHub the same script runs in the [Release workflow](.github/workflows/release.yml).
 
 How the project is built: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md). Security model and findings: [docs/SECURITY.md](docs/SECURITY.md).
 

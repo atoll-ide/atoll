@@ -69,7 +69,8 @@ public sealed class SyncService
         var syncBase = SyncBase.Load(_store.BaseFileOf(profile));
 
         // The server listing is the slow part: scan the disk meanwhile.
-        var localTask = Task.Run(() => Core.LocalFiles.Scan(profile.LocalRoot, rules, cancellation), cancellation);
+        var notSeen = new List<string>();
+        var localTask = Task.Run(() => Core.LocalFiles.Scan(profile.LocalRoot, rules, cancellation, notSeen), cancellation);
         Dictionary<string, FileState> remote;
         TimeSpan precision;
         await using (var connection = await _connectorFor(profile).ConnectAsync(cancellation).ConfigureAwait(false))
@@ -80,7 +81,7 @@ public sealed class SyncService
 
         var local = await localTask.ConfigureAwait(false);
         var plan = await Task.Run(() => SyncPlanner.Plan(syncBase.Snapshot(), local, remote, direction, rules, precision,
-            path => Core.LocalFiles.HashOf(SyncPaths.ToLocal(profile.LocalRoot, path))), cancellation).ConfigureAwait(false);
+            path => Core.LocalFiles.HashOf(SyncPaths.ToLocal(profile.LocalRoot, path)), notSeen), cancellation).ConfigureAwait(false);
 
         if (plan.TouchedLocal.Count > 0)
         {

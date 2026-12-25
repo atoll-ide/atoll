@@ -17,25 +17,37 @@ public sealed record SettingsSection(string Id, string Title, string Icon, Func<
 /// </summary>
 public sealed class SettingsView : UserControl
 {
+    /// <summary>Narrower than this, the sections are a column of icons: the page needs the room.</summary>
+    private const double CompactBelow = 620;
+
+    private readonly List<Control> _navTexts = new();
+    private readonly StackPanel _nav;
+    private readonly Grid _layout;
+    private bool _compact;
+
     private readonly List<(SettingsSection Section, Button Button)> _sections = new();
     private readonly Dictionary<string, Control> _built = new();
     private readonly ContentControl _content = new();
 
     public SettingsView(IEnumerable<SettingsSection> sections)
     {
-        var nav = new StackPanel { Spacing = 2, Margin = new Thickness(12, 18, 8, 12) };
-        nav.Children.Add(new TextBlock
+        var nav = _nav = new StackPanel { Spacing = 2 };
+        var title = new TextBlock
         {
             Text = Atoll.Core.Localization.L.T("settings.title", "Settings"),
             FontWeight = FontWeight.SemiBold,
             Margin = new Thickness(10, 0, 0, 12),
-        }.WithFontSize(UiFont.Title));
+        }.WithFontSize(UiFont.Title);
+        nav.Children.Add(title);
+        _navTexts.Add(title);
 
         foreach (var section in sections)
         {
             var row = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 10 };
             row.Children.Add(IconView.Create(section.Icon, 16));
-            row.Children.Add(new TextBlock { Text = section.Title, VerticalAlignment = VerticalAlignment.Center });
+            var text = new TextBlock { Text = section.Title, VerticalAlignment = VerticalAlignment.Center };
+            row.Children.Add(text);
+            _navTexts.Add(text);
             var button = new Button
             {
                 Content = row,
@@ -49,11 +61,38 @@ public sealed class SettingsView : UserControl
             nav.Children.Add(button);
         }
 
-        var layout = new Grid { ColumnDefinitions = new ColumnDefinitions("190,*") };
+        var layout = _layout = new Grid { ColumnDefinitions = new ColumnDefinitions("190,*") };
         layout.Children.Add(nav);
         Grid.SetColumn(_content, 1);
         layout.Children.Add(_content);
         Content = layout;
+        SetCompact(false);
+        SizeChanged += (_, e) =>
+        {
+            if (_compact != e.NewSize.Width < CompactBelow)
+            {
+                SetCompact(!_compact);
+            }
+        };
+    }
+
+    /// <summary>Icons only, with the names in tooltips, or icons with names.</summary>
+    private void SetCompact(bool compact)
+    {
+        _compact = compact;
+        _layout.ColumnDefinitions[0].Width = new GridLength(compact ? 52 : 190);
+        _nav.Margin = compact ? new Thickness(8, 18, 4, 12) : new Thickness(12, 18, 8, 12);
+        // The pages have their own margins, made for the wide layout.
+        _content.Margin = compact ? new Thickness(-16, 0, 0, 0) : default;
+        foreach (var text in _navTexts)
+        {
+            text.IsVisible = !compact;
+        }
+
+        foreach (var (section, button) in _sections)
+        {
+            ToolTip.SetTip(button, compact ? section.Title : null);
+        }
     }
 
     public string? Current { get; private set; }
