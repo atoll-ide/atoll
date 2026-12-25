@@ -28,7 +28,7 @@ First everything 1.0 needs, then the new features. The details of many items are
 
 **1.1 Never lose work, open any project**
 - [x] Claude Code opens again after its terminal tab is closed.
-- [ ] Manual checks: go through the open ones in the checklist, SFTP/FTPS first (a mistake there can delete files on a server).
+- [ ] Manual checks: go through the open ones in the checklist, SFTP/FTPS first (a mistake there can delete files on a server; tested against a local server and five ways to lose a file fixed, a real hosting is left).
 - [ ] Local file history: bring back an earlier version without Git.
 - [ ] `.editorconfig`: indentation, line endings and encoding by the project's rules.
 - [ ] Several windows: two projects at the same time.

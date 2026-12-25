@@ -189,6 +189,7 @@ public sealed class SyncPanel : UserControl
 
         var isNew = existing is null;
         var profile = existing ?? new SyncProfile { LocalRoot = folder, Name = Path.GetFileName(Path.TrimEndingDirectorySeparator(folder)) };
+        var places = profile.Places;
         var dialog = new ProfileDialog(profile, isNew, _plugin.Secrets, ConnectForDialogAsync);
         var result = await dialog.ShowDialog<ProfileDialogResult>(_plugin.Host.Window);
         switch (result)
@@ -197,6 +198,11 @@ public sealed class SyncPanel : UserControl
                 if (isNew)
                 {
                     _plugin.Store.Profiles.Add(profile);
+                }
+
+                if (!isNew && profile.Places != places)
+                {
+                    _plugin.Store.ForgetBase(profile);
                 }
 
                 _plugin.Store.Save();
@@ -330,8 +336,13 @@ public sealed class SyncPanel : UserControl
             _ => "",
         };
         var unsafeNote = plan.UnsafeRemotePaths.Count > 0
-            ? L.T("sftp.panel.unsafeNames", " Names from the server not allowed in Windows were skipped: {0} (for example, {1}).", plan.UnsafeRemotePaths.Count, plan.UnsafeRemotePaths[0])
+            ? L.T("sftp.panel.unsafeNames", " Names from the server that Windows does not allow, or that differ only in case, were skipped: {0} (for example, {1}).", plan.UnsafeRemotePaths.Count, plan.UnsafeRemotePaths[0])
             : "";
+        if (plan.NotSeen.Count > 0)
+        {
+            unsafeNote += L.T("sftp.panel.notSeen", " Left alone, because their folder is a link or cannot be read: {0} (for example, {1}).", plan.NotSeen.Count, plan.NotSeen[0]);
+        }
+
         var forget = plan.Of(SyncActionKind.Forget).Count();
         if (plan.Actions.Count == forget)
         {
@@ -411,7 +422,7 @@ public sealed class SyncPanel : UserControl
             .Where(a => a.Kind != SyncActionKind.Forget && !done.Contains(a.Path))
             .Select(a => newConflicts.GetValueOrDefault(a.Path) ?? a)
             .ToList();
-        var leftPlan = new SyncPlan(left, [], preview.Plan.UnsafeRemotePaths);
+        var leftPlan = new SyncPlan(left, [], preview.Plan.UnsafeRemotePaths) { NotSeen = preview.Plan.NotSeen };
         ShowPreview(new SyncPreview
         {
             Profile = preview.Profile,

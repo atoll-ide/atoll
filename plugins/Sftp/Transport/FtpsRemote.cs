@@ -76,6 +76,9 @@ public sealed class FtpsConnector : IRemoteConnector
         }
         catch (Exception ex)
         {
+            // The server that refused us may have closed the connection already: a goodbye would wait for its answer
+            // for the whole ReadTimeout, and the user would learn about a mistyped password a minute later.
+            client.Config.DisconnectWithQuit = false;
             await client.DisposeAsync().ConfigureAwait(false);
             if (untrusted is not null)
             {
@@ -315,8 +318,10 @@ internal sealed class FtpsRemote : IRemoteFiles, IRemoteBrowser
             }
             catch (FtpCommandException) when (exists)
             {
-                await _client.DeleteFile(target, cancellation).ConfigureAwait(false);
-                await _client.Rename(temp, target, cancellation).ConfigureAwait(false);
+                // Not cancelled halfway: the target is moved aside meanwhile.
+                await RemoteReplace.ViaBackupAsync(temp, target,
+                    (from, to) => _client.Rename(from, to, CancellationToken.None),
+                    path => _client.DeleteFile(path, CancellationToken.None)).ConfigureAwait(false);
             }
         }
         catch
