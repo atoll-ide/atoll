@@ -70,7 +70,7 @@ public sealed class PluginsPage : UserControl
     private readonly DockPanel _listPane = new();
     private readonly StackPanel _list = new() { Spacing = 2, Margin = new Thickness(0, 0, 8, 20) };
     private readonly ScrollViewer _detailsPane;
-    private readonly StackPanel _details = new() { Spacing = 14, MaxWidth = 720, HorizontalAlignment = HorizontalAlignment.Stretch };
+    private readonly StackPanel _details = new() { Spacing = 14, MaxWidth = 860, HorizontalAlignment = HorizontalAlignment.Left };
     private readonly TextBox _filter = new() { Classes = { "sideInput" }, PlaceholderText = L.T("pluginsPage.filter", "Find a plugin") };
     private readonly Button _stateButton = new() { Classes = { "flat", "small" }, VerticalAlignment = VerticalAlignment.Stretch };
     private readonly Dictionary<PluginListTab, Button> _tabs = new();
@@ -628,7 +628,7 @@ public sealed class PluginsPage : UserControl
         var wide = width >= TwoColumnsFrom;
         if (wide)
         {
-            var list = double.IsFinite(width) ? Math.Clamp(width * 0.42, 280, 420) : 340;
+            var list = double.IsFinite(width) ? Math.Clamp(width * 0.42, 280, 640) : 340;
             _body.ColumnDefinitions = [new ColumnDefinition(new GridLength(list)), new ColumnDefinition(GridLength.Star)];
         }
         else
