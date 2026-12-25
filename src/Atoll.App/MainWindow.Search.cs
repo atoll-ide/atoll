@@ -13,6 +13,7 @@ using Atoll.App.Editor;
 using Atoll.App.Search;
 using Atoll.App.UI;
 using Atoll.Sdk.UI;
+using Atoll.Core.Files;
 using Atoll.Core.Search;
 using Atoll.Core.Localization;
 
@@ -267,7 +268,11 @@ public partial class MainWindow
                 }
                 else
                 {
-                    count = await Task.Run(() => TextSearch.ReplaceInFile(path, last.Options, replacement));
+                    count = await Task.Run(() => TextSearch.ReplaceInFile(path, last.Options, replacement, (before, after) =>
+                    {
+                        _history.Add(path, VersionKind.Opened, () => before);
+                        _history.Add(path, VersionKind.Replaced, () => after);
+                    }));
                 }
 
                 if (count > 0)

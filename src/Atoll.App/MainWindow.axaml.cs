@@ -70,6 +70,7 @@ public partial class MainWindow : Window
         InitLanguageFeatures();
         InitPlugins();
         InitBackups();
+        InitHistory();
         InitGroupCommands();
         InitTabDrag();
         InitFileDrop();

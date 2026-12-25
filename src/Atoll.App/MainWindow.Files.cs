@@ -221,6 +221,7 @@ public partial class MainWindow
                 if (ReferenceEquals(_folderWatcher, watcher))
                 {
                     RefreshTree();
+                    RefreshDeletedFiles();
                     FilesChangedOnDisk?.Invoke();
                 }
             });
@@ -323,7 +324,9 @@ public partial class MainWindow
             var stamp = FileStamp.Of(path); // before reading: a write during the read is seen as a change later
             var (content, indent) = await Task.Run(() =>
             {
-                var read = TextFile.Read(path);
+                var bytes = File.ReadAllBytes(path);
+                RecordOpened(path, bytes, stamp);
+                var read = TextFile.Decode(bytes);
                 return (read, IndentStyle.Detect(read.Text, fallbackIndent));
             });
 
@@ -613,6 +616,11 @@ public partial class MainWindow
             {
                 return;
             }
+
+            if (answer == ConfirmResult.Discard)
+            {
+                RecordUnsaved(tab);
+            }
         }
 
         RemoveTab(tab);
@@ -712,7 +720,8 @@ public partial class MainWindow
 
     /// <summary>Saves a file tab in its original encoding and line endings. Returns false on error.</summary>
     /// <param name="formatFirst">false for auto-save: formatting would move the text under the cursor while typing.</param>
-    private async Task<bool> SaveAsync(EditorTab tab, bool formatFirst = true)
+    /// <param name="kind">What the history of the file says about this version.</param>
+    private async Task<bool> SaveAsync(EditorTab tab, bool formatFirst = true, VersionKind kind = VersionKind.Saved)
     {
         if (tab.Kind != TabKind.File || tab.Document is null || tab.Format is null || tab.FilePath is null)
         {
@@ -730,7 +739,13 @@ public partial class MainWindow
 
         try
         {
-            await Task.Run(() => TextFile.Save(path, text, format));
+            var known = _diskStamps.TryGetValue(path, out var stamp) ? stamp : (FileStamp?)null;
+            await Task.Run(() =>
+            {
+                RecordBeforeOverwriting(path, known);
+                TextFile.Save(path, text, format);
+            });
+            _history.Add(path, kind, () => TextFile.Encode(text, format));
             RememberDiskStamp(path);
             CloseBanner(DiskBannerId(path), -1);
             tab.Document.UndoStack.MarkAsOriginalFile();
@@ -795,6 +810,10 @@ public partial class MainWindow
                     return; // Keep the window open if something could not be saved.
                 }
             }
+        }
+        else
+        {
+            dirty.ForEach(RecordUnsaved);
         }
 
         _forceClose = true;

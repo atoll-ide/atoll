@@ -1,6 +1,7 @@
 using System;
 using System.IO;
 using System.Linq;
+using System.Threading.Tasks;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
@@ -131,7 +132,11 @@ public partial class MainWindow
             {
                 ApplyEditorSettings();
                 SaveEditorSettings();
-            })),
+            }, () => Task.Run(_history.SizeOnDisk), () =>
+            {
+                _history.Clear();
+                return Task.Run(() => _history.Flush(TimeSpan.FromSeconds(30)));
+            }, PruneHistory)),
             new SettingsSection(KeysSection, L.T("settings.keys", "Keyboard"), Icons.Keyboard, () => _keysPage ??= new KeysPage(
                 () => CurrentKeymap, SaveKeymap, recording => _recordingShortcut = recording, GestureText), () => _keysPage?.Refresh()),
             new SettingsSection(PluginsSection, L.T("settings.plugins", "Plugins"), Icons.Plugins, () => EnsurePluginsPage(), () =>

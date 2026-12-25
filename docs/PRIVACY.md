@@ -30,3 +30,7 @@ Uninstalling Atoll leaves `%APPDATA%\Atoll` in place, so that your settings surv
 Other programs and plugins that are not made by this project have their own policies.
 
 Questions: [open an issue](https://github.com/atoll-ide/atoll/issues).
+
+## Earlier versions of your files
+
+Atoll keeps earlier versions of the text files you open in it, so that a text can be brought back without Git (Settings → Editor → File History; on by default). They stay on this computer, in `%APPDATA%\Atoll\history`, and are never sent anywhere. They are kept for 30 days (7 or 90 if you choose so) and take at most 200 MB. Files that usually hold passwords and keys are left out: `.env`, `.pem`, `.key`, `.pfx`, `.ppk`, `id_rsa` and the like. "Clear the History" deletes all of it.

@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Threading.Tasks;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
@@ -22,8 +23,17 @@ public sealed class EditorSettingsPage : UserControl
     private readonly Action _changed;
     private readonly StackPanel _content = new() { MaxWidth = 720, Margin = new Thickness(28, 22, 28, 28), Spacing = 4 };
 
-    public EditorSettingsPage(EditorSettings prefs, Action changed)
+    private readonly Func<Task<long>> _historySize;
+    private readonly Func<Task> _clearHistory;
+    private readonly Action _pruneHistory;
+
+    /// <param name="historySize">What the history of files takes on the disk.</param>
+    /// <param name="pruneHistory">Called when versions are to be kept for fewer days.</param>
+    public EditorSettingsPage(EditorSettings prefs, Action changed, Func<Task<long>> historySize, Func<Task> clearHistory, Action pruneHistory)
     {
+        _historySize = historySize;
+        _clearHistory = clearHistory;
+        _pruneHistory = pruneHistory;
         _prefs = prefs;
         _changed = changed;
         Content = new ScrollViewer { Content = _content };
@@ -83,6 +93,38 @@ public sealed class EditorSettingsPage : UserControl
                 (L.T("editorPage.autoSave.delay", "After {0} s", _prefs.AutoSaveDelaySeconds), _prefs.AutoSave == AutoSaveMode.AfterDelay, () => Set(p => p.AutoSave = AutoSaveMode.AfterDelay)),
                 (L.T("editorPage.autoSave.focus", "When leaving the window"), _prefs.AutoSave == AutoSaveMode.OnFocusLost, () => Set(p => p.AutoSave = AutoSaveMode.OnFocusLost)),
             })));
+
+        // ---- History ----
+        _content.Children.Add(Header(L.T("editorPage.history", "FILE HISTORY"), top: 14));
+        _content.Children.Add(Row(L.T("editorPage.history.keep", "Keep earlier versions of files"),
+            L.T("editorPage.history.keep.hint", "To bring a text back without Git: “File History” in the menu of a tab or a file. Kept on this computer only, outside the project. Files with keys and passwords (.env, .pem and the like) are left out."),
+            Toggle(_prefs.FileHistory, v => Set(p => p.FileHistory = v))));
+        _content.Children.Add(Row(L.T("editorPage.history.days", "For how long"), L.T("editorPage.history.days.hint", "At most 200 MB: then the oldest versions go first."), Segments(EditorSettings.HistoryDays
+            .Select(n => (L.Plural("editorPage.history.daysCount", n, "{0} day", "{0} days"), _prefs.FileHistoryDays == n, (Action)(() =>
+            {
+                Set(p => p.FileHistoryDays = n);
+                _pruneHistory();
+            }))).ToList())));
+        var size = Caption("");
+        var clear = new Button { Content = L.T("editorPage.history.clear", "Clear the History…"), Classes = { "small" } };
+        clear.Click += async (_, _) =>
+        {
+            if (TopLevel.GetTopLevel(this) is Window window && await new ConfirmDialog(L.T("editorPage.history.clear.title", "Clear the History?"),
+                    L.T("editorPage.history.clear.text", "Earlier versions of all files will be deleted. The files themselves do not change. This cannot be undone."),
+                    L.T("editorPage.history.clear.button", "Clear"), null).ShowDialog<ConfirmResult>(window) == ConfirmResult.Save)
+            {
+                await _clearHistory();
+                await ShowSizeAsync(size);
+            }
+        };
+        _content.Children.Add(new SideBySide(size, clear, minMain: 200) { Margin = new Thickness(0, 6, 0, 6) });
+        _ = ShowSizeAsync(size);
+    }
+
+    private async Task ShowSizeAsync(TextBlock text)
+    {
+        var bytes = await _historySize();
+        text.Text = L.T("editorPage.history.size", "Takes {0}", bytes == 0 ? L.T("size.kb", "{0} KB", 0) : HistoryRows.Size(bytes));
     }
 
     private void Set(Action<EditorSettings> change)

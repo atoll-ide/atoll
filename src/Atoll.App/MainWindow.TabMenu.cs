@@ -84,6 +84,7 @@ public partial class MainWindow
         if (tab.FilePath is { } path)
         {
             menu.Items.Add(new Separator());
+            Item(L.T("command.file.history", "File History"), null, () => ShowHistory(path));
             Item(L.T("tabs.copyPath", "Copy Path"), null, () => _ = CopyTextAsync(path));
             if (_tree.RootPath is { } root && !Path.GetRelativePath(root, path).StartsWith("..", StringComparison.Ordinal))
             {
