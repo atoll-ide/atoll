@@ -65,6 +65,12 @@ public sealed class ThemePanel : StackPanel
 
     private bool _syncing;
 
+    private const int GalleryColumns = 3;
+    private const double GalleryGap = 12;
+
+    /// <summary>Every miniature has half a gap at each side: the outer ones stand flush with the rows of the page.</summary>
+    private static readonly Thickness GalleryMargin = new(-GalleryGap / 2, 0);
+
     /// <summary>Raised after any change made by the user.</summary>
     public event Action? ThemeChanged;
 
@@ -77,10 +83,8 @@ public sealed class ThemePanel : StackPanel
     {
         Colors = initial.Clone();
         IsModified = modified;
-        Spacing = 2;
-
         // ---- Header: name, save while changed ----
-        Children.Add(Header(L.T("theme.header", "THEME")));
+        Children.Add(SettingsParts.Group(L.T("theme.header", "THEME")));
         _nameText = new TextBlock
         {
             Classes = { "caption" },
@@ -107,11 +111,11 @@ public sealed class ThemePanel : StackPanel
         Children.Add(nameLine);
 
         // ---- Gallery: built-in themes, then the user's own ----
-        _gallery = new UniformGrid { Columns = 2 };
+        _gallery = new UniformGrid { Columns = GalleryColumns, Margin = GalleryMargin };
         Children.Add(_gallery);
 
         // ---- Color: the generator's sliders (OKLCH), the first thing to touch ----
-        Children.Add(Header(L.T("theme.color", "COLOR"), top: 16));
+        Children.Add(SettingsParts.Group(L.T("theme.color", "COLOR")));
         Children.Add(new TextBlock
         {
             Classes = { "caption" },
@@ -145,17 +149,11 @@ public sealed class ThemePanel : StackPanel
         _genContrast.Changed += OnGeneratorChanged;
 
 
-        _contrastText = new TextBlock { Classes = { "caption" }, TextWrapping = TextWrapping.Wrap };
-        Children.Add(new Border
-        {
-            Classes = { "surface" },
-            Margin = new Thickness(0, 12, 0, 0),
-            Padding = new Thickness(10),
-            Child = _contrastText
-        });
+        _contrastText = new TextBlock { Classes = { "caption" }, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 5) };
+        Children.Add(_contrastText);
 
         // ---- Shape ----
-        Children.Add(Header(L.T("theme.shape", "SHAPE"), top: 16));
+        Children.Add(SettingsParts.Group(L.T("theme.shape", "SHAPE")));
         _radius = AddSlider(this, L.T("theme.radius", "Corner radius"), 0, 24, out _radiusValue);
         _gap = AddSlider(this, L.T("theme.gap", "Gap between islands"), 0, 20, out _gapValue);
         _radius.Changed += () =>
@@ -173,19 +171,10 @@ public sealed class ThemePanel : StackPanel
             MarkModified();
         };
 
-        Children.Add(new TextBlock { Text = L.T("theme.density", "Density"), Margin = new Thickness(0, 10, 0, 4) });
-        var densityRow = new UniformGrid { Rows = 1 };
+        var density = new WrapPanel { ItemSpacing = 4, LineSpacing = 4 };
         foreach (var (value, title) in UiDensity.Choices)
         {
-            var button = new Button
-            {
-                Content = title,
-                Tag = value,
-                Classes = { "segment" },
-                HorizontalAlignment = HorizontalAlignment.Stretch,
-                HorizontalContentAlignment = HorizontalAlignment.Center,
-                Margin = new Thickness(value == UiDensity.Compact ? 0 : 2, 0, value == UiDensity.Spacious ? 0 : 2, 0)
-            };
+            var button = new Button { Content = title, Tag = value, Classes = { "segment" } };
             button.Click += (_, _) =>
             {
                 if (Colors.Density == value) return;
@@ -194,17 +183,11 @@ public sealed class ThemePanel : StackPanel
                 MarkModified();
             };
             _densityButtons.Add(button);
-            densityRow.Children.Add(button);
+            density.Children.Add(button);
         }
 
-        Children.Add(densityRow);
-        Children.Add(new TextBlock
-        {
-            Classes = { "caption" },
-            TextWrapping = TextWrapping.Wrap,
-            Text = L.T("theme.density.hint", "UI font size, row height in the tree and lists, padding of buttons and tabs. The editor font does not change."),
-            Margin = new Thickness(0, 6, 0, 0)
-        });
+        Children.Add(SettingsParts.Row(L.T("theme.density", "Density"),
+            L.T("theme.density.hint", "UI font size, row height in the tree and lists, padding of buttons and tabs. The editor font does not change."), density));
 
         // ---- Fine tuning (folded): exact colors, files, VS Code themes ----
         var fine = new StackPanel { Spacing = 2 };
@@ -226,11 +209,11 @@ public sealed class ThemePanel : StackPanel
         fine.Children.Add(_vsCodeToggle);
         _vsCodeNote = new TextBlock { Classes = { "caption" }, TextWrapping = TextWrapping.Wrap, IsVisible = false, Margin = new Thickness(0, 2, 0, 8) };
         fine.Children.Add(_vsCodeNote);
-        _vsCodeGallery = new UniformGrid { Columns = 2, IsVisible = false };
+        _vsCodeGallery = new UniformGrid { Columns = GalleryColumns, Margin = GalleryMargin, IsVisible = false };
         fine.Children.Add(_vsCodeGallery);
 
         // ---- Base colors ----
-        fine.Children.Add(Header(L.T("theme.baseColors", "BASE COLORS"), top: 12));
+        fine.Children.Add(SettingsParts.Group(L.T("theme.baseColors", "BASE COLORS")));
         _background = AddColorRow(fine, L.T("theme.background", "Background"), c => Colors.Background = c);
         _text = AddColorRow(fine, L.T("theme.text", "Text"), c => Colors.Text = c);
         _accent = AddColorRow(fine, L.T("theme.accent", "Accent"), c => Colors.Accent = c);
@@ -246,7 +229,7 @@ public sealed class ThemePanel : StackPanel
         fine.Children.Add(_derived);
 
         // ---- Syntax colors ----
-        fine.Children.Add(Header(L.T("theme.syntax", "SYNTAX HIGHLIGHTING"), top: 16));
+        fine.Children.Add(SettingsParts.Group(L.T("theme.syntax", "SYNTAX HIGHLIGHTING")));
         _syntaxNote = new TextBlock
         {
             Classes = { "caption" },
@@ -261,7 +244,6 @@ public sealed class ThemePanel : StackPanel
             _syntaxRows[g] = AddColorRow(fine, SyntaxGroups.Title(g), c => Colors.SetSyntax(g, c));
         }
 
-        Children.Add(new Border { Height = 12 });
         Children.Add(CollapsibleSection(L.T("theme.fine", "Fine-tuning: exact colors, highlighting, import and export"), fine));
 
         RebuildGallery();
@@ -456,7 +438,7 @@ public sealed class ThemePanel : StackPanel
             };
         }
 
-        var item = new StackPanel { Spacing = 4, Margin = new Thickness(0, 0, 8, 10) };
+        var item = new StackPanel { Spacing = 4, Margin = new Thickness(GalleryGap / 2, 0, GalleryGap / 2, 10) };
         item.Children.Add(cell);
         item.Children.Add(new TextBlock
         {
@@ -763,12 +745,7 @@ public sealed class ThemePanel : StackPanel
         Panel parent, string name, double min, double max, out TextBlock value,
         Func<IBrush>? trackBrush = null, Func<double, Color>? thumbColor = null)
     {
-        var header = new Grid { ColumnDefinitions = new ColumnDefinitions("*,Auto"), Margin = new Thickness(0, 10, 0, 0) };
-        header.Children.Add(new TextBlock { Text = name });
-        value = new TextBlock { Classes = { "caption" }, VerticalAlignment = VerticalAlignment.Bottom };
-        Grid.SetColumn(value, 1);
-        header.Children.Add(value);
-
+        value = new TextBlock { Classes = { "caption" } };
         var slider = new IdeSlider
         {
             Minimum = min,
@@ -778,8 +755,7 @@ public sealed class ThemePanel : StackPanel
         };
         _sliders.Add(slider);
 
-        parent.Children.Add(header);
-        parent.Children.Add(slider);
+        parent.Children.Add(SettingsParts.Row(name, null, SettingsParts.Slider(slider, value)));
         return slider;
     }
 
@@ -811,7 +787,7 @@ public sealed class ThemePanel : StackPanel
         };
 
         content.IsVisible = false;
-        content.Margin = new Thickness(2, 8, 2, 0);
+        content.Margin = new Thickness(0, 8, 0, 0);
 
         header.PointerPressed += (_, e) =>
         {
@@ -845,13 +821,6 @@ public sealed class ThemePanel : StackPanel
         StartPoint = new RelativePoint(0, 0.5, RelativeUnit.Relative),
         EndPoint = new RelativePoint(1, 0.5, RelativeUnit.Relative),
         GradientStops = { new GradientStop(from, 0), new GradientStop(to, 1) }
-    };
-
-    private static TextBlock Header(string text, double top = 0) => new()
-    {
-        Text = text,
-        Classes = { "header" },
-        Margin = new Thickness(0, top, 0, 6)
     };
 
     /// <summary>"Themes from VS Code" with a chevron that turns down when the list is open.</summary>

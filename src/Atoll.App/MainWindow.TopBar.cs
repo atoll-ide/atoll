@@ -111,6 +111,7 @@ public partial class MainWindow
     /// <summary>Puts the cursor into the search field of the open settings page; null when it has none.</summary>
     private Action? SettingsSearch => _active is not { Kind: TabKind.Settings } ? null : _settingsView?.Current switch
     {
+        KeysSection when _keysPage is { } keys => keys.FocusSearch,
         PluginsSection when _pluginsPage is { } plugins => plugins.FocusSearch,
         ToolsSection when _toolsPage is { } tools => tools.FocusSearch,
         _ => null,
@@ -123,11 +124,7 @@ public partial class MainWindow
     {
         _settingsView ??= new SettingsView(new[]
         {
-            new SettingsSection(AppearanceSection, L.T("settings.appearance", "Appearance"), Icons.Appearance, () => new ScrollViewer
-            {
-                Content = AppearanceContent(),
-                Padding = new Thickness(28, 22, 28, 28),
-            }),
+            new SettingsSection(AppearanceSection, L.T("settings.appearance", "Appearance"), Icons.Appearance, AppearancePage),
             new SettingsSection(EditorSection, L.T("settings.editor", "Editor"), Icons.Editor, () => _editorSettingsPage ??= new EditorSettingsPage(EditorPrefs, () =>
             {
                 ApplyEditorSettings();
@@ -138,25 +135,22 @@ public partial class MainWindow
                 return Task.Run(() => _history.Flush(TimeSpan.FromSeconds(30)));
             }, PruneHistory)),
             new SettingsSection(KeysSection, L.T("settings.keys", "Keyboard"), Icons.Keyboard, () => _keysPage ??= new KeysPage(
-                () => CurrentKeymap, SaveKeymap, recording => _recordingShortcut = recording, GestureText), () => _keysPage?.Refresh()),
+                () => CurrentKeymap, SaveKeymap, recording => _recordingShortcut = recording, GestureText, PluginOfCommand), () => _keysPage?.Refresh()),
             new SettingsSection(PluginsSection, L.T("settings.plugins", "Plugins"), Icons.Plugins, () => EnsurePluginsPage(), () =>
             {
                 OnPluginsPageOpened();
                 _pluginsPage!.Refresh();
             }),
             new SettingsSection(ToolsSection, L.T("settings.tools", "Tools"), Icons.Tools, () => EnsureToolsPage()),
-            new SettingsSection(AboutSection, L.T("settings.about", "About"), Icons.Info, () => new ScrollViewer
-            {
-                Content = new AboutPage(AppVersion, _startedIn, () => _settings.CheckForUpdates,
-                    on =>
-                    {
-                        _settings.CheckForUpdates = on;
-                        SettingsStore.Save(_settings);
-                    },
-                    () => _ = CheckForUpdatesAsync(TimeSpan.Zero, fromUser: true),
-                    OpenInBrowser,
-                    OpenLogsFolder),
-            }),
+            new SettingsSection(AboutSection, L.T("settings.about", "About"), Icons.Info, () => new AboutPage(AppVersion, _startedIn, () => _settings.CheckForUpdates,
+                on =>
+                {
+                    _settings.CheckForUpdates = on;
+                    SettingsStore.Save(_settings);
+                },
+                () => _ = CheckForUpdatesAsync(TimeSpan.Zero, fromUser: true),
+                OpenInBrowser,
+                OpenLogsFolder)),
         });
         var tab = _tabs.FirstOrDefault(t => t.Kind == TabKind.Settings);
         if (tab is null)

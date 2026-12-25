@@ -79,6 +79,10 @@ public partial class MainWindow
         _commands.Where(c => c.InPalette)
             .Select(c => new PaletteItem(c.Title, null, ShortcutOf(c.Id), CommandIcon, c.Run));
 
+    /// <summary>The name of the plugin that added a command; null for the IDE's own ones.</summary>
+    private string? PluginOfCommand(string id) =>
+        _plugins.Plugins.FirstOrDefault(p => p.CommandIds.Contains(id))?.Manifest.Name;
+
     private void OnCommandKeyDown(object? sender, KeyEventArgs e)
     {
         if (e.Handled || _recordingShortcut || GestureText(e.Key, e.KeyModifiers) is not { } gesture)

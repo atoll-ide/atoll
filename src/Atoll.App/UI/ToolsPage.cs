@@ -86,10 +86,9 @@ public sealed class ToolsPage : UserControl
         var side = new WrapPanel { ItemSpacing = 10, LineSpacing = 6 };
         side.Children.Add(_summary);
         side.Children.Add(_refresh);
-        var title = new TextBlock { Text = L.T("toolsPage.title", "Tools"), FontWeight = FontWeight.SemiBold }.WithFontSize(UiFont.Title);
-        _view.Header.Children.Add(new SideBySide(title, side, minMain: 120));
-        _view.Header.Children.Add(Details.Caption(L.T("toolsPage.intro.1", "Compilers, SDKs and programs the IDE uses to build and run code. ")
-                                                  + L.T("toolsPage.intro.2", "Visual Studio is not needed: Build Tools for Visual Studio and the .NET SDK are enough.")));
+        _view.Header.Children.Add(SettingsParts.Head(L.T("settings.tools", "Tools"),
+            L.T("toolsPage.intro.1", "Compilers, SDKs and programs the IDE uses to build and run code. ")
+            + L.T("toolsPage.intro.2", "Visual Studio is not needed: Build Tools for Visual Studio and the .NET SDK are enough."), side));
         Content = _view;
     }
 
