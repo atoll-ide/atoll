@@ -41,6 +41,20 @@ Stages 1–6 of the plan are done (editor and languages, Git, terminal, SFTP/FTP
 - [ ] Debugging: Xdebug for the IDE's PHP 8.6 (no Windows build yet).
 - [ ] Unity and Unreal as separate plugins.
 
+### Full-stack Node.js
+In the suggested order. "Testing HTTP requests" and the terminal's help with commands (P1 below) belong here too.
+- [ ] Scripts from `package.json` (npm, pnpm, yarn) in Run, with debugging on F5.
+- [ ] Several language servers for one file (today it is one): needed for ESLint and Tailwind next to TypeScript, and for ruff in Python.
+- [ ] ESLint and Biome: the project's rules, problems and fixes.
+- [ ] Formatting by the project's config: Prettier, Biome.
+- [ ] Emmet in HTML, CSS and JSX.
+- [ ] Tailwind CSS: class completion.
+- [ ] Tests: Vitest, Jest, Playwright — run and debug one test, a list of the failed ones.
+- [ ] Databases: PostgreSQL, MySQL, SQLite — tables and queries, as a plugin.
+- [ ] Vue, Svelte, Astro — a plugin each.
+- [ ] Prisma, GraphQL, `.env` files.
+- [ ] Docker: Dockerfile and Compose.
+
 ## Missing before "comfortable to use"
 
 ### P0 — needed before handing it to people
@@ -62,6 +76,11 @@ Stages 1–6 of the plan are done (editor and languages, Git, terminal, SFTP/FTP
 - [x] Git: stash, cherry-pick, branch comparison.
 - [x] Git: merge and rebase with conflicts.
 - [x] Drag and drop of files from Explorer into the editor.
+- [ ] Bug: after its terminal tab is closed, Claude Code does not open again until the IDE restarts.
+- [ ] Plugins page: an icon and tags for every plugin, filtering by tag, and a page with the details (description, screenshots, version history) kept in the plugin's folder on GitHub.
+- [ ] Testing HTTP requests (like Postman), as a plugin.
+- [ ] A setting for the browser that opens links: the system default or one of the installed browsers.
+- [ ] Terminal: help with commands — names of programs and shell commands (system ones too), subcommands and options with short descriptions (git, npm and other common tools), values from the project such as `package.json` scripts after `npm run`.
 
 ### P2 — so that others can develop it
 - [x] CI (GitHub Actions: build and tests).
