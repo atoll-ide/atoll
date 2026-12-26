@@ -791,6 +791,7 @@
   },
   "problems.where": "строка {0}, столбец {1}",
   "project.button.tip": "Недавние проекты, открыть папку или файл",
+  "project.forget": "Убрать из списка (Delete). Сама папка останется",
   "project.open": "Открыть проект",
   "project.openFile": "Открыть файл…",
   "project.openFolder": "Открыть папку…",
