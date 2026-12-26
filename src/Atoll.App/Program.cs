@@ -17,6 +17,9 @@ class Program
     /// <summary>Set before the window closes: the IDE starts again when this process is done.</summary>
     public static bool RestartRequested { get; set; }
 
+    /// <summary>Set before the window closes: this installer updates the IDE when this process is done, and starts it again.</summary>
+    public static Atoll.Core.Updates.VerifiedSetup? SetupToRun { get; set; }
+
     /// <summary>A restarted IDE waits for the old process: until it ends, plugin files are locked and the data folder is taken.</summary>
     private const string RestartedFrom = "--restarted-from=";
 
@@ -70,7 +73,7 @@ class Program
 
         BuildAvaloniaApp().StartWithClassicDesktopLifetime(args);
 
-        if (RestartRequested)
+        if (SetupToRun is { } setup ? !InstalledCopy.Update(setup, start => UseEnvironment(start, environment)) : RestartRequested)
         {
             StartAgain(environment);
         }
@@ -85,13 +88,17 @@ class Program
 
         var start = new ProcessStartInfo(program) { UseShellExecute = false };
         start.ArgumentList.Add(RestartedFrom + Environment.ProcessId);
+        UseEnvironment(start, environment);
+        Process.Start(start)?.Dispose();
+    }
+
+    private static void UseEnvironment(ProcessStartInfo start, System.Collections.IDictionary environment)
+    {
         start.Environment.Clear();
         foreach (System.Collections.DictionaryEntry variable in environment)
         {
             start.Environment[(string)variable.Key] = (string?)variable.Value;
         }
-
-        Process.Start(start)?.Dispose();
     }
 
     private static void WaitForOldProcess(string[] args)

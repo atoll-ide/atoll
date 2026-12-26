@@ -48,7 +48,11 @@ public partial class MainWindow
         SettingsButton.Content = IconView.Create(Icons.Settings, 17);
         Command("help.about", L.T("command.help.about", "About Atoll"), null, () => OpenSettings(AboutSection));
         Command("help.report", L.T("command.help.report", "Report a Problem…"), null, () => OpenSettings(AboutSection));
-        Command("help.updates", L.T("command.help.updates", "Check for Updates"), null, () => _ = CheckForUpdatesAsync(TimeSpan.Zero, fromUser: true));
+        Command("help.updates", L.T("command.help.updates", "Check for Updates"), null, () =>
+        {
+            OpenUpdates();
+            _ = CheckForUpdatesAsync(TimeSpan.Zero, fromUser: true);
+        });
     }
 
     // ---------- Project ----------
@@ -148,7 +152,8 @@ public partial class MainWindow
                     _settings.CheckForUpdates = on;
                     SettingsStore.Save(_settings);
                 },
-                () => _ = CheckForUpdatesAsync(TimeSpan.Zero, fromUser: true),
+                new UpdateRow(Updater, AppVersion, new UpdateActions(() => _ = CheckForUpdatesAsync(TimeSpan.Zero, fromUser: true),
+                    () => _ = DownloadUpdateAsync(), InstallUpdate, OpenInBrowser)),
                 OpenInBrowser,
                 OpenLogsFolder)),
         });

@@ -79,6 +79,10 @@ $files += $sums
 Get-Content $sums | ForEach-Object { Write-Host "  $_" }
 
 if ($Publish) {
+    # The IDE updates itself only from a release whose checksums are signed with the catalog's key (IdeUpdater).
+    dotnet run --project (Join-Path $root 'tools\CatalogSigner') -- sign $sums
+    if ($LASTEXITCODE -ne 0) { throw 'Signing the checksums failed' }
+    $files += "$sums.sig"
     $notes = Join-Path $root 'docs\release-notes.md'
     if (-not (Test-Path $notes)) { throw "No release notes: $notes" }
     gh release create "v$version" --repo $Repo --title "Atoll IDE $version" --notes-file $notes --prerelease @files

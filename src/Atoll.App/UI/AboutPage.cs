@@ -17,7 +17,7 @@ namespace Atoll.App.UI;
 public sealed class AboutPage : UserControl
 {
     public AboutPage(string version, string started, Func<bool> checkForUpdates, Action<bool> setCheckForUpdates,
-        Action checkNow, Action<string> openUrl, Action openLogs)
+        UpdateRow update, Action<string> openUrl, Action openLogs)
     {
         var form = new StackPanel();
 
@@ -33,16 +33,15 @@ public sealed class AboutPage : UserControl
         form.Children.Add(product);
 
         form.Children.Add(SettingsParts.Group(L.T("about.updates", "UPDATES")));
+        form.Children.Add(update);
         form.Children.Add(SettingsParts.Row(L.T("about.updates.auto", "Check for a new version once a day"),
-            L.T("about.updates.hint", "Atoll asks GitHub for the list of releases; nothing about you or your files is sent."),
+            L.T("about.updates.hint", "Atoll asks GitHub for the list of releases; nothing about you or your files is sent, and nothing is downloaded until you ask."),
             SettingsParts.Toggle(checkForUpdates(), setCheckForUpdates)));
-        form.Children.Add(SettingsParts.Row(L.T("about.updates.version", "Installed version: {0}", version), null,
-            SettingsParts.Button(L.T("about.updates.now", "Check Now"), checkNow)));
 
         form.Children.Add(SettingsParts.Group(L.T("about.help", "HELP")));
         form.Children.Add(SettingsParts.Row(L.T("about.report.title", "Report a problem"),
             L.T("about.report.hint", "Opens a new issue on GitHub with the version and Windows filled in; describe what you did and what happened. A screenshot and the errors.log from the logs folder help."),
-            SettingsParts.Button(L.T("about.report", "Create an Issue…"), () => openUrl(IssueUrl(version)), primary: true)));
+            SettingsParts.Button(L.T("about.report", "Create an Issue…"), () => openUrl(IssueUrl(version)))));
         form.Children.Add(SettingsParts.Row(L.T("about.logs.title", "Logs"), L.T("about.logs.hint", "Errors of the IDE; kept on this computer only."),
             SettingsParts.Button(L.T("about.logs", "Open the Folder"), openLogs)));
 

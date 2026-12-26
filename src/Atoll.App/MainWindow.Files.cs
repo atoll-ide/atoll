@@ -784,6 +784,13 @@ public partial class MainWindow
         Close();
     }
 
+    /// <summary>The user went back from closing: neither a restart nor an update happens later by itself.</summary>
+    private static void StayOpen()
+    {
+        Program.RestartRequested = false;
+        Program.SetupToRun = null;
+    }
+
     private async Task ConfirmCloseWindowAsync()
     {
         var dirty = OnePerFile(_tabs.Where(t => t.IsDirty)).ToList();
@@ -796,7 +803,7 @@ public partial class MainWindow
 
         if (answer == ConfirmResult.Cancel)
         {
-            Program.RestartRequested = false;
+            StayOpen();
             return;
         }
 
@@ -806,7 +813,7 @@ public partial class MainWindow
             {
                 if (!await SaveAsync(tab))
                 {
-                    Program.RestartRequested = false;
+                    StayOpen();
                     return; // Keep the window open if something could not be saved.
                 }
             }
