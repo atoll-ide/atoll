@@ -222,6 +222,7 @@ public partial class MainWindow
                 {
                     RefreshTree();
                     RefreshDeletedFiles();
+                    _ = RefreshEditorConfigAsync(); // one may have appeared or gone
                     FilesChangedOnDisk?.Invoke();
                 }
             });
@@ -230,6 +231,7 @@ public partial class MainWindow
                 if (ReferenceEquals(_folderWatcher, watcher))
                 {
                     _ = CheckOpenFilesOnDiskAsync();
+                    _ = RefreshEditorConfigAsync();
                 }
             });
             _folderWatcher = watcher;
@@ -243,6 +245,7 @@ public partial class MainWindow
     private void OnWindowActivatedRefreshTree()
     {
         _ = CheckOpenFilesOnDiskAsync(); // files outside the folder, or a folder that cannot be watched
+        _ = RefreshEditorConfigAsync();
 
         if (_tree.RootPath is not null)
         {
@@ -321,13 +324,20 @@ public partial class MainWindow
             var info = new FileInfo(path);
             var sw = Stopwatch.StartNew();
             var fallbackIndent = DefaultIndent;
+            var useEditorConfig = EditorPrefs.EditorConfig;
             var stamp = FileStamp.Of(path); // before reading: a write during the read is seen as a change later
-            var (content, indent) = await Task.Run(() =>
+            var (content, indent, rules) = await Task.Run(() =>
             {
                 var bytes = File.ReadAllBytes(path);
                 RecordOpened(path, bytes, stamp);
                 var read = TextFile.Decode(bytes);
-                return (read, IndentStyle.Detect(read.Text, fallbackIndent));
+                var found = RulesFor(path, useEditorConfig);
+                if (bytes.Length == 0)
+                {
+                    read = read with { Format = found.FormatOfEmpty(read.Format) };
+                }
+
+                return (read, IndentStyle.Detect(read.Text, fallbackIndent), found);
             });
 
             // TextDocument belongs to the thread that created it, so create it on the UI thread.
@@ -338,7 +348,7 @@ public partial class MainWindow
                 scope = null; // very large files open without highlighting
             }
 
-            var tab = EditorTab.ForFile(path, document, content.Format, scope, language, indent, info.Length > LargeFileThreshold);
+            var tab = EditorTab.ForFile(path, document, content.Format, scope, language, indent, fallbackIndent, rules, info.Length > LargeFileThreshold);
             // On every tab of the file (it may be open in both halves).
             document.TextChanged += (_, _) => SetDirty(document, !document.UndoStack.IsOriginalFile);
             // Grouped edits (RunUpdate: rename, formatting, auto-closed pairs) raise TextChanged before the
@@ -415,8 +425,7 @@ public partial class MainWindow
             HideBulb();
             Editor.Document = tab.Document;
             Editor.IsReadOnly = tab.Kind == TabKind.Diff;
-            Editor.Options.ConvertTabsToSpaces = !tab.Indent.UseTabs;
-            Editor.Options.IndentationSize = tab.Indent.Size;
+            ApplyIndent(Editor, tab);
             _highlighter.Apply(tab.GrammarScope);
             Editor.CaretOffset = Math.Clamp(tab.CaretOffset, 0, tab.Document.TextLength);
             RestoreScroll(tab);
@@ -733,6 +742,8 @@ public partial class MainWindow
             await FormatBeforeSaveAsync(tab);
         }
 
+        await ApplyRulesBeforeSaveAsync(tab, whole: formatFirst);
+
         var text = tab.Document.Text;
         var path = tab.FilePath;
         var format = tab.Format;
@@ -744,12 +755,25 @@ public partial class MainWindow
             {
                 RecordBeforeOverwriting(path, known);
                 TextFile.Save(path, text, format);
+                format = format with { LineEnding = TextFile.DetectLineEnding(text) };
             });
             _history.Add(path, kind, () => TextFile.Encode(text, format));
             RememberDiskStamp(path);
             CloseBanner(DiskBannerId(path), -1);
+            foreach (var same in SameFile(tab))
+            {
+                same.Format = format;
+                ForgetConversion(same, written: true);
+            }
+
             tab.Document.UndoStack.MarkAsOriginalFile();
             SetDirty(tab.Document, false);
+            ShowFormat();
+            if (EditorConfig.IsConfig(path))
+            {
+                _ = RefreshEditorConfigAsync();
+            }
+
             StatusText.Text = L.T("files.saved", "Saved: {0}", tab.Title);
             FileSaved?.Invoke(path);
             return true;

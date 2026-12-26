@@ -430,6 +430,10 @@ public partial class MainWindow
             if (ReferenceEquals(tab.Document, document))
             {
                 tab.IsDirty = dirty;
+                if (!dirty)
+                {
+                    ForgetConversion(tab, written: false);
+                }
             }
         }
 

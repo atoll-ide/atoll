@@ -446,9 +446,13 @@
                        ToolTip.Tip="{l:T 'status.problems.tip2', 'Errors and warnings in the file · click: the Problems panel (Ctrl+Shift+M)'}" />
             <TextBlock Grid.Column="2" x:Name="CaretText" Classes="caption" Margin="16,0,0,0" />
             <TextBlock Grid.Column="3" x:Name="LanguageText" Classes="caption" Margin="16,0,0,0" />
-            <TextBlock Grid.Column="4" x:Name="IndentText" Classes="caption" Margin="16,0,0,0"
-                       ToolTip.Tip="{l:T 'status.indent.tip', 'Indentation of the file (detected from its content)'}" />
+            <TextBlock Grid.Column="4" x:Name="IndentText" Classes="caption" Margin="16,0,0,0" />
             <TextBlock Grid.Column="5" x:Name="LineEndingText" Classes="caption" Margin="16,0,0,0" />
+            <!-- The file's line endings are not the ones .editorconfig asks for -->
+            <Button Grid.Column="5" x:Name="LineEndingButton" Classes="flat small" Margin="10,0,-6,0" Padding="6,0" IsVisible="False"
+                    Click="OnLineEndingClick">
+                <TextBlock x:Name="LineEndingButtonText" Classes="caption" Foreground="{DynamicResource Ide.Accent}" />
+            </Button>
             <TextBlock Grid.Column="6" x:Name="EncodingText" Classes="caption" Margin="16,0,0,0" />
             <!-- Folder trust (docs/SECURITY.md, S3): shown while the open folder is not trusted -->
             <Button Grid.Column="7" x:Name="TrustButton" Classes="flat small" Margin="12,0,0,0" Padding="6,0" IsVisible="False"

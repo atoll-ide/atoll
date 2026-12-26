@@ -39,6 +39,9 @@ public sealed class EditorSettings
 
     public bool InsertSpaces { get; set; } = true;
 
+    /// <summary>Follow the .editorconfig files of projects (<see cref="Editing.EditorConfig"/>).</summary>
+    public bool EditorConfig { get; set; } = true;
+
     public bool ShowWhitespace { get; set; }
 
     public bool HighlightCurrentLine { get; set; } = true;

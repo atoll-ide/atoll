@@ -38,7 +38,7 @@ public sealed class EditorTab : ObservableObject
     /// <param name="grammarScope">TextMate grammar (e.g. "source.ts"), or null for no highlighting.</param>
     /// <param name="languageName">Shown in the status bar.</param>
     public static EditorTab ForFile(string path, TextDocument document, TextFileFormat format, string? grammarScope,
-        string languageName, IndentStyle indent, bool isLarge = false)
+        string languageName, IndentStyle detectedIndent, IndentStyle defaultIndent, EditorConfigRules rules, bool isLarge = false)
     {
         return new EditorTab(TabKind.File, System.IO.Path.GetFileName(path), path, FileIcons.For(path))
         {
@@ -46,7 +46,9 @@ public sealed class EditorTab : ObservableObject
             Format = format,
             GrammarScope = grammarScope,
             LanguageName = languageName,
-            Indent = indent,
+            Indent = rules.Apply(detectedIndent, defaultIndent),
+            DetectedIndent = detectedIndent,
+            Rules = rules,
             IsLarge = isLarge
         };
     }
@@ -98,8 +100,17 @@ public sealed class EditorTab : ObservableObject
     /// <summary>Opened without highlighting because the file is very large.</summary>
     public bool IsLarge { get; init; }
 
-    /// <summary>Tabs or spaces, detected from the file when it was opened.</summary>
-    public IndentStyle Indent { get; private init; } = IndentStyle.Default;
+    /// <summary>Tabs or spaces: by the project's .editorconfig, else as the file itself has them.</summary>
+    public IndentStyle Indent { get; set; } = IndentStyle.Default;
+
+    /// <summary>What the text showed when it was opened (or the default of the settings).</summary>
+    public IndentStyle DetectedIndent { get; private init; } = IndentStyle.Default;
+
+    /// <summary>What the .editorconfig files say about this file.</summary>
+    public EditorConfigRules Rules { get; set; } = EditorConfigRules.None;
+
+    /// <summary>The line endings the file still has on disk after they were converted in the editor; null otherwise.</summary>
+    public LineEnding? LineEndingOnDisk { get; set; }
 
     /// <summary>The file as plugins see it; only for file tabs.</summary>
     public EditorDocument? EditorDocument { get; set; }
@@ -131,6 +142,9 @@ public sealed class EditorTab : ObservableObject
             GrammarScope = GrammarScope,
             LanguageName = LanguageName,
             Indent = Indent,
+            DetectedIndent = DetectedIndent,
+            Rules = Rules,
+            LineEndingOnDisk = LineEndingOnDisk,
             IsLarge = IsLarge,
             EditorDocument = EditorDocument,
             Foldings = Foldings is null ? null : new(Foldings),

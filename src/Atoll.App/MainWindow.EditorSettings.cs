@@ -46,12 +46,12 @@ public partial class MainWindow
         ApplyEditorSettings();
     }
 
-    /// <summary>Puts the settings into the editor; called on start and after every change in the settings page.</summary>
-    /// <summary>The editor settings on every editor.</summary>
+    /// <summary>The settings on every editor; called on start and after every change in the settings page.</summary>
     private void ApplyEditorSettings()
     {
         _history.Enabled = EditorPrefs.FileHistory;
         ForEachGroup(ApplyEditorSettingsToView);
+        _ = RefreshEditorConfigAsync();
     }
 
     /// <summary>Narrower than this, the code needs the minimap's room more.</summary>

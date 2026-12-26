@@ -273,19 +273,14 @@ public partial class MainWindow : Window
         ApplyPaneLayout();
         ShowTopBanner(); // some strips are only for one kind of file
 
-        if (_active is { Kind: TabKind.File, Format: { } format })
+        ShowFormat();
+        if (_active is { Kind: TabKind.File })
         {
-            EncodingText.Text = format.EncodingLabel;
-            LineEndingText.Text = format.LineEndingLabel;
-            IndentText.Text = _active.Indent.Label;
             LanguageText.Text = _active.LanguageName;
             UpdateCaretText();
         }
         else
         {
-            EncodingText.Text = "";
-            LineEndingText.Text = "";
-            IndentText.Text = "";
             LanguageText.Text = _active?.Kind == TabKind.Diff ? L.T("status.diffReadOnly", "Diff · read-only") : "";
             CaretText.Text = "";
         }
