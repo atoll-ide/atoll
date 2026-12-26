@@ -20,7 +20,44 @@ public sealed class SharedJson(string file)
     public string FilePath { get; } = Path.GetFullPath(file);
 
     /// <summary>The content this window last took over, or wrote.</summary>
-    public JsonNode? Known { get; set; }
+    public JsonNode? Known
+    {
+        get
+        {
+            if (_later is { } later)
+            {
+                _later = null;
+                _known = later();
+            }
+
+            return _known;
+        }
+        set => (_known, _later) = (value, null);
+    }
+
+    private JsonNode? _known;
+    private Func<JsonNode?>? _later;
+
+    /// <summary>Sets <see cref="Known"/> when it is first needed.</summary>
+    public void KnownLater(Func<JsonNode?> known) => _later = known;
+
+    /// <summary>The text of a file another window may be replacing at this moment.</summary>
+    public static string ReadText(string file)
+    {
+        for (var attempt = 0; ; attempt++)
+        {
+            try
+            {
+                using var stream = new FileStream(file, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
+                using var reader = new StreamReader(stream);
+                return reader.ReadToEnd();
+            }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException && attempt < 5)
+            {
+                Thread.Sleep(15);
+            }
+        }
+    }
 
     /// <summary>The file as it is now; null when it is missing or not JSON.</summary>
     /// <exception cref="IOException">It cannot be read at the moment.</exception>

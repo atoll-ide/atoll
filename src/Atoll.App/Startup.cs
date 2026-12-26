@@ -64,6 +64,10 @@ internal static class Startup
     }
 
     private static bool _applyPending = true;
+    private static System.Threading.Tasks.Task<AppSettings>? _reading;
+
+    /// <summary>Reads the settings on another thread, while this one finds out which window it is going to be.</summary>
+    public static void ReadSettingsAhead() => _reading = System.Threading.Tasks.Task.Run(SettingsStore.Load);
 
     /// <summary>Time spent reading plugin manifests and translations, ms (shown with the startup time).</summary>
     public static long Milliseconds { get; private set; }
@@ -77,7 +81,7 @@ internal static class Startup
         }
 
         var clock = Stopwatch.StartNew();
-        _settings = SettingsStore.Load();
+        _settings = _reading?.GetAwaiter().GetResult() ?? SettingsStore.Load();
         _plugins = new PluginManager(Path.Combine(AppContext.BaseDirectory, "plugins"), Path.Combine(SettingsStore.Folder, "plugins"));
         _plugins.Discover(_applyPending);
 

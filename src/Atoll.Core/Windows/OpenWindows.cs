@@ -18,6 +18,10 @@ public sealed record WindowInfo(string Id, int ProcessId, string? Folder, string
         string.Equals(Path.TrimEndingDirectorySeparator(a), Path.TrimEndingDirectorySeparator(b), StringComparison.OrdinalIgnoreCase);
 }
 
+/// <summary>Made at compile time: the first use of the serializer costs milliseconds of the start otherwise.</summary>
+[System.Text.Json.Serialization.JsonSerializable(typeof(WindowInfo))]
+internal sealed partial class WindowJson : System.Text.Json.Serialization.JsonSerializerContext;
+
 /// <summary>
 /// The windows that are open now, in %APPDATA%\Atoll\windows: a file about each and a lock file its process holds.
 /// A window that closes takes its files away; the files of one that crashed, or that Windows ended by shutting down,
@@ -78,7 +82,7 @@ public sealed class OpenWindows
     {
         try
         {
-            SharedJson.WriteWhole(InfoOf(Mine!.Id), JsonSerializer.Serialize(Mine));
+            SharedJson.WriteWhole(InfoOf(Mine!.Id), JsonSerializer.Serialize(Mine!, WindowJson.Default.WindowInfo));
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException)
         {
@@ -122,17 +126,20 @@ public sealed class OpenWindows
         Delete(LockOf(crashed.Id));
     }
 
-    private List<(WindowInfo Info, bool Alive)> Read()
+    /// <summary>A class, not a tuple: its code is compiled ahead, and this runs on every start.</summary>
+    private sealed record Found(WindowInfo Info, bool Alive);
+
+    private List<Found> Read()
     {
-        var result = new List<(WindowInfo Info, bool Alive)>();
+        var result = new List<Found>();
         foreach (var file in Directory.Exists(_folder) ? Directory.GetFiles(_folder, "*.json") : [])
         {
             try
             {
                 using var stream = new FileStream(file, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
-                if (JsonSerializer.Deserialize<WindowInfo>(stream) is { Id: { Length: > 0 } id } info && id != Mine?.Id && InfoOf(id) == file)
+                if (JsonSerializer.Deserialize(stream, WindowJson.Default.WindowInfo) is { Id: { Length: > 0 } id } info && id != Mine?.Id && InfoOf(id) == file)
                 {
-                    result.Add((info, IsHeld(LockOf(id))));
+                    result.Add(new Found(info, IsHeld(LockOf(id))));
                 }
             }
             catch (Exception e) when (e is IOException or UnauthorizedAccessException or JsonException)

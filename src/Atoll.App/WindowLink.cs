@@ -275,6 +275,12 @@ internal static class WindowLink
     /// <summary>Sends a message; false when the window does not take it (it is closing).</summary>
     public static bool Tell(WindowInfo window, WindowMessage message)
     {
+        // Windows lets only the program the user works with bring a window up: this one hands the right over.
+        if (message.Kind == WindowMessage.Open && OperatingSystem.IsWindows())
+        {
+            AllowSetForegroundWindow(window.ProcessId);
+        }
+
         try
         {
             // On the thread pool: the caller may be the UI thread, which must not be waited for by its own continuations.
@@ -291,6 +297,9 @@ internal static class WindowLink
             return false;
         }
     }
+
+    [System.Runtime.InteropServices.DllImport("user32.dll")]
+    private static extern bool AllowSetForegroundWindow(int processId);
 
     public static void TellAll(string kind) => _ = Task.Run(() =>
     {

@@ -33,6 +33,7 @@ class Program
         var environment = Environment.GetEnvironmentVariables();
         WindowLink.CleanEnvironment = environment;
         WaitForOldProcess(args);
+        Startup.ReadSettingsAhead();
 
         // Paths to open ("Open in Atoll", `atoll .`): relative to the folder the IDE was started from, so they are
         // made absolute before the current folder changes below.

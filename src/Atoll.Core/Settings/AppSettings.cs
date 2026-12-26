@@ -363,9 +363,11 @@ public sealed class SettingsFile(string path)
         {
             if (File.Exists(path))
             {
-                var node = _shared.Read();
-                var settings = Deserialize(node) ?? new AppSettings();
-                _shared.Known = JsonSerializer.SerializeToNode(settings, JsonOptions);
+                // What a change is compared with is built from the same text at the first save: not on the way to the window.
+                var text = SharedJson.ReadText(path);
+                var settings = Clean(JsonSerializer.Deserialize<AppSettings>(text, JsonOptions)) ?? new AppSettings();
+                _shared.KnownLater(() => JsonSerializer.SerializeToNode(
+                    Clean(JsonSerializer.Deserialize<AppSettings>(text, JsonOptions)) ?? new AppSettings(), JsonOptions));
                 settings.MigrateTrust();
                 return settings;
             }
@@ -382,9 +384,10 @@ public sealed class SettingsFile(string path)
         return fresh;
     }
 
-    private static AppSettings? Deserialize(JsonNode? node)
+    private static AppSettings? Deserialize(JsonNode? node) => Clean(node.Deserialize<AppSettings>(JsonOptions));
+
+    private static AppSettings? Clean(AppSettings? settings)
     {
-        var settings = node.Deserialize<AppSettings>(JsonOptions);
         if (settings is not null)
         {
             settings.Editor ??= new EditorSettings(); // "Editor": null in a hand-edited file
