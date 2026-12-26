@@ -133,16 +133,25 @@ public static class TextFile
     /// Saves text in the given format. Writes to a temporary file first and then replaces
     /// the original, so a crash during saving never leaves a half-written file.
     /// </summary>
-    public static void Save(string path, string text, TextFileFormat format)
-    {
-        var preamble = format.HasBom ? format.Encoding.GetPreamble() : Array.Empty<byte>();
-        var body = format.Encoding.GetBytes(text);
+    public static void Save(string path, string text, TextFileFormat format) => Save(path, Encode(text, format));
 
+    /// <summary>The bytes of a text in the given format, as <see cref="Save(string, string, TextFileFormat)"/> writes them.</summary>
+    public static byte[] Encode(string text, TextFileFormat format)
+    {
+        var preamble = format.HasBom ? format.Encoding.GetPreamble() : [];
+        var bytes = new byte[preamble.Length + format.Encoding.GetByteCount(text)];
+        preamble.CopyTo(bytes, 0);
+        format.Encoding.GetBytes(text, bytes.AsSpan(preamble.Length));
+        return bytes;
+    }
+
+    /// <summary>Replaces a file as a whole: a crash leaves the old one or the new one.</summary>
+    public static void Save(string path, byte[] bytes)
+    {
         var temp = path + ".ide-saving";
         using (var stream = new FileStream(temp, FileMode.Create, FileAccess.Write, FileShare.None))
         {
-            stream.Write(preamble, 0, preamble.Length);
-            stream.Write(body, 0, body.Length);
+            stream.Write(bytes);
             stream.Flush(flushToDisk: true);
         }
 

@@ -86,7 +86,12 @@ public partial class MainWindow
         string text;
         try
         {
-            text = (await Task.Run(() => TextFile.Read(path))).Text;
+            text = await Task.Run(() =>
+            {
+                var bytes = File.ReadAllBytes(path);
+                _history.Add(path, VersionKind.External, () => bytes);
+                return TextFile.Decode(bytes).Text;
+            });
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
@@ -127,6 +132,7 @@ public partial class MainWindow
             try
             {
                 var latest = await Task.Run(() => (Stamp: FileStamp.Of(path), Text: TextFile.Read(path).Text));
+                RecordUnsaved(tab); // Ctrl+Z brings the edits back only while the tab is open
                 TakeDiskText(tab, latest.Text);
                 RememberDiskStamp(path, latest.Stamp);
                 StatusText.Text = L.T("files.loadedFromDisk", "{0}: the text from disk is loaded", tab.Title);

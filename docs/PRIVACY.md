@@ -14,6 +14,7 @@ As on any connection, a service the IDE contacts sees your IP address. This page
 
 ## What happens after you ask for it
 
+- **Updating Atoll** (Settings → About) downloads the installer of the new version from the project's releases on GitHub. Nothing is downloaded or installed until you click.
 - **Installing** a plugin, a language server or a program downloads it from its publisher: GitHub, npm, nodejs.org, python.org, Microsoft and others. The IDE shows what is downloaded and how big it is, and asks first.
 - **Language servers** are programs of other authors that run on your computer and read your project there. Some fetch data themselves: the JSON and YAML servers, for example, download public schemas for well-known files. Where a server has a telemetry setting, the IDE turns it off if it can. The .NET SDK has telemetry of its own, which Microsoft describes.
 - **Git and server sync (SFTP/FTPS)** connect to the servers you set up.
@@ -30,3 +31,7 @@ Uninstalling Atoll leaves `%APPDATA%\Atoll` in place, so that your settings surv
 Other programs and plugins that are not made by this project have their own policies.
 
 Questions: [open an issue](https://github.com/atoll-ide/atoll/issues).
+
+## Earlier versions of your files
+
+Atoll keeps earlier versions of the text files you open in it, so that a text can be brought back without Git (Settings → Editor → File History; on by default). They stay on this computer, in `%APPDATA%\Atoll\history`, and are never sent anywhere. They are kept for 30 days (7 or 90 if you choose so) and take at most 200 MB. Files that usually hold passwords and keys are left out: `.env`, `.pem`, `.key`, `.pfx`, `.ppk`, `id_rsa` and the like. "Clear the History" deletes all of it.

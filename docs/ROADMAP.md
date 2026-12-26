@@ -29,7 +29,7 @@ First everything 1.0 needs, then the new features. The details of many items are
 **1.1 Never lose work, open any project**
 - [x] Claude Code opens again after its terminal tab is closed.
 - [ ] Manual checks: go through the open ones in the checklist, SFTP/FTPS first (a mistake there can delete files on a server; tested against a local server and five ways to lose a file fixed, a real hosting is left).
-- [ ] Local file history: bring back an earlier version without Git.
+- [x] Local file history: bring back an earlier version or a deleted file without Git.
 - [ ] `.editorconfig`: indentation, line endings and encoding by the project's rules.
 - [ ] Several windows: two projects at the same time.
 
@@ -102,7 +102,7 @@ In the suggested order. "Testing HTTP requests" and the terminal's help with com
 
 ### P0 — needed before handing it to people
 - [x] **English UI and localization plugins:** English by default, other languages as language-pack plugins (`plugins/locale-ru` — Russian); plugin.json texts are translated by keys built from the manifest. Writing a pack: `docs/extensions.md`.
-- [x] **Releases and updates:** an installer and a portable archive, SHA-256 on the release page, an update check in the IDE.
+- [x] **Releases and updates:** an installer and a portable archive, SHA-256 on the release page, an update check in the IDE; the IDE downloads and installs its own updates.
 - [ ] **Signed builds** (Authenticode).
 - [x] **Speed budget:** window in ≤ 0.8 s and ≤ 150 MB working set without a project, not counting the graphics driver. The user build opens the window in 0.51–0.54 s; 138 MB with software rendering, 225 MB with the GPU, of which ~85 MB is the graphics driver (Intel). The GPU stays the default for smooth scrolling (about 2.5 times less CPU); "Appearance → Rendering → Processor" is there for those who prefer memory.
 - [ ] **Security leftovers:** signed builds (S12). Pinned npm dependencies (S6) are done.

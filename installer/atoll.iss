@@ -209,6 +209,18 @@ begin
   RegWriteExpandStringValue(Root, Key, 'Path', Path);
 end;
 
+{ An update from inside the IDE (/RELAUNCH=<Atoll.exe>): the IDE is started again however the setup ends, as the
+  user who started it and not as administrator. }
+procedure DeinitializeSetup();
+var
+  Relaunch: String;
+  Code: Integer;
+begin
+  Relaunch := ExpandConstant('{param:relaunch|}');
+  if (Relaunch <> '') and FileExists(Relaunch) then
+    ExecAsOriginalUser(Relaunch, '', ExtractFileDir(Relaunch), SW_SHOWNORMAL, ewNoWait, Code);
+end;
+
 procedure CurUninstallStepChanged(CurUninstallStep: TUninstallStep);
 begin
   if CurUninstallStep = usPostUninstall then

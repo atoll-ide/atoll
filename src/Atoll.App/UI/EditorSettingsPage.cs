@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Threading.Tasks;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
@@ -20,13 +21,23 @@ public sealed class EditorSettingsPage : UserControl
 {
     private readonly EditorSettings _prefs;
     private readonly Action _changed;
-    private readonly StackPanel _content = new() { MaxWidth = 720, Margin = new Thickness(28, 22, 28, 28), Spacing = 4 };
+    private readonly StackPanel _content = new();
 
-    public EditorSettingsPage(EditorSettings prefs, Action changed)
+    private readonly Func<Task<long>> _historySize;
+    private readonly Func<Task> _clearHistory;
+    private readonly Action _pruneHistory;
+
+    /// <param name="historySize">What the history of files takes on the disk.</param>
+    /// <param name="pruneHistory">Called when versions are to be kept for fewer days.</param>
+    public EditorSettingsPage(EditorSettings prefs, Action changed, Func<Task<long>> historySize, Func<Task> clearHistory, Action pruneHistory)
     {
+        _historySize = historySize;
+        _clearHistory = clearHistory;
+        _pruneHistory = pruneHistory;
         _prefs = prefs;
         _changed = changed;
-        Content = new ScrollViewer { Content = _content };
+        Content = SettingsParts.Page(SettingsParts.Head(L.T("settings.editor", "Editor"),
+            L.T("editorPage.intro", "Applied at once. Indentation found in the file itself wins over the default.")), _content);
         Refresh();
     }
 
@@ -34,27 +45,16 @@ public sealed class EditorSettingsPage : UserControl
     public void Refresh()
     {
         _content.Children.Clear();
-        _content.Children.Add(new TextBlock { Text = L.T("editorPage.title", "Editor"), FontWeight = FontWeight.SemiBold, Margin = new Thickness(0, 0, 0, 6) }.WithFontSize(UiFont.Title));
-        var intro = Caption(L.T("editorPage.intro", "Applied at once. Indentation found in the file itself wins over the default."));
-        intro.Margin = new Thickness(0, 0, 0, 12);
-        _content.Children.Add(intro);
 
         // ---- Font ----
-        _content.Children.Add(Header(L.T("editorPage.font", "FONT")));
-        var fonts = new WrapPanel { Orientation = Orientation.Horizontal };
-        foreach (var font in InstalledFonts())
-        {
-            var button = Segment(font, font == _prefs.FontFamily, () => Set(p => p.FontFamily = font));
-            button.FontFamily = new FontFamily(font);
-            button.Margin = new Thickness(0, 0, 4, 4);
-            fonts.Children.Add(button);
-        }
-
-        _content.Children.Add(fonts);
+        _content.Children.Add(SettingsParts.Group(L.T("editorPage.font", "FONT"), first: true));
+        _content.Children.Add(Row(L.T("editorPage.font.family", "Family"), L.T("editorPage.font.family.hint", "Monospaced fonts installed on this computer."),
+            SettingsParts.Choice(_prefs.FontFamily, () => InstalledFonts()
+                .Select(font => (font, (FontFamily?)new FontFamily(font), (Action)(() => Set(p => p.FontFamily = font)))))));
         _content.Children.Add(Row(L.T("editorPage.size", "Size"), L.T("editorPage.size.hint", "Ctrl+mouse wheel, Ctrl+= and Ctrl+− in the editor; Ctrl+0 — 13."), SizeStepper()));
 
         // ---- Indentation ----
-        _content.Children.Add(Header(L.T("editorPage.indent", "DEFAULT INDENTATION"), top: 14));
+        _content.Children.Add(SettingsParts.Group(L.T("editorPage.indent", "DEFAULT INDENTATION")));
         _content.Children.Add(Row(L.T("editorPage.indent.char", "Character"), L.T("editorPage.indent.char.hint", "For new files and files without clear indentation."), Segments(new[]
         {
             (L.T("editorPage.indent.spaces", "Spaces"), _prefs.InsertSpaces, (Action)(() => Set(p => p.InsertSpaces = true))),
@@ -64,7 +64,7 @@ public sealed class EditorSettingsPage : UserControl
             .Select(n => ($"{n}", _prefs.TabSize == n, (Action)(() => Set(p => p.TabSize = n)))).ToList())));
 
         // ---- View ----
-        _content.Children.Add(Header(L.T("editorPage.view", "VIEW"), top: 14));
+        _content.Children.Add(SettingsParts.Group(L.T("editorPage.view", "VIEW")));
         _content.Children.Add(Row(L.T("editorPage.wordWrap", "Wrap long lines"), L.T("editorPage.wordWrap.hint", "Alt+Z in the editor."), Toggle(_prefs.WordWrap, v => Set(p => p.WordWrap = v))));
         _content.Children.Add(Row(L.T("editorPage.whitespace", "Show spaces and tabs"), L.T("editorPage.whitespace.hint", "Dots and arrows in place of invisible characters."), Toggle(_prefs.ShowWhitespace, v => Set(p => p.ShowWhitespace = v))));
         _content.Children.Add(Row(L.T("editorPage.currentLine", "Highlight the line with the cursor"), null, Toggle(_prefs.HighlightCurrentLine, v => Set(p => p.HighlightCurrentLine = v))));
@@ -74,7 +74,7 @@ public sealed class EditorSettingsPage : UserControl
             .Select(n => (n == 0 ? L.T("editorPage.ruler.none", "None") : $"{n}", _prefs.Ruler == n, (Action)(() => Set(p => p.Ruler = n)))).ToList())));
 
         // ---- Saving ----
-        _content.Children.Add(Header(L.T("editorPage.saving", "SAVING"), top: 14));
+        _content.Children.Add(SettingsParts.Group(L.T("editorPage.saving", "SAVING")));
         _content.Children.Add(Row(L.T("editorPage.autoSave", "Auto save"),
             L.T("editorPage.autoSave.hint", "No formatting on save. Careful with “Upload to the server on save”: every auto save goes to the server."),
             Segments(new[]
@@ -83,6 +83,38 @@ public sealed class EditorSettingsPage : UserControl
                 (L.T("editorPage.autoSave.delay", "After {0} s", _prefs.AutoSaveDelaySeconds), _prefs.AutoSave == AutoSaveMode.AfterDelay, () => Set(p => p.AutoSave = AutoSaveMode.AfterDelay)),
                 (L.T("editorPage.autoSave.focus", "When leaving the window"), _prefs.AutoSave == AutoSaveMode.OnFocusLost, () => Set(p => p.AutoSave = AutoSaveMode.OnFocusLost)),
             })));
+
+        // ---- History ----
+        _content.Children.Add(SettingsParts.Group(L.T("editorPage.history", "FILE HISTORY")));
+        _content.Children.Add(Row(L.T("editorPage.history.keep", "Keep earlier versions of files"),
+            L.T("editorPage.history.keep.hint", "To bring a text back without Git: “File History” in the menu of a tab or a file. Kept on this computer only, outside the project. Files with keys and passwords (.env, .pem and the like) are left out."),
+            Toggle(_prefs.FileHistory, v => Set(p => p.FileHistory = v))));
+        _content.Children.Add(Row(L.T("editorPage.history.days", "For how long"), L.T("editorPage.history.days.hint", "At most 200 MB: then the oldest versions go first."), Segments(EditorSettings.HistoryDays
+            .Select(n => (L.Plural("editorPage.history.daysCount", n, "{0} day", "{0} days"), _prefs.FileHistoryDays == n, (Action)(() =>
+            {
+                Set(p => p.FileHistoryDays = n);
+                _pruneHistory();
+            }))).ToList())));
+        var size = new TextBlock();
+        var clear = new Button { Content = L.T("editorPage.history.clear", "Clear the History…"), Classes = { "small" } };
+        clear.Click += async (_, _) =>
+        {
+            if (TopLevel.GetTopLevel(this) is Window window && await new ConfirmDialog(L.T("editorPage.history.clear.title", "Clear the History?"),
+                    L.T("editorPage.history.clear.text", "Earlier versions of all files will be deleted. The files themselves do not change. This cannot be undone."),
+                    L.T("editorPage.history.clear.button", "Clear"), null).ShowDialog<ConfirmResult>(window) == ConfirmResult.Save)
+            {
+                await _clearHistory();
+                await ShowSizeAsync(size);
+            }
+        };
+        _content.Children.Add(SettingsParts.Row(size, clear, L.T("editorPage.history.clear", "Clear the History…")));
+        _ = ShowSizeAsync(size);
+    }
+
+    private async Task ShowSizeAsync(TextBlock text)
+    {
+        var bytes = await _historySize();
+        text.Text = L.T("editorPage.history.size", "Takes {0}", bytes == 0 ? L.T("size.kb", "{0} KB", 0) : HistoryRows.Size(bytes));
     }
 
     private void Set(Action<EditorSettings> change)
@@ -120,58 +152,9 @@ public sealed class EditorSettingsPage : UserControl
         return panel;
     }
 
-    private static Control Segments(IReadOnlyList<(string Title, bool Selected, Action Click)> items)
-    {
-        var panel = new WrapPanel { ItemSpacing = 4, LineSpacing = 4 };
-        foreach (var (title, selected, click) in items)
-        {
-            panel.Children.Add(Segment(title, selected, click));
-        }
+    private static Control Segments(IReadOnlyList<(string Title, bool Selected, Action Click)> items) => SettingsParts.Segments(items);
 
-        return panel;
-    }
+    private static Control Toggle(bool value, Action<bool> set) => SettingsParts.Toggle(value, set);
 
-    private static Button Segment(string title, bool selected, Action click)
-    {
-        var button = new Button { Content = title };
-        button.Classes.Add("segment");
-        button.Classes.Set("selected", selected);
-        button.Click += (_, _) => click();
-        return button;
-    }
-
-    private static Control Toggle(bool value, Action<bool> set)
-    {
-        var toggle = IdeSwitch.Create(value, "");
-        toggle.IsCheckedChanged += (_, _) => set(toggle.IsChecked == true);
-        return toggle;
-    }
-
-    private static Control Row(string title, string? caption, Control control)
-    {
-        var text = new StackPanel { Spacing = 2, VerticalAlignment = VerticalAlignment.Center };
-        text.Children.Add(new TextBlock { Text = title, TextWrapping = TextWrapping.Wrap });
-        if (caption is not null)
-        {
-            text.Children.Add(Caption(caption));
-        }
-
-        control.VerticalAlignment = VerticalAlignment.Center;
-        if (control is ToggleSwitch)
-        {
-            Avalonia.Automation.AutomationProperties.SetName(control, title);
-        }
-
-        return new SideBySide(text, control, minMain: 200) { Margin = new Thickness(0, 6, 0, 6) };
-    }
-
-    private static TextBlock Header(string text, double top = 0) =>
-        new() { Text = text, Classes = { "header" }, Margin = new Thickness(0, top, 0, 6) };
-
-    private static TextBlock Caption(string text)
-    {
-        var block = new TextBlock { Text = text, TextWrapping = TextWrapping.Wrap };
-        block.Classes.Add("caption");
-        return block;
-    }
+    private static Control Row(string title, string? hint, Control control) => SettingsParts.Row(title, hint, control);
 }

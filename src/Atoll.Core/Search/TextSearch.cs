@@ -139,13 +139,17 @@ public static class TextSearch
     }
 
     /// <summary>Replaces in a file on disk, keeping its encoding and line endings. Returns the number of replacements.</summary>
-    public static int ReplaceInFile(string path, SearchOptions options, string replacement)
+    /// <param name="replaced">Gets the file's bytes before and after a replacement was written.</param>
+    public static int ReplaceInFile(string path, SearchOptions options, string replacement, Action<byte[], byte[]>? replaced = null)
     {
-        var content = TextFile.Read(path);
+        var before = File.ReadAllBytes(path);
+        var content = TextFile.Decode(before);
         var (text, count) = ReplaceInText(content.Text, options, replacement);
         if (count > 0)
         {
-            TextFile.Save(path, text, content.Format);
+            var after = TextFile.Encode(text, content.Format);
+            TextFile.Save(path, after);
+            replaced?.Invoke(before, after);
         }
 
         return count;

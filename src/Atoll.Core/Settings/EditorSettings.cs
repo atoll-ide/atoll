@@ -46,6 +46,14 @@ public sealed class EditorSettings
     /// <summary>The small picture of the file to the right of the code.</summary>
     public bool Minimap { get; set; } = true;
 
+    /// <summary>Keep earlier versions of files (<see cref="Files.FileHistory"/>).</summary>
+    public bool FileHistory { get; set; } = true;
+
+    /// <summary>For how many days.</summary>
+    public int FileHistoryDays { get; set; } = 30;
+
+    public static IReadOnlyList<int> HistoryDays { get; } = new[] { 7, 30, 90 };
+
     /// <summary>Column of the vertical ruler; 0 — none.</summary>
     public int Ruler { get; set; }
 
@@ -70,6 +78,7 @@ public sealed class EditorSettings
         FontSize = double.IsFinite(FontSize) ? Math.Clamp(Math.Round(FontSize), MinFontSize, MaxFontSize) : DefaultFontSize;
         TabSize = Math.Clamp(TabSize, 1, 16);
         Ruler = Ruler is < 0 or > 400 ? 0 : Ruler;
+        FileHistoryDays = Math.Clamp(FileHistoryDays, 1, 365);
         AutoSaveDelaySeconds = Math.Clamp(AutoSaveDelaySeconds, 1, 600);
         if (!Enum.IsDefined(AutoSave))
         {

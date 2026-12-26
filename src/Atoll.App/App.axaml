@@ -576,6 +576,27 @@
             <Setter Property="CornerRadius" Value="{DynamicResource Ide.InnerRadius}" />
             <Setter Property="ClipToBounds" Value="True" />
         </Style>
+        <!-- Settings → Keyboard: a key of a shortcut; what can be done with a row shows under the pointer or the focus -->
+        <Style Selector="Border.key">
+            <Setter Property="Background" Value="{DynamicResource Ide.Surface2}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource Ide.Border}" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="CornerRadius" Value="4" />
+            <Setter Property="Padding" Value="6,1" />
+            <Setter Property="MinWidth" Value="22" />
+        </Style>
+        <Style Selector="Border.key > TextBlock">
+            <Setter Property="FontFamily" Value="Cascadia Code,Consolas,Courier New" />
+            <Setter Property="FontSize" Value="{DynamicResource Ide.FontSizeSmall}" />
+            <Setter Property="HorizontalAlignment" Value="Center" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+        </Style>
+        <Style Selector="Border.keyRow StackPanel.rowActions">
+            <Setter Property="Opacity" Value="0" />
+        </Style>
+        <Style Selector="Border.keyRow:pointerover StackPanel.rowActions, Border.keyRow:focus-within StackPanel.rowActions">
+            <Setter Property="Opacity" Value="1" />
+        </Style>
         <Style Selector="TextBlock.muted">
             <Setter Property="Foreground" Value="{DynamicResource Ide.TextMuted}" />
         </Style>

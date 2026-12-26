@@ -89,7 +89,7 @@ public sealed class EditorTab : ObservableObject
     public IBrush IconBrush { get; }
 
     public TextDocument? Document { get; private init; }
-    public TextFileFormat? Format { get; private init; }
+    public TextFileFormat? Format { get; set; }
     /// <summary>Changes when a language plugin is turned on or off.</summary>
     public string? GrammarScope { get; set; }
 

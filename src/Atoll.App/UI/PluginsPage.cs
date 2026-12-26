@@ -66,7 +66,7 @@ public sealed class PluginsPage : UserControl
 
     private readonly PluginsPageHost _host;
     private readonly ListDetailsView _view;
-    private readonly StackPanel _notes = new() { Spacing = 8 };
+    private readonly StackPanel _notes = new() { Spacing = 8, Margin = new Thickness(SettingsParts.Side, 0, SettingsParts.Side, 12) };
     private readonly Button _stateButton = new() { Classes = { "flat", "small" }, VerticalAlignment = VerticalAlignment.Stretch };
     private readonly Dictionary<PluginListTab, Button> _tabs = new();
 
@@ -90,10 +90,10 @@ public sealed class PluginsPage : UserControl
             buttons.Children.Add(button);
         }
 
-        var title = new TextBlock { Text = L.T("pluginsPage.title", "Plugins"), FontWeight = FontWeight.SemiBold }.WithFontSize(UiFont.Title);
-        _view.Header.Children.Add(new SideBySide(title, buttons, minMain: 120));
+        _view.Header.Children.Add(SettingsParts.Head(L.T("settings.plugins", "Plugins"),
+            L.T("pluginsPage.intro", "Only what you need: a plugin that is turned off is not loaded at all."), buttons));
 
-        var tabs = new WrapPanel { ItemSpacing = 4, LineSpacing = 4 };
+        var tabs = new WrapPanel { ItemSpacing = 4, LineSpacing = 4, Margin = new Thickness(SettingsParts.Side, 0, SettingsParts.Side, 12) };
         foreach (var tab in Enum.GetValues<PluginListTab>())
         {
             var button = new Button { Classes = { "segment" } };

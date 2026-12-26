@@ -26,8 +26,6 @@ public partial class MainWindow
         _themePanel = saved is { } s
             ? new ThemePanel(s.Colors, s.Modified)
             : new ThemePanel(ThemePresets.Dark, modified: false);
-        _themePanel.HorizontalAlignment = HorizontalAlignment.Left;
-        _themePanel.MaxWidth = 560;
         _themePanel.ThemeChanged += ScheduleApplyTheme;
 
         // Save shortly after the last change, not on every pointer move.

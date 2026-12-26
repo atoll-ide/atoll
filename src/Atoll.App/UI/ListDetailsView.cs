@@ -42,7 +42,7 @@ public sealed class ListDetailsView : UserControl
     /// <summary>Narrower than this, the list and the item do not fit next to each other.</summary>
     private const double TwoColumnsFrom = 600;
 
-    private const double Side = 28;
+    private const double Side = SettingsParts.Side;
 
     private readonly Func<string, IEnumerable<Control>> _detailsOf;
     private readonly string _backText;
@@ -104,8 +104,8 @@ public sealed class ListDetailsView : UserControl
         LayoutPanes(double.PositiveInfinity);
     }
 
-    /// <summary>The title, buttons and notes above both columns.</summary>
-    public StackPanel Header { get; } = new() { Spacing = 12, Margin = new Thickness(Side, 22, Side, 12) };
+    /// <summary>The head of the page (<see cref="SettingsParts.Head"/>) and what else is above both columns.</summary>
+    public StackPanel Header { get; } = new();
 
     public string SearchText => _filter.Text?.Trim() ?? "";
 
@@ -186,19 +186,9 @@ public sealed class ListDetailsView : UserControl
 
     private Control GroupHeader(ListRowGroup group, bool open)
     {
-        var content = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 6 };
-        content.Children.Add(Icons.Folding(open));
-        content.Children.Add(new TextBlock { Text = $"{group.Title} · {group.Rows.Count}", Classes = { "header" }, VerticalAlignment = VerticalAlignment.Center });
-        var button = new Button
-        {
-            Content = content,
-            Classes = { "flat", "small" },
-            HorizontalAlignment = HorizontalAlignment.Stretch,
-            HorizontalContentAlignment = HorizontalAlignment.Left,
-            Margin = new Thickness(0, _list.Children.Count == 0 ? 0 : 8, 0, 2),
-            Tag = "group:" + group.Id,
-        };
-        AutomationProperties.SetName(button, $"{group.Title}, {group.Rows.Count}");
+        var button = SettingsParts.FoldingHeader(group.Title, group.Rows.Count, open);
+        button.Margin = new Thickness(0, _list.Children.Count == 0 ? 0 : 8, 0, 2);
+        button.Tag = "group:" + group.Id;
         button.Click += (_, _) =>
         {
             if (!_folded.Remove(group.Id))

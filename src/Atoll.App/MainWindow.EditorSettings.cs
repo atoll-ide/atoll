@@ -7,6 +7,7 @@ using Avalonia.Interactivity;
 using Avalonia.Media;
 using Avalonia.Threading;
 using Atoll.App.Editor;
+using Atoll.Core.Files;
 using Atoll.Core.Editing;
 using Atoll.Core.Settings;
 using Atoll.Core.Localization;
@@ -47,7 +48,11 @@ public partial class MainWindow
 
     /// <summary>Puts the settings into the editor; called on start and after every change in the settings page.</summary>
     /// <summary>The editor settings on every editor.</summary>
-    private void ApplyEditorSettings() => ForEachGroup(ApplyEditorSettingsToView);
+    private void ApplyEditorSettings()
+    {
+        _history.Enabled = EditorPrefs.FileHistory;
+        ForEachGroup(ApplyEditorSettingsToView);
+    }
 
     /// <summary>Narrower than this, the code needs the minimap's room more.</summary>
     private const double MinWidthForMinimap = 480;
@@ -208,7 +213,7 @@ public partial class MainWindow
         {
             foreach (var tab in OnePerFile(_tabs.Where(t => t is { IsDirty: true, Kind: TabKind.File, FilePath: not null })).ToList())
             {
-                await SaveAsync(tab, formatFirst: false);
+                await SaveAsync(tab, formatFirst: false, VersionKind.AutoSaved);
             }
         }
         finally

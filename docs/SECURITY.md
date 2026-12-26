@@ -60,7 +60,7 @@ Plugins with code run inside the IDE process with the user's rights. This is a d
 ### Low
 
 - [x] **S11. `IDE_LSP_LOG` writes all traffic with servers and agents** (file contents included) to a plain file. It is only enabled by hand with an environment variable; the log starts with a warning line.
-- [ ] **S12. No updates and no signed builds.** Security fixes would not reach users, and an unsigned `Atoll.exe` is easy to replace when redistributed. *To fix:* signed releases and an update check (see `docs/ROADMAP.md`, P0).
+- [ ] **S12. No updates and no signed builds.** Security fixes would not reach users, and an unsigned `Atoll.exe` is easy to replace when redistributed. *To fix:* signed releases and an update check (see `docs/ROADMAP.md`, P0). *Partly done:* the IDE installs its own updates (Settings → About). The list of checksums of a release is signed with the plugin catalog's key, which is not on GitHub; the IDE checks the signature, that the list names the installer of the new version, and the installer's SHA-256, again right before it starts (`Core/Updates/IdeUpdater`, `tools/sign_release.ps1`). Left: the programs themselves are not code-signed.
 - [x] **S13. Any program of the user can read SFTP passwords.** This is how Windows Credential Manager works, and it is normal for a user program. *Fixed:* the password window's "Remember" checkbox says so in its tooltip; the password can be kept for the session only.
 
 Each fix comes with a test of the case itself, for example: Git with `core.fsmonitor` in a foreign folder's `.git/config` does not run the program.
