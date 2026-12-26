@@ -4,14 +4,25 @@ A preview of Atoll IDE: a fast, light IDE for Windows in the "islands" style. A 
 
 ## Install
 
-- **Installer (recommended):** `Atoll-0.8.0-Setup-x64.exe` (`-arm64` for ARM laptops). For you only — no administrator rights — or for all users. Options: a desktop shortcut, "Open in Atoll" in the Explorer context menu for files and folders, Atoll in "Open with" for code files, and the `atoll` command in terminals (`atoll .` opens the current folder).
-- **Portable:** `Atoll-0.8.0-win-x64.zip` — unpack anywhere and run `Atoll.exe`.
+- **Installer (recommended):** `Atoll-0.9.0-Setup-x64.exe` (`-arm64` for ARM laptops). For you only — no administrator rights — or for all users. Options: a desktop shortcut, "Open in Atoll" in the Explorer context menu for files and folders, Atoll in "Open with" for code files, and the `atoll` command in terminals (`atoll .` opens the current folder).
+- **Portable:** `Atoll-0.9.0-win-x64.zip` — unpack anywhere and run `Atoll.exe`.
 
 .NET is inside; nothing else is needed. Windows SmartScreen may warn about an unrecognized app (the build is not signed yet): "More info" → "Run anyway". Check downloads against `SHA256SUMS.txt` if you like. On Windows 11 the Explorer items are under "Show more options" (Shift+right click).
 
 On the first start, "What do you work on?" offers plugin bundles (web, PHP/WordPress, C#, C/C++, Python, Unity, Unreal) — pick yours, or skip and enable plugins later in Settings → Plugins.
 
 **Language:** English by default. Russian: Settings → Plugins → install "Russian Language Pack", then Settings → Appearance → Language → Русский, restart. On a Russian Windows the IDE offers the pack by itself.
+
+## New in 0.9.0
+
+- **Local history of files.** Atoll keeps earlier versions of the text files you open in it, so a text can be brought back without Git: right click a tab or a file → "File History", compare, "Bring This Version Back". Edits you threw away and files that were deleted come back too ("Deleted Files" in the command palette). Kept on this computer only, for 30 days and at most 200 MB; files with keys and passwords are left out. Settings → Editor.
+- **Atoll updates itself.** Settings → About finds a new version, downloads it and installs it after a restart, each step at a click. An update is installed only if it is signed by the project. This one still has to be installed by hand, the next ones do not.
+- **Plugins page:** the list on the left, the chosen plugin on the right, with icons, a description, screenshots and what is new in an update. The Tools page looks the same.
+- **Settings in one look:** every page is built the same way. Keyboard shortcuts are in groups; click a shortcut to change it.
+- Git: added and removed lines of a difference are green and red in every theme.
+- A minimized window comes back from the taskbar at the first click; sometimes it took two.
+- "Check for updates" no longer says "you have the latest version" when GitHub did not answer.
+- Plugins for this version: Russian Language Pack 1.9.0.
 
 ## New in 0.8.0
 
