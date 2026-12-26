@@ -7,6 +7,7 @@ using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
 using Atoll.Core.Localization;
+using Atoll.Core.Settings;
 
 namespace Atoll.Languages.Lsp;
 
@@ -144,6 +145,12 @@ public sealed class NodeRuntime
         Directory.CreateDirectory(_folder);
         var archive = Path.Combine(_folder, release.FileName + ".download");
         var target = Path.Combine(_folder, release.Version);
+        using var turn = await SharedLock.WaitForFileAsync(target + ".lock", cancellationToken);
+        if (File.Exists(Path.Combine(target, ExecutableName)) && File.Exists(Path.Combine(target, "node_modules", "npm", "bin", "npm-cli.js")))
+        {
+            return null; // another window has just installed it
+        }
+
         try
         {
             var checksums = await http.GetStringAsync(release.ChecksumsUrl, cancellationToken);

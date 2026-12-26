@@ -9,7 +9,7 @@
     { "file": "plan.webp", "caption": "The plan of a sync: nothing changes before Run" }
   ],
   "version": "1.3.0",
-  "apiVersion": 5,
+  "apiVersion": 8,
   "assembly": "SftpPlugin.dll",
   "entryType": "SftpPlugin.SyncPluginEntry"
 }

@@ -1,5 +1,6 @@
 using Atoll.Core.Security;
 using System;
+using Atoll.Core.Settings;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
@@ -142,7 +143,13 @@ public sealed class SyncProfileStore
 
     private readonly string _folder;
 
-    public SyncProfileStore(string folder) => _folder = folder;
+    private readonly SharedJson _shared;
+
+    public SyncProfileStore(string folder)
+    {
+        _folder = folder;
+        _shared = new SharedJson(File);
+    }
 
     public List<SyncProfile> Profiles { get; private set; } = new();
 
@@ -159,14 +166,13 @@ public sealed class SyncProfileStore
         Profiles = System.IO.File.Exists(File)
             ? JsonSerializer.Deserialize<List<SyncProfile>>(System.IO.File.ReadAllText(File), JsonOptions) ?? new()
             : new();
+        _shared.Known = JsonSerializer.SerializeToNode(Profiles, JsonOptions);
     }
 
     public void Save()
     {
-        Directory.CreateDirectory(_folder);
-        var temp = File + ".tmp";
-        System.IO.File.WriteAllText(temp, JsonSerializer.Serialize(Profiles, JsonOptions));
-        System.IO.File.Move(temp, File, overwrite: true);
+        // Profiles another window has added or changed stay (Known: what this window has read or written).
+        _shared.Save(JsonSerializer.SerializeToNode(Profiles, JsonOptions)!);
     }
 
     /// <summary>

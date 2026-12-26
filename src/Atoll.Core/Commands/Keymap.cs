@@ -257,8 +257,6 @@ public sealed class Keymap
     public void SaveOverrides(string path)
     {
         Directory.CreateDirectory(Path.GetDirectoryName(path)!);
-        var temp = path + ".tmp";
-        File.WriteAllText(temp, SerializeOverrides());
-        File.Move(temp, path, overwrite: true);
+        Atoll.Core.Settings.SharedJson.WriteWhole(path, SerializeOverrides());
     }
 }

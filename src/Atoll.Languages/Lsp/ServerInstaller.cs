@@ -10,6 +10,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using Atoll.Core.Languages;
 using Atoll.Core.Localization;
+using Atoll.Core.Settings;
 
 namespace Atoll.Languages.Lsp;
 
@@ -637,6 +638,8 @@ public sealed class ServerInstaller
     /// <summary>Installs (or updates) the server's packages into its folder. Returns null on success, or the error text.</summary>
     public async Task<string?> InstallAsync(ServerDefinition definition, CancellationToken cancellationToken)
     {
+        // Two windows may want the same server at once: the second waits and finds it installed.
+        using var turn = await SharedLock.WaitForFileAsync(FolderOf(definition) + ".lock", cancellationToken);
         if (IsInStore(definition))
         {
             AddReference(definition); // another plugin brought the same files: nothing to download

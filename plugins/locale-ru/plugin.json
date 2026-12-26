@@ -9,7 +9,7 @@
     { "file": "window.webp", "caption": "The IDE in Russian" }
   ],
   "version": "1.9.0",
-  "apiVersion": 7,
+  "apiVersion": 8,
   "contributes": {
     "localizations": [
       {

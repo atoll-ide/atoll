@@ -115,6 +115,7 @@ public static class IdeApi
     /// 6: other plugins' settings for a language server (<see cref="IIdeHost.AddLanguageServerSettings"/>), the IDE's programs
     /// (<see cref="IIdeHost.FindTool"/>, <see cref="IIdeHost.EnsureToolAsync"/>), tools of several archives ("parts").
     /// 7: a proxy for the IDE and its processes (<see cref="IIdeHost.UseProxy"/>, <see cref="IIdeHost.ProxyChanged"/>).
+    /// 8: several windows — stores that belong to all of them (Atoll.Core.Settings.SharedJson, SharedLock).
     /// </summary>
-    public const int Version = 7;
+    public const int Version = 8;
 }

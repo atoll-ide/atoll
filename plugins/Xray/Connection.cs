@@ -86,7 +86,7 @@ internal sealed class Connection(IIdeHost host, ProfileStore store, Action<Actio
 
             _process = process;
             process.Died += () => _post(() => OnDied(process));
-            if (store.Port != port)
+            if (store.Port == 0) // a port taken now is another window's connection: the usual one stays the choice
             {
                 store.Port = port;
                 TrySave();

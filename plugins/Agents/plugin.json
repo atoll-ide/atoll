@@ -10,7 +10,7 @@
     { "file": "registry.webp", "caption": "Agents of the ACP registry" }
   ],
   "version": "0.6.1",
-  "apiVersion": 7,
+  "apiVersion": 8,
   "assembly": "AgentsPlugin.dll",
   "entryType": "AgentsPlugin.AgentsPluginEntry"
 }

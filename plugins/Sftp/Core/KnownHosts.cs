@@ -1,4 +1,5 @@
 using System;
+using Atoll.Core.Settings;
 using System.Collections.Generic;
 using System.IO;
 using System.Text.Json;
@@ -23,9 +24,8 @@ public enum HostTrust
 /// </summary>
 public sealed class KnownHosts
 {
-    private static readonly JsonSerializerOptions JsonOptions = new() { WriteIndented = true };
-
     private readonly string? _file;
+    private readonly SharedJson? _shared;
     private readonly object _lock = new();
     private readonly Dictionary<string, string> _fingerprints;
 
@@ -36,6 +36,7 @@ public sealed class KnownHosts
         _fingerprints = file is not null && File.Exists(file)
             ? JsonSerializer.Deserialize<Dictionary<string, string>>(File.ReadAllText(file)) ?? new()
             : new();
+        _shared = file is null ? null : new SharedJson(file) { Known = JsonSerializer.SerializeToNode(_fingerprints) };
     }
 
     public HostTrust Check(string server, string fingerprint)
@@ -58,8 +59,8 @@ public sealed class KnownHosts
             _fingerprints[server] = fingerprint;
             if (_file is not null)
             {
-                Directory.CreateDirectory(Path.GetDirectoryName(_file)!);
-                File.WriteAllText(_file, JsonSerializer.Serialize(_fingerprints, JsonOptions));
+                // Into the file as it is now: another window may have trusted another server.
+                _shared!.Save(JsonSerializer.SerializeToNode(_fingerprints)!);
             }
         }
     }

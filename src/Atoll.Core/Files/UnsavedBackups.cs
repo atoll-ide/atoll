@@ -128,7 +128,8 @@ public sealed class UnsavedBackups : IDisposable
     /// Backups of IDEs that are gone (their lock is free), newest folder first. Folders of IDEs still running
     /// are left alone: their edits are theirs.
     /// </summary>
-    public IReadOnlyList<OrphanBackups> FindOrphans()
+    /// <param name="include">Which folders (by name) to look at; null — all.</param>
+    public IReadOnlyList<OrphanBackups> FindOrphans(Func<string, bool>? include = null)
     {
         var result = new List<(DateTime Time, OrphanBackups Orphan)>();
         if (!Directory.Exists(Root))
@@ -138,7 +139,8 @@ public sealed class UnsavedBackups : IDisposable
 
         foreach (var folder in Directory.EnumerateDirectories(Root))
         {
-            if (string.Equals(Path.GetFullPath(folder), Path.GetFullPath(Folder), StringComparison.OrdinalIgnoreCase) || IsAlive(folder))
+            if (string.Equals(Path.GetFullPath(folder), Path.GetFullPath(Folder), StringComparison.OrdinalIgnoreCase) || IsAlive(folder)
+                || include?.Invoke(Path.GetFileName(folder)) == false)
             {
                 continue;
             }
@@ -146,6 +148,11 @@ public sealed class UnsavedBackups : IDisposable
             var backups = Read(folder);
             if (backups.Count == 0)
             {
+                if (!File.Exists(Path.Combine(folder, LockName)) && DateTime.UtcNow - Directory.GetCreationTimeUtc(folder) < TimeSpan.FromMinutes(1))
+                {
+                    continue; // another window is starting: it has the folder and takes the lock now
+                }
+
                 new OrphanBackups(folder, backups).Discard(); // an empty folder of a properly closed or crashed IDE
                 continue;
             }

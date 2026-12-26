@@ -8,7 +8,7 @@
     { "file": "servers.webp", "caption": "The list of servers" }
   ],
   "version": "1.0.0",
-  "apiVersion": 7,
+  "apiVersion": 8,
   "assembly": "XrayPlugin.dll",
   "entryType": "XrayPlugin.XrayPluginEntry",
   "contributes": {

@@ -11,15 +11,17 @@ public sealed class LanguagesSettings
 {
     private static readonly string FilePath = Path.Combine(SettingsStore.Folder, "languages.json");
 
+    private static readonly SharedJson Shared = new(FilePath);
+
     public HashSet<string> DeclinedServers { get; set; } = new();
 
     public static LanguagesSettings Load()
     {
         try
         {
-            return File.Exists(FilePath)
-                ? JsonSerializer.Deserialize<LanguagesSettings>(File.ReadAllText(FilePath)) ?? new LanguagesSettings()
-                : new LanguagesSettings();
+            var settings = Shared.Read().Deserialize<LanguagesSettings>() ?? new LanguagesSettings();
+            Shared.Known = JsonSerializer.SerializeToNode(settings);
+            return settings;
         }
         catch (Exception)
         {
@@ -31,8 +33,7 @@ public sealed class LanguagesSettings
     {
         try
         {
-            Directory.CreateDirectory(SettingsStore.Folder);
-            File.WriteAllText(FilePath, JsonSerializer.Serialize(this, new JsonSerializerOptions { WriteIndented = true }));
+            Shared.Save(JsonSerializer.SerializeToNode(this)!);
         }
         catch (Exception)
         {

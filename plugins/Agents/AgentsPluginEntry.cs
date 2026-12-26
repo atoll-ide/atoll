@@ -120,7 +120,7 @@ public sealed class AgentsPluginEntry : IIdePlugin
             // The same store and Node.js as the language servers (see LanguageHost).
             var installer = new ServerInstaller(Path.Combine(SettingsStore.Folder, "plugins"), Path.Combine(SettingsStore.Folder, "packages"),
                 new NodeRuntime(Path.Combine(SettingsStore.Folder, "runtime", "node")));
-            var review = new TurnReview(new SnapshotStore(Path.Combine(DataFolder, "snapshots")));
+            var review = new TurnReview(new SnapshotStore(SnapshotsFolder()));
             _installer = installer;
             _review = review;
             var mcp = Mcp(host);
@@ -142,6 +142,20 @@ public sealed class AgentsPluginEntry : IIdePlugin
         }
 
         return _chats;
+    }
+
+    private static IDisposable? _snapshotsHeld;
+    private static string? _snapshotsFolder;
+
+    /// <summary>One per window: a store drops what its own chats no longer need, and that may be another window's undo.</summary>
+    private static string SnapshotsFolder()
+    {
+        if (_snapshotsFolder is null)
+        {
+            (_snapshotsFolder, _snapshotsHeld) = SharedLock.FreeFolder(Path.Combine(DataFolder, "snapshots"));
+        }
+
+        return _snapshotsFolder;
     }
 
     private ServerInstaller? _installer;
