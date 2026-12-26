@@ -178,6 +178,9 @@ public static class Icons
     /// <summary>An arrow to the right: the next one.</summary>
     public const string Forward = "M 4 12 L 19.5 12 M 13 5.5 L 19.5 12 L 13 18.5";
 
+    /// <summary>Two windows, one behind the other: open in a new window.</summary>
+    public const string NewWindow = "M 8.5 8.5 L 20 8.5 L 20 20 L 8.5 20 Z M 4 15.5 L 4 4 L 15.5 4";
+
     /// <summary>
     /// An icon drawn as a theme-colored line (the "icon" class: muted, brighter when the pointer is over its
     /// button), <paramref name="size"/> pixels square.

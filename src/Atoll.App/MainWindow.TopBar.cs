@@ -63,15 +63,11 @@ public partial class MainWindow
         var recent = _settings.RecentFolders
             .Where(p => !string.Equals(p, current, StringComparison.OrdinalIgnoreCase) && Directory.Exists(p))
             .ToList();
-        ProjectMenu.Create(recent, _palette?.IsDark != false, path =>
-        {
-            OpenFolder(path);
-            SaveSession();
-        }, path =>
+        ProjectMenu.Create(recent, _palette?.IsDark != false, path => _ = OpenProjectAsync(path), path => StartWindow(new Atoll.Core.Windows.WindowToStart(path)), path =>
         {
             _settings.RecentFolders.Remove(path);
             SaveSession();
-        }, () => _ = PickFolderAsync(), () => _ = PickFileAsync()).ShowAt(ProjectButton);
+        }, () => _ = PickFolderAsync(), () => _ = PickFileAsync(), () => StartWindow(new Atoll.Core.Windows.WindowToStart(null))).ShowAt(ProjectButton);
     }
 
     private static string FolderName(string path) => ProjectMenu.FolderName(path);

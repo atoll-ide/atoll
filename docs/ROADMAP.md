@@ -31,7 +31,7 @@ First everything 1.0 needs, then the new features. The details of many items are
 - [ ] Manual checks: go through the open ones in the checklist, SFTP/FTPS first (a mistake there can delete files on a server; tested against a local server and five ways to lose a file fixed, a real hosting is left).
 - [x] Local file history: bring back an earlier version or a deleted file without Git.
 - [x] `.editorconfig`: indentation at once, trailing spaces and the last line break on a normal save, encoding and line endings of new files; other line endings of an existing file are offered in the status bar.
-- [ ] Several windows: two projects at the same time.
+- [x] Several windows: a project each, tabs remembered by project; settings changed in one apply in all; after a restart, an update or a crash all windows come back.
 
 **1.2 A plugin API that stays**
 - [ ] A version of `Atoll.Sdk`, rules of what may change, compatibility tests. Before freezing it, check it against block 2 (several servers for one file, plugin pages, HTTP requests, databases).

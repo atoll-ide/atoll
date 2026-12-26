@@ -70,6 +70,8 @@ Atoll.Core  ←  Atoll.Sdk  ←  Atoll.Languages  ←  Atoll.App
 
 ## 4. How the IDE starts
 
+Every window is a process of its own with one project. Which windows are open is in the data folder (`Atoll.Core/Windows/OpenWindows`), and they talk over named pipes (`src/Atoll.App/WindowLink.cs`). A new start first decides (`StartPlan`): become a window, or hand its folder or file to a window that is open. Files that belong to all windows are written through `SharedJson` (only one's own changes, merged into the file as it is now) or under a `SharedLock`; code that keeps such a file in memory and writes it whole would lose what another window has changed.
+
 1. **`src/Atoll.App/Program.cs` → `Main`.** Makes the IDE's own folder the process's current folder (security: otherwise Windows would run `git.exe` from a foreign project's folder), puts the IDE's programs on its own process's `PATH` and starts Avalonia.
 2. **`App.axaml(.cs)`** — the Avalonia application: shared styles, creates the main window.
 3. **`MainWindow.axaml.cs`, constructor** — calls `InitFind()`, `InitTerminal()`, `InitPlugins()`, `InitBackups()`… in turn. Each `Init…` lives in its own `MainWindow.<Area>.cs` file.
@@ -138,7 +140,8 @@ The simplest example is `plugins/MarkdownPreview`. The "separate process" exampl
 
 `%APPDATA%\Atoll\` (for testing it is replaced with the `ATOLL_DATA_DIR` environment variable — a separate test profile):
 
-- `settings.json` — settings and session (folder, tabs), `theme.json`, `keybindings.json`;
+- `settings.json` — settings, and the state of the window closed last; `theme.json`, `keybindings.json`;
+- `sessions\` — tabs, panels and window size by project; `windows\` — which windows are open now;
 - `plugins\` — downloaded plugins, `packages\` and `runtime\node\` — language servers and Node.js;
 - `extensions\<id>\` — plugin data (agent snapshots, agent choice);
 - `backups\` — copies of unsaved edits;

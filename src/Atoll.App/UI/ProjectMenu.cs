@@ -5,7 +5,9 @@ using System.Linq;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
+using Avalonia.Interactivity;
 using Avalonia.Layout;
+using Avalonia.LogicalTree;
 using Avalonia.Media;
 using Atoll.App.Theme;
 using Atoll.Core.Localization;
@@ -24,7 +26,8 @@ public static class ProjectMenu
     /// <summary>Over the columns a menu keeps free on the right for keys and submenus: there are none here.</summary>
     private static readonly Thickness RowMargin = new(0, 0, -24, 0);
 
-    public static MenuFlyout Create(IReadOnlyList<string> recent, bool dark, Action<string> open, Action<string> forget, Action openFolder, Action openFile)
+    public static MenuFlyout Create(IReadOnlyList<string> recent, bool dark, Action<string> open, Action<string> openNew, Action<string> forget,
+        Action openFolder, Action openFile, Action newWindow)
     {
         var menu = new MenuFlyout { Placement = PlacementMode.BottomEdgeAlignedLeft };
         if (recent.Count > 0)
@@ -36,7 +39,7 @@ public static class ProjectMenu
             menu.Items.Add(head);
             foreach (var path in recent)
             {
-                menu.Items.Add(Row(path, dark, open, item =>
+                menu.Items.Add(Row(path, dark, open, openNew, item =>
                 {
                     forget(path);
                     var next = menu.Items.IndexOf(item);
@@ -58,6 +61,7 @@ public static class ProjectMenu
 
         menu.Items.Add(Command(Icons.Folder, L.T("project.openFolder", "Open Folder…"), new KeyGesture(Key.O, KeyModifiers.Control), openFolder));
         menu.Items.Add(Command(Icons.File, L.T("project.openFile", "Open File…"), new KeyGesture(Key.O, KeyModifiers.Control | KeyModifiers.Shift), openFile));
+        menu.Items.Add(Command(Icons.NewWindow, L.T("project.newWindow", "New Window"), new KeyGesture(Key.N, KeyModifiers.Control | KeyModifiers.Shift), newWindow));
         return menu;
     }
 
@@ -84,7 +88,7 @@ public static class ProjectMenu
         return item;
     }
 
-    private static MenuItem Row(string path, bool dark, Action<string> open, Action<MenuItem> forget)
+    private static MenuItem Row(string path, bool dark, Action<string> open, Action<string> openNew, Action<MenuItem> forget)
     {
         var name = FolderName(path);
         // Without the name: it is already there.
@@ -97,26 +101,14 @@ public static class ProjectMenu
         };
         where.Classes.Add("caption");
 
-        var tip = L.T("project.forget", "Remove from the list (Delete). The folder itself stays");
-        var remove = new Button
-        {
-            Content = Icons.View(Icons.Close, 12),
-            Width = 22,
-            Height = 22,
-            Padding = default,
-            HorizontalContentAlignment = HorizontalAlignment.Center,
-            VerticalContentAlignment = VerticalAlignment.Center,
-            Focusable = false,
-            Opacity = 0, // keeps its place, so nothing moves under the cursor
-        };
-        remove.Classes.Add("flat");
-        ToolTip.SetTip(remove, tip);
-        Avalonia.Automation.AutomationProperties.SetName(remove, tip);
+        var another = RowButton(Icons.NewWindow, 14, L.T("project.openNew", "Open in a new window (Ctrl+click)"));
+        var remove = RowButton(Icons.Close, 12, L.T("project.forget", "Remove from the list (Delete). The folder itself stays"));
+        var buttons = new StackPanel { Orientation = Orientation.Horizontal, Children = { another, remove }, Opacity = 0 }; // keeps its place, so nothing moves under the cursor
 
         var title = new TextBlock { Text = name, VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis, MaxWidth = RowWidth * 0.6 };
         var line = new Grid { ColumnDefinitions = new ColumnDefinitions("Auto,Auto,*,Auto"), Width = RowWidth, Margin = RowMargin, ColumnSpacing = 10 };
         var tile = Tile(name, dark);
-        Control[] cells = [tile, title, where, remove];
+        Control[] cells = [tile, title, where, buttons];
         for (var i = 0; i < cells.Length; i++)
         {
             Grid.SetColumn(cells[i], i);
@@ -125,9 +117,28 @@ public static class ProjectMenu
 
         var item = new MenuItem { Header = line, Padding = new Thickness(10, 3, 12, 3) };
         Avalonia.Automation.AutomationProperties.SetName(item, $"{name}, {path}");
-        item.Click += (_, _) => open(path);
-        item.PointerEntered += (_, _) => remove.Opacity = 1;
-        item.PointerExited += (_, _) => remove.Opacity = 0;
+        // A click says nothing about Ctrl: the press or key before it does.
+        var control = false;
+        item.AddHandler(InputElement.PointerReleasedEvent, (_, e) => control = e.KeyModifiers.HasFlag(KeyModifiers.Control), RoutingStrategies.Tunnel);
+        item.AddHandler(InputElement.KeyDownEvent, (_, e) =>
+        {
+            control = e.KeyModifiers.HasFlag(KeyModifiers.Control);
+            if (control && e.Key == Key.Enter)
+            {
+                e.Handled = true; // the menu itself takes only Enter alone
+                item.FindLogicalAncestorOfType<MenuFlyoutPresenter>()?.Close();
+                openNew(path);
+            }
+        }, RoutingStrategies.Tunnel);
+        item.Click += (_, _) => (control ? openNew : open)(path);
+        item.PointerEntered += (_, _) => buttons.Opacity = 1;
+        item.PointerExited += (_, _) => buttons.Opacity = 0;
+        another.Click += (_, e) =>
+        {
+            e.Handled = true;
+            item.FindLogicalAncestorOfType<MenuFlyoutPresenter>()?.Close();
+            openNew(path);
+        };
         remove.Click += (_, e) =>
         {
             e.Handled = true;
@@ -142,6 +153,24 @@ public static class ProjectMenu
             }
         };
         return item;
+    }
+
+    private static Button RowButton(string icon, double size, string tip)
+    {
+        var button = new Button
+        {
+            Content = Icons.View(icon, size),
+            Width = 22,
+            Height = 22,
+            Padding = default,
+            HorizontalContentAlignment = HorizontalAlignment.Center,
+            VerticalContentAlignment = VerticalAlignment.Center,
+            Focusable = false,
+        };
+        button.Classes.Add("flat");
+        ToolTip.SetTip(button, tip);
+        Avalonia.Automation.AutomationProperties.SetName(button, tip);
+        return button;
     }
 
     /// <summary>The first letters on the project's own color: the same project looks the same every time.</summary>

@@ -65,16 +65,23 @@ public static class ThemeStore
     {
         try
         {
-            Directory.CreateDirectory(Path.GetDirectoryName(FilePath)!);
-            var file = ToFile(c);
-            file.Modified = modified;
-            File.WriteAllText(FilePath, JsonSerializer.Serialize(file, JsonOptions));
+            Atoll.Core.Settings.SharedJson.WriteWhole(FilePath, Text(c, modified));
         }
         catch (Exception)
         {
             // Best effort: the theme is applied anyway.
         }
     }
+
+    private static string Text(ThemeColors c, bool modified)
+    {
+        var file = ToFile(c);
+        file.Modified = modified;
+        return JsonSerializer.Serialize(file, JsonOptions);
+    }
+
+    /// <summary>Whether both would be saved the same.</summary>
+    public static bool Same(ThemeColors a, bool aModified, ThemeColors b, bool bModified) => Text(a, aModified) == Text(b, bModified);
 
     /// <summary>The user's own themes, by name.</summary>
     public static List<ThemeColors> LoadCustom() => Library.LoadAll().Select(FromFile).ToList();

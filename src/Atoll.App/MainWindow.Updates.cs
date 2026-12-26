@@ -52,7 +52,8 @@ public partial class MainWindow
 
     private void ScheduleUpdateCheck()
     {
-        if (IdeUpdater.FinishPrevious(InstalledCopy.UpdatesFolder, AppVersion) is { } failed)
+        // Only the first window: another one may be downloading an update right now.
+        if (WindowLink.Plan.IsFirst && IdeUpdater.FinishPrevious(InstalledCopy.UpdatesFolder, AppVersion) is { } failed)
         {
             Updater.Report(L.T("updates.notInstalled", "Atoll {0} was not installed. What happened is in update.log in the logs folder.", failed));
             _ = OfferUpdateAsync("update-failed", Updater.Error!, L.T("updates.open", "Update…"), OpenUpdates);
@@ -64,13 +65,18 @@ public partial class MainWindow
             return;
         }
 
-        _ = CheckForUpdatesAsync(TimeSpan.FromSeconds(10), fromUser: false);
+        _ = CheckForUpdatesAsync(TimeSpan.FromSeconds(WindowLink.Plan.IsFirst ? 10 : 40), fromUser: false);
     }
 
     /// <param name="fromUser">From "About", where the answer is shown; otherwise a strip offers a newer version.</param>
     private async Task CheckForUpdatesAsync(TimeSpan delay, bool fromUser)
     {
         await Task.Delay(delay);
+        if (!fromUser && _settings.LastUpdateCheckUtc is { } last && DateTime.UtcNow - last < UpdateCheck.Interval)
+        {
+            return; // another window has asked meanwhile
+        }
+
         if (!await Updater.CheckAsync(CancellationToken.None))
         {
             return;
@@ -127,13 +133,12 @@ public partial class MainWindow
         }
     }
 
-    /// <summary>Closes the IDE as usual (unsaved files are asked about, the session is saved); the installer runs after that.</summary>
+    /// <summary>Closes all windows as usual (unsaved files are asked about, the sessions are saved); the installer runs after that.</summary>
     private void InstallUpdate()
     {
         if (Updater.Setup is { } setup)
         {
-            Program.SetupToRun = setup;
-            Close();
+            _ = CloseAllWindowsAsync(() => Program.SetupToRun = setup);
         }
     }
 
