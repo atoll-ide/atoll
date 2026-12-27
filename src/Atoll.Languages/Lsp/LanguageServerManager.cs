@@ -1001,7 +1001,7 @@ public sealed partial class LanguageServerManager : ICodeCompletionProvider, ICo
     private string InstallOffer(IReadOnlyList<ServerDefinition> definitions, long? nodeSize)
     {
         var names = definitions.Select(d => d.Name).ToList();
-        var list = names.Count == 1 ? names[0] : string.Join(", ", names.Take(names.Count - 1)) + L.T("lsp.and", " and") + names[^1];
+        var list = names.Count == 1 ? names[0] : string.Join(", ", names.Take(names.Count - 1)) + L.T("lsp.and", " and ") + names[^1];
         var missing = definitions.Where(d => !_installer.IsInstalled(d)).ToList();
         var what = missing.Count == 0 ? L.T("lsp.needs.node", "Node.js is needed for the language servers")
             : missing.Count == 1 && _installer.IsOutdated(missing[0]) ? L.T("lsp.needs.update", "the language server needs an update")
