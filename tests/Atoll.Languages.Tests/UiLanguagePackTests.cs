@@ -2,6 +2,7 @@ using System.Text;
 using System.Text.Json;
 using System.Text.RegularExpressions;
 using Atoll.Core.Localization;
+using Atoll.Core.Plugins;
 using Atoll.Sdk;
 
 namespace Atoll.Languages.Tests;

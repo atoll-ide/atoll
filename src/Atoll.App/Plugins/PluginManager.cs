@@ -58,23 +58,25 @@ public sealed class PluginInfo
 /// Finds plugins in <c>plugins/*/plugin.json</c> (the user's ones, installed from a file or the catalog
 /// into the data folder, first; then those next to the IDE) and loads the enabled ones. A user's plugin
 /// wins over a built-in one with the same id: that is how a built-in plugin gets updated.
-/// A plugin assembly goes into the default load context, so it shares Avalonia, Atoll.Sdk and Atoll.Core
-/// with the IDE (one copy, same types); its own extra dependencies are found in its folder.
+/// A plugin assembly gets a load context of its own (<see cref="PluginLoadContext"/>): it shares Avalonia,
+/// Atoll.Sdk and Atoll.Core with the IDE, its other libraries come from its folder.
 /// A plugin that is never enabled is never loaded.
 /// </summary>
 public sealed class PluginManager
 {
-    private static readonly JsonSerializerOptions JsonOptions = new()
-    {
-        PropertyNameCaseInsensitive = true,
-        ReadCommentHandling = JsonCommentHandling.Skip,
-        AllowTrailingCommas = true,
-    };
+    /// <summary>What this IDE accepts as a plugin's apiVersion.</summary>
+    public static ApiRange SupportedApi { get; } = new(IdeApi.Oldest, IdeApi.Version);
+
+    /// <summary>A few words on why a plugin of the catalog cannot be installed into this IDE; null when it can.</summary>
+    public static string? WhyNot(CatalogEntry entry) =>
+        SupportedApi.NeedsNewerIde(entry.ApiVersion) ? L.T("catalog.needsNewerIde", "Needs a Newer IDE")
+        : SupportedApi.NeedsNewerPlugin(entry.ApiVersion, entry.RunsInIde) ? L.T("catalog.needsNewerPlugin", "Too Old for This IDE")
+        : null;
 
     private readonly string _folder;
     private readonly string? _userFolder;
     private readonly List<PluginInfo> _plugins = new();
-    private readonly List<AssemblyDependencyResolver> _resolvers = new();
+    private readonly List<Assembly> _assemblies = new();
 
     /// <param name="folder">Plugins that come with the IDE.</param>
     /// <param name="userFolder">Plugins the user installed; null for none.</param>
@@ -82,7 +84,7 @@ public sealed class PluginManager
     {
         _folder = folder;
         _userFolder = userFolder;
-        AssemblyLoadContext.Default.Resolving += ResolveFromPluginFolders;
+        AssemblyLoadContext.Default.Resolving += (_, name) => _assemblies.Find(a => a.GetName().Name == name.Name);
     }
 
     public string Folder => _folder;
@@ -158,54 +160,15 @@ public sealed class PluginManager
         PluginInfo info;
         try
         {
-            var manifest = JsonSerializer.Deserialize<PluginManifest>(File.ReadAllText(manifestPath), JsonOptions)
-                           ?? throw new InvalidDataException(L.T("plugin.manifest.empty", "empty plugin.json"));
-            if (manifest.Id.Length == 0)
+            var manifest = PluginManifest.Read(File.ReadAllText(manifestPath), SupportedApi);
+            if (_plugins.Find(p => p.Manifest.Id == manifest.Id) is { } same)
             {
-                throw new InvalidDataException(L.T("plugin.manifest.noId", "plugin.json has no id"));
-            }
-
-            if (manifest.Assembly.Length > 0 && manifest.EntryType.Length == 0)
-            {
-                throw new InvalidDataException(L.T("plugin.manifest.noEntryType", "plugin.json has assembly but no entryType"));
-            }
-
-            if (manifest.Process is { } process)
-            {
-                if (manifest.Assembly.Length > 0)
+                if (!same.IsBroken)
                 {
-                    throw new InvalidDataException(L.T("plugin.manifest.assemblyAndProcess", "plugin.json has both assembly and process — it needs one of them"));
+                    return null; // the same plugin twice: the first folder wins (the user's before the built-in)
                 }
 
-                if (string.IsNullOrWhiteSpace(process.Command))
-                {
-                    throw new InvalidDataException(L.T("plugin.manifest.noCommand", "plugin.json has no command in process"));
-                }
-
-                if (manifest.ApiVersion < 2)
-                {
-                    throw new InvalidDataException(L.T("plugin.manifest.processApi", "process needs apiVersion 2"));
-                }
-            }
-
-            if (!manifest.HasCode && manifest.Contributes is null or { IsEmpty: true })
-            {
-                throw new InvalidDataException(L.T("plugin.manifest.nothing", "plugin.json has neither assembly nor contributes"));
-            }
-
-            if (manifest.ApiVersion > IdeApi.Version)
-            {
-                throw new InvalidDataException(L.T("plugin.manifest.newerIde", "the plugin needs a newer IDE (API {0}; this IDE knows up to {1})", manifest.ApiVersion, IdeApi.Version));
-            }
-
-            if (manifest.Name.Length == 0)
-            {
-                manifest.Name = manifest.Id;
-            }
-
-            if (_plugins.Any(p => p.Manifest.Id == manifest.Id))
-            {
-                return null; // the same plugin twice: the first folder wins (the user's before the built-in)
+                _plugins.Remove(same); // the user's copy does not work with this IDE: the one that came with it does
             }
 
             manifest.Localize(Atoll.Core.Localization.L.Current); // a no-op at startup: the language is read after the manifests (Startup)
@@ -242,12 +205,12 @@ public sealed class PluginManager
             try
             {
                 if (File.Exists(manifestPath) &&
-                    JsonSerializer.Deserialize<PluginManifest>(File.ReadAllText(manifestPath), JsonOptions)?.Id == id)
+                    PluginManifest.Read(File.ReadAllText(manifestPath), SupportedApi).Id == id)
                 {
                     return AddFolder(dir, user: false);
                 }
             }
-            catch (Exception e) when (e is IOException or JsonException or UnauthorizedAccessException)
+            catch (Exception e) when (e is IOException or InvalidDataException or JsonException or UnauthorizedAccessException)
             {
             }
         }
@@ -287,8 +250,8 @@ public sealed class PluginManager
             else if (plugin.Instance is null)
             {
                 var path = Path.Combine(plugin.Folder, plugin.Manifest.Assembly);
-                _resolvers.Add(new AssemblyDependencyResolver(path));
-                var assembly = AssemblyLoadContext.Default.LoadFromAssemblyPath(path);
+                var assembly = new PluginLoadContext(path).LoadFromAssemblyPath(path);
+                _assemblies.Add(assembly); // found by name from the IDE's side too: avares://GitPlugin/...
                 var type = assembly.GetType(plugin.Manifest.EntryType, throwOnError: true)!;
                 plugin.Instance = (IIdePlugin)(Activator.CreateInstance(type)
                                                ?? throw new InvalidOperationException(L.T("plugin.createFailed", "could not create {0}", type.FullName)));
@@ -340,22 +303,5 @@ public sealed class PluginManager
         {
             plugin.Error = L.T("plugin.deactivateError", "Error while disabling: {0}", ex.Message);
         }
-    }
-
-    /// <summary>
-    /// Called only for assemblies the IDE itself does not have (a plugin's own libraries,
-    /// e.g. an SFTP client): looks for them next to the plugins that are loaded.
-    /// </summary>
-    private Assembly? ResolveFromPluginFolders(AssemblyLoadContext context, AssemblyName name)
-    {
-        foreach (var resolver in _resolvers)
-        {
-            if (resolver.ResolveAssemblyToPath(name) is { } path)
-            {
-                return context.LoadFromAssemblyPath(path);
-            }
-        }
-
-        return null;
     }
 }

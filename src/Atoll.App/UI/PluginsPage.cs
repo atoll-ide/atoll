@@ -182,8 +182,6 @@ public sealed class PluginsPage : UserControl
 
     private static string IconOf(Row row) => row.Plugin?.Manifest.Icon is { Length: > 0 } own ? own : row.Entry?.Icon ?? "";
 
-    private static bool NeedsNewerIde(CatalogEntry entry) => entry.ApiVersion > IdeApi.Version;
-
     // ---------- The list ----------
 
     private void ShowTab(PluginListTab tab)
@@ -234,7 +232,7 @@ public sealed class PluginsPage : UserControl
     {
         if (row.Plugin is not { } plugin)
         {
-            return (row.Entry is { } entry && NeedsNewerIde(entry) ? L.T("catalog.needsNewerIde", "Needs a Newer IDE") : null, false);
+            return (row.Entry is { } entry ? PluginManager.WhyNot(entry) : null, false);
         }
 
         if (plugin.Error is not null
@@ -254,7 +252,7 @@ public sealed class PluginsPage : UserControl
     }
 
     private bool HasRowAction(Row row) =>
-        (row.Plugin is not null && _tab != PluginListTab.Updates) || (row.Entry is { } entry && !NeedsNewerIde(entry));
+        (row.Plugin is not null && _tab != PluginListTab.Updates) || (row.Entry is { } entry && PluginManager.WhyNot(entry) is null);
 
     private Control RowAction(Row row)
     {
@@ -435,7 +433,7 @@ public sealed class PluginsPage : UserControl
         {
             var install = _host.InstallButton(entry, row.Plugin?.Manifest.Version, true);
             install.Tag = "install";
-            if (!NeedsNewerIde(entry))
+            if (PluginManager.WhyNot(entry) is null)
             {
                 install.Classes.Add("primary");
             }

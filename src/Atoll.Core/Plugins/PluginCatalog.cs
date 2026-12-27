@@ -48,6 +48,9 @@ public sealed record CatalogEntry(
     /// <summary>Pictures of the plugin at work, fetched only when its page is open; empty for older catalogs.</summary>
     public IReadOnlyList<CatalogScreenshot> Screenshots { get; init; } = Array.Empty<CatalogScreenshot>();
 
+    /// <summary>A .NET assembly loaded into the IDE: depends on the oldest API the IDE works with (<see cref="ApiRange"/>).</summary>
+    public bool RunsInIde { get; init; }
+
     /// <summary>A translation of the IDE, not a programming language.</summary>
     public bool IsUiLanguage { get; init; }
 
@@ -468,6 +471,7 @@ public sealed class PluginCatalog
             resolved, sha, size)
         {
             Extensions = extensions,
+            RunsInIde = Str(item, "code") == "ide",
             Debugs = Strings(item, "debugs").ToList(),
             Tools = ReadTools(item, id),
             Summary = ManifestTexts.Text(L.Current, ManifestTexts.PluginSummary(id), Str(item, "summary") ?? ""),

@@ -24,9 +24,9 @@ public static class BundlePlanner
     /// <param name="tools">Programs ticked by the user (ids); ones not offered by the chosen bundles are ignored.</param>
     /// <param name="toolPresent">The program is already there (the IDE's copy, or a suitable one on the computer).</param>
     /// <param name="platform">"win-x64"… for the program sizes.</param>
-    /// <param name="apiVersion">The IDE's plugin API: newer plugins are not downloaded.</param>
+    /// <param name="supportedApi">The IDE's plugin API: newer plugins are not downloaded.</param>
     public static BundlePlan Plan(CatalogIndex catalog, IEnumerable<string> bundles, IReadOnlyDictionary<string, bool> installed,
-        IEnumerable<string> tools, Func<string, bool> toolPresent, string? platform, int apiVersion)
+        IEnumerable<string> tools, Func<string, bool> toolPresent, string? platform, ApiRange supportedApi)
     {
         var chosen = catalog.Bundles.Where(b => bundles.Contains(b.Id)).ToList();
         var pluginIds = chosen.SelectMany(b => b.Plugins).Distinct().ToList();
@@ -42,7 +42,7 @@ public static class BundlePlanner
                     enable.Add(id);
                 }
             }
-            else if (catalog.Plugins.FirstOrDefault(e => e.Id == id) is { } entry && entry.ApiVersion <= apiVersion)
+            else if (catalog.Plugins.FirstOrDefault(e => e.Id == id) is { } entry && supportedApi.Allows(entry.ApiVersion, entry.RunsInIde))
             {
                 download.Add(entry);
             }

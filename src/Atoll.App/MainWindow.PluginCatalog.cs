@@ -150,12 +150,12 @@ public partial class MainWindow
     /// <summary>"Install" or "Update" for the plugins page.</summary>
     private Button CatalogButton(CatalogEntry entry, string? installedVersion, bool withSize)
     {
-        var compatible = entry.ApiVersion <= IdeApi.Version;
+        var incompatible = PluginManager.WhyNot(entry);
         var size = withSize && entry.Size > 0 ? $" · {Megabytes(entry.Size)}" : "";
         var button = new Button
         {
-            Content = !compatible ? L.T("catalog.needsNewerIde", "Needs a Newer IDE") : installedVersion is null ? L.T("catalog.install", "Install{0}", size) : L.T("catalog.update", "Update{0}", size),
-            IsEnabled = compatible && !_catalogBusy,
+            Content = incompatible is not null ? incompatible : installedVersion is null ? L.T("catalog.install", "Install{0}", size) : L.T("catalog.update", "Update{0}", size),
+            IsEnabled = incompatible is null && !_catalogBusy,
             Classes = { "small" },
         };
         button.Click += (_, _) => _ = InstallFromCatalogAsync(entry);
@@ -209,7 +209,7 @@ public partial class MainWindow
             file = await Catalog.DownloadAsync(entry, Path.Combine(SettingsStore.Folder, "catalog", "downloads"), progress, CancellationToken.None);
             downloading = false;
 
-            var package = PluginPackage.Inspect(file, IdeApi.Version);
+            var package = PluginPackage.Inspect(file, PluginManager.SupportedApi);
             if (PluginCatalog.Mismatch(entry, package) is { } mismatch)
             {
                 throw new InvalidDataException(mismatch);

@@ -8,6 +8,7 @@ using Avalonia.Input;
 using Avalonia.Threading;
 using Atoll.Core.Extensions;
 using Atoll.Core.Rpc;
+using Atoll.Core.Plugins;
 using Atoll.Sdk;
 using Atoll.Sdk.UI;
 using Atoll.Core.Localization;

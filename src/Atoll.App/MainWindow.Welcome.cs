@@ -77,7 +77,7 @@ public partial class MainWindow
     private CatalogIndex? WelcomeCatalog => _catalogIndex is { } index && index.Source == CatalogUrl ? index : null;
 
     private BundlePlan? WelcomePlan() => WelcomeCatalog is { } catalog
-        ? BundlePlanner.Plan(catalog, _welcomeBundles, InstalledPluginStates(), _welcomeTools, IsToolInIde, ArchiveServer.PlatformKey(), IdeApi.Version)
+        ? BundlePlanner.Plan(catalog, _welcomeBundles, InstalledPluginStates(), _welcomeTools, IsToolInIde, ArchiveServer.PlatformKey(), Plugins.PluginManager.SupportedApi)
         : null;
 
     private Dictionary<string, bool> InstalledPluginStates() =>
