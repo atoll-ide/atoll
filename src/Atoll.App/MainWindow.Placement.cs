@@ -52,12 +52,46 @@ public partial class MainWindow
             (Width, Height) = WindowPlacement.FitSize(Width, Height, screens[0]);
         }
 
+        InitRestoreOnActivate();
         PositionChanged += (_, _) => RememberPlaceSoon();
         SizeChanged += (_, e) =>
         {
             RememberPlaceSoon();
             FitTopBar(e.NewSize.Width);
         };
+    }
+
+    /// <summary>
+    /// A click on the taskbar icon must open a minimized window. When it was minimized by a click on that same icon,
+    /// the taskbar only makes our window active and leaves it minimized; the next click opened it. An active window
+    /// that is not on the screen is of no use to anybody, so it restores itself.
+    /// </summary>
+    private void InitRestoreOnActivate()
+    {
+        if (!OperatingSystem.IsWindows())
+        {
+            return;
+        }
+
+        const uint wmActivate = 0x0006;
+        Win32Properties.AddWndProcHookCallback(this, (IntPtr _, uint message, IntPtr wParam, IntPtr _, ref bool _) =>
+        {
+            // Low word: activated (not 0) or deactivated; high word: the window is minimized.
+            var value = (uint)(wParam.ToInt64() & 0xFFFFFFFF);
+            if (message == wmActivate && (value & 0xFFFF) != 0 && value >> 16 != 0)
+            {
+                // Later: when Windows restores the window itself, it has done so by then.
+                Dispatcher.UIThread.Post(() =>
+                {
+                    if (WindowState == WindowState.Minimized && IsActive)
+                    {
+                        WindowState = WindowState.Normal; // SW_RESTORE: a maximized window comes back maximized
+                    }
+                });
+            }
+
+            return IntPtr.Zero;
+        });
     }
 
     /// <summary>Later, because the size of a window being maximized arrives before its new state.</summary>
