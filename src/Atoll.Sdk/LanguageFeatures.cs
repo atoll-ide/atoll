@@ -44,7 +44,8 @@ public sealed record HighlightRange(int StartOffset, int EndOffset, bool IsWrite
 /// <summary>
 /// Language features beyond completion and hover, as a language server provides them. Every method
 /// returns null when the provider has nothing for this document (no server, or the server cannot do
-/// it): the IDE then asks the next provider or uses its own fallback (folding by indentation).
+/// it): the IDE then asks the next provider or uses its own fallback (folding by indentation). It may also ask
+/// several providers and show what they gave together, so do not count on being the only one.
 /// Called on the UI thread.
 /// </summary>
 public interface ILanguageFeatures

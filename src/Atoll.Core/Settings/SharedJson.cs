@@ -13,6 +13,7 @@ namespace Atoll.Core.Settings;
 /// its content is compared with what it knew before (<see cref="Known"/>), and just the differences go into the file
 /// as it is now. So a window opened an hour ago does not bring back what another one has changed since.
 /// </summary>
+[method: PluginApi]
 public sealed class SharedJson(string file)
 {
     private static readonly JsonSerializerOptions Indented = new() { WriteIndented = true };
@@ -20,6 +21,7 @@ public sealed class SharedJson(string file)
     public string FilePath { get; } = Path.GetFullPath(file);
 
     /// <summary>The content this window last took over, or wrote.</summary>
+    [PluginApi]
     public JsonNode? Known
     {
         get
@@ -61,6 +63,7 @@ public sealed class SharedJson(string file)
 
     /// <summary>The file as it is now; null when it is missing or not JSON.</summary>
     /// <exception cref="IOException">It cannot be read at the moment.</exception>
+    [PluginApi]
     public JsonNode? Read()
     {
         for (var attempt = 0; ; attempt++)
@@ -86,6 +89,7 @@ public sealed class SharedJson(string file)
     /// <param name="finish">A last word on the merged content before it is written.</param>
     /// <returns>What the file has now: this window's content with the changes of the others.</returns>
     /// <exception cref="IOException">Not written; the next save brings these changes too.</exception>
+    [PluginApi]
     public JsonNode Save(JsonNode mine, Action<JsonNode>? finish = null)
     {
         Directory.CreateDirectory(Path.GetDirectoryName(FilePath)!);
@@ -103,6 +107,7 @@ public sealed class SharedJson(string file)
     }
 
     /// <summary>Through a temporary file: another window reads the old content or the new one, never a half.</summary>
+    [PluginApi]
     public static void WriteWhole(string file, string text)
     {
         Directory.CreateDirectory(Path.GetDirectoryName(file)!);

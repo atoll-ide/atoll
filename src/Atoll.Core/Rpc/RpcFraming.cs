@@ -7,6 +7,7 @@ using System.Threading.Tasks;
 namespace Atoll.Core.Rpc;
 
 /// <summary>How JSON-RPC messages are separated on a stream.</summary>
+[PluginApi]
 public enum RpcFramingKind
 {
     /// <summary>The LSP base protocol: "Content-Length: N" headers (language servers, our extensions).</summary>

@@ -47,18 +47,18 @@ public sealed class PluginPackageTests : IDisposable
                 "tools": [ { "id": "php", "name": "PHP", "version": "8.4.14" } ] } }
             """;
 
-        var info = PluginPackage.Inspect(Zip(("plugin.json", manifest)), supportedApi: 1);
+        var info = PluginPackage.Inspect(Zip(("plugin.json", manifest)), supportedApi: new ApiRange(1, 1));
 
         Assert.False(info.HasCode);
         Assert.Equal(["language server “Demo LS” (npm: demo-ls@1.2.3)", "language server “Net LS” (NuGet: net-ls)", "program “PHP” 8.4.14"],
             info.DeclaredPrograms);
-        Assert.Empty(PluginPackage.Inspect(Zip(("plugin.json", Manifest)), supportedApi: 1).DeclaredPrograms);
+        Assert.Empty(PluginPackage.Inspect(Zip(("plugin.json", Manifest)), supportedApi: new ApiRange(1, 1)).DeclaredPrograms);
     }
 
     [Fact]
     public void ReadsTheManifestAtTheRoot()
     {
-        var info = PluginPackage.Inspect(Zip(("plugin.json", Manifest), ("syntaxes/demo.json", "{}")), supportedApi: 1);
+        var info = PluginPackage.Inspect(Zip(("plugin.json", Manifest), ("syntaxes/demo.json", "{}")), supportedApi: new ApiRange(1, 1));
 
         Assert.Equal("lang-demo", info.Id);
         Assert.Equal("Demo", info.Name);
@@ -74,8 +74,8 @@ public sealed class PluginPackageTests : IDisposable
         const string extension = """{ "id": "todo", "apiVersion": 2, "process": { "command": "bin/todo.exe" } }""";
         var zip = Zip(("plugin.json", extension), ("bin/todo.exe", "MZ"));
 
-        Assert.True(PluginPackage.Inspect(zip, supportedApi: 2).HasCode);
-        var old = Assert.Throws<InvalidDataException>(() => PluginPackage.Inspect(zip, supportedApi: 1));
+        Assert.True(PluginPackage.Inspect(zip, supportedApi: new ApiRange(1, 2)).HasCode);
+        var old = Assert.Throws<InvalidDataException>(() => PluginPackage.Inspect(zip, supportedApi: new ApiRange(1, 1)));
         Assert.Contains("needs a newer IDE", old.Message);
     }
 
@@ -84,7 +84,7 @@ public sealed class PluginPackageTests : IDisposable
     {
         var zip = Zip(("lang-demo/plugin.json", Manifest), ("lang-demo/syntaxes/demo.json", "{}"));
 
-        var result = PluginPackage.Install(zip, _plugins, supportedApi: 1);
+        var result = PluginPackage.Install(zip, _plugins, supportedApi: new ApiRange(1, 1));
 
         Assert.False(result.NeedsRestart);
         Assert.True(File.Exists(Path.Combine(_plugins, "lang-demo", "plugin.json")));
@@ -102,7 +102,7 @@ public sealed class PluginPackageTests : IDisposable
     {
         var zip = Zip(("plugin.json", Manifest), (name, "x"));
 
-        var error = Assert.Throws<InvalidDataException>(() => PluginPackage.Install(zip, _plugins, 1));
+        var error = Assert.Throws<InvalidDataException>(() => PluginPackage.Install(zip, _plugins, new ApiRange(1, 1)));
         Assert.Contains("invalid path", error.Message);
         Assert.False(Directory.Exists(Path.Combine(_plugins, "lang-demo")));
         Assert.False(File.Exists(Path.Combine(_root, "evil.txt")));
@@ -116,7 +116,7 @@ public sealed class PluginPackageTests : IDisposable
     [InlineData("not json", "not JSON")]
     public void ExplainsWhatIsWrongWithTheManifest(string manifest, string expected)
     {
-        var error = Assert.Throws<InvalidDataException>(() => PluginPackage.Inspect(Zip(("plugin.json", manifest)), 1));
+        var error = Assert.Throws<InvalidDataException>(() => PluginPackage.Inspect(Zip(("plugin.json", manifest)), new ApiRange(1, 1)));
         Assert.Contains(expected, error.Message);
     }
 
@@ -126,17 +126,17 @@ public sealed class PluginPackageTests : IDisposable
         var text = Path.Combine(_root, "a.zip");
         File.WriteAllText(text, "hello");
 
-        Assert.Contains(".zip", Assert.Throws<InvalidDataException>(() => PluginPackage.Inspect(text, 1)).Message);
+        Assert.Contains(".zip", Assert.Throws<InvalidDataException>(() => PluginPackage.Inspect(text, new ApiRange(1, 1))).Message);
         Assert.Contains("has no plugin.json", Assert.Throws<InvalidDataException>(() =>
-            PluginPackage.Inspect(Zip(("readme.txt", "hi")), 1)).Message);
+            PluginPackage.Inspect(Zip(("readme.txt", "hi")), new ApiRange(1, 1))).Message);
     }
 
     [Fact]
     public void UpdateReplacesTheOldVersion()
     {
-        PluginPackage.Install(Zip(("plugin.json", Manifest), ("old.txt", "1")), _plugins, 1);
+        PluginPackage.Install(Zip(("plugin.json", Manifest), ("old.txt", "1")), _plugins, new ApiRange(1, 1));
 
-        var result = PluginPackage.Install(Zip(("plugin.json", Manifest.Replace("1.2.0", "1.3.0")), ("new.txt", "2")), _plugins, 1);
+        var result = PluginPackage.Install(Zip(("plugin.json", Manifest.Replace("1.2.0", "1.3.0")), ("new.txt", "2")), _plugins, new ApiRange(1, 1));
 
         Assert.False(result.NeedsRestart);
         Assert.True(File.Exists(Path.Combine(_plugins, "lang-demo", "new.txt")));
@@ -146,13 +146,13 @@ public sealed class PluginPackageTests : IDisposable
     [Fact]
     public void BusyOldVersionIsReplacedAtTheNextStart()
     {
-        PluginPackage.Install(Zip(("plugin.json", Manifest), ("old.txt", "1")), _plugins, 1);
+        PluginPackage.Install(Zip(("plugin.json", Manifest), ("old.txt", "1")), _plugins, new ApiRange(1, 1));
         var target = Path.Combine(_plugins, "lang-demo");
 
         InstallResult result;
         using (File.Open(Path.Combine(target, "old.txt"), FileMode.Open, FileAccess.Read, FileShare.None)) // like a loaded .dll
         {
-            result = PluginPackage.Install(Zip(("plugin.json", Manifest), ("new.txt", "2")), _plugins, 1);
+            result = PluginPackage.Install(Zip(("plugin.json", Manifest), ("new.txt", "2")), _plugins, new ApiRange(1, 1));
         }
 
         Assert.True(result.NeedsRestart);
@@ -168,7 +168,7 @@ public sealed class PluginPackageTests : IDisposable
     [Fact]
     public void UninstallNowOrAtTheNextStart()
     {
-        PluginPackage.Install(Zip(("plugin.json", Manifest)), _plugins, 1);
+        PluginPackage.Install(Zip(("plugin.json", Manifest)), _plugins, new ApiRange(1, 1));
         var target = Path.Combine(_plugins, "lang-demo");
 
         bool removed;
@@ -183,7 +183,7 @@ public sealed class PluginPackageTests : IDisposable
         PluginPackage.ApplyPending(_plugins);
         Assert.False(Directory.Exists(target));
 
-        PluginPackage.Install(Zip(("plugin.json", Manifest)), _plugins, 1);
+        PluginPackage.Install(Zip(("plugin.json", Manifest)), _plugins, new ApiRange(1, 1));
         Assert.True(PluginPackage.Uninstall(target));
         Assert.False(Directory.Exists(target));
     }

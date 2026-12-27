@@ -8,6 +8,7 @@ using System.Text;
 namespace Atoll.Core.Security;
 
 /// <summary>Where passwords, key passphrases and API keys are kept (shared by plugins).</summary>
+[PluginApi]
 public interface ISecretStore
 {
     string? Get(string key);
@@ -18,6 +19,7 @@ public interface ISecretStore
 }
 
 /// <summary>For tests and for "do not remember the password".</summary>
+[PluginApi]
 public sealed class MemorySecretStore : ISecretStore
 {
     private readonly Dictionary<string, string> _secrets = new();
@@ -34,6 +36,7 @@ public sealed class MemorySecretStore : ISecretStore
 /// visible and removable in the Control Panel. Generic credentials, persisted on this machine only.
 /// </summary>
 [SupportedOSPlatform("windows")]
+[PluginApi]
 public sealed class WindowsSecretStore : ISecretStore
 {
     private const int CredTypeGeneric = 1;

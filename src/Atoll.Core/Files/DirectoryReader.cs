@@ -11,11 +11,13 @@ public sealed record FileEntry(string Name, string FullPath, bool IsDirectory);
 public static class DirectoryReader
 {
     /// <summary>Folders hidden in the tree by default. Later this will come from settings and .gitignore.</summary>
+    [PluginApi]
     public static readonly IReadOnlySet<string> IgnoredDirectories = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
     {
         ".git", ".vs", ".idea", "bin", "obj", "node_modules", "__pycache__", ".venv"
     };
 
+    [PluginApi]
     public static readonly IReadOnlySet<string> IgnoredFiles = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
     {
         "Thumbs.db", "Desktop.ini", ".DS_Store"

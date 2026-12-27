@@ -4,6 +4,7 @@ using System.Text.Json;
 using System.Text.Json.Nodes;
 using Atoll.Core.Languages;
 using Atoll.Languages.Lsp;
+using Atoll.Core.Plugins;
 using Atoll.Sdk;
 
 namespace Atoll.Languages.Tests;

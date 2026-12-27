@@ -272,7 +272,7 @@ public sealed class ToolInstallerTests : IDisposable
         var languages = new System.Collections.Generic.HashSet<string>();
         foreach (var folder in Directory.GetDirectories(Path.Combine(LanguagePackTests.RepoRoot(), "plugins"), "lang-*"))
         {
-            var manifest = System.Text.Json.JsonSerializer.Deserialize<Atoll.Sdk.PluginManifest>(File.ReadAllText(Path.Combine(folder, "plugin.json")), options)!;
+            var manifest = System.Text.Json.JsonSerializer.Deserialize<Atoll.Core.Plugins.PluginManifest>(File.ReadAllText(Path.Combine(folder, "plugin.json")), options)!;
             var contributes = manifest.Contributes!;
             foreach (var runner in contributes.Runners)
             {
@@ -301,7 +301,7 @@ public sealed class ToolInstallerTests : IDisposable
         var count = 0;
         foreach (var folder in Directory.GetDirectories(Path.Combine(LanguagePackTests.RepoRoot(), "plugins"), "lang-*"))
         {
-            var manifest = System.Text.Json.JsonSerializer.Deserialize<Atoll.Sdk.PluginManifest>(File.ReadAllText(Path.Combine(folder, "plugin.json")), options)!;
+            var manifest = System.Text.Json.JsonSerializer.Deserialize<Atoll.Core.Plugins.PluginManifest>(File.ReadAllText(Path.Combine(folder, "plugin.json")), options)!;
             var tools = manifest.Contributes?.Tools ?? new();
             var ids = tools.Select(t => t.Id).ToHashSet();
             foreach (var tool in tools)

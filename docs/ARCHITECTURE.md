@@ -62,7 +62,7 @@ Atoll.Core  ←  Atoll.Sdk  ←  Atoll.Languages  ←  Atoll.App
 "←" means "depends on". The main rule: **the lower the layer, the less it knows.**
 
 - **`src/Atoll.Core`** — no window, no Avalonia. Files and encodings (`Files/`), search (`Search/`), settings and session (`Settings/`), editing rules (`Editing/`), JSON-RPC (`Rpc/`), language registry (`Languages/`), compiler discovery (`Toolchain/`), plugin catalog (`Plugins/`), secret storage (`Security/`). Everything here can be tested without opening a window, so logic goes here whenever possible.
-- **`src/Atoll.Sdk`** — the contract between the IDE and plugins: `IIdePlugin` (what a plugin does: `Activate`, `Deactivate`), `IIdeHost` (what the IDE gives a plugin: panels, commands, banners, tabs, terminal, folder trust), `IEditorService` (open documents, changes, completion, diagnostics), `PluginManifest` (the `plugin.json` format). Plugins see only this, so the window can be rebuilt without breaking them.
+- **`src/Atoll.Sdk`** — the contract between the IDE and plugins: `IIdePlugin` (what a plugin does: `Activate`, `Deactivate`), `IIdeHost` (what the IDE gives a plugin: panels, commands, banners, tabs, terminal, folder trust), `IEditorService` (open documents, changes, completion, diagnostics), `IdeApi` (its version). Plugins use this and the types marked `[PluginApi]` in Atoll.Core and Atoll.Languages, so everything else can be rebuilt without breaking them: [plugin-api.md](plugin-api.md).
 - **`src/Atoll.Languages`** — the engine shared by all language plugins: the LSP client, starting and installing servers, snippets, word completion.
 - **`src/Atoll.App`** — the application itself: the window and everything on screen.
 - **`plugins/`** — plugins. With code: `Git`, `MarkdownPreview`, `Sftp`, `Agents`, `WordPress`, `Todo` (an example of an extension in a separate process). Data only: `lang-*` (languages).
@@ -106,10 +106,10 @@ Every window is a process of its own with one project. Which windows are open is
 ### Loading a plugin
 
 1. At startup `Plugins/PluginManager.cs` reads `plugin.json` in every `plugins\*` folder next to the IDE and in `%APPDATA%\Atoll\plugins\` (downloaded plugins win over built-in ones).
-2. A plugin with code: its `.dll` is loaded into the process (`AssemblyLoadContext`), the class from `entryType` is created and `Activate(IIdeHost host)` is called.
+2. A plugin with code: its `.dll` is loaded into the process, into a context of its own (`Core/Plugins/PluginLoadContext`: the IDE's assemblies and Avalonia are shared, other libraries come from the plugin's folder), the class from `entryType` is created and `Activate(IIdeHost host)` is called.
 3. In `Activate` the plugin registers what it does: `host.AddSidePanel(...)` (an icon and a panel), `host.AddCommand(...)` (a palette command), event subscriptions. Everything that returned an `IDisposable` is disposed in `Deactivate`.
 4. A data-only plugin (`lang-*`) runs nothing: `Core/Languages/LanguageRegistry` reads its `contributes` (languages, grammars, snippets, servers).
-5. `apiVersion` in `plugin.json` protects against an older IDE: a plugin written for API 3 is not loaded by an IDE with API 2; it shows "needs a newer IDE" instead.
+5. `apiVersion` in `plugin.json` protects against an older IDE: a plugin written for API 3 is not loaded by an IDE with API 2; it shows "needs a newer IDE" instead. The rules are in [plugin-api.md](plugin-api.md).
 
 The simplest example is `plugins/MarkdownPreview`. The "separate process" example is `plugins/Todo` (a plain .exe that talks to the IDE over JSON-RPC; the protocol is in `docs/extensions.md`).
 

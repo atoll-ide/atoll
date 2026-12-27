@@ -12,7 +12,7 @@ using Atoll.Core.Settings;
 namespace Atoll.Languages.Lsp;
 
 /// <summary>A Node.js release that can be downloaded: version and archive name.</summary>
-public sealed record NodeRelease(string Version, string FileName)
+public sealed record NodeRelease([property: Atoll.Core.PluginApi] string Version, string FileName)
 {
     public string Url => $"{NodeRuntime.DistUrl}{Version}/{FileName}";
     public string ChecksumsUrl => $"{NodeRuntime.DistUrl}{Version}/SHASUMS256.txt";
@@ -30,6 +30,7 @@ public sealed class NodeRuntime
 
     private readonly string _folder;
 
+    [Atoll.Core.PluginApi]
     public NodeRuntime(string folder) => _folder = folder;
 
     public string Folder => _folder;
@@ -43,6 +44,7 @@ public sealed class NodeRuntime
             ? cli
             : null;
 
+    [Atoll.Core.PluginApi]
     public bool IsInstalled => NodePath is not null && NpmCliPath is not null;
 
     private static string ExecutableName => OperatingSystem.IsWindows() ? "node.exe" : Path.Combine("bin", "node");
@@ -118,6 +120,7 @@ public sealed class NodeRuntime
     }
 
     /// <summary>Which release would be downloaded, and its size in bytes when the server tells it.</summary>
+    [Atoll.Core.PluginApi]
     public static async Task<(NodeRelease Release, long? Size)> FindLatestAsync(HttpClient http, CancellationToken cancellationToken)
     {
         var platform = PlatformKey() ?? throw new PlatformNotSupportedException(L.T("node.noPlatform", "the IDE does not download Node.js for this system yet"));
@@ -140,6 +143,7 @@ public sealed class NodeRuntime
     }
 
     /// <summary>Downloads, checks the SHA-256 and unpacks a release. Returns an error message, or null.</summary>
+    [Atoll.Core.PluginApi]
     public async Task<string?> InstallAsync(HttpClient http, NodeRelease release, CancellationToken cancellationToken)
     {
         Directory.CreateDirectory(_folder);

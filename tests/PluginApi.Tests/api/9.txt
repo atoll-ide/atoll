@@ -1,0 +1,1301 @@
+Atoll.Core | Atoll.Core.Editing.CodeCompletionItem | type | sealed class
+Atoll.Core | Atoll.Core.Editing.CodeCompletionItem | base | System.IEquatable`1<Atoll.Core.Editing.CodeCompletionItem>
+Atoll.Core | Atoll.Core.Editing.CodeCompletionItem | member | .ctor(string, string, Atoll.Core.Editing.CodeCompletionKind, string, boolean, string, string, boolean, string, string, System.Collections.Generic.IReadOnlyList`1<Atoll.Core.Editing.CompletionTextEdit>, string) : void
+Atoll.Core | Atoll.Core.Editing.CodeCompletionItem | member | <Clone>$() : Atoll.Core.Editing.CodeCompletionItem
+Atoll.Core | Atoll.Core.Editing.CodeCompletionItem | member | Deconstruct(string&, string&, Atoll.Core.Editing.CodeCompletionKind&, string&, boolean&, string&, string&, boolean&, string&, string&, System.Collections.Generic.IReadOnlyList`1<Atoll.Core.Editing.CompletionTextEdit>&, string&) : void
+Atoll.Core | Atoll.Core.Editing.CodeCompletionItem | member | Equals(Atoll.Core.Editing.CodeCompletionItem) : boolean
+Atoll.Core | Atoll.Core.Editing.CodeCompletionItem | member | get_AdditionalEdits() : System.Collections.Generic.IReadOnlyList`1<Atoll.Core.Editing.CompletionTextEdit>
+Atoll.Core | Atoll.Core.Editing.CodeCompletionItem | member | get_CommitCharacters() : string
+Atoll.Core | Atoll.Core.Editing.CodeCompletionItem | member | get_Detail() : string
+Atoll.Core | Atoll.Core.Editing.CodeCompletionItem | member | get_Documentation() : string
+Atoll.Core | Atoll.Core.Editing.CodeCompletionItem | member | get_FilterText() : string
+Atoll.Core | Atoll.Core.Editing.CodeCompletionItem | member | get_FullDetail() : string
+Atoll.Core | Atoll.Core.Editing.CodeCompletionItem | member | get_InsertText() : string
+Atoll.Core | Atoll.Core.Editing.CodeCompletionItem | member | get_IsSmart() : boolean
+Atoll.Core | Atoll.Core.Editing.CodeCompletionItem | member | get_IsSnippet() : boolean
+Atoll.Core | Atoll.Core.Editing.CodeCompletionItem | member | get_IsWord() : boolean
+Atoll.Core | Atoll.Core.Editing.CodeCompletionItem | member | get_Kind() : Atoll.Core.Editing.CodeCompletionKind
+Atoll.Core | Atoll.Core.Editing.CodeCompletionItem | member | get_Label() : string
+Atoll.Core | Atoll.Core.Editing.CodeCompletionItem | member | get_MatchText() : string
+Atoll.Core | Atoll.Core.Editing.CodeCompletionItem | member | get_Preselect() : boolean
+Atoll.Core | Atoll.Core.Editing.CodeCompletionItem | member | get_SortText() : string
+Atoll.Core | Atoll.Core.Editing.CodeCompletionItem | member | set_AdditionalEdits(System.Collections.Generic.IReadOnlyList`1<Atoll.Core.Editing.CompletionTextEdit>) : void modreq(System.Runtime.CompilerServices.IsExternalInit)
+Atoll.Core | Atoll.Core.Editing.CodeCompletionItem | member | set_CommitCharacters(string) : void modreq(System.Runtime.CompilerServices.IsExternalInit)
+Atoll.Core | Atoll.Core.Editing.CodeCompletionItem | member | set_Detail(string) : void modreq(System.Runtime.CompilerServices.IsExternalInit)
+Atoll.Core | Atoll.Core.Editing.CodeCompletionItem | member | set_Documentation(string) : void modreq(System.Runtime.CompilerServices.IsExternalInit)
+Atoll.Core | Atoll.Core.Editing.CodeCompletionItem | member | set_FilterText(string) : void modreq(System.Runtime.CompilerServices.IsExternalInit)
+Atoll.Core | Atoll.Core.Editing.CodeCompletionItem | member | set_FullDetail(string) : void modreq(System.Runtime.CompilerServices.IsExternalInit)
+Atoll.Core | Atoll.Core.Editing.CodeCompletionItem | member | set_InsertText(string) : void modreq(System.Runtime.CompilerServices.IsExternalInit)
+Atoll.Core | Atoll.Core.Editing.CodeCompletionItem | member | set_IsSnippet(boolean) : void modreq(System.Runtime.CompilerServices.IsExternalInit)
+Atoll.Core | Atoll.Core.Editing.CodeCompletionItem | member | set_Kind(Atoll.Core.Editing.CodeCompletionKind) : void modreq(System.Runtime.CompilerServices.IsExternalInit)
+Atoll.Core | Atoll.Core.Editing.CodeCompletionItem | member | set_Label(string) : void modreq(System.Runtime.CompilerServices.IsExternalInit)
+Atoll.Core | Atoll.Core.Editing.CodeCompletionItem | member | set_Preselect(boolean) : void modreq(System.Runtime.CompilerServices.IsExternalInit)
+Atoll.Core | Atoll.Core.Editing.CodeCompletionItem | member | set_SortText(string) : void modreq(System.Runtime.CompilerServices.IsExternalInit)
+Atoll.Core | Atoll.Core.Editing.CodeCompletionItem | member | static op_Equality(Atoll.Core.Editing.CodeCompletionItem, Atoll.Core.Editing.CodeCompletionItem) : boolean
+Atoll.Core | Atoll.Core.Editing.CodeCompletionItem | member | static op_Inequality(Atoll.Core.Editing.CodeCompletionItem, Atoll.Core.Editing.CodeCompletionItem) : boolean
+Atoll.Core | Atoll.Core.Editing.CodeCompletionKind | type | enum
+Atoll.Core | Atoll.Core.Editing.CodeCompletionKind | member | Class : Atoll.Core.Editing.CodeCompletionKind = 8
+Atoll.Core | Atoll.Core.Editing.CodeCompletionKind | member | Constant : Atoll.Core.Editing.CodeCompletionKind = 11
+Atoll.Core | Atoll.Core.Editing.CodeCompletionKind | member | ContextWord : Atoll.Core.Editing.CodeCompletionKind = 17
+Atoll.Core | Atoll.Core.Editing.CodeCompletionKind | member | Enum : Atoll.Core.Editing.CodeCompletionKind = 12
+Atoll.Core | Atoll.Core.Editing.CodeCompletionKind | member | Field : Atoll.Core.Editing.CodeCompletionKind = 4
+Atoll.Core | Atoll.Core.Editing.CodeCompletionKind | member | File : Atoll.Core.Editing.CodeCompletionKind = 13
+Atoll.Core | Atoll.Core.Editing.CodeCompletionKind | member | Function : Atoll.Core.Editing.CodeCompletionKind = 7
+Atoll.Core | Atoll.Core.Editing.CodeCompletionKind | member | Interface : Atoll.Core.Editing.CodeCompletionKind = 9
+Atoll.Core | Atoll.Core.Editing.CodeCompletionKind | member | Keyword : Atoll.Core.Editing.CodeCompletionKind = 1
+Atoll.Core | Atoll.Core.Editing.CodeCompletionKind | member | Method : Atoll.Core.Editing.CodeCompletionKind = 6
+Atoll.Core | Atoll.Core.Editing.CodeCompletionKind | member | Module : Atoll.Core.Editing.CodeCompletionKind = 10
+Atoll.Core | Atoll.Core.Editing.CodeCompletionKind | member | Other : Atoll.Core.Editing.CodeCompletionKind = 15
+Atoll.Core | Atoll.Core.Editing.CodeCompletionKind | member | Property : Atoll.Core.Editing.CodeCompletionKind = 5
+Atoll.Core | Atoll.Core.Editing.CodeCompletionKind | member | Reference : Atoll.Core.Editing.CodeCompletionKind = 14
+Atoll.Core | Atoll.Core.Editing.CodeCompletionKind | member | Snippet : Atoll.Core.Editing.CodeCompletionKind = 2
+Atoll.Core | Atoll.Core.Editing.CodeCompletionKind | member | Text : Atoll.Core.Editing.CodeCompletionKind = 0
+Atoll.Core | Atoll.Core.Editing.CodeCompletionKind | member | Variable : Atoll.Core.Editing.CodeCompletionKind = 3
+Atoll.Core | Atoll.Core.Editing.CodeCompletionKind | member | Word : Atoll.Core.Editing.CodeCompletionKind = 16
+Atoll.Core | Atoll.Core.Editing.CompletionTextEdit | type | sealed class
+Atoll.Core | Atoll.Core.Editing.CompletionTextEdit | base | System.IEquatable`1<Atoll.Core.Editing.CompletionTextEdit>
+Atoll.Core | Atoll.Core.Editing.CompletionTextEdit | member | .ctor(int32, int32, int32, int32, string) : void
+Atoll.Core | Atoll.Core.Editing.CompletionTextEdit | member | <Clone>$() : Atoll.Core.Editing.CompletionTextEdit
+Atoll.Core | Atoll.Core.Editing.CompletionTextEdit | member | Deconstruct(int32&, int32&, int32&, int32&, string&) : void
+Atoll.Core | Atoll.Core.Editing.CompletionTextEdit | member | Equals(Atoll.Core.Editing.CompletionTextEdit) : boolean
+Atoll.Core | Atoll.Core.Editing.CompletionTextEdit | member | get_EndCharacter() : int32
+Atoll.Core | Atoll.Core.Editing.CompletionTextEdit | member | get_EndLine() : int32
+Atoll.Core | Atoll.Core.Editing.CompletionTextEdit | member | get_NewText() : string
+Atoll.Core | Atoll.Core.Editing.CompletionTextEdit | member | get_StartCharacter() : int32
+Atoll.Core | Atoll.Core.Editing.CompletionTextEdit | member | get_StartLine() : int32
+Atoll.Core | Atoll.Core.Editing.CompletionTextEdit | member | set_EndCharacter(int32) : void modreq(System.Runtime.CompilerServices.IsExternalInit)
+Atoll.Core | Atoll.Core.Editing.CompletionTextEdit | member | set_EndLine(int32) : void modreq(System.Runtime.CompilerServices.IsExternalInit)
+Atoll.Core | Atoll.Core.Editing.CompletionTextEdit | member | set_NewText(string) : void modreq(System.Runtime.CompilerServices.IsExternalInit)
+Atoll.Core | Atoll.Core.Editing.CompletionTextEdit | member | set_StartCharacter(int32) : void modreq(System.Runtime.CompilerServices.IsExternalInit)
+Atoll.Core | Atoll.Core.Editing.CompletionTextEdit | member | set_StartLine(int32) : void modreq(System.Runtime.CompilerServices.IsExternalInit)
+Atoll.Core | Atoll.Core.Editing.CompletionTextEdit | member | static op_Equality(Atoll.Core.Editing.CompletionTextEdit, Atoll.Core.Editing.CompletionTextEdit) : boolean
+Atoll.Core | Atoll.Core.Editing.CompletionTextEdit | member | static op_Inequality(Atoll.Core.Editing.CompletionTextEdit, Atoll.Core.Editing.CompletionTextEdit) : boolean
+Atoll.Core | Atoll.Core.Editing.ConflictChoice | type | enum
+Atoll.Core | Atoll.Core.Editing.ConflictChoice | member | Both : Atoll.Core.Editing.ConflictChoice = 2
+Atoll.Core | Atoll.Core.Editing.ConflictChoice | member | Ours : Atoll.Core.Editing.ConflictChoice = 0
+Atoll.Core | Atoll.Core.Editing.ConflictChoice | member | Theirs : Atoll.Core.Editing.ConflictChoice = 1
+Atoll.Core | Atoll.Core.Editing.DocumentSymbolInfo | type | sealed class
+Atoll.Core | Atoll.Core.Editing.DocumentSymbolInfo | base | System.IEquatable`1<Atoll.Core.Editing.DocumentSymbolInfo>
+Atoll.Core | Atoll.Core.Editing.DocumentSymbolInfo | member | .ctor(string, string, Atoll.Core.Editing.SymbolKind, int32, int32, int32, int32, int32, int32, System.Collections.Generic.IReadOnlyList`1<Atoll.Core.Editing.DocumentSymbolInfo>) : void
+Atoll.Core | Atoll.Core.Editing.DocumentSymbolInfo | member | <Clone>$() : Atoll.Core.Editing.DocumentSymbolInfo
+Atoll.Core | Atoll.Core.Editing.DocumentSymbolInfo | member | Contains(int32, int32) : boolean
+Atoll.Core | Atoll.Core.Editing.DocumentSymbolInfo | member | Deconstruct(string&, string&, Atoll.Core.Editing.SymbolKind&, int32&, int32&, int32&, int32&, int32&, int32&, System.Collections.Generic.IReadOnlyList`1<Atoll.Core.Editing.DocumentSymbolInfo>&) : void
+Atoll.Core | Atoll.Core.Editing.DocumentSymbolInfo | member | Equals(Atoll.Core.Editing.DocumentSymbolInfo) : boolean
+Atoll.Core | Atoll.Core.Editing.DocumentSymbolInfo | member | get_Children() : System.Collections.Generic.IReadOnlyList`1<Atoll.Core.Editing.DocumentSymbolInfo>
+Atoll.Core | Atoll.Core.Editing.DocumentSymbolInfo | member | get_Detail() : string
+Atoll.Core | Atoll.Core.Editing.DocumentSymbolInfo | member | get_EndCharacter() : int32
+Atoll.Core | Atoll.Core.Editing.DocumentSymbolInfo | member | get_EndLine() : int32
+Atoll.Core | Atoll.Core.Editing.DocumentSymbolInfo | member | get_Kind() : Atoll.Core.Editing.SymbolKind
+Atoll.Core | Atoll.Core.Editing.DocumentSymbolInfo | member | get_Name() : string
+Atoll.Core | Atoll.Core.Editing.DocumentSymbolInfo | member | get_NameCharacter() : int32
+Atoll.Core | Atoll.Core.Editing.DocumentSymbolInfo | member | get_NameLine() : int32
+Atoll.Core | Atoll.Core.Editing.DocumentSymbolInfo | member | get_StartCharacter() : int32
+Atoll.Core | Atoll.Core.Editing.DocumentSymbolInfo | member | get_StartLine() : int32
+Atoll.Core | Atoll.Core.Editing.DocumentSymbolInfo | member | set_Children(System.Collections.Generic.IReadOnlyList`1<Atoll.Core.Editing.DocumentSymbolInfo>) : void modreq(System.Runtime.CompilerServices.IsExternalInit)
+Atoll.Core | Atoll.Core.Editing.DocumentSymbolInfo | member | set_Detail(string) : void modreq(System.Runtime.CompilerServices.IsExternalInit)
+Atoll.Core | Atoll.Core.Editing.DocumentSymbolInfo | member | set_EndCharacter(int32) : void modreq(System.Runtime.CompilerServices.IsExternalInit)
+Atoll.Core | Atoll.Core.Editing.DocumentSymbolInfo | member | set_EndLine(int32) : void modreq(System.Runtime.CompilerServices.IsExternalInit)
+Atoll.Core | Atoll.Core.Editing.DocumentSymbolInfo | member | set_Kind(Atoll.Core.Editing.SymbolKind) : void modreq(System.Runtime.CompilerServices.IsExternalInit)
+Atoll.Core | Atoll.Core.Editing.DocumentSymbolInfo | member | set_Name(string) : void modreq(System.Runtime.CompilerServices.IsExternalInit)
+Atoll.Core | Atoll.Core.Editing.DocumentSymbolInfo | member | set_NameCharacter(int32) : void modreq(System.Runtime.CompilerServices.IsExternalInit)
+Atoll.Core | Atoll.Core.Editing.DocumentSymbolInfo | member | set_NameLine(int32) : void modreq(System.Runtime.CompilerServices.IsExternalInit)
+Atoll.Core | Atoll.Core.Editing.DocumentSymbolInfo | member | set_StartCharacter(int32) : void modreq(System.Runtime.CompilerServices.IsExternalInit)
+Atoll.Core | Atoll.Core.Editing.DocumentSymbolInfo | member | set_StartLine(int32) : void modreq(System.Runtime.CompilerServices.IsExternalInit)
+Atoll.Core | Atoll.Core.Editing.DocumentSymbolInfo | member | static op_Equality(Atoll.Core.Editing.DocumentSymbolInfo, Atoll.Core.Editing.DocumentSymbolInfo) : boolean
+Atoll.Core | Atoll.Core.Editing.DocumentSymbolInfo | member | static op_Inequality(Atoll.Core.Editing.DocumentSymbolInfo, Atoll.Core.Editing.DocumentSymbolInfo) : boolean
+Atoll.Core | Atoll.Core.Editing.FileTextEdit | type | sealed class
+Atoll.Core | Atoll.Core.Editing.FileTextEdit | base | System.IEquatable`1<Atoll.Core.Editing.FileTextEdit>
+Atoll.Core | Atoll.Core.Editing.FileTextEdit | member | .ctor(string, int32, int32, int32, int32, string) : void
+Atoll.Core | Atoll.Core.Editing.FileTextEdit | member | <Clone>$() : Atoll.Core.Editing.FileTextEdit
+Atoll.Core | Atoll.Core.Editing.FileTextEdit | member | Deconstruct(string&, int32&, int32&, int32&, int32&, string&) : void
+Atoll.Core | Atoll.Core.Editing.FileTextEdit | member | Equals(Atoll.Core.Editing.FileTextEdit) : boolean
+Atoll.Core | Atoll.Core.Editing.FileTextEdit | member | get_EndCharacter() : int32
+Atoll.Core | Atoll.Core.Editing.FileTextEdit | member | get_EndLine() : int32
+Atoll.Core | Atoll.Core.Editing.FileTextEdit | member | get_FilePath() : string
+Atoll.Core | Atoll.Core.Editing.FileTextEdit | member | get_NewText() : string
+Atoll.Core | Atoll.Core.Editing.FileTextEdit | member | get_StartCharacter() : int32
+Atoll.Core | Atoll.Core.Editing.FileTextEdit | member | get_StartLine() : int32
+Atoll.Core | Atoll.Core.Editing.FileTextEdit | member | set_EndCharacter(int32) : void modreq(System.Runtime.CompilerServices.IsExternalInit)
+Atoll.Core | Atoll.Core.Editing.FileTextEdit | member | set_EndLine(int32) : void modreq(System.Runtime.CompilerServices.IsExternalInit)
+Atoll.Core | Atoll.Core.Editing.FileTextEdit | member | set_FilePath(string) : void modreq(System.Runtime.CompilerServices.IsExternalInit)
+Atoll.Core | Atoll.Core.Editing.FileTextEdit | member | set_NewText(string) : void modreq(System.Runtime.CompilerServices.IsExternalInit)
+Atoll.Core | Atoll.Core.Editing.FileTextEdit | member | set_StartCharacter(int32) : void modreq(System.Runtime.CompilerServices.IsExternalInit)
+Atoll.Core | Atoll.Core.Editing.FileTextEdit | member | set_StartLine(int32) : void modreq(System.Runtime.CompilerServices.IsExternalInit)
+Atoll.Core | Atoll.Core.Editing.FileTextEdit | member | static op_Equality(Atoll.Core.Editing.FileTextEdit, Atoll.Core.Editing.FileTextEdit) : boolean
+Atoll.Core | Atoll.Core.Editing.FileTextEdit | member | static op_Inequality(Atoll.Core.Editing.FileTextEdit, Atoll.Core.Editing.FileTextEdit) : boolean
+Atoll.Core | Atoll.Core.Editing.FoldingRangeInfo | type | sealed class
+Atoll.Core | Atoll.Core.Editing.FoldingRangeInfo | base | System.IEquatable`1<Atoll.Core.Editing.FoldingRangeInfo>
+Atoll.Core | Atoll.Core.Editing.FoldingRangeInfo | member | .ctor(int32, int32, string) : void
+Atoll.Core | Atoll.Core.Editing.FoldingRangeInfo | member | <Clone>$() : Atoll.Core.Editing.FoldingRangeInfo
+Atoll.Core | Atoll.Core.Editing.FoldingRangeInfo | member | Deconstruct(int32&, int32&, string&) : void
+Atoll.Core | Atoll.Core.Editing.FoldingRangeInfo | member | Equals(Atoll.Core.Editing.FoldingRangeInfo) : boolean
+Atoll.Core | Atoll.Core.Editing.FoldingRangeInfo | member | get_EndLine() : int32
+Atoll.Core | Atoll.Core.Editing.FoldingRangeInfo | member | get_Kind() : string
+Atoll.Core | Atoll.Core.Editing.FoldingRangeInfo | member | get_StartLine() : int32
+Atoll.Core | Atoll.Core.Editing.FoldingRangeInfo | member | set_EndLine(int32) : void modreq(System.Runtime.CompilerServices.IsExternalInit)
+Atoll.Core | Atoll.Core.Editing.FoldingRangeInfo | member | set_Kind(string) : void modreq(System.Runtime.CompilerServices.IsExternalInit)
+Atoll.Core | Atoll.Core.Editing.FoldingRangeInfo | member | set_StartLine(int32) : void modreq(System.Runtime.CompilerServices.IsExternalInit)
+Atoll.Core | Atoll.Core.Editing.FoldingRangeInfo | member | static op_Equality(Atoll.Core.Editing.FoldingRangeInfo, Atoll.Core.Editing.FoldingRangeInfo) : boolean
+Atoll.Core | Atoll.Core.Editing.FoldingRangeInfo | member | static op_Inequality(Atoll.Core.Editing.FoldingRangeInfo, Atoll.Core.Editing.FoldingRangeInfo) : boolean
+Atoll.Core | Atoll.Core.Editing.HoverMarkdown | type | static class
+Atoll.Core | Atoll.Core.Editing.HoverMarkdown | member | static LocalLink(string) : string
+Atoll.Core | Atoll.Core.Editing.HoverMarkdown | member | static Parse(string, boolean) : System.Collections.Generic.IReadOnlyList`1<Atoll.Core.Editing.MarkdownBlock>
+Atoll.Core | Atoll.Core.Editing.HoverMarkdown | member | static ParseInline(string, boolean) : System.Collections.Generic.IReadOnlyList`1<Atoll.Core.Editing.MarkdownRun>
+Atoll.Core | Atoll.Core.Editing.LineChange | type | struct
+Atoll.Core | Atoll.Core.Editing.LineChange | base | System.IEquatable`1<Atoll.Core.Editing.LineChange>
+Atoll.Core | Atoll.Core.Editing.LineChange | member | .ctor(int32, int32, Atoll.Core.Editing.LineChangeKind) : void
+Atoll.Core | Atoll.Core.Editing.LineChange | member | Deconstruct(int32&, int32&, Atoll.Core.Editing.LineChangeKind&) : void
+Atoll.Core | Atoll.Core.Editing.LineChange | member | Equals(Atoll.Core.Editing.LineChange) : boolean
+Atoll.Core | Atoll.Core.Editing.LineChange | member | get_Kind() : Atoll.Core.Editing.LineChangeKind
+Atoll.Core | Atoll.Core.Editing.LineChange | member | get_LineCount() : int32
+Atoll.Core | Atoll.Core.Editing.LineChange | member | get_StartLine() : int32
+Atoll.Core | Atoll.Core.Editing.LineChange | member | set_Kind(Atoll.Core.Editing.LineChangeKind) : void modreq(System.Runtime.CompilerServices.IsExternalInit)
+Atoll.Core | Atoll.Core.Editing.LineChange | member | set_LineCount(int32) : void modreq(System.Runtime.CompilerServices.IsExternalInit)
+Atoll.Core | Atoll.Core.Editing.LineChange | member | set_StartLine(int32) : void modreq(System.Runtime.CompilerServices.IsExternalInit)
+Atoll.Core | Atoll.Core.Editing.LineChange | member | static op_Equality(Atoll.Core.Editing.LineChange, Atoll.Core.Editing.LineChange) : boolean
+Atoll.Core | Atoll.Core.Editing.LineChange | member | static op_Inequality(Atoll.Core.Editing.LineChange, Atoll.Core.Editing.LineChange) : boolean
+Atoll.Core | Atoll.Core.Editing.LineChangeKind | type | enum
+Atoll.Core | Atoll.Core.Editing.LineChangeKind | member | Added : Atoll.Core.Editing.LineChangeKind = 0
+Atoll.Core | Atoll.Core.Editing.LineChangeKind | member | Deleted : Atoll.Core.Editing.LineChangeKind = 2
+Atoll.Core | Atoll.Core.Editing.LineChangeKind | member | Modified : Atoll.Core.Editing.LineChangeKind = 1
+Atoll.Core | Atoll.Core.Editing.LineChanges | type | static class
+Atoll.Core | Atoll.Core.Editing.LineChanges | member | static Compare(string, string, int32) : System.Collections.Generic.List`1<Atoll.Core.Editing.LineChange>
+Atoll.Core | Atoll.Core.Editing.LineChanges | member | static FromDiff(System.Collections.Generic.IReadOnlyList`1<Atoll.Core.Editing.LineDiff/Line>) : System.Collections.Generic.List`1<Atoll.Core.Editing.LineChange>
+Atoll.Core | Atoll.Core.Editing.LineDiff | type | static class
+Atoll.Core | Atoll.Core.Editing.LineDiff | member | static Compare(System.Collections.Generic.IReadOnlyList`1<string>, System.Collections.Generic.IReadOnlyList`1<string>, int32) : System.Collections.Generic.List`1<Atoll.Core.Editing.LineDiff/Line>
+Atoll.Core | Atoll.Core.Editing.LineDiff | member | static SplitLines(string) : string[]
+Atoll.Core | Atoll.Core.Editing.LineDiff | member | static Unified(System.Collections.Generic.IReadOnlyList`1<Atoll.Core.Editing.LineDiff/Line>, string, string, int32) : string
+Atoll.Core | Atoll.Core.Editing.LineDiff/Kind | type | enum
+Atoll.Core | Atoll.Core.Editing.LineDiff/Kind | member | Added : Atoll.Core.Editing.LineDiff/Kind = 2
+Atoll.Core | Atoll.Core.Editing.LineDiff/Kind | member | Removed : Atoll.Core.Editing.LineDiff/Kind = 1
+Atoll.Core | Atoll.Core.Editing.LineDiff/Kind | member | Same : Atoll.Core.Editing.LineDiff/Kind = 0
+Atoll.Core | Atoll.Core.Editing.LineDiff/Line | type | struct
+Atoll.Core | Atoll.Core.Editing.LineDiff/Line | base | System.IEquatable`1<Atoll.Core.Editing.LineDiff/Line>
+Atoll.Core | Atoll.Core.Editing.LineDiff/Line | member | .ctor(Atoll.Core.Editing.LineDiff/Kind, string, int32, int32) : void
+Atoll.Core | Atoll.Core.Editing.LineDiff/Line | member | Deconstruct(Atoll.Core.Editing.LineDiff/Kind&, string&, int32&, int32&) : void
+Atoll.Core | Atoll.Core.Editing.LineDiff/Line | member | Equals(Atoll.Core.Editing.LineDiff/Line) : boolean
+Atoll.Core | Atoll.Core.Editing.LineDiff/Line | member | get_Kind() : Atoll.Core.Editing.LineDiff/Kind
+Atoll.Core | Atoll.Core.Editing.LineDiff/Line | member | get_NewNumber() : int32
+Atoll.Core | Atoll.Core.Editing.LineDiff/Line | member | get_OldNumber() : int32
+Atoll.Core | Atoll.Core.Editing.LineDiff/Line | member | get_Text() : string
+Atoll.Core | Atoll.Core.Editing.LineDiff/Line | member | set_Kind(Atoll.Core.Editing.LineDiff/Kind) : void modreq(System.Runtime.CompilerServices.IsExternalInit)
+Atoll.Core | Atoll.Core.Editing.LineDiff/Line | member | set_NewNumber(int32) : void modreq(System.Runtime.CompilerServices.IsExternalInit)
+Atoll.Core | Atoll.Core.Editing.LineDiff/Line | member | set_OldNumber(int32) : void modreq(System.Runtime.CompilerServices.IsExternalInit)
+Atoll.Core | Atoll.Core.Editing.LineDiff/Line | member | set_Text(string) : void modreq(System.Runtime.CompilerServices.IsExternalInit)
+Atoll.Core | Atoll.Core.Editing.LineDiff/Line | member | static op_Equality(Atoll.Core.Editing.LineDiff/Line, Atoll.Core.Editing.LineDiff/Line) : boolean
+Atoll.Core | Atoll.Core.Editing.LineDiff/Line | member | static op_Inequality(Atoll.Core.Editing.LineDiff/Line, Atoll.Core.Editing.LineDiff/Line) : boolean
+Atoll.Core | Atoll.Core.Editing.MarkdownBlock | type | abstract class
+Atoll.Core | Atoll.Core.Editing.MarkdownBlock | base | System.IEquatable`1<Atoll.Core.Editing.MarkdownBlock>
+Atoll.Core | Atoll.Core.Editing.MarkdownBlock | member | .ctor() : void
+Atoll.Core | Atoll.Core.Editing.MarkdownBlock | member | .ctor(Atoll.Core.Editing.MarkdownBlock) : void
+Atoll.Core | Atoll.Core.Editing.MarkdownBlock | member | <Clone>$() : Atoll.Core.Editing.MarkdownBlock
+Atoll.Core | Atoll.Core.Editing.MarkdownBlock | member | Equals(Atoll.Core.Editing.MarkdownBlock) : boolean
+Atoll.Core | Atoll.Core.Editing.MarkdownBlock | member | static op_Equality(Atoll.Core.Editing.MarkdownBlock, Atoll.Core.Editing.MarkdownBlock) : boolean
+Atoll.Core | Atoll.Core.Editing.MarkdownBlock | member | static op_Inequality(Atoll.Core.Editing.MarkdownBlock, Atoll.Core.Editing.MarkdownBlock) : boolean
+Atoll.Core | Atoll.Core.Editing.MarkdownBlock | abstract | <Clone>$() : Atoll.Core.Editing.MarkdownBlock
+Atoll.Core | Atoll.Core.Editing.MarkdownCode | type | sealed class
+Atoll.Core | Atoll.Core.Editing.MarkdownCode | base | Atoll.Core.Editing.MarkdownBlock
+Atoll.Core | Atoll.Core.Editing.MarkdownCode | base | System.IEquatable`1<Atoll.Core.Editing.MarkdownCode>
+Atoll.Core | Atoll.Core.Editing.MarkdownCode | member | .ctor(string, string) : void
+Atoll.Core | Atoll.Core.Editing.MarkdownCode | member | <Clone>$() : Atoll.Core.Editing.MarkdownCode
+Atoll.Core | Atoll.Core.Editing.MarkdownCode | member | Deconstruct(string&, string&) : void
+Atoll.Core | Atoll.Core.Editing.MarkdownCode | member | Equals(Atoll.Core.Editing.MarkdownBlock) : boolean
+Atoll.Core | Atoll.Core.Editing.MarkdownCode | member | Equals(Atoll.Core.Editing.MarkdownCode) : boolean
+Atoll.Core | Atoll.Core.Editing.MarkdownCode | member | get_Language() : string
+Atoll.Core | Atoll.Core.Editing.MarkdownCode | member | get_Text() : string
+Atoll.Core | Atoll.Core.Editing.MarkdownCode | member | set_Language(string) : void modreq(System.Runtime.CompilerServices.IsExternalInit)
+Atoll.Core | Atoll.Core.Editing.MarkdownCode | member | set_Text(string) : void modreq(System.Runtime.CompilerServices.IsExternalInit)
+Atoll.Core | Atoll.Core.Editing.MarkdownCode | member | static op_Equality(Atoll.Core.Editing.MarkdownCode, Atoll.Core.Editing.MarkdownCode) : boolean
+Atoll.Core | Atoll.Core.Editing.MarkdownCode | member | static op_Inequality(Atoll.Core.Editing.MarkdownCode, Atoll.Core.Editing.MarkdownCode) : boolean
+Atoll.Core | Atoll.Core.Editing.MarkdownParagraph | type | sealed class
+Atoll.Core | Atoll.Core.Editing.MarkdownParagraph | base | Atoll.Core.Editing.MarkdownBlock
+Atoll.Core | Atoll.Core.Editing.MarkdownParagraph | base | System.IEquatable`1<Atoll.Core.Editing.MarkdownParagraph>
+Atoll.Core | Atoll.Core.Editing.MarkdownParagraph | member | .ctor(System.Collections.Generic.IReadOnlyList`1<Atoll.Core.Editing.MarkdownRun>, boolean, boolean, string, int32) : void
+Atoll.Core | Atoll.Core.Editing.MarkdownParagraph | member | <Clone>$() : Atoll.Core.Editing.MarkdownParagraph
+Atoll.Core | Atoll.Core.Editing.MarkdownParagraph | member | Deconstruct(System.Collections.Generic.IReadOnlyList`1<Atoll.Core.Editing.MarkdownRun>&, boolean&, boolean&, string&, int32&) : void
+Atoll.Core | Atoll.Core.Editing.MarkdownParagraph | member | Equals(Atoll.Core.Editing.MarkdownBlock) : boolean
+Atoll.Core | Atoll.Core.Editing.MarkdownParagraph | member | Equals(Atoll.Core.Editing.MarkdownParagraph) : boolean
+Atoll.Core | Atoll.Core.Editing.MarkdownParagraph | member | get_Bullet() : boolean
+Atoll.Core | Atoll.Core.Editing.MarkdownParagraph | member | get_Heading() : boolean
+Atoll.Core | Atoll.Core.Editing.MarkdownParagraph | member | get_Indent() : int32
+Atoll.Core | Atoll.Core.Editing.MarkdownParagraph | member | get_Marker() : string
+Atoll.Core | Atoll.Core.Editing.MarkdownParagraph | member | get_Runs() : System.Collections.Generic.IReadOnlyList`1<Atoll.Core.Editing.MarkdownRun>
+Atoll.Core | Atoll.Core.Editing.MarkdownParagraph | member | set_Bullet(boolean) : void modreq(System.Runtime.CompilerServices.IsExternalInit)
+Atoll.Core | Atoll.Core.Editing.MarkdownParagraph | member | set_Heading(boolean) : void modreq(System.Runtime.CompilerServices.IsExternalInit)
+Atoll.Core | Atoll.Core.Editing.MarkdownParagraph | member | set_Indent(int32) : void modreq(System.Runtime.CompilerServices.IsExternalInit)
+Atoll.Core | Atoll.Core.Editing.MarkdownParagraph | member | set_Marker(string) : void modreq(System.Runtime.CompilerServices.IsExternalInit)
+Atoll.Core | Atoll.Core.Editing.MarkdownParagraph | member | set_Runs(System.Collections.Generic.IReadOnlyList`1<Atoll.Core.Editing.MarkdownRun>) : void modreq(System.Runtime.CompilerServices.IsExternalInit)
+Atoll.Core | Atoll.Core.Editing.MarkdownParagraph | member | static op_Equality(Atoll.Core.Editing.MarkdownParagraph, Atoll.Core.Editing.MarkdownParagraph) : boolean
+Atoll.Core | Atoll.Core.Editing.MarkdownParagraph | member | static op_Inequality(Atoll.Core.Editing.MarkdownParagraph, Atoll.Core.Editing.MarkdownParagraph) : boolean
+Atoll.Core | Atoll.Core.Editing.MarkdownRun | type | sealed class
+Atoll.Core | Atoll.Core.Editing.MarkdownRun | base | System.IEquatable`1<Atoll.Core.Editing.MarkdownRun>
+Atoll.Core | Atoll.Core.Editing.MarkdownRun | member | .ctor(string, boolean, boolean, boolean, string) : void
+Atoll.Core | Atoll.Core.Editing.MarkdownRun | member | <Clone>$() : Atoll.Core.Editing.MarkdownRun
+Atoll.Core | Atoll.Core.Editing.MarkdownRun | member | Deconstruct(string&, boolean&, boolean&, boolean&, string&) : void
+Atoll.Core | Atoll.Core.Editing.MarkdownRun | member | Equals(Atoll.Core.Editing.MarkdownRun) : boolean
+Atoll.Core | Atoll.Core.Editing.MarkdownRun | member | get_Bold() : boolean
+Atoll.Core | Atoll.Core.Editing.MarkdownRun | member | get_Code() : boolean
+Atoll.Core | Atoll.Core.Editing.MarkdownRun | member | get_Italic() : boolean
+Atoll.Core | Atoll.Core.Editing.MarkdownRun | member | get_Link() : string
+Atoll.Core | Atoll.Core.Editing.MarkdownRun | member | get_Text() : string
+Atoll.Core | Atoll.Core.Editing.MarkdownRun | member | set_Bold(boolean) : void modreq(System.Runtime.CompilerServices.IsExternalInit)
+Atoll.Core | Atoll.Core.Editing.MarkdownRun | member | set_Code(boolean) : void modreq(System.Runtime.CompilerServices.IsExternalInit)
+Atoll.Core | Atoll.Core.Editing.MarkdownRun | member | set_Italic(boolean) : void modreq(System.Runtime.CompilerServices.IsExternalInit)
+Atoll.Core | Atoll.Core.Editing.MarkdownRun | member | set_Link(string) : void modreq(System.Runtime.CompilerServices.IsExternalInit)
+Atoll.Core | Atoll.Core.Editing.MarkdownRun | member | set_Text(string) : void modreq(System.Runtime.CompilerServices.IsExternalInit)
+Atoll.Core | Atoll.Core.Editing.MarkdownRun | member | static op_Equality(Atoll.Core.Editing.MarkdownRun, Atoll.Core.Editing.MarkdownRun) : boolean
+Atoll.Core | Atoll.Core.Editing.MarkdownRun | member | static op_Inequality(Atoll.Core.Editing.MarkdownRun, Atoll.Core.Editing.MarkdownRun) : boolean
+Atoll.Core | Atoll.Core.Editing.MergeConflict | type | sealed class
+Atoll.Core | Atoll.Core.Editing.MergeConflict | base | System.IEquatable`1<Atoll.Core.Editing.MergeConflict>
+Atoll.Core | Atoll.Core.Editing.MergeConflict | member | .ctor(int32, System.Nullable`1<int32>, int32, int32, string, string) : void
+Atoll.Core | Atoll.Core.Editing.MergeConflict | member | <Clone>$() : Atoll.Core.Editing.MergeConflict
+Atoll.Core | Atoll.Core.Editing.MergeConflict | member | Deconstruct(int32&, System.Nullable`1<int32>&, int32&, int32&, string&, string&) : void
+Atoll.Core | Atoll.Core.Editing.MergeConflict | member | Equals(Atoll.Core.Editing.MergeConflict) : boolean
+Atoll.Core | Atoll.Core.Editing.MergeConflict | member | get_BaseCount() : int32
+Atoll.Core | Atoll.Core.Editing.MergeConflict | member | get_BaseLine() : System.Nullable`1<int32>
+Atoll.Core | Atoll.Core.Editing.MergeConflict | member | get_EndLine() : int32
+Atoll.Core | Atoll.Core.Editing.MergeConflict | member | get_OursCount() : int32
+Atoll.Core | Atoll.Core.Editing.MergeConflict | member | get_OursFirst() : int32
+Atoll.Core | Atoll.Core.Editing.MergeConflict | member | get_OursLabel() : string
+Atoll.Core | Atoll.Core.Editing.MergeConflict | member | get_SeparatorLine() : int32
+Atoll.Core | Atoll.Core.Editing.MergeConflict | member | get_StartLine() : int32
+Atoll.Core | Atoll.Core.Editing.MergeConflict | member | get_TheirsCount() : int32
+Atoll.Core | Atoll.Core.Editing.MergeConflict | member | get_TheirsFirst() : int32
+Atoll.Core | Atoll.Core.Editing.MergeConflict | member | get_TheirsLabel() : string
+Atoll.Core | Atoll.Core.Editing.MergeConflict | member | set_BaseLine(System.Nullable`1<int32>) : void modreq(System.Runtime.CompilerServices.IsExternalInit)
+Atoll.Core | Atoll.Core.Editing.MergeConflict | member | set_EndLine(int32) : void modreq(System.Runtime.CompilerServices.IsExternalInit)
+Atoll.Core | Atoll.Core.Editing.MergeConflict | member | set_OursLabel(string) : void modreq(System.Runtime.CompilerServices.IsExternalInit)
+Atoll.Core | Atoll.Core.Editing.MergeConflict | member | set_SeparatorLine(int32) : void modreq(System.Runtime.CompilerServices.IsExternalInit)
+Atoll.Core | Atoll.Core.Editing.MergeConflict | member | set_StartLine(int32) : void modreq(System.Runtime.CompilerServices.IsExternalInit)
+Atoll.Core | Atoll.Core.Editing.MergeConflict | member | set_TheirsLabel(string) : void modreq(System.Runtime.CompilerServices.IsExternalInit)
+Atoll.Core | Atoll.Core.Editing.MergeConflict | member | static op_Equality(Atoll.Core.Editing.MergeConflict, Atoll.Core.Editing.MergeConflict) : boolean
+Atoll.Core | Atoll.Core.Editing.MergeConflict | member | static op_Inequality(Atoll.Core.Editing.MergeConflict, Atoll.Core.Editing.MergeConflict) : boolean
+Atoll.Core | Atoll.Core.Editing.MergeConflicts | type | static class
+Atoll.Core | Atoll.Core.Editing.MergeConflicts | member | static Find(System.Collections.Generic.IReadOnlyList`1<string>) : System.Collections.Generic.List`1<Atoll.Core.Editing.MergeConflict>
+Atoll.Core | Atoll.Core.Editing.MergeConflicts | member | static HasMarkers(string) : boolean
+Atoll.Core | Atoll.Core.Editing.MergeConflicts | member | static Resolve(System.Collections.Generic.IReadOnlyList`1<string>, Atoll.Core.Editing.MergeConflict, Atoll.Core.Editing.ConflictChoice) : System.Collections.Generic.List`1<string>
+Atoll.Core | Atoll.Core.Editing.ScopeContext | type | sealed class
+Atoll.Core | Atoll.Core.Editing.ScopeContext | base | System.IEquatable`1<Atoll.Core.Editing.ScopeContext>
+Atoll.Core | Atoll.Core.Editing.ScopeContext | member | .ctor(string, boolean, boolean) : void
+Atoll.Core | Atoll.Core.Editing.ScopeContext | member | <Clone>$() : Atoll.Core.Editing.ScopeContext
+Atoll.Core | Atoll.Core.Editing.ScopeContext | member | Deconstruct(string&, boolean&, boolean&) : void
+Atoll.Core | Atoll.Core.Editing.ScopeContext | member | Equals(Atoll.Core.Editing.ScopeContext) : boolean
+Atoll.Core | Atoll.Core.Editing.ScopeContext | member | get_InComment() : boolean
+Atoll.Core | Atoll.Core.Editing.ScopeContext | member | get_InString() : boolean
+Atoll.Core | Atoll.Core.Editing.ScopeContext | member | get_Language() : string
+Atoll.Core | Atoll.Core.Editing.ScopeContext | member | set_InComment(boolean) : void modreq(System.Runtime.CompilerServices.IsExternalInit)
+Atoll.Core | Atoll.Core.Editing.ScopeContext | member | set_InString(boolean) : void modreq(System.Runtime.CompilerServices.IsExternalInit)
+Atoll.Core | Atoll.Core.Editing.ScopeContext | member | set_Language(string) : void modreq(System.Runtime.CompilerServices.IsExternalInit)
+Atoll.Core | Atoll.Core.Editing.ScopeContext | member | static FromScopes(System.Collections.Generic.IReadOnlyList`1<string>, string) : Atoll.Core.Editing.ScopeContext
+Atoll.Core | Atoll.Core.Editing.ScopeContext | member | static op_Equality(Atoll.Core.Editing.ScopeContext, Atoll.Core.Editing.ScopeContext) : boolean
+Atoll.Core | Atoll.Core.Editing.ScopeContext | member | static op_Inequality(Atoll.Core.Editing.ScopeContext, Atoll.Core.Editing.ScopeContext) : boolean
+Atoll.Core | Atoll.Core.Editing.SymbolKind | type | enum
+Atoll.Core | Atoll.Core.Editing.SymbolKind | member | Array : Atoll.Core.Editing.SymbolKind = 18
+Atoll.Core | Atoll.Core.Editing.SymbolKind | member | Boolean : Atoll.Core.Editing.SymbolKind = 17
+Atoll.Core | Atoll.Core.Editing.SymbolKind | member | Class : Atoll.Core.Editing.SymbolKind = 5
+Atoll.Core | Atoll.Core.Editing.SymbolKind | member | Constant : Atoll.Core.Editing.SymbolKind = 14
+Atoll.Core | Atoll.Core.Editing.SymbolKind | member | Constructor : Atoll.Core.Editing.SymbolKind = 9
+Atoll.Core | Atoll.Core.Editing.SymbolKind | member | Enum : Atoll.Core.Editing.SymbolKind = 10
+Atoll.Core | Atoll.Core.Editing.SymbolKind | member | EnumMember : Atoll.Core.Editing.SymbolKind = 22
+Atoll.Core | Atoll.Core.Editing.SymbolKind | member | Event : Atoll.Core.Editing.SymbolKind = 24
+Atoll.Core | Atoll.Core.Editing.SymbolKind | member | Field : Atoll.Core.Editing.SymbolKind = 8
+Atoll.Core | Atoll.Core.Editing.SymbolKind | member | File : Atoll.Core.Editing.SymbolKind = 1
+Atoll.Core | Atoll.Core.Editing.SymbolKind | member | Function : Atoll.Core.Editing.SymbolKind = 12
+Atoll.Core | Atoll.Core.Editing.SymbolKind | member | Interface : Atoll.Core.Editing.SymbolKind = 11
+Atoll.Core | Atoll.Core.Editing.SymbolKind | member | Key : Atoll.Core.Editing.SymbolKind = 20
+Atoll.Core | Atoll.Core.Editing.SymbolKind | member | Method : Atoll.Core.Editing.SymbolKind = 6
+Atoll.Core | Atoll.Core.Editing.SymbolKind | member | Module : Atoll.Core.Editing.SymbolKind = 2
+Atoll.Core | Atoll.Core.Editing.SymbolKind | member | Namespace : Atoll.Core.Editing.SymbolKind = 3
+Atoll.Core | Atoll.Core.Editing.SymbolKind | member | Null : Atoll.Core.Editing.SymbolKind = 21
+Atoll.Core | Atoll.Core.Editing.SymbolKind | member | Number : Atoll.Core.Editing.SymbolKind = 16
+Atoll.Core | Atoll.Core.Editing.SymbolKind | member | Object : Atoll.Core.Editing.SymbolKind = 19
+Atoll.Core | Atoll.Core.Editing.SymbolKind | member | Operator : Atoll.Core.Editing.SymbolKind = 25
+Atoll.Core | Atoll.Core.Editing.SymbolKind | member | Package : Atoll.Core.Editing.SymbolKind = 4
+Atoll.Core | Atoll.Core.Editing.SymbolKind | member | Property : Atoll.Core.Editing.SymbolKind = 7
+Atoll.Core | Atoll.Core.Editing.SymbolKind | member | String : Atoll.Core.Editing.SymbolKind = 15
+Atoll.Core | Atoll.Core.Editing.SymbolKind | member | Struct : Atoll.Core.Editing.SymbolKind = 23
+Atoll.Core | Atoll.Core.Editing.SymbolKind | member | TypeParameter : Atoll.Core.Editing.SymbolKind = 26
+Atoll.Core | Atoll.Core.Editing.SymbolKind | member | Variable : Atoll.Core.Editing.SymbolKind = 13
+Atoll.Core | Atoll.Core.Editing.WorkspaceEdit | type | sealed class
+Atoll.Core | Atoll.Core.Editing.WorkspaceEdit | base | System.IEquatable`1<Atoll.Core.Editing.WorkspaceEdit>
+Atoll.Core | Atoll.Core.Editing.WorkspaceEdit | member | .ctor(System.Collections.Generic.IReadOnlyList`1<Atoll.Core.Editing.FileTextEdit>) : void
+Atoll.Core | Atoll.Core.Editing.WorkspaceEdit | member | <Clone>$() : Atoll.Core.Editing.WorkspaceEdit
+Atoll.Core | Atoll.Core.Editing.WorkspaceEdit | member | Deconstruct(System.Collections.Generic.IReadOnlyList`1<Atoll.Core.Editing.FileTextEdit>&) : void
+Atoll.Core | Atoll.Core.Editing.WorkspaceEdit | member | Empty : Atoll.Core.Editing.WorkspaceEdit
+Atoll.Core | Atoll.Core.Editing.WorkspaceEdit | member | Equals(Atoll.Core.Editing.WorkspaceEdit) : boolean
+Atoll.Core | Atoll.Core.Editing.WorkspaceEdit | member | get_Edits() : System.Collections.Generic.IReadOnlyList`1<Atoll.Core.Editing.FileTextEdit>
+Atoll.Core | Atoll.Core.Editing.WorkspaceEdit | member | get_Files() : System.Collections.Generic.IReadOnlyList`1<string>
+Atoll.Core | Atoll.Core.Editing.WorkspaceEdit | member | set_Edits(System.Collections.Generic.IReadOnlyList`1<Atoll.Core.Editing.FileTextEdit>) : void modreq(System.Runtime.CompilerServices.IsExternalInit)
+Atoll.Core | Atoll.Core.Editing.WorkspaceEdit | member | static op_Equality(Atoll.Core.Editing.WorkspaceEdit, Atoll.Core.Editing.WorkspaceEdit) : boolean
+Atoll.Core | Atoll.Core.Editing.WorkspaceEdit | member | static op_Inequality(Atoll.Core.Editing.WorkspaceEdit, Atoll.Core.Editing.WorkspaceEdit) : boolean
+Atoll.Core | Atoll.Core.Editing.WorkspaceSymbolInfo | type | sealed class
+Atoll.Core | Atoll.Core.Editing.WorkspaceSymbolInfo | base | System.IEquatable`1<Atoll.Core.Editing.WorkspaceSymbolInfo>
+Atoll.Core | Atoll.Core.Editing.WorkspaceSymbolInfo | member | .ctor(string, string, Atoll.Core.Editing.SymbolKind, string, int32, int32) : void
+Atoll.Core | Atoll.Core.Editing.WorkspaceSymbolInfo | member | <Clone>$() : Atoll.Core.Editing.WorkspaceSymbolInfo
+Atoll.Core | Atoll.Core.Editing.WorkspaceSymbolInfo | member | Deconstruct(string&, string&, Atoll.Core.Editing.SymbolKind&, string&, int32&, int32&) : void
+Atoll.Core | Atoll.Core.Editing.WorkspaceSymbolInfo | member | Equals(Atoll.Core.Editing.WorkspaceSymbolInfo) : boolean
+Atoll.Core | Atoll.Core.Editing.WorkspaceSymbolInfo | member | get_Character() : int32
+Atoll.Core | Atoll.Core.Editing.WorkspaceSymbolInfo | member | get_Container() : string
+Atoll.Core | Atoll.Core.Editing.WorkspaceSymbolInfo | member | get_FilePath() : string
+Atoll.Core | Atoll.Core.Editing.WorkspaceSymbolInfo | member | get_Kind() : Atoll.Core.Editing.SymbolKind
+Atoll.Core | Atoll.Core.Editing.WorkspaceSymbolInfo | member | get_Line() : int32
+Atoll.Core | Atoll.Core.Editing.WorkspaceSymbolInfo | member | get_Name() : string
+Atoll.Core | Atoll.Core.Editing.WorkspaceSymbolInfo | member | set_Character(int32) : void modreq(System.Runtime.CompilerServices.IsExternalInit)
+Atoll.Core | Atoll.Core.Editing.WorkspaceSymbolInfo | member | set_Container(string) : void modreq(System.Runtime.CompilerServices.IsExternalInit)
+Atoll.Core | Atoll.Core.Editing.WorkspaceSymbolInfo | member | set_FilePath(string) : void modreq(System.Runtime.CompilerServices.IsExternalInit)
+Atoll.Core | Atoll.Core.Editing.WorkspaceSymbolInfo | member | set_Kind(Atoll.Core.Editing.SymbolKind) : void modreq(System.Runtime.CompilerServices.IsExternalInit)
+Atoll.Core | Atoll.Core.Editing.WorkspaceSymbolInfo | member | set_Line(int32) : void modreq(System.Runtime.CompilerServices.IsExternalInit)
+Atoll.Core | Atoll.Core.Editing.WorkspaceSymbolInfo | member | set_Name(string) : void modreq(System.Runtime.CompilerServices.IsExternalInit)
+Atoll.Core | Atoll.Core.Editing.WorkspaceSymbolInfo | member | static op_Equality(Atoll.Core.Editing.WorkspaceSymbolInfo, Atoll.Core.Editing.WorkspaceSymbolInfo) : boolean
+Atoll.Core | Atoll.Core.Editing.WorkspaceSymbolInfo | member | static op_Inequality(Atoll.Core.Editing.WorkspaceSymbolInfo, Atoll.Core.Editing.WorkspaceSymbolInfo) : boolean
+Atoll.Core | Atoll.Core.Files.DirectoryReader | type | static class
+Atoll.Core | Atoll.Core.Files.DirectoryReader | member | IgnoredDirectories : System.Collections.Generic.IReadOnlySet`1<string>
+Atoll.Core | Atoll.Core.Files.DirectoryReader | member | IgnoredFiles : System.Collections.Generic.IReadOnlySet`1<string>
+Atoll.Core | Atoll.Core.Files.IgnoreRules | type | sealed class
+Atoll.Core | Atoll.Core.Files.IgnoreRules | member | .ctor(System.Collections.Generic.IEnumerable`1<string>, boolean) : void
+Atoll.Core | Atoll.Core.Files.IgnoreRules | member | IsIgnored(string, boolean) : boolean
+Atoll.Core | Atoll.Core.Files.IgnoreRules | member | get_IsEmpty() : boolean
+Atoll.Core | Atoll.Core.Files.IgnoreRules | member | get_Patterns() : System.Collections.Generic.IReadOnlyList`1<string>
+Atoll.Core | Atoll.Core.Files.IgnoreRules | member | static get_None() : Atoll.Core.Files.IgnoreRules
+Atoll.Core | Atoll.Core.Files.LineEnding | type | enum
+Atoll.Core | Atoll.Core.Files.LineEnding | member | Cr : Atoll.Core.Files.LineEnding = 3
+Atoll.Core | Atoll.Core.Files.LineEnding | member | CrLf : Atoll.Core.Files.LineEnding = 1
+Atoll.Core | Atoll.Core.Files.LineEnding | member | Lf : Atoll.Core.Files.LineEnding = 2
+Atoll.Core | Atoll.Core.Files.LineEnding | member | Mixed : Atoll.Core.Files.LineEnding = 4
+Atoll.Core | Atoll.Core.Files.LineEnding | member | None : Atoll.Core.Files.LineEnding = 0
+Atoll.Core | Atoll.Core.Files.TextFile | type | static class
+Atoll.Core | Atoll.Core.Files.TextFile | member | static Decode(byte[]) : Atoll.Core.Files.TextFileContent
+Atoll.Core | Atoll.Core.Files.TextFile | member | static DetectLineEnding(string) : Atoll.Core.Files.LineEnding
+Atoll.Core | Atoll.Core.Files.TextFile | member | static Encode(string, Atoll.Core.Files.TextFileFormat) : byte[]
+Atoll.Core | Atoll.Core.Files.TextFile | member | static Read(string) : Atoll.Core.Files.TextFileContent
+Atoll.Core | Atoll.Core.Files.TextFile | member | static Save(string, byte[]) : void
+Atoll.Core | Atoll.Core.Files.TextFile | member | static Save(string, string, Atoll.Core.Files.TextFileFormat) : void
+Atoll.Core | Atoll.Core.Files.TextFileContent | type | sealed class
+Atoll.Core | Atoll.Core.Files.TextFileContent | base | System.IEquatable`1<Atoll.Core.Files.TextFileContent>
+Atoll.Core | Atoll.Core.Files.TextFileContent | member | .ctor(string, Atoll.Core.Files.TextFileFormat) : void
+Atoll.Core | Atoll.Core.Files.TextFileContent | member | <Clone>$() : Atoll.Core.Files.TextFileContent
+Atoll.Core | Atoll.Core.Files.TextFileContent | member | Deconstruct(string&, Atoll.Core.Files.TextFileFormat&) : void
+Atoll.Core | Atoll.Core.Files.TextFileContent | member | Equals(Atoll.Core.Files.TextFileContent) : boolean
+Atoll.Core | Atoll.Core.Files.TextFileContent | member | get_Format() : Atoll.Core.Files.TextFileFormat
+Atoll.Core | Atoll.Core.Files.TextFileContent | member | get_Text() : string
+Atoll.Core | Atoll.Core.Files.TextFileContent | member | set_Format(Atoll.Core.Files.TextFileFormat) : void modreq(System.Runtime.CompilerServices.IsExternalInit)
+Atoll.Core | Atoll.Core.Files.TextFileContent | member | set_Text(string) : void modreq(System.Runtime.CompilerServices.IsExternalInit)
+Atoll.Core | Atoll.Core.Files.TextFileContent | member | static op_Equality(Atoll.Core.Files.TextFileContent, Atoll.Core.Files.TextFileContent) : boolean
+Atoll.Core | Atoll.Core.Files.TextFileContent | member | static op_Inequality(Atoll.Core.Files.TextFileContent, Atoll.Core.Files.TextFileContent) : boolean
+Atoll.Core | Atoll.Core.Files.TextFileFormat | type | sealed class
+Atoll.Core | Atoll.Core.Files.TextFileFormat | base | System.IEquatable`1<Atoll.Core.Files.TextFileFormat>
+Atoll.Core | Atoll.Core.Files.TextFileFormat | member | .ctor(System.Text.Encoding, boolean, Atoll.Core.Files.LineEnding) : void
+Atoll.Core | Atoll.Core.Files.TextFileFormat | member | <Clone>$() : Atoll.Core.Files.TextFileFormat
+Atoll.Core | Atoll.Core.Files.TextFileFormat | member | Deconstruct(System.Text.Encoding&, boolean&, Atoll.Core.Files.LineEnding&) : void
+Atoll.Core | Atoll.Core.Files.TextFileFormat | member | Equals(Atoll.Core.Files.TextFileFormat) : boolean
+Atoll.Core | Atoll.Core.Files.TextFileFormat | member | get_Encoding() : System.Text.Encoding
+Atoll.Core | Atoll.Core.Files.TextFileFormat | member | get_EncodingLabel() : string
+Atoll.Core | Atoll.Core.Files.TextFileFormat | member | get_HasBom() : boolean
+Atoll.Core | Atoll.Core.Files.TextFileFormat | member | get_LineEnding() : Atoll.Core.Files.LineEnding
+Atoll.Core | Atoll.Core.Files.TextFileFormat | member | get_LineEndingLabel() : string
+Atoll.Core | Atoll.Core.Files.TextFileFormat | member | set_Encoding(System.Text.Encoding) : void modreq(System.Runtime.CompilerServices.IsExternalInit)
+Atoll.Core | Atoll.Core.Files.TextFileFormat | member | set_HasBom(boolean) : void modreq(System.Runtime.CompilerServices.IsExternalInit)
+Atoll.Core | Atoll.Core.Files.TextFileFormat | member | set_LineEnding(Atoll.Core.Files.LineEnding) : void modreq(System.Runtime.CompilerServices.IsExternalInit)
+Atoll.Core | Atoll.Core.Files.TextFileFormat | member | static op_Equality(Atoll.Core.Files.TextFileFormat, Atoll.Core.Files.TextFileFormat) : boolean
+Atoll.Core | Atoll.Core.Files.TextFileFormat | member | static op_Inequality(Atoll.Core.Files.TextFileFormat, Atoll.Core.Files.TextFileFormat) : boolean
+Atoll.Core | Atoll.Core.Languages.ArchiveDownload | type | sealed class
+Atoll.Core | Atoll.Core.Languages.ArchiveDownload | member | .ctor() : void
+Atoll.Core | Atoll.Core.Languages.ArchiveDownload | member | get_Sha256() : string
+Atoll.Core | Atoll.Core.Languages.ArchiveDownload | member | get_Size() : int64
+Atoll.Core | Atoll.Core.Languages.ArchiveDownload | member | get_Url() : string
+Atoll.Core | Atoll.Core.Languages.ArchiveDownload | member | set_Sha256(string) : void
+Atoll.Core | Atoll.Core.Languages.ArchiveDownload | member | set_Size(int64) : void
+Atoll.Core | Atoll.Core.Languages.ArchiveDownload | member | set_Url(string) : void
+Atoll.Core | Atoll.Core.Languages.ArchiveServer | type | sealed class
+Atoll.Core | Atoll.Core.Languages.ArchiveServer | member | .ctor() : void
+Atoll.Core | Atoll.Core.Languages.ArchiveServer | member | get_Args() : System.Collections.Generic.List`1<string>
+Atoll.Core | Atoll.Core.Languages.ArchiveServer | member | get_Command() : string
+Atoll.Core | Atoll.Core.Languages.ArchiveServer | member | get_Downloads() : System.Collections.Generic.Dictionary`2<string, Atoll.Core.Languages.ArchiveDownload>
+Atoll.Core | Atoll.Core.Languages.ArchiveServer | member | get_Package() : string
+Atoll.Core | Atoll.Core.Languages.ArchiveServer | member | get_Version() : string
+Atoll.Core | Atoll.Core.Languages.ArchiveServer | member | set_Args(System.Collections.Generic.List`1<string>) : void
+Atoll.Core | Atoll.Core.Languages.ArchiveServer | member | set_Command(string) : void
+Atoll.Core | Atoll.Core.Languages.ArchiveServer | member | set_Downloads(System.Collections.Generic.Dictionary`2<string, Atoll.Core.Languages.ArchiveDownload>) : void
+Atoll.Core | Atoll.Core.Languages.ArchiveServer | member | set_Package(string) : void
+Atoll.Core | Atoll.Core.Languages.ArchiveServer | member | set_Version(string) : void
+Atoll.Core | Atoll.Core.Languages.ArchiveServer | member | static PlatformKey() : string
+Atoll.Core | Atoll.Core.Languages.NpmServer | type | sealed class
+Atoll.Core | Atoll.Core.Languages.NpmServer | member | .ctor() : void
+Atoll.Core | Atoll.Core.Languages.NpmServer | member | get_Args() : System.Collections.Generic.List`1<string>
+Atoll.Core | Atoll.Core.Languages.NpmServer | member | get_BinPackage() : string
+Atoll.Core | Atoll.Core.Languages.NpmServer | member | get_LockPath() : string
+Atoll.Core | Atoll.Core.Languages.NpmServer | member | get_OmitOptional() : boolean
+Atoll.Core | Atoll.Core.Languages.NpmServer | member | get_Packages() : System.Collections.Generic.List`1<string>
+Atoll.Core | Atoll.Core.Languages.NpmServer | member | set_Args(System.Collections.Generic.List`1<string>) : void
+Atoll.Core | Atoll.Core.Languages.NpmServer | member | set_BinPackage(string) : void
+Atoll.Core | Atoll.Core.Languages.NpmServer | member | set_LockPath(string) : void
+Atoll.Core | Atoll.Core.Languages.NpmServer | member | set_OmitOptional(boolean) : void
+Atoll.Core | Atoll.Core.Languages.NpmServer | member | set_Packages(System.Collections.Generic.List`1<string>) : void
+Atoll.Core | Atoll.Core.Languages.ServerDefinition | type | sealed class
+Atoll.Core | Atoll.Core.Languages.ServerDefinition | member | .ctor() : void
+Atoll.Core | Atoll.Core.Languages.ServerDefinition | member | get_Archive() : Atoll.Core.Languages.ArchiveServer
+Atoll.Core | Atoll.Core.Languages.ServerDefinition | member | get_Id() : string
+Atoll.Core | Atoll.Core.Languages.ServerDefinition | member | get_Languages() : System.Collections.Generic.List`1<string>
+Atoll.Core | Atoll.Core.Languages.ServerDefinition | member | get_Name() : string
+Atoll.Core | Atoll.Core.Languages.ServerDefinition | member | get_Npm() : Atoll.Core.Languages.NpmServer
+Atoll.Core | Atoll.Core.Languages.ServerDefinition | member | get_PluginId() : string
+Atoll.Core | Atoll.Core.Languages.ServerDefinition | member | set_Archive(Atoll.Core.Languages.ArchiveServer) : void
+Atoll.Core | Atoll.Core.Languages.ServerDefinition | member | set_Id(string) : void
+Atoll.Core | Atoll.Core.Languages.ServerDefinition | member | set_Languages(System.Collections.Generic.List`1<string>) : void
+Atoll.Core | Atoll.Core.Languages.ServerDefinition | member | set_Name(string) : void
+Atoll.Core | Atoll.Core.Languages.ServerDefinition | member | set_Npm(Atoll.Core.Languages.NpmServer) : void
+Atoll.Core | Atoll.Core.Languages.ServerDefinition | member | set_PluginId(string) : void
+Atoll.Core | Atoll.Core.Localization.L | type | static class
+Atoll.Core | Atoll.Core.Localization.L | member | static Plural(string, int64, string, string, object[]) : string
+Atoll.Core | Atoll.Core.Localization.L | member | static T(string, string) : string
+Atoll.Core | Atoll.Core.Localization.L | member | static T(string, string, object[]) : string
+Atoll.Core | Atoll.Core.Localization.L | member | static get_Culture() : System.Globalization.CultureInfo
+Atoll.Core | Atoll.Core.Localization.L | member | static get_Language() : string
+Atoll.Core | Atoll.Core.Network.IdeProxy | type | static class
+Atoll.Core | Atoll.Core.Network.IdeProxy | member | static CreateHandler() : System.Net.Http.SocketsHttpHandler
+Atoll.Core | Atoll.Core.Network.IdeProxy | member | static get_VariableNames() : System.Collections.Generic.IReadOnlyList`1<string>
+Atoll.Core | Atoll.Core.Rpc.ChildProcessJob | type | static class
+Atoll.Core | Atoll.Core.Rpc.ChildProcessJob | member | static Add(System.Diagnostics.Process) : boolean
+Atoll.Core | Atoll.Core.Rpc.RpcConnection | type | sealed class
+Atoll.Core | Atoll.Core.Rpc.RpcConnection | member | Dispose() : void
+Atoll.Core | Atoll.Core.Rpc.RpcConnection | member | Notify(string, object) : void
+Atoll.Core | Atoll.Core.Rpc.RpcConnection | member | RequestAsync(string, object, System.Threading.CancellationToken) : System.Threading.Tasks.Task`1<System.Text.Json.JsonElement>
+Atoll.Core | Atoll.Core.Rpc.RpcConnection | member | add_Exited(System.Action) : void
+Atoll.Core | Atoll.Core.Rpc.RpcConnection | member | add_NotificationReceived(System.Action`2<string, System.Text.Json.JsonElement>) : void
+Atoll.Core | Atoll.Core.Rpc.RpcConnection | member | get_HasExited() : boolean
+Atoll.Core | Atoll.Core.Rpc.RpcConnection | member | get_RequestHandler() : System.Func`3<string, System.Text.Json.JsonElement, object>
+Atoll.Core | Atoll.Core.Rpc.RpcConnection | member | get_StderrTail() : string
+Atoll.Core | Atoll.Core.Rpc.RpcConnection | member | get_StoppedMessage() : string
+Atoll.Core | Atoll.Core.Rpc.RpcConnection | member | remove_Exited(System.Action) : void
+Atoll.Core | Atoll.Core.Rpc.RpcConnection | member | remove_NotificationReceived(System.Action`2<string, System.Text.Json.JsonElement>) : void
+Atoll.Core | Atoll.Core.Rpc.RpcConnection | member | set_RequestHandler(System.Func`3<string, System.Text.Json.JsonElement, object>) : void
+Atoll.Core | Atoll.Core.Rpc.RpcConnection | member | set_StoppedMessage(string) : void
+Atoll.Core | Atoll.Core.Rpc.RpcConnection | member | static Start(string, System.Collections.Generic.IEnumerable`1<string>, string, System.Collections.Generic.IReadOnlyDictionary`2<string, string>, Atoll.Core.Rpc.RpcFramingKind) : Atoll.Core.Rpc.RpcConnection
+Atoll.Core | Atoll.Core.Rpc.RpcException | type | sealed class
+Atoll.Core | Atoll.Core.Rpc.RpcException | base | System.Exception
+Atoll.Core | Atoll.Core.Rpc.RpcException | member | .ctor(int32, string) : void
+Atoll.Core | Atoll.Core.Rpc.RpcException | member | InvalidParams : int32
+Atoll.Core | Atoll.Core.Rpc.RpcException | member | MethodNotFound : int32
+Atoll.Core | Atoll.Core.Rpc.RpcException | member | RequestCancelled : int32
+Atoll.Core | Atoll.Core.Rpc.RpcException | member | Stopped : int32
+Atoll.Core | Atoll.Core.Rpc.RpcException | member | get_Code() : int32
+Atoll.Core | Atoll.Core.Rpc.RpcFramingKind | type | enum
+Atoll.Core | Atoll.Core.Rpc.RpcFramingKind | member | ContentLength : Atoll.Core.Rpc.RpcFramingKind = 0
+Atoll.Core | Atoll.Core.Rpc.RpcFramingKind | member | Lines : Atoll.Core.Rpc.RpcFramingKind = 1
+Atoll.Core | Atoll.Core.Security.ISecretStore | type | interface
+Atoll.Core | Atoll.Core.Security.ISecretStore | member | Delete(string) : void
+Atoll.Core | Atoll.Core.Security.ISecretStore | member | Get(string) : string
+Atoll.Core | Atoll.Core.Security.ISecretStore | member | Set(string, string) : void
+Atoll.Core | Atoll.Core.Security.ISecretStore | abstract | Delete(string) : void
+Atoll.Core | Atoll.Core.Security.ISecretStore | abstract | Get(string) : string
+Atoll.Core | Atoll.Core.Security.ISecretStore | abstract | Set(string, string) : void
+Atoll.Core | Atoll.Core.Security.MemorySecretStore | type | sealed class
+Atoll.Core | Atoll.Core.Security.MemorySecretStore | base | Atoll.Core.Security.ISecretStore
+Atoll.Core | Atoll.Core.Security.MemorySecretStore | member | .ctor() : void
+Atoll.Core | Atoll.Core.Security.MemorySecretStore | member | Delete(string) : void
+Atoll.Core | Atoll.Core.Security.MemorySecretStore | member | Get(string) : string
+Atoll.Core | Atoll.Core.Security.MemorySecretStore | member | Set(string, string) : void
+Atoll.Core | Atoll.Core.Security.WindowsSecretStore | type | sealed class
+Atoll.Core | Atoll.Core.Security.WindowsSecretStore | base | Atoll.Core.Security.ISecretStore
+Atoll.Core | Atoll.Core.Security.WindowsSecretStore | member | .ctor() : void
+Atoll.Core | Atoll.Core.Security.WindowsSecretStore | member | Delete(string) : void
+Atoll.Core | Atoll.Core.Security.WindowsSecretStore | member | Get(string) : string
+Atoll.Core | Atoll.Core.Security.WindowsSecretStore | member | Set(string, string) : void
+Atoll.Core | Atoll.Core.Settings.SettingsStore | type | static class
+Atoll.Core | Atoll.Core.Settings.SettingsStore | member | static get_Folder() : string
+Atoll.Core | Atoll.Core.Settings.SharedJson | type | sealed class
+Atoll.Core | Atoll.Core.Settings.SharedJson | member | .ctor(string) : void
+Atoll.Core | Atoll.Core.Settings.SharedJson | member | Read() : System.Text.Json.Nodes.JsonNode
+Atoll.Core | Atoll.Core.Settings.SharedJson | member | Save(System.Text.Json.Nodes.JsonNode, System.Action`1<System.Text.Json.Nodes.JsonNode>) : System.Text.Json.Nodes.JsonNode
+Atoll.Core | Atoll.Core.Settings.SharedJson | member | get_Known() : System.Text.Json.Nodes.JsonNode
+Atoll.Core | Atoll.Core.Settings.SharedJson | member | set_Known(System.Text.Json.Nodes.JsonNode) : void
+Atoll.Core | Atoll.Core.Settings.SharedJson | member | static WriteWhole(string, string) : void
+Atoll.Core | Atoll.Core.Settings.SharedLock | type | sealed class
+Atoll.Core | Atoll.Core.Settings.SharedLock | member | static FreeFolder(string) : System.ValueTuple`2<string, System.IDisposable>
+Atoll.Core | Atoll.Core.Terminal.GitNames | type | sealed class
+Atoll.Core | Atoll.Core.Terminal.GitNames | base | System.IEquatable`1<Atoll.Core.Terminal.GitNames>
+Atoll.Core | Atoll.Core.Terminal.GitNames | member | .ctor(System.Collections.Generic.IReadOnlyList`1<string>, System.Collections.Generic.IReadOnlyList`1<string>, System.Collections.Generic.IReadOnlyList`1<string>, System.Collections.Generic.IReadOnlyList`1<string>) : void
+Atoll.Core | Atoll.Core.Terminal.GitNames | member | <Clone>$() : Atoll.Core.Terminal.GitNames
+Atoll.Core | Atoll.Core.Terminal.GitNames | member | Deconstruct(System.Collections.Generic.IReadOnlyList`1<string>&, System.Collections.Generic.IReadOnlyList`1<string>&, System.Collections.Generic.IReadOnlyList`1<string>&, System.Collections.Generic.IReadOnlyList`1<string>&) : void
+Atoll.Core | Atoll.Core.Terminal.GitNames | member | Equals(Atoll.Core.Terminal.GitNames) : boolean
+Atoll.Core | Atoll.Core.Terminal.GitNames | member | get_Branches() : System.Collections.Generic.IReadOnlyList`1<string>
+Atoll.Core | Atoll.Core.Terminal.GitNames | member | get_RemoteBranches() : System.Collections.Generic.IReadOnlyList`1<string>
+Atoll.Core | Atoll.Core.Terminal.GitNames | member | get_Remotes() : System.Collections.Generic.IReadOnlyList`1<string>
+Atoll.Core | Atoll.Core.Terminal.GitNames | member | get_Tags() : System.Collections.Generic.IReadOnlyList`1<string>
+Atoll.Core | Atoll.Core.Terminal.GitNames | member | set_Branches(System.Collections.Generic.IReadOnlyList`1<string>) : void modreq(System.Runtime.CompilerServices.IsExternalInit)
+Atoll.Core | Atoll.Core.Terminal.GitNames | member | set_RemoteBranches(System.Collections.Generic.IReadOnlyList`1<string>) : void modreq(System.Runtime.CompilerServices.IsExternalInit)
+Atoll.Core | Atoll.Core.Terminal.GitNames | member | set_Remotes(System.Collections.Generic.IReadOnlyList`1<string>) : void modreq(System.Runtime.CompilerServices.IsExternalInit)
+Atoll.Core | Atoll.Core.Terminal.GitNames | member | set_Tags(System.Collections.Generic.IReadOnlyList`1<string>) : void modreq(System.Runtime.CompilerServices.IsExternalInit)
+Atoll.Core | Atoll.Core.Terminal.GitNames | member | static get_None() : Atoll.Core.Terminal.GitNames
+Atoll.Core | Atoll.Core.Terminal.GitNames | member | static op_Equality(Atoll.Core.Terminal.GitNames, Atoll.Core.Terminal.GitNames) : boolean
+Atoll.Core | Atoll.Core.Terminal.GitNames | member | static op_Inequality(Atoll.Core.Terminal.GitNames, Atoll.Core.Terminal.GitNames) : boolean
+Atoll.Languages | Atoll.Languages.Lsp.NodeRelease | type | sealed class
+Atoll.Languages | Atoll.Languages.Lsp.NodeRelease | member | get_Version() : string
+Atoll.Languages | Atoll.Languages.Lsp.NodeRelease | member | set_Version(string) : void modreq(System.Runtime.CompilerServices.IsExternalInit)
+Atoll.Languages | Atoll.Languages.Lsp.NodeRuntime | type | sealed class
+Atoll.Languages | Atoll.Languages.Lsp.NodeRuntime | member | .ctor(string) : void
+Atoll.Languages | Atoll.Languages.Lsp.NodeRuntime | member | InstallAsync(System.Net.Http.HttpClient, Atoll.Languages.Lsp.NodeRelease, System.Threading.CancellationToken) : System.Threading.Tasks.Task`1<string>
+Atoll.Languages | Atoll.Languages.Lsp.NodeRuntime | member | get_IsInstalled() : boolean
+Atoll.Languages | Atoll.Languages.Lsp.NodeRuntime | member | static FindLatestAsync(System.Net.Http.HttpClient, System.Threading.CancellationToken) : System.Threading.Tasks.Task`1<System.ValueTuple`2<Atoll.Languages.Lsp.NodeRelease, System.Nullable`1<int64>>>
+Atoll.Languages | Atoll.Languages.Lsp.ServerInstaller | type | sealed class
+Atoll.Languages | Atoll.Languages.Lsp.ServerInstaller | member | .ctor(string, string, Atoll.Languages.Lsp.NodeRuntime, System.Net.Http.HttpClient) : void
+Atoll.Languages | Atoll.Languages.Lsp.ServerInstaller | member | FindLaunch(Atoll.Core.Languages.ServerDefinition) : System.ValueTuple`2<Atoll.Languages.Lsp.ServerLaunch, string>
+Atoll.Languages | Atoll.Languages.Lsp.ServerInstaller | member | FolderOf(Atoll.Core.Languages.ServerDefinition) : string
+Atoll.Languages | Atoll.Languages.Lsp.ServerInstaller | member | InstallAsync(Atoll.Core.Languages.ServerDefinition, System.Threading.CancellationToken) : System.Threading.Tasks.Task`1<string>
+Atoll.Languages | Atoll.Languages.Lsp.ServerInstaller | member | IsInstalled(Atoll.Core.Languages.ServerDefinition) : boolean
+Atoll.Languages | Atoll.Languages.Lsp.ServerInstaller | member | get_Node() : Atoll.Languages.Lsp.NodeRuntime
+Atoll.Languages | Atoll.Languages.Lsp.ServerLaunch | type | sealed class
+Atoll.Languages | Atoll.Languages.Lsp.ServerLaunch | member | get_Arguments() : System.Collections.Generic.IReadOnlyList`1<string>
+Atoll.Languages | Atoll.Languages.Lsp.ServerLaunch | member | get_FileName() : string
+Atoll.Languages | Atoll.Languages.Lsp.ServerLaunch | member | set_Arguments(System.Collections.Generic.IReadOnlyList`1<string>) : void modreq(System.Runtime.CompilerServices.IsExternalInit)
+Atoll.Languages | Atoll.Languages.Lsp.ServerLaunch | member | set_FileName(string) : void modreq(System.Runtime.CompilerServices.IsExternalInit)
+Atoll.Languages | Atoll.Languages.Lsp.VerifiedDownload | type | static class
+Atoll.Languages | Atoll.Languages.Lsp.VerifiedDownload | member | Http : System.Net.Http.HttpClient
+Atoll.Sdk | Atoll.Sdk.CodeActionInfo | type | sealed class
+Atoll.Sdk | Atoll.Sdk.CodeActionInfo | base | System.IEquatable`1<Atoll.Sdk.CodeActionInfo>
+Atoll.Sdk | Atoll.Sdk.CodeActionInfo | member | .ctor(string, string, boolean, object, string) : void
+Atoll.Sdk | Atoll.Sdk.CodeActionInfo | member | <Clone>$() : Atoll.Sdk.CodeActionInfo
+Atoll.Sdk | Atoll.Sdk.CodeActionInfo | member | Deconstruct(string&, string&, boolean&, object&, string&) : void
+Atoll.Sdk | Atoll.Sdk.CodeActionInfo | member | Equals(Atoll.Sdk.CodeActionInfo) : boolean
+Atoll.Sdk | Atoll.Sdk.CodeActionInfo | member | get_Disabled() : string
+Atoll.Sdk | Atoll.Sdk.CodeActionInfo | member | get_IsPreferred() : boolean
+Atoll.Sdk | Atoll.Sdk.CodeActionInfo | member | get_IsQuickFix() : boolean
+Atoll.Sdk | Atoll.Sdk.CodeActionInfo | member | get_Kind() : string
+Atoll.Sdk | Atoll.Sdk.CodeActionInfo | member | get_Title() : string
+Atoll.Sdk | Atoll.Sdk.CodeActionInfo | member | get_Token() : object
+Atoll.Sdk | Atoll.Sdk.CodeActionInfo | member | set_Disabled(string) : void modreq(System.Runtime.CompilerServices.IsExternalInit)
+Atoll.Sdk | Atoll.Sdk.CodeActionInfo | member | set_IsPreferred(boolean) : void modreq(System.Runtime.CompilerServices.IsExternalInit)
+Atoll.Sdk | Atoll.Sdk.CodeActionInfo | member | set_Kind(string) : void modreq(System.Runtime.CompilerServices.IsExternalInit)
+Atoll.Sdk | Atoll.Sdk.CodeActionInfo | member | set_Title(string) : void modreq(System.Runtime.CompilerServices.IsExternalInit)
+Atoll.Sdk | Atoll.Sdk.CodeActionInfo | member | set_Token(object) : void modreq(System.Runtime.CompilerServices.IsExternalInit)
+Atoll.Sdk | Atoll.Sdk.CodeActionInfo | member | static op_Equality(Atoll.Sdk.CodeActionInfo, Atoll.Sdk.CodeActionInfo) : boolean
+Atoll.Sdk | Atoll.Sdk.CodeActionInfo | member | static op_Inequality(Atoll.Sdk.CodeActionInfo, Atoll.Sdk.CodeActionInfo) : boolean
+Atoll.Sdk | Atoll.Sdk.CodeCompletionRequest | type | sealed class
+Atoll.Sdk | Atoll.Sdk.CodeCompletionRequest | base | System.IEquatable`1<Atoll.Sdk.CodeCompletionRequest>
+Atoll.Sdk | Atoll.Sdk.CodeCompletionRequest | member | .ctor(Atoll.Sdk.IEditorDocument, int32, int32, string, System.Nullable`1<char>, boolean, Atoll.Core.Editing.ScopeContext, string) : void
+Atoll.Sdk | Atoll.Sdk.CodeCompletionRequest | member | <Clone>$() : Atoll.Sdk.CodeCompletionRequest
+Atoll.Sdk | Atoll.Sdk.CodeCompletionRequest | member | Deconstruct(Atoll.Sdk.IEditorDocument&, int32&, int32&, string&, System.Nullable`1<char>&, boolean&, Atoll.Core.Editing.ScopeContext&, string&) : void
+Atoll.Sdk | Atoll.Sdk.CodeCompletionRequest | member | Equals(Atoll.Sdk.CodeCompletionRequest) : boolean
+Atoll.Sdk | Atoll.Sdk.CodeCompletionRequest | member | get_Context() : Atoll.Core.Editing.ScopeContext
+Atoll.Sdk | Atoll.Sdk.CodeCompletionRequest | member | get_Document() : Atoll.Sdk.IEditorDocument
+Atoll.Sdk | Atoll.Sdk.CodeCompletionRequest | member | get_Explicit() : boolean
+Atoll.Sdk | Atoll.Sdk.CodeCompletionRequest | member | get_Offset() : int32
+Atoll.Sdk | Atoll.Sdk.CodeCompletionRequest | member | get_Prefix() : string
+Atoll.Sdk | Atoll.Sdk.CodeCompletionRequest | member | get_TextBeforeWord() : string
+Atoll.Sdk | Atoll.Sdk.CodeCompletionRequest | member | get_TriggerCharacter() : System.Nullable`1<char>
+Atoll.Sdk | Atoll.Sdk.CodeCompletionRequest | member | get_WordStart() : int32
+Atoll.Sdk | Atoll.Sdk.CodeCompletionRequest | member | set_Context(Atoll.Core.Editing.ScopeContext) : void modreq(System.Runtime.CompilerServices.IsExternalInit)
+Atoll.Sdk | Atoll.Sdk.CodeCompletionRequest | member | set_Document(Atoll.Sdk.IEditorDocument) : void modreq(System.Runtime.CompilerServices.IsExternalInit)
+Atoll.Sdk | Atoll.Sdk.CodeCompletionRequest | member | set_Explicit(boolean) : void modreq(System.Runtime.CompilerServices.IsExternalInit)
+Atoll.Sdk | Atoll.Sdk.CodeCompletionRequest | member | set_Offset(int32) : void modreq(System.Runtime.CompilerServices.IsExternalInit)
+Atoll.Sdk | Atoll.Sdk.CodeCompletionRequest | member | set_Prefix(string) : void modreq(System.Runtime.CompilerServices.IsExternalInit)
+Atoll.Sdk | Atoll.Sdk.CodeCompletionRequest | member | set_TextBeforeWord(string) : void modreq(System.Runtime.CompilerServices.IsExternalInit)
+Atoll.Sdk | Atoll.Sdk.CodeCompletionRequest | member | set_TriggerCharacter(System.Nullable`1<char>) : void modreq(System.Runtime.CompilerServices.IsExternalInit)
+Atoll.Sdk | Atoll.Sdk.CodeCompletionRequest | member | set_WordStart(int32) : void modreq(System.Runtime.CompilerServices.IsExternalInit)
+Atoll.Sdk | Atoll.Sdk.CodeCompletionRequest | member | static op_Equality(Atoll.Sdk.CodeCompletionRequest, Atoll.Sdk.CodeCompletionRequest) : boolean
+Atoll.Sdk | Atoll.Sdk.CodeCompletionRequest | member | static op_Inequality(Atoll.Sdk.CodeCompletionRequest, Atoll.Sdk.CodeCompletionRequest) : boolean
+Atoll.Sdk | Atoll.Sdk.CodeRun | type | sealed class
+Atoll.Sdk | Atoll.Sdk.CodeRun | base | System.IEquatable`1<Atoll.Sdk.CodeRun>
+Atoll.Sdk | Atoll.Sdk.CodeRun | member | .ctor(string, string, boolean, boolean) : void
+Atoll.Sdk | Atoll.Sdk.CodeRun | member | <Clone>$() : Atoll.Sdk.CodeRun
+Atoll.Sdk | Atoll.Sdk.CodeRun | member | Deconstruct(string&, string&, boolean&, boolean&) : void
+Atoll.Sdk | Atoll.Sdk.CodeRun | member | Equals(Atoll.Sdk.CodeRun) : boolean
+Atoll.Sdk | Atoll.Sdk.CodeRun | member | get_Bold() : boolean
+Atoll.Sdk | Atoll.Sdk.CodeRun | member | get_Color() : string
+Atoll.Sdk | Atoll.Sdk.CodeRun | member | get_Italic() : boolean
+Atoll.Sdk | Atoll.Sdk.CodeRun | member | get_Text() : string
+Atoll.Sdk | Atoll.Sdk.CodeRun | member | set_Bold(boolean) : void modreq(System.Runtime.CompilerServices.IsExternalInit)
+Atoll.Sdk | Atoll.Sdk.CodeRun | member | set_Color(string) : void modreq(System.Runtime.CompilerServices.IsExternalInit)
+Atoll.Sdk | Atoll.Sdk.CodeRun | member | set_Italic(boolean) : void modreq(System.Runtime.CompilerServices.IsExternalInit)
+Atoll.Sdk | Atoll.Sdk.CodeRun | member | set_Text(string) : void modreq(System.Runtime.CompilerServices.IsExternalInit)
+Atoll.Sdk | Atoll.Sdk.CodeRun | member | static op_Equality(Atoll.Sdk.CodeRun, Atoll.Sdk.CodeRun) : boolean
+Atoll.Sdk | Atoll.Sdk.CodeRun | member | static op_Inequality(Atoll.Sdk.CodeRun, Atoll.Sdk.CodeRun) : boolean
+Atoll.Sdk | Atoll.Sdk.DiagnosticSeverity | type | enum
+Atoll.Sdk | Atoll.Sdk.DiagnosticSeverity | member | Error : Atoll.Sdk.DiagnosticSeverity = 1
+Atoll.Sdk | Atoll.Sdk.DiagnosticSeverity | member | Hint : Atoll.Sdk.DiagnosticSeverity = 4
+Atoll.Sdk | Atoll.Sdk.DiagnosticSeverity | member | Information : Atoll.Sdk.DiagnosticSeverity = 3
+Atoll.Sdk | Atoll.Sdk.DiagnosticSeverity | member | Warning : Atoll.Sdk.DiagnosticSeverity = 2
+Atoll.Sdk | Atoll.Sdk.DocumentChange | type | sealed class
+Atoll.Sdk | Atoll.Sdk.DocumentChange | base | System.IEquatable`1<Atoll.Sdk.DocumentChange>
+Atoll.Sdk | Atoll.Sdk.DocumentChange | member | .ctor(int32, int32, string, int32, int32, int32, int32) : void
+Atoll.Sdk | Atoll.Sdk.DocumentChange | member | <Clone>$() : Atoll.Sdk.DocumentChange
+Atoll.Sdk | Atoll.Sdk.DocumentChange | member | Deconstruct(int32&, int32&, string&, int32&, int32&, int32&, int32&) : void
+Atoll.Sdk | Atoll.Sdk.DocumentChange | member | Equals(Atoll.Sdk.DocumentChange) : boolean
+Atoll.Sdk | Atoll.Sdk.DocumentChange | member | get_EndCharacter() : int32
+Atoll.Sdk | Atoll.Sdk.DocumentChange | member | get_EndLine() : int32
+Atoll.Sdk | Atoll.Sdk.DocumentChange | member | get_InsertedText() : string
+Atoll.Sdk | Atoll.Sdk.DocumentChange | member | get_Offset() : int32
+Atoll.Sdk | Atoll.Sdk.DocumentChange | member | get_RemovedLength() : int32
+Atoll.Sdk | Atoll.Sdk.DocumentChange | member | get_StartCharacter() : int32
+Atoll.Sdk | Atoll.Sdk.DocumentChange | member | get_StartLine() : int32
+Atoll.Sdk | Atoll.Sdk.DocumentChange | member | set_EndCharacter(int32) : void modreq(System.Runtime.CompilerServices.IsExternalInit)
+Atoll.Sdk | Atoll.Sdk.DocumentChange | member | set_EndLine(int32) : void modreq(System.Runtime.CompilerServices.IsExternalInit)
+Atoll.Sdk | Atoll.Sdk.DocumentChange | member | set_InsertedText(string) : void modreq(System.Runtime.CompilerServices.IsExternalInit)
+Atoll.Sdk | Atoll.Sdk.DocumentChange | member | set_Offset(int32) : void modreq(System.Runtime.CompilerServices.IsExternalInit)
+Atoll.Sdk | Atoll.Sdk.DocumentChange | member | set_RemovedLength(int32) : void modreq(System.Runtime.CompilerServices.IsExternalInit)
+Atoll.Sdk | Atoll.Sdk.DocumentChange | member | set_StartCharacter(int32) : void modreq(System.Runtime.CompilerServices.IsExternalInit)
+Atoll.Sdk | Atoll.Sdk.DocumentChange | member | set_StartLine(int32) : void modreq(System.Runtime.CompilerServices.IsExternalInit)
+Atoll.Sdk | Atoll.Sdk.DocumentChange | member | static op_Equality(Atoll.Sdk.DocumentChange, Atoll.Sdk.DocumentChange) : boolean
+Atoll.Sdk | Atoll.Sdk.DocumentChange | member | static op_Inequality(Atoll.Sdk.DocumentChange, Atoll.Sdk.DocumentChange) : boolean
+Atoll.Sdk | Atoll.Sdk.EditorDiagnostic | type | sealed class
+Atoll.Sdk | Atoll.Sdk.EditorDiagnostic | base | System.IEquatable`1<Atoll.Sdk.EditorDiagnostic>
+Atoll.Sdk | Atoll.Sdk.EditorDiagnostic | member | .ctor(int32, int32, Atoll.Sdk.DiagnosticSeverity, string, string) : void
+Atoll.Sdk | Atoll.Sdk.EditorDiagnostic | member | <Clone>$() : Atoll.Sdk.EditorDiagnostic
+Atoll.Sdk | Atoll.Sdk.EditorDiagnostic | member | Deconstruct(int32&, int32&, Atoll.Sdk.DiagnosticSeverity&, string&, string&) : void
+Atoll.Sdk | Atoll.Sdk.EditorDiagnostic | member | Equals(Atoll.Sdk.EditorDiagnostic) : boolean
+Atoll.Sdk | Atoll.Sdk.EditorDiagnostic | member | get_Code() : string
+Atoll.Sdk | Atoll.Sdk.EditorDiagnostic | member | get_EndOffset() : int32
+Atoll.Sdk | Atoll.Sdk.EditorDiagnostic | member | get_Message() : string
+Atoll.Sdk | Atoll.Sdk.EditorDiagnostic | member | get_Severity() : Atoll.Sdk.DiagnosticSeverity
+Atoll.Sdk | Atoll.Sdk.EditorDiagnostic | member | get_StartOffset() : int32
+Atoll.Sdk | Atoll.Sdk.EditorDiagnostic | member | set_Code(string) : void modreq(System.Runtime.CompilerServices.IsExternalInit)
+Atoll.Sdk | Atoll.Sdk.EditorDiagnostic | member | set_EndOffset(int32) : void modreq(System.Runtime.CompilerServices.IsExternalInit)
+Atoll.Sdk | Atoll.Sdk.EditorDiagnostic | member | set_Message(string) : void modreq(System.Runtime.CompilerServices.IsExternalInit)
+Atoll.Sdk | Atoll.Sdk.EditorDiagnostic | member | set_Severity(Atoll.Sdk.DiagnosticSeverity) : void modreq(System.Runtime.CompilerServices.IsExternalInit)
+Atoll.Sdk | Atoll.Sdk.EditorDiagnostic | member | set_StartOffset(int32) : void modreq(System.Runtime.CompilerServices.IsExternalInit)
+Atoll.Sdk | Atoll.Sdk.EditorDiagnostic | member | static op_Equality(Atoll.Sdk.EditorDiagnostic, Atoll.Sdk.EditorDiagnostic) : boolean
+Atoll.Sdk | Atoll.Sdk.EditorDiagnostic | member | static op_Inequality(Atoll.Sdk.EditorDiagnostic, Atoll.Sdk.EditorDiagnostic) : boolean
+Atoll.Sdk | Atoll.Sdk.EditorHover | type | sealed class
+Atoll.Sdk | Atoll.Sdk.EditorHover | base | System.IEquatable`1<Atoll.Sdk.EditorHover>
+Atoll.Sdk | Atoll.Sdk.EditorHover | member | .ctor(string, System.Nullable`1<int32>, System.Nullable`1<int32>) : void
+Atoll.Sdk | Atoll.Sdk.EditorHover | member | <Clone>$() : Atoll.Sdk.EditorHover
+Atoll.Sdk | Atoll.Sdk.EditorHover | member | Deconstruct(string&, System.Nullable`1<int32>&, System.Nullable`1<int32>&) : void
+Atoll.Sdk | Atoll.Sdk.EditorHover | member | Equals(Atoll.Sdk.EditorHover) : boolean
+Atoll.Sdk | Atoll.Sdk.EditorHover | member | get_EndOffset() : System.Nullable`1<int32>
+Atoll.Sdk | Atoll.Sdk.EditorHover | member | get_Markdown() : string
+Atoll.Sdk | Atoll.Sdk.EditorHover | member | get_StartOffset() : System.Nullable`1<int32>
+Atoll.Sdk | Atoll.Sdk.EditorHover | member | set_EndOffset(System.Nullable`1<int32>) : void modreq(System.Runtime.CompilerServices.IsExternalInit)
+Atoll.Sdk | Atoll.Sdk.EditorHover | member | set_Markdown(string) : void modreq(System.Runtime.CompilerServices.IsExternalInit)
+Atoll.Sdk | Atoll.Sdk.EditorHover | member | set_StartOffset(System.Nullable`1<int32>) : void modreq(System.Runtime.CompilerServices.IsExternalInit)
+Atoll.Sdk | Atoll.Sdk.EditorHover | member | static op_Equality(Atoll.Sdk.EditorHover, Atoll.Sdk.EditorHover) : boolean
+Atoll.Sdk | Atoll.Sdk.EditorHover | member | static op_Inequality(Atoll.Sdk.EditorHover, Atoll.Sdk.EditorHover) : boolean
+Atoll.Sdk | Atoll.Sdk.EditorPaneMode | type | enum
+Atoll.Sdk | Atoll.Sdk.EditorPaneMode | member | Code : Atoll.Sdk.EditorPaneMode = 0
+Atoll.Sdk | Atoll.Sdk.EditorPaneMode | member | Pane : Atoll.Sdk.EditorPaneMode = 2
+Atoll.Sdk | Atoll.Sdk.EditorPaneMode | member | Split : Atoll.Sdk.EditorPaneMode = 1
+Atoll.Sdk | Atoll.Sdk.FileDecoration | type | sealed class
+Atoll.Sdk | Atoll.Sdk.FileDecoration | base | System.IEquatable`1<Atoll.Sdk.FileDecoration>
+Atoll.Sdk | Atoll.Sdk.FileDecoration | member | .ctor(Atoll.Sdk.FileDecorationKind, string, string) : void
+Atoll.Sdk | Atoll.Sdk.FileDecoration | member | <Clone>$() : Atoll.Sdk.FileDecoration
+Atoll.Sdk | Atoll.Sdk.FileDecoration | member | Deconstruct(Atoll.Sdk.FileDecorationKind&, string&, string&) : void
+Atoll.Sdk | Atoll.Sdk.FileDecoration | member | Equals(Atoll.Sdk.FileDecoration) : boolean
+Atoll.Sdk | Atoll.Sdk.FileDecoration | member | get_Kind() : Atoll.Sdk.FileDecorationKind
+Atoll.Sdk | Atoll.Sdk.FileDecoration | member | get_Letter() : string
+Atoll.Sdk | Atoll.Sdk.FileDecoration | member | get_ToolTip() : string
+Atoll.Sdk | Atoll.Sdk.FileDecoration | member | set_Kind(Atoll.Sdk.FileDecorationKind) : void modreq(System.Runtime.CompilerServices.IsExternalInit)
+Atoll.Sdk | Atoll.Sdk.FileDecoration | member | set_Letter(string) : void modreq(System.Runtime.CompilerServices.IsExternalInit)
+Atoll.Sdk | Atoll.Sdk.FileDecoration | member | set_ToolTip(string) : void modreq(System.Runtime.CompilerServices.IsExternalInit)
+Atoll.Sdk | Atoll.Sdk.FileDecoration | member | static op_Equality(Atoll.Sdk.FileDecoration, Atoll.Sdk.FileDecoration) : boolean
+Atoll.Sdk | Atoll.Sdk.FileDecoration | member | static op_Inequality(Atoll.Sdk.FileDecoration, Atoll.Sdk.FileDecoration) : boolean
+Atoll.Sdk | Atoll.Sdk.FileDecorationKind | type | enum
+Atoll.Sdk | Atoll.Sdk.FileDecorationKind | member | Added : Atoll.Sdk.FileDecorationKind = 1
+Atoll.Sdk | Atoll.Sdk.FileDecorationKind | member | Conflict : Atoll.Sdk.FileDecorationKind = 5
+Atoll.Sdk | Atoll.Sdk.FileDecorationKind | member | Deleted : Atoll.Sdk.FileDecorationKind = 4
+Atoll.Sdk | Atoll.Sdk.FileDecorationKind | member | Ignored : Atoll.Sdk.FileDecorationKind = 6
+Atoll.Sdk | Atoll.Sdk.FileDecorationKind | member | Modified : Atoll.Sdk.FileDecorationKind = 0
+Atoll.Sdk | Atoll.Sdk.FileDecorationKind | member | Renamed : Atoll.Sdk.FileDecorationKind = 3
+Atoll.Sdk | Atoll.Sdk.FileDecorationKind | member | Untracked : Atoll.Sdk.FileDecorationKind = 2
+Atoll.Sdk | Atoll.Sdk.FileDecorationMap | type | sealed class
+Atoll.Sdk | Atoll.Sdk.FileDecorationMap | member | .ctor(System.Collections.Generic.IEnumerable`1<System.Collections.Generic.IReadOnlyDictionary`2<string, Atoll.Sdk.FileDecoration>>) : void
+Atoll.Sdk | Atoll.Sdk.FileDecorationMap | member | ForFile(string) : Atoll.Sdk.FileDecoration
+Atoll.Sdk | Atoll.Sdk.FileDecorationMap | member | ForFolder(string) : System.Nullable`1<Atoll.Sdk.FileDecorationKind>
+Atoll.Sdk | Atoll.Sdk.FileDecorationMap | member | get_IsEmpty() : boolean
+Atoll.Sdk | Atoll.Sdk.FileDecorationMap | member | static Rank(Atoll.Sdk.FileDecorationKind) : int32
+Atoll.Sdk | Atoll.Sdk.FileDecorationMap | member | static get_Empty() : Atoll.Sdk.FileDecorationMap
+Atoll.Sdk | Atoll.Sdk.FormattingOptions | type | sealed class
+Atoll.Sdk | Atoll.Sdk.FormattingOptions | base | System.IEquatable`1<Atoll.Sdk.FormattingOptions>
+Atoll.Sdk | Atoll.Sdk.FormattingOptions | member | .ctor(int32, boolean) : void
+Atoll.Sdk | Atoll.Sdk.FormattingOptions | member | <Clone>$() : Atoll.Sdk.FormattingOptions
+Atoll.Sdk | Atoll.Sdk.FormattingOptions | member | Deconstruct(int32&, boolean&) : void
+Atoll.Sdk | Atoll.Sdk.FormattingOptions | member | Equals(Atoll.Sdk.FormattingOptions) : boolean
+Atoll.Sdk | Atoll.Sdk.FormattingOptions | member | get_InsertSpaces() : boolean
+Atoll.Sdk | Atoll.Sdk.FormattingOptions | member | get_TabSize() : int32
+Atoll.Sdk | Atoll.Sdk.FormattingOptions | member | set_InsertSpaces(boolean) : void modreq(System.Runtime.CompilerServices.IsExternalInit)
+Atoll.Sdk | Atoll.Sdk.FormattingOptions | member | set_TabSize(int32) : void modreq(System.Runtime.CompilerServices.IsExternalInit)
+Atoll.Sdk | Atoll.Sdk.FormattingOptions | member | static op_Equality(Atoll.Sdk.FormattingOptions, Atoll.Sdk.FormattingOptions) : boolean
+Atoll.Sdk | Atoll.Sdk.FormattingOptions | member | static op_Inequality(Atoll.Sdk.FormattingOptions, Atoll.Sdk.FormattingOptions) : boolean
+Atoll.Sdk | Atoll.Sdk.HighlightRange | type | sealed class
+Atoll.Sdk | Atoll.Sdk.HighlightRange | base | System.IEquatable`1<Atoll.Sdk.HighlightRange>
+Atoll.Sdk | Atoll.Sdk.HighlightRange | member | .ctor(int32, int32, boolean) : void
+Atoll.Sdk | Atoll.Sdk.HighlightRange | member | <Clone>$() : Atoll.Sdk.HighlightRange
+Atoll.Sdk | Atoll.Sdk.HighlightRange | member | Deconstruct(int32&, int32&, boolean&) : void
+Atoll.Sdk | Atoll.Sdk.HighlightRange | member | Equals(Atoll.Sdk.HighlightRange) : boolean
+Atoll.Sdk | Atoll.Sdk.HighlightRange | member | get_EndOffset() : int32
+Atoll.Sdk | Atoll.Sdk.HighlightRange | member | get_IsWrite() : boolean
+Atoll.Sdk | Atoll.Sdk.HighlightRange | member | get_StartOffset() : int32
+Atoll.Sdk | Atoll.Sdk.HighlightRange | member | set_EndOffset(int32) : void modreq(System.Runtime.CompilerServices.IsExternalInit)
+Atoll.Sdk | Atoll.Sdk.HighlightRange | member | set_IsWrite(boolean) : void modreq(System.Runtime.CompilerServices.IsExternalInit)
+Atoll.Sdk | Atoll.Sdk.HighlightRange | member | set_StartOffset(int32) : void modreq(System.Runtime.CompilerServices.IsExternalInit)
+Atoll.Sdk | Atoll.Sdk.HighlightRange | member | static op_Equality(Atoll.Sdk.HighlightRange, Atoll.Sdk.HighlightRange) : boolean
+Atoll.Sdk | Atoll.Sdk.HighlightRange | member | static op_Inequality(Atoll.Sdk.HighlightRange, Atoll.Sdk.HighlightRange) : boolean
+Atoll.Sdk | Atoll.Sdk.ICodeCompletionProvider | type | interface
+Atoll.Sdk | Atoll.Sdk.ICodeCompletionProvider | member | GetCompletionsAsync(Atoll.Sdk.CodeCompletionRequest, System.Threading.CancellationToken) : System.Threading.Tasks.Task`1<System.Collections.Generic.IReadOnlyList`1<Atoll.Core.Editing.CodeCompletionItem>>
+Atoll.Sdk | Atoll.Sdk.ICodeCompletionProvider | member | get_TriggerCharacters() : System.Collections.Generic.IReadOnlyCollection`1<char>
+Atoll.Sdk | Atoll.Sdk.ICodeCompletionProvider | abstract | GetCompletionsAsync(Atoll.Sdk.CodeCompletionRequest, System.Threading.CancellationToken) : System.Threading.Tasks.Task`1<System.Collections.Generic.IReadOnlyList`1<Atoll.Core.Editing.CodeCompletionItem>>
+Atoll.Sdk | Atoll.Sdk.ICodeCompletionProvider | abstract | get_TriggerCharacters() : System.Collections.Generic.IReadOnlyCollection`1<char>
+Atoll.Sdk | Atoll.Sdk.ICodeCompletionResolver | type | interface
+Atoll.Sdk | Atoll.Sdk.ICodeCompletionResolver | member | ResolveAsync(Atoll.Core.Editing.CodeCompletionItem, System.Threading.CancellationToken) : System.Threading.Tasks.Task`1<Atoll.Core.Editing.CodeCompletionItem>
+Atoll.Sdk | Atoll.Sdk.ICodeCompletionResolver | abstract | ResolveAsync(Atoll.Core.Editing.CodeCompletionItem, System.Threading.CancellationToken) : System.Threading.Tasks.Task`1<Atoll.Core.Editing.CodeCompletionItem>
+Atoll.Sdk | Atoll.Sdk.IDefinitionProvider | type | interface
+Atoll.Sdk | Atoll.Sdk.IDefinitionProvider | member | GetDefinitionsAsync(Atoll.Sdk.IEditorDocument, int32, System.Threading.CancellationToken) : System.Threading.Tasks.Task`1<System.Collections.Generic.IReadOnlyList`1<Atoll.Sdk.SourceLocation>>
+Atoll.Sdk | Atoll.Sdk.IDefinitionProvider | abstract | GetDefinitionsAsync(Atoll.Sdk.IEditorDocument, int32, System.Threading.CancellationToken) : System.Threading.Tasks.Task`1<System.Collections.Generic.IReadOnlyList`1<Atoll.Sdk.SourceLocation>>
+Atoll.Sdk | Atoll.Sdk.IEditorDocument | type | interface
+Atoll.Sdk | Atoll.Sdk.IEditorDocument | member | GetOffset(int32, int32) : int32
+Atoll.Sdk | Atoll.Sdk.IEditorDocument | member | GetPosition(int32) : System.ValueTuple`2<int32, int32>
+Atoll.Sdk | Atoll.Sdk.IEditorDocument | member | GetText() : string
+Atoll.Sdk | Atoll.Sdk.IEditorDocument | member | GetText(int32, int32) : string
+Atoll.Sdk | Atoll.Sdk.IEditorDocument | member | add_Changed(System.Action`2<Atoll.Sdk.IEditorDocument, Atoll.Sdk.DocumentChange>) : void
+Atoll.Sdk | Atoll.Sdk.IEditorDocument | member | get_CaretOffset() : int32
+Atoll.Sdk | Atoll.Sdk.IEditorDocument | member | get_FilePath() : string
+Atoll.Sdk | Atoll.Sdk.IEditorDocument | member | get_LanguageId() : string
+Atoll.Sdk | Atoll.Sdk.IEditorDocument | member | get_Length() : int32
+Atoll.Sdk | Atoll.Sdk.IEditorDocument | member | get_Selection() : System.ValueTuple`2<int32, int32>
+Atoll.Sdk | Atoll.Sdk.IEditorDocument | member | get_Version() : int32
+Atoll.Sdk | Atoll.Sdk.IEditorDocument | member | remove_Changed(System.Action`2<Atoll.Sdk.IEditorDocument, Atoll.Sdk.DocumentChange>) : void
+Atoll.Sdk | Atoll.Sdk.IEditorDocument | abstract | GetOffset(int32, int32) : int32
+Atoll.Sdk | Atoll.Sdk.IEditorDocument | abstract | GetPosition(int32) : System.ValueTuple`2<int32, int32>
+Atoll.Sdk | Atoll.Sdk.IEditorDocument | abstract | GetText() : string
+Atoll.Sdk | Atoll.Sdk.IEditorDocument | abstract | GetText(int32, int32) : string
+Atoll.Sdk | Atoll.Sdk.IEditorDocument | abstract | add_Changed(System.Action`2<Atoll.Sdk.IEditorDocument, Atoll.Sdk.DocumentChange>) : void
+Atoll.Sdk | Atoll.Sdk.IEditorDocument | abstract | get_CaretOffset() : int32
+Atoll.Sdk | Atoll.Sdk.IEditorDocument | abstract | get_FilePath() : string
+Atoll.Sdk | Atoll.Sdk.IEditorDocument | abstract | get_LanguageId() : string
+Atoll.Sdk | Atoll.Sdk.IEditorDocument | abstract | get_Length() : int32
+Atoll.Sdk | Atoll.Sdk.IEditorDocument | abstract | get_Version() : int32
+Atoll.Sdk | Atoll.Sdk.IEditorDocument | abstract | remove_Changed(System.Action`2<Atoll.Sdk.IEditorDocument, Atoll.Sdk.DocumentChange>) : void
+Atoll.Sdk | Atoll.Sdk.IEditorPane | type | interface
+Atoll.Sdk | Atoll.Sdk.IEditorPane | base | System.IDisposable
+Atoll.Sdk | Atoll.Sdk.IEditorPane | member | RevealInEditor(int32) : void
+Atoll.Sdk | Atoll.Sdk.IEditorPane | member | add_Changed(System.Action) : void
+Atoll.Sdk | Atoll.Sdk.IEditorPane | member | add_EditorScrolled(System.Action`1<double>) : void
+Atoll.Sdk | Atoll.Sdk.IEditorPane | member | get_Document() : Atoll.Sdk.IEditorDocument
+Atoll.Sdk | Atoll.Sdk.IEditorPane | member | get_EditorTopLine() : double
+Atoll.Sdk | Atoll.Sdk.IEditorPane | member | get_IsShown() : boolean
+Atoll.Sdk | Atoll.Sdk.IEditorPane | member | get_Mode() : Atoll.Sdk.EditorPaneMode
+Atoll.Sdk | Atoll.Sdk.IEditorPane | member | remove_Changed(System.Action) : void
+Atoll.Sdk | Atoll.Sdk.IEditorPane | member | remove_EditorScrolled(System.Action`1<double>) : void
+Atoll.Sdk | Atoll.Sdk.IEditorPane | member | set_Mode(Atoll.Sdk.EditorPaneMode) : void
+Atoll.Sdk | Atoll.Sdk.IEditorPane | abstract | RevealInEditor(int32) : void
+Atoll.Sdk | Atoll.Sdk.IEditorPane | abstract | add_Changed(System.Action) : void
+Atoll.Sdk | Atoll.Sdk.IEditorPane | abstract | add_EditorScrolled(System.Action`1<double>) : void
+Atoll.Sdk | Atoll.Sdk.IEditorPane | abstract | get_Document() : Atoll.Sdk.IEditorDocument
+Atoll.Sdk | Atoll.Sdk.IEditorPane | abstract | get_EditorTopLine() : double
+Atoll.Sdk | Atoll.Sdk.IEditorPane | abstract | get_IsShown() : boolean
+Atoll.Sdk | Atoll.Sdk.IEditorPane | abstract | get_Mode() : Atoll.Sdk.EditorPaneMode
+Atoll.Sdk | Atoll.Sdk.IEditorPane | abstract | remove_Changed(System.Action) : void
+Atoll.Sdk | Atoll.Sdk.IEditorPane | abstract | remove_EditorScrolled(System.Action`1<double>) : void
+Atoll.Sdk | Atoll.Sdk.IEditorPane | abstract | set_Mode(Atoll.Sdk.EditorPaneMode) : void
+Atoll.Sdk | Atoll.Sdk.IEditorService | type | interface
+Atoll.Sdk | Atoll.Sdk.IEditorService | member | AddCompletionProvider(Atoll.Sdk.ICodeCompletionProvider) : System.IDisposable
+Atoll.Sdk | Atoll.Sdk.IEditorService | member | AddDefinitionProvider(Atoll.Sdk.IDefinitionProvider) : System.IDisposable
+Atoll.Sdk | Atoll.Sdk.IEditorService | member | AddHoverProvider(Atoll.Sdk.IHoverProvider) : System.IDisposable
+Atoll.Sdk | Atoll.Sdk.IEditorService | member | AddLanguageFeatures(Atoll.Sdk.ILanguageFeatures) : System.IDisposable
+Atoll.Sdk | Atoll.Sdk.IEditorService | member | AddSignatureHelpProvider(Atoll.Sdk.ISignatureHelpProvider) : System.IDisposable
+Atoll.Sdk | Atoll.Sdk.IEditorService | member | ApplyEditAsync(Atoll.Core.Editing.WorkspaceEdit) : System.Threading.Tasks.Task`1<int32>
+Atoll.Sdk | Atoll.Sdk.IEditorService | member | Colorize(string, string) : System.Collections.Generic.IReadOnlyList`1<System.Collections.Generic.IReadOnlyList`1<Atoll.Sdk.CodeRun>>
+Atoll.Sdk | Atoll.Sdk.IEditorService | member | GetLineAnnotations(Atoll.Sdk.IEditorDocument) : Atoll.Sdk.LineAnnotations
+Atoll.Sdk | Atoll.Sdk.IEditorService | member | LanguageFeaturesChanged(Atoll.Sdk.IEditorDocument) : void
+Atoll.Sdk | Atoll.Sdk.IEditorService | member | SetDiagnostics(Atoll.Sdk.IEditorDocument, string, System.Collections.Generic.IReadOnlyList`1<Atoll.Sdk.EditorDiagnostic>) : void
+Atoll.Sdk | Atoll.Sdk.IEditorService | member | SetLineActions(Atoll.Sdk.IEditorDocument, string, System.Collections.Generic.IReadOnlyList`1<Atoll.Sdk.LineActions>) : void
+Atoll.Sdk | Atoll.Sdk.IEditorService | member | SetLineAnnotations(Atoll.Sdk.IEditorDocument, Atoll.Sdk.LineAnnotations) : void
+Atoll.Sdk | Atoll.Sdk.IEditorService | member | SetLineChanges(Atoll.Sdk.IEditorDocument, string, System.Collections.Generic.IReadOnlyList`1<Atoll.Core.Editing.LineChange>) : void
+Atoll.Sdk | Atoll.Sdk.IEditorService | member | SetLineHighlights(Atoll.Sdk.IEditorDocument, string, System.Collections.Generic.IReadOnlyList`1<Atoll.Sdk.LineHighlight>) : void
+Atoll.Sdk | Atoll.Sdk.IEditorService | member | add_ActiveChanged(System.Action) : void
+Atoll.Sdk | Atoll.Sdk.IEditorService | member | add_DocumentClosed(System.Action`1<Atoll.Sdk.IEditorDocument>) : void
+Atoll.Sdk | Atoll.Sdk.IEditorService | member | add_DocumentOpened(System.Action`1<Atoll.Sdk.IEditorDocument>) : void
+Atoll.Sdk | Atoll.Sdk.IEditorService | member | get_Active() : Atoll.Sdk.IEditorDocument
+Atoll.Sdk | Atoll.Sdk.IEditorService | member | get_OpenDocuments() : System.Collections.Generic.IReadOnlyList`1<Atoll.Sdk.IEditorDocument>
+Atoll.Sdk | Atoll.Sdk.IEditorService | member | remove_ActiveChanged(System.Action) : void
+Atoll.Sdk | Atoll.Sdk.IEditorService | member | remove_DocumentClosed(System.Action`1<Atoll.Sdk.IEditorDocument>) : void
+Atoll.Sdk | Atoll.Sdk.IEditorService | member | remove_DocumentOpened(System.Action`1<Atoll.Sdk.IEditorDocument>) : void
+Atoll.Sdk | Atoll.Sdk.IEditorService | abstract | AddCompletionProvider(Atoll.Sdk.ICodeCompletionProvider) : System.IDisposable
+Atoll.Sdk | Atoll.Sdk.IEditorService | abstract | AddDefinitionProvider(Atoll.Sdk.IDefinitionProvider) : System.IDisposable
+Atoll.Sdk | Atoll.Sdk.IEditorService | abstract | AddHoverProvider(Atoll.Sdk.IHoverProvider) : System.IDisposable
+Atoll.Sdk | Atoll.Sdk.IEditorService | abstract | AddLanguageFeatures(Atoll.Sdk.ILanguageFeatures) : System.IDisposable
+Atoll.Sdk | Atoll.Sdk.IEditorService | abstract | AddSignatureHelpProvider(Atoll.Sdk.ISignatureHelpProvider) : System.IDisposable
+Atoll.Sdk | Atoll.Sdk.IEditorService | abstract | ApplyEditAsync(Atoll.Core.Editing.WorkspaceEdit) : System.Threading.Tasks.Task`1<int32>
+Atoll.Sdk | Atoll.Sdk.IEditorService | abstract | Colorize(string, string) : System.Collections.Generic.IReadOnlyList`1<System.Collections.Generic.IReadOnlyList`1<Atoll.Sdk.CodeRun>>
+Atoll.Sdk | Atoll.Sdk.IEditorService | abstract | GetLineAnnotations(Atoll.Sdk.IEditorDocument) : Atoll.Sdk.LineAnnotations
+Atoll.Sdk | Atoll.Sdk.IEditorService | abstract | LanguageFeaturesChanged(Atoll.Sdk.IEditorDocument) : void
+Atoll.Sdk | Atoll.Sdk.IEditorService | abstract | SetDiagnostics(Atoll.Sdk.IEditorDocument, string, System.Collections.Generic.IReadOnlyList`1<Atoll.Sdk.EditorDiagnostic>) : void
+Atoll.Sdk | Atoll.Sdk.IEditorService | abstract | SetLineActions(Atoll.Sdk.IEditorDocument, string, System.Collections.Generic.IReadOnlyList`1<Atoll.Sdk.LineActions>) : void
+Atoll.Sdk | Atoll.Sdk.IEditorService | abstract | SetLineAnnotations(Atoll.Sdk.IEditorDocument, Atoll.Sdk.LineAnnotations) : void
+Atoll.Sdk | Atoll.Sdk.IEditorService | abstract | SetLineChanges(Atoll.Sdk.IEditorDocument, string, System.Collections.Generic.IReadOnlyList`1<Atoll.Core.Editing.LineChange>) : void
+Atoll.Sdk | Atoll.Sdk.IEditorService | abstract | SetLineHighlights(Atoll.Sdk.IEditorDocument, string, System.Collections.Generic.IReadOnlyList`1<Atoll.Sdk.LineHighlight>) : void
+Atoll.Sdk | Atoll.Sdk.IEditorService | abstract | add_ActiveChanged(System.Action) : void
+Atoll.Sdk | Atoll.Sdk.IEditorService | abstract | add_DocumentClosed(System.Action`1<Atoll.Sdk.IEditorDocument>) : void
+Atoll.Sdk | Atoll.Sdk.IEditorService | abstract | add_DocumentOpened(System.Action`1<Atoll.Sdk.IEditorDocument>) : void
+Atoll.Sdk | Atoll.Sdk.IEditorService | abstract | get_Active() : Atoll.Sdk.IEditorDocument
+Atoll.Sdk | Atoll.Sdk.IEditorService | abstract | get_OpenDocuments() : System.Collections.Generic.IReadOnlyList`1<Atoll.Sdk.IEditorDocument>
+Atoll.Sdk | Atoll.Sdk.IEditorService | abstract | remove_ActiveChanged(System.Action) : void
+Atoll.Sdk | Atoll.Sdk.IEditorService | abstract | remove_DocumentClosed(System.Action`1<Atoll.Sdk.IEditorDocument>) : void
+Atoll.Sdk | Atoll.Sdk.IEditorService | abstract | remove_DocumentOpened(System.Action`1<Atoll.Sdk.IEditorDocument>) : void
+Atoll.Sdk | Atoll.Sdk.IFileDecorationProvider | type | interface
+Atoll.Sdk | Atoll.Sdk.IFileDecorationProvider | member | add_Changed(System.Action) : void
+Atoll.Sdk | Atoll.Sdk.IFileDecorationProvider | member | get_Decorations() : System.Collections.Generic.IReadOnlyDictionary`2<string, Atoll.Sdk.FileDecoration>
+Atoll.Sdk | Atoll.Sdk.IFileDecorationProvider | member | remove_Changed(System.Action) : void
+Atoll.Sdk | Atoll.Sdk.IFileDecorationProvider | abstract | add_Changed(System.Action) : void
+Atoll.Sdk | Atoll.Sdk.IFileDecorationProvider | abstract | get_Decorations() : System.Collections.Generic.IReadOnlyDictionary`2<string, Atoll.Sdk.FileDecoration>
+Atoll.Sdk | Atoll.Sdk.IFileDecorationProvider | abstract | remove_Changed(System.Action) : void
+Atoll.Sdk | Atoll.Sdk.IHoverProvider | type | interface
+Atoll.Sdk | Atoll.Sdk.IHoverProvider | member | GetHoverAsync(Atoll.Sdk.IEditorDocument, int32, System.Threading.CancellationToken) : System.Threading.Tasks.Task`1<Atoll.Sdk.EditorHover>
+Atoll.Sdk | Atoll.Sdk.IHoverProvider | abstract | GetHoverAsync(Atoll.Sdk.IEditorDocument, int32, System.Threading.CancellationToken) : System.Threading.Tasks.Task`1<Atoll.Sdk.EditorHover>
+Atoll.Sdk | Atoll.Sdk.IIdeHost | type | interface
+Atoll.Sdk | Atoll.Sdk.IIdeHost | member | AddCommand(string, Avalonia.Input.KeyGesture, System.Action) : System.IDisposable
+Atoll.Sdk | Atoll.Sdk.IIdeHost | member | AddCommand(string, string, Avalonia.Input.KeyGesture, System.Action) : System.IDisposable
+Atoll.Sdk | Atoll.Sdk.IIdeHost | member | AddFileDecorations(Atoll.Sdk.IFileDecorationProvider) : System.IDisposable
+Atoll.Sdk | Atoll.Sdk.IIdeHost | member | AddLanguageServerSettings(string, System.Text.Json.Nodes.JsonObject) : System.IDisposable
+Atoll.Sdk | Atoll.Sdk.IIdeHost | member | AddSidePanel(Atoll.Sdk.SidePanelOptions) : Atoll.Sdk.ISidePanel
+Atoll.Sdk | Atoll.Sdk.IIdeHost | member | AddSidePanel(string, string, System.Func`1<Avalonia.Controls.Control>, System.Action) : Atoll.Sdk.ISidePanel
+Atoll.Sdk | Atoll.Sdk.IIdeHost | member | AddTerminalLauncher(string, string, System.Action) : System.IDisposable
+Atoll.Sdk | Atoll.Sdk.IIdeHost | member | AttachEditorPane(Atoll.Sdk.IEditorDocument, string, System.Func`1<Avalonia.Controls.Control>) : Atoll.Sdk.IEditorPane
+Atoll.Sdk | Atoll.Sdk.IIdeHost | member | CloseBanner(string) : void
+Atoll.Sdk | Atoll.Sdk.IIdeHost | member | CloseView(string) : void
+Atoll.Sdk | Atoll.Sdk.IIdeHost | member | EnsureToolAsync(string, string) : System.Threading.Tasks.Task`1<string>
+Atoll.Sdk | Atoll.Sdk.IIdeHost | member | FindTool(string) : string
+Atoll.Sdk | Atoll.Sdk.IIdeHost | member | IsTrusted(string) : boolean
+Atoll.Sdk | Atoll.Sdk.IIdeHost | member | IsViewOpen(string) : boolean
+Atoll.Sdk | Atoll.Sdk.IIdeHost | member | OpenDiff(string, string, string, string) : void
+Atoll.Sdk | Atoll.Sdk.IIdeHost | member | OpenFileAsync(string) : System.Threading.Tasks.Task
+Atoll.Sdk | Atoll.Sdk.IIdeHost | member | OpenFileAtAsync(string, int32, int32) : System.Threading.Tasks.Task
+Atoll.Sdk | Atoll.Sdk.IIdeHost | member | OpenTerminal(Atoll.Sdk.TerminalRequest) : Atoll.Sdk.ITerminalTab
+Atoll.Sdk | Atoll.Sdk.IIdeHost | member | OpenView(string, string, Avalonia.Controls.Control) : void
+Atoll.Sdk | Atoll.Sdk.IIdeHost | member | ReloadOpenFilesFromDiskAsync() : System.Threading.Tasks.Task
+Atoll.Sdk | Atoll.Sdk.IIdeHost | member | SaveAllAsync() : System.Threading.Tasks.Task
+Atoll.Sdk | Atoll.Sdk.IIdeHost | member | SetStatus(string) : void
+Atoll.Sdk | Atoll.Sdk.IIdeHost | member | SetTerminalGitNames(Atoll.Sdk.ITerminalGitNames) : void
+Atoll.Sdk | Atoll.Sdk.IIdeHost | member | ShowBannerAsync(string, string, System.Collections.Generic.IReadOnlyList`1<string>, string) : System.Threading.Tasks.Task`1<int32>
+Atoll.Sdk | Atoll.Sdk.IIdeHost | member | TrustRootFolder() : void
+Atoll.Sdk | Atoll.Sdk.IIdeHost | member | UseProxy(System.Uri) : System.IDisposable
+Atoll.Sdk | Atoll.Sdk.IIdeHost | member | add_FileSaved(System.Action`1<string>) : void
+Atoll.Sdk | Atoll.Sdk.IIdeHost | member | add_FilesChangedOnDisk(System.Action) : void
+Atoll.Sdk | Atoll.Sdk.IIdeHost | member | add_ProxyChanged(System.Action) : void
+Atoll.Sdk | Atoll.Sdk.IIdeHost | member | add_RootFolderChanged(System.Action) : void
+Atoll.Sdk | Atoll.Sdk.IIdeHost | member | add_ThemeChanged(System.Action) : void
+Atoll.Sdk | Atoll.Sdk.IIdeHost | member | add_TrustChanged(System.Action) : void
+Atoll.Sdk | Atoll.Sdk.IIdeHost | member | add_WindowActivated(System.Action) : void
+Atoll.Sdk | Atoll.Sdk.IIdeHost | member | get_Editor() : Atoll.Sdk.IEditorService
+Atoll.Sdk | Atoll.Sdk.IIdeHost | member | get_HasUnsavedFiles() : boolean
+Atoll.Sdk | Atoll.Sdk.IIdeHost | member | get_IsDarkTheme() : boolean
+Atoll.Sdk | Atoll.Sdk.IIdeHost | member | get_RootFolder() : string
+Atoll.Sdk | Atoll.Sdk.IIdeHost | member | get_Window() : Avalonia.Controls.Window
+Atoll.Sdk | Atoll.Sdk.IIdeHost | member | remove_FileSaved(System.Action`1<string>) : void
+Atoll.Sdk | Atoll.Sdk.IIdeHost | member | remove_FilesChangedOnDisk(System.Action) : void
+Atoll.Sdk | Atoll.Sdk.IIdeHost | member | remove_ProxyChanged(System.Action) : void
+Atoll.Sdk | Atoll.Sdk.IIdeHost | member | remove_RootFolderChanged(System.Action) : void
+Atoll.Sdk | Atoll.Sdk.IIdeHost | member | remove_ThemeChanged(System.Action) : void
+Atoll.Sdk | Atoll.Sdk.IIdeHost | member | remove_TrustChanged(System.Action) : void
+Atoll.Sdk | Atoll.Sdk.IIdeHost | member | remove_WindowActivated(System.Action) : void
+Atoll.Sdk | Atoll.Sdk.IIdeHost | abstract | AddCommand(string, Avalonia.Input.KeyGesture, System.Action) : System.IDisposable
+Atoll.Sdk | Atoll.Sdk.IIdeHost | abstract | AddFileDecorations(Atoll.Sdk.IFileDecorationProvider) : System.IDisposable
+Atoll.Sdk | Atoll.Sdk.IIdeHost | abstract | AddSidePanel(Atoll.Sdk.SidePanelOptions) : Atoll.Sdk.ISidePanel
+Atoll.Sdk | Atoll.Sdk.IIdeHost | abstract | AddTerminalLauncher(string, string, System.Action) : System.IDisposable
+Atoll.Sdk | Atoll.Sdk.IIdeHost | abstract | AttachEditorPane(Atoll.Sdk.IEditorDocument, string, System.Func`1<Avalonia.Controls.Control>) : Atoll.Sdk.IEditorPane
+Atoll.Sdk | Atoll.Sdk.IIdeHost | abstract | CloseBanner(string) : void
+Atoll.Sdk | Atoll.Sdk.IIdeHost | abstract | CloseView(string) : void
+Atoll.Sdk | Atoll.Sdk.IIdeHost | abstract | IsTrusted(string) : boolean
+Atoll.Sdk | Atoll.Sdk.IIdeHost | abstract | IsViewOpen(string) : boolean
+Atoll.Sdk | Atoll.Sdk.IIdeHost | abstract | OpenDiff(string, string, string, string) : void
+Atoll.Sdk | Atoll.Sdk.IIdeHost | abstract | OpenFileAsync(string) : System.Threading.Tasks.Task
+Atoll.Sdk | Atoll.Sdk.IIdeHost | abstract | OpenFileAtAsync(string, int32, int32) : System.Threading.Tasks.Task
+Atoll.Sdk | Atoll.Sdk.IIdeHost | abstract | OpenTerminal(Atoll.Sdk.TerminalRequest) : Atoll.Sdk.ITerminalTab
+Atoll.Sdk | Atoll.Sdk.IIdeHost | abstract | OpenView(string, string, Avalonia.Controls.Control) : void
+Atoll.Sdk | Atoll.Sdk.IIdeHost | abstract | ReloadOpenFilesFromDiskAsync() : System.Threading.Tasks.Task
+Atoll.Sdk | Atoll.Sdk.IIdeHost | abstract | SaveAllAsync() : System.Threading.Tasks.Task
+Atoll.Sdk | Atoll.Sdk.IIdeHost | abstract | SetStatus(string) : void
+Atoll.Sdk | Atoll.Sdk.IIdeHost | abstract | SetTerminalGitNames(Atoll.Sdk.ITerminalGitNames) : void
+Atoll.Sdk | Atoll.Sdk.IIdeHost | abstract | ShowBannerAsync(string, string, System.Collections.Generic.IReadOnlyList`1<string>, string) : System.Threading.Tasks.Task`1<int32>
+Atoll.Sdk | Atoll.Sdk.IIdeHost | abstract | TrustRootFolder() : void
+Atoll.Sdk | Atoll.Sdk.IIdeHost | abstract | add_FileSaved(System.Action`1<string>) : void
+Atoll.Sdk | Atoll.Sdk.IIdeHost | abstract | add_FilesChangedOnDisk(System.Action) : void
+Atoll.Sdk | Atoll.Sdk.IIdeHost | abstract | add_ProxyChanged(System.Action) : void
+Atoll.Sdk | Atoll.Sdk.IIdeHost | abstract | add_RootFolderChanged(System.Action) : void
+Atoll.Sdk | Atoll.Sdk.IIdeHost | abstract | add_ThemeChanged(System.Action) : void
+Atoll.Sdk | Atoll.Sdk.IIdeHost | abstract | add_TrustChanged(System.Action) : void
+Atoll.Sdk | Atoll.Sdk.IIdeHost | abstract | add_WindowActivated(System.Action) : void
+Atoll.Sdk | Atoll.Sdk.IIdeHost | abstract | get_Editor() : Atoll.Sdk.IEditorService
+Atoll.Sdk | Atoll.Sdk.IIdeHost | abstract | get_HasUnsavedFiles() : boolean
+Atoll.Sdk | Atoll.Sdk.IIdeHost | abstract | get_IsDarkTheme() : boolean
+Atoll.Sdk | Atoll.Sdk.IIdeHost | abstract | get_RootFolder() : string
+Atoll.Sdk | Atoll.Sdk.IIdeHost | abstract | get_Window() : Avalonia.Controls.Window
+Atoll.Sdk | Atoll.Sdk.IIdeHost | abstract | remove_FileSaved(System.Action`1<string>) : void
+Atoll.Sdk | Atoll.Sdk.IIdeHost | abstract | remove_FilesChangedOnDisk(System.Action) : void
+Atoll.Sdk | Atoll.Sdk.IIdeHost | abstract | remove_ProxyChanged(System.Action) : void
+Atoll.Sdk | Atoll.Sdk.IIdeHost | abstract | remove_RootFolderChanged(System.Action) : void
+Atoll.Sdk | Atoll.Sdk.IIdeHost | abstract | remove_ThemeChanged(System.Action) : void
+Atoll.Sdk | Atoll.Sdk.IIdeHost | abstract | remove_TrustChanged(System.Action) : void
+Atoll.Sdk | Atoll.Sdk.IIdeHost | abstract | remove_WindowActivated(System.Action) : void
+Atoll.Sdk | Atoll.Sdk.IIdePlugin | type | interface
+Atoll.Sdk | Atoll.Sdk.IIdePlugin | member | Activate(Atoll.Sdk.IIdeHost) : void
+Atoll.Sdk | Atoll.Sdk.IIdePlugin | member | Deactivate() : void
+Atoll.Sdk | Atoll.Sdk.IIdePlugin | abstract | Activate(Atoll.Sdk.IIdeHost) : void
+Atoll.Sdk | Atoll.Sdk.IIdePlugin | abstract | Deactivate() : void
+Atoll.Sdk | Atoll.Sdk.ILanguageFeatures | type | interface
+Atoll.Sdk | Atoll.Sdk.ILanguageFeatures | member | FindAsync(Atoll.Sdk.NavigationKind, Atoll.Sdk.IEditorDocument, int32, System.Threading.CancellationToken) : System.Threading.Tasks.Task`1<System.Collections.Generic.IReadOnlyList`1<Atoll.Sdk.SourceLocation>>
+Atoll.Sdk | Atoll.Sdk.ILanguageFeatures | member | FormatAsync(Atoll.Sdk.IEditorDocument, System.Nullable`1<System.ValueTuple`2<int32, int32>>, Atoll.Sdk.FormattingOptions, System.Threading.CancellationToken) : System.Threading.Tasks.Task`1<System.Collections.Generic.IReadOnlyList`1<Atoll.Core.Editing.FileTextEdit>>
+Atoll.Sdk | Atoll.Sdk.ILanguageFeatures | member | GetCodeActionsAsync(Atoll.Sdk.IEditorDocument, int32, int32, System.Threading.CancellationToken) : System.Threading.Tasks.Task`1<System.Collections.Generic.IReadOnlyList`1<Atoll.Sdk.CodeActionInfo>>
+Atoll.Sdk | Atoll.Sdk.ILanguageFeatures | member | GetDocumentSymbolsAsync(Atoll.Sdk.IEditorDocument, System.Threading.CancellationToken) : System.Threading.Tasks.Task`1<System.Collections.Generic.IReadOnlyList`1<Atoll.Core.Editing.DocumentSymbolInfo>>
+Atoll.Sdk | Atoll.Sdk.ILanguageFeatures | member | GetFoldingRangesAsync(Atoll.Sdk.IEditorDocument, System.Threading.CancellationToken) : System.Threading.Tasks.Task`1<System.Collections.Generic.IReadOnlyList`1<Atoll.Core.Editing.FoldingRangeInfo>>
+Atoll.Sdk | Atoll.Sdk.ILanguageFeatures | member | GetHighlightsAsync(Atoll.Sdk.IEditorDocument, int32, System.Threading.CancellationToken) : System.Threading.Tasks.Task`1<System.Collections.Generic.IReadOnlyList`1<Atoll.Sdk.HighlightRange>>
+Atoll.Sdk | Atoll.Sdk.ILanguageFeatures | member | GetWorkspaceSymbolsAsync(string, System.Threading.CancellationToken) : System.Threading.Tasks.Task`1<System.Collections.Generic.IReadOnlyList`1<Atoll.Core.Editing.WorkspaceSymbolInfo>>
+Atoll.Sdk | Atoll.Sdk.ILanguageFeatures | member | PrepareRenameAsync(Atoll.Sdk.IEditorDocument, int32, System.Threading.CancellationToken) : System.Threading.Tasks.Task`1<Atoll.Sdk.RenameTarget>
+Atoll.Sdk | Atoll.Sdk.ILanguageFeatures | member | RenameAsync(Atoll.Sdk.IEditorDocument, int32, string, System.Threading.CancellationToken) : System.Threading.Tasks.Task`1<Atoll.Core.Editing.WorkspaceEdit>
+Atoll.Sdk | Atoll.Sdk.ILanguageFeatures | member | RunCodeActionAsync(Atoll.Sdk.CodeActionInfo, System.Threading.CancellationToken) : System.Threading.Tasks.Task`1<string>
+Atoll.Sdk | Atoll.Sdk.ILanguageFeatures | abstract | FindAsync(Atoll.Sdk.NavigationKind, Atoll.Sdk.IEditorDocument, int32, System.Threading.CancellationToken) : System.Threading.Tasks.Task`1<System.Collections.Generic.IReadOnlyList`1<Atoll.Sdk.SourceLocation>>
+Atoll.Sdk | Atoll.Sdk.ILanguageFeatures | abstract | FormatAsync(Atoll.Sdk.IEditorDocument, System.Nullable`1<System.ValueTuple`2<int32, int32>>, Atoll.Sdk.FormattingOptions, System.Threading.CancellationToken) : System.Threading.Tasks.Task`1<System.Collections.Generic.IReadOnlyList`1<Atoll.Core.Editing.FileTextEdit>>
+Atoll.Sdk | Atoll.Sdk.ILanguageFeatures | abstract | GetCodeActionsAsync(Atoll.Sdk.IEditorDocument, int32, int32, System.Threading.CancellationToken) : System.Threading.Tasks.Task`1<System.Collections.Generic.IReadOnlyList`1<Atoll.Sdk.CodeActionInfo>>
+Atoll.Sdk | Atoll.Sdk.ILanguageFeatures | abstract | GetDocumentSymbolsAsync(Atoll.Sdk.IEditorDocument, System.Threading.CancellationToken) : System.Threading.Tasks.Task`1<System.Collections.Generic.IReadOnlyList`1<Atoll.Core.Editing.DocumentSymbolInfo>>
+Atoll.Sdk | Atoll.Sdk.ILanguageFeatures | abstract | GetFoldingRangesAsync(Atoll.Sdk.IEditorDocument, System.Threading.CancellationToken) : System.Threading.Tasks.Task`1<System.Collections.Generic.IReadOnlyList`1<Atoll.Core.Editing.FoldingRangeInfo>>
+Atoll.Sdk | Atoll.Sdk.ILanguageFeatures | abstract | GetHighlightsAsync(Atoll.Sdk.IEditorDocument, int32, System.Threading.CancellationToken) : System.Threading.Tasks.Task`1<System.Collections.Generic.IReadOnlyList`1<Atoll.Sdk.HighlightRange>>
+Atoll.Sdk | Atoll.Sdk.ILanguageFeatures | abstract | GetWorkspaceSymbolsAsync(string, System.Threading.CancellationToken) : System.Threading.Tasks.Task`1<System.Collections.Generic.IReadOnlyList`1<Atoll.Core.Editing.WorkspaceSymbolInfo>>
+Atoll.Sdk | Atoll.Sdk.ILanguageFeatures | abstract | PrepareRenameAsync(Atoll.Sdk.IEditorDocument, int32, System.Threading.CancellationToken) : System.Threading.Tasks.Task`1<Atoll.Sdk.RenameTarget>
+Atoll.Sdk | Atoll.Sdk.ILanguageFeatures | abstract | RenameAsync(Atoll.Sdk.IEditorDocument, int32, string, System.Threading.CancellationToken) : System.Threading.Tasks.Task`1<Atoll.Core.Editing.WorkspaceEdit>
+Atoll.Sdk | Atoll.Sdk.ILanguageFeatures | abstract | RunCodeActionAsync(Atoll.Sdk.CodeActionInfo, System.Threading.CancellationToken) : System.Threading.Tasks.Task`1<string>
+Atoll.Sdk | Atoll.Sdk.ISidePanel | type | interface
+Atoll.Sdk | Atoll.Sdk.ISidePanel | base | System.IDisposable
+Atoll.Sdk | Atoll.Sdk.ISidePanel | member | Show() : void
+Atoll.Sdk | Atoll.Sdk.ISidePanel | member | get_IsVisible() : boolean
+Atoll.Sdk | Atoll.Sdk.ISidePanel | abstract | Show() : void
+Atoll.Sdk | Atoll.Sdk.ISidePanel | abstract | get_IsVisible() : boolean
+Atoll.Sdk | Atoll.Sdk.ISignatureHelpProvider | type | interface
+Atoll.Sdk | Atoll.Sdk.ISignatureHelpProvider | member | GetSignatureHelpAsync(Atoll.Sdk.IEditorDocument, int32, System.Nullable`1<char>, boolean, System.Threading.CancellationToken) : System.Threading.Tasks.Task`1<Atoll.Sdk.SignatureHelp>
+Atoll.Sdk | Atoll.Sdk.ISignatureHelpProvider | member | get_RetriggerCharacters() : System.Collections.Generic.IReadOnlyCollection`1<char>
+Atoll.Sdk | Atoll.Sdk.ISignatureHelpProvider | member | get_TriggerCharacters() : System.Collections.Generic.IReadOnlyCollection`1<char>
+Atoll.Sdk | Atoll.Sdk.ISignatureHelpProvider | abstract | GetSignatureHelpAsync(Atoll.Sdk.IEditorDocument, int32, System.Nullable`1<char>, boolean, System.Threading.CancellationToken) : System.Threading.Tasks.Task`1<Atoll.Sdk.SignatureHelp>
+Atoll.Sdk | Atoll.Sdk.ISignatureHelpProvider | abstract | get_RetriggerCharacters() : System.Collections.Generic.IReadOnlyCollection`1<char>
+Atoll.Sdk | Atoll.Sdk.ISignatureHelpProvider | abstract | get_TriggerCharacters() : System.Collections.Generic.IReadOnlyCollection`1<char>
+Atoll.Sdk | Atoll.Sdk.ITerminalGitNames | type | interface
+Atoll.Sdk | Atoll.Sdk.ITerminalGitNames | member | GetAsync(string, System.Threading.CancellationToken) : System.Threading.Tasks.Task`1<Atoll.Core.Terminal.GitNames>
+Atoll.Sdk | Atoll.Sdk.ITerminalGitNames | member | Invalidate() : void
+Atoll.Sdk | Atoll.Sdk.ITerminalGitNames | abstract | GetAsync(string, System.Threading.CancellationToken) : System.Threading.Tasks.Task`1<Atoll.Core.Terminal.GitNames>
+Atoll.Sdk | Atoll.Sdk.ITerminalGitNames | abstract | Invalidate() : void
+Atoll.Sdk | Atoll.Sdk.ITerminalTab | type | interface
+Atoll.Sdk | Atoll.Sdk.ITerminalTab | member | Activate() : void
+Atoll.Sdk | Atoll.Sdk.ITerminalTab | member | Close() : void
+Atoll.Sdk | Atoll.Sdk.ITerminalTab | member | add_Exited(System.Action`1<int32>) : void
+Atoll.Sdk | Atoll.Sdk.ITerminalTab | member | get_HasExited() : boolean
+Atoll.Sdk | Atoll.Sdk.ITerminalTab | member | remove_Exited(System.Action`1<int32>) : void
+Atoll.Sdk | Atoll.Sdk.ITerminalTab | abstract | Activate() : void
+Atoll.Sdk | Atoll.Sdk.ITerminalTab | abstract | Close() : void
+Atoll.Sdk | Atoll.Sdk.ITerminalTab | abstract | add_Exited(System.Action`1<int32>) : void
+Atoll.Sdk | Atoll.Sdk.ITerminalTab | abstract | get_HasExited() : boolean
+Atoll.Sdk | Atoll.Sdk.ITerminalTab | abstract | remove_Exited(System.Action`1<int32>) : void
+Atoll.Sdk | Atoll.Sdk.IdeApi | type | static class
+Atoll.Sdk | Atoll.Sdk.IdeApi | member | Oldest : int32
+Atoll.Sdk | Atoll.Sdk.IdeApi | member | Version : int32
+Atoll.Sdk | Atoll.Sdk.LanguageFeatureException | type | sealed class
+Atoll.Sdk | Atoll.Sdk.LanguageFeatureException | base | System.Exception
+Atoll.Sdk | Atoll.Sdk.LanguageFeatureException | member | .ctor(string) : void
+Atoll.Sdk | Atoll.Sdk.LineActionButton | type | sealed class
+Atoll.Sdk | Atoll.Sdk.LineActionButton | base | System.IEquatable`1<Atoll.Sdk.LineActionButton>
+Atoll.Sdk | Atoll.Sdk.LineActionButton | member | .ctor(string, string, System.Action) : void
+Atoll.Sdk | Atoll.Sdk.LineActionButton | member | <Clone>$() : Atoll.Sdk.LineActionButton
+Atoll.Sdk | Atoll.Sdk.LineActionButton | member | Deconstruct(string&, string&, System.Action&) : void
+Atoll.Sdk | Atoll.Sdk.LineActionButton | member | Equals(Atoll.Sdk.LineActionButton) : boolean
+Atoll.Sdk | Atoll.Sdk.LineActionButton | member | get_Run() : System.Action
+Atoll.Sdk | Atoll.Sdk.LineActionButton | member | get_Title() : string
+Atoll.Sdk | Atoll.Sdk.LineActionButton | member | get_ToolTip() : string
+Atoll.Sdk | Atoll.Sdk.LineActionButton | member | set_Run(System.Action) : void modreq(System.Runtime.CompilerServices.IsExternalInit)
+Atoll.Sdk | Atoll.Sdk.LineActionButton | member | set_Title(string) : void modreq(System.Runtime.CompilerServices.IsExternalInit)
+Atoll.Sdk | Atoll.Sdk.LineActionButton | member | set_ToolTip(string) : void modreq(System.Runtime.CompilerServices.IsExternalInit)
+Atoll.Sdk | Atoll.Sdk.LineActionButton | member | static op_Equality(Atoll.Sdk.LineActionButton, Atoll.Sdk.LineActionButton) : boolean
+Atoll.Sdk | Atoll.Sdk.LineActionButton | member | static op_Inequality(Atoll.Sdk.LineActionButton, Atoll.Sdk.LineActionButton) : boolean
+Atoll.Sdk | Atoll.Sdk.LineActions | type | sealed class
+Atoll.Sdk | Atoll.Sdk.LineActions | base | System.IEquatable`1<Atoll.Sdk.LineActions>
+Atoll.Sdk | Atoll.Sdk.LineActions | member | .ctor(int32, System.Collections.Generic.IReadOnlyList`1<Atoll.Sdk.LineActionButton>) : void
+Atoll.Sdk | Atoll.Sdk.LineActions | member | <Clone>$() : Atoll.Sdk.LineActions
+Atoll.Sdk | Atoll.Sdk.LineActions | member | Deconstruct(int32&, System.Collections.Generic.IReadOnlyList`1<Atoll.Sdk.LineActionButton>&) : void
+Atoll.Sdk | Atoll.Sdk.LineActions | member | Equals(Atoll.Sdk.LineActions) : boolean
+Atoll.Sdk | Atoll.Sdk.LineActions | member | get_Buttons() : System.Collections.Generic.IReadOnlyList`1<Atoll.Sdk.LineActionButton>
+Atoll.Sdk | Atoll.Sdk.LineActions | member | get_Line() : int32
+Atoll.Sdk | Atoll.Sdk.LineActions | member | set_Buttons(System.Collections.Generic.IReadOnlyList`1<Atoll.Sdk.LineActionButton>) : void modreq(System.Runtime.CompilerServices.IsExternalInit)
+Atoll.Sdk | Atoll.Sdk.LineActions | member | set_Line(int32) : void modreq(System.Runtime.CompilerServices.IsExternalInit)
+Atoll.Sdk | Atoll.Sdk.LineActions | member | static op_Equality(Atoll.Sdk.LineActions, Atoll.Sdk.LineActions) : boolean
+Atoll.Sdk | Atoll.Sdk.LineActions | member | static op_Inequality(Atoll.Sdk.LineActions, Atoll.Sdk.LineActions) : boolean
+Atoll.Sdk | Atoll.Sdk.LineAnnotation | type | sealed class
+Atoll.Sdk | Atoll.Sdk.LineAnnotation | base | System.IEquatable`1<Atoll.Sdk.LineAnnotation>
+Atoll.Sdk | Atoll.Sdk.LineAnnotation | member | .ctor(int32, int32, string, string, string, double) : void
+Atoll.Sdk | Atoll.Sdk.LineAnnotation | member | <Clone>$() : Atoll.Sdk.LineAnnotation
+Atoll.Sdk | Atoll.Sdk.LineAnnotation | member | Deconstruct(int32&, int32&, string&, string&, string&, double&) : void
+Atoll.Sdk | Atoll.Sdk.LineAnnotation | member | Equals(Atoll.Sdk.LineAnnotation) : boolean
+Atoll.Sdk | Atoll.Sdk.LineAnnotation | member | get_Age() : double
+Atoll.Sdk | Atoll.Sdk.LineAnnotation | member | get_Key() : string
+Atoll.Sdk | Atoll.Sdk.LineAnnotation | member | get_LineCount() : int32
+Atoll.Sdk | Atoll.Sdk.LineAnnotation | member | get_StartLine() : int32
+Atoll.Sdk | Atoll.Sdk.LineAnnotation | member | get_Text() : string
+Atoll.Sdk | Atoll.Sdk.LineAnnotation | member | get_ToolTip() : string
+Atoll.Sdk | Atoll.Sdk.LineAnnotation | member | set_Age(double) : void modreq(System.Runtime.CompilerServices.IsExternalInit)
+Atoll.Sdk | Atoll.Sdk.LineAnnotation | member | set_Key(string) : void modreq(System.Runtime.CompilerServices.IsExternalInit)
+Atoll.Sdk | Atoll.Sdk.LineAnnotation | member | set_LineCount(int32) : void modreq(System.Runtime.CompilerServices.IsExternalInit)
+Atoll.Sdk | Atoll.Sdk.LineAnnotation | member | set_StartLine(int32) : void modreq(System.Runtime.CompilerServices.IsExternalInit)
+Atoll.Sdk | Atoll.Sdk.LineAnnotation | member | set_Text(string) : void modreq(System.Runtime.CompilerServices.IsExternalInit)
+Atoll.Sdk | Atoll.Sdk.LineAnnotation | member | set_ToolTip(string) : void modreq(System.Runtime.CompilerServices.IsExternalInit)
+Atoll.Sdk | Atoll.Sdk.LineAnnotation | member | static op_Equality(Atoll.Sdk.LineAnnotation, Atoll.Sdk.LineAnnotation) : boolean
+Atoll.Sdk | Atoll.Sdk.LineAnnotation | member | static op_Inequality(Atoll.Sdk.LineAnnotation, Atoll.Sdk.LineAnnotation) : boolean
+Atoll.Sdk | Atoll.Sdk.LineAnnotations | type | sealed class
+Atoll.Sdk | Atoll.Sdk.LineAnnotations | base | System.IEquatable`1<Atoll.Sdk.LineAnnotations>
+Atoll.Sdk | Atoll.Sdk.LineAnnotations | member | .ctor(System.Collections.Generic.IReadOnlyList`1<Atoll.Sdk.LineAnnotation>, System.Action`1<Atoll.Sdk.LineAnnotation>) : void
+Atoll.Sdk | Atoll.Sdk.LineAnnotations | member | <Clone>$() : Atoll.Sdk.LineAnnotations
+Atoll.Sdk | Atoll.Sdk.LineAnnotations | member | Deconstruct(System.Collections.Generic.IReadOnlyList`1<Atoll.Sdk.LineAnnotation>&, System.Action`1<Atoll.Sdk.LineAnnotation>&) : void
+Atoll.Sdk | Atoll.Sdk.LineAnnotations | member | Equals(Atoll.Sdk.LineAnnotations) : boolean
+Atoll.Sdk | Atoll.Sdk.LineAnnotations | member | get_Clicked() : System.Action`1<Atoll.Sdk.LineAnnotation>
+Atoll.Sdk | Atoll.Sdk.LineAnnotations | member | get_Items() : System.Collections.Generic.IReadOnlyList`1<Atoll.Sdk.LineAnnotation>
+Atoll.Sdk | Atoll.Sdk.LineAnnotations | member | set_Clicked(System.Action`1<Atoll.Sdk.LineAnnotation>) : void modreq(System.Runtime.CompilerServices.IsExternalInit)
+Atoll.Sdk | Atoll.Sdk.LineAnnotations | member | set_Items(System.Collections.Generic.IReadOnlyList`1<Atoll.Sdk.LineAnnotation>) : void modreq(System.Runtime.CompilerServices.IsExternalInit)
+Atoll.Sdk | Atoll.Sdk.LineAnnotations | member | static op_Equality(Atoll.Sdk.LineAnnotations, Atoll.Sdk.LineAnnotations) : boolean
+Atoll.Sdk | Atoll.Sdk.LineAnnotations | member | static op_Inequality(Atoll.Sdk.LineAnnotations, Atoll.Sdk.LineAnnotations) : boolean
+Atoll.Sdk | Atoll.Sdk.LineHighlight | type | sealed class
+Atoll.Sdk | Atoll.Sdk.LineHighlight | base | System.IEquatable`1<Atoll.Sdk.LineHighlight>
+Atoll.Sdk | Atoll.Sdk.LineHighlight | member | .ctor(int32, int32, Atoll.Sdk.LineHighlightKind) : void
+Atoll.Sdk | Atoll.Sdk.LineHighlight | member | <Clone>$() : Atoll.Sdk.LineHighlight
+Atoll.Sdk | Atoll.Sdk.LineHighlight | member | Deconstruct(int32&, int32&, Atoll.Sdk.LineHighlightKind&) : void
+Atoll.Sdk | Atoll.Sdk.LineHighlight | member | Equals(Atoll.Sdk.LineHighlight) : boolean
+Atoll.Sdk | Atoll.Sdk.LineHighlight | member | get_Kind() : Atoll.Sdk.LineHighlightKind
+Atoll.Sdk | Atoll.Sdk.LineHighlight | member | get_LineCount() : int32
+Atoll.Sdk | Atoll.Sdk.LineHighlight | member | get_StartLine() : int32
+Atoll.Sdk | Atoll.Sdk.LineHighlight | member | set_Kind(Atoll.Sdk.LineHighlightKind) : void modreq(System.Runtime.CompilerServices.IsExternalInit)
+Atoll.Sdk | Atoll.Sdk.LineHighlight | member | set_LineCount(int32) : void modreq(System.Runtime.CompilerServices.IsExternalInit)
+Atoll.Sdk | Atoll.Sdk.LineHighlight | member | set_StartLine(int32) : void modreq(System.Runtime.CompilerServices.IsExternalInit)
+Atoll.Sdk | Atoll.Sdk.LineHighlight | member | static op_Equality(Atoll.Sdk.LineHighlight, Atoll.Sdk.LineHighlight) : boolean
+Atoll.Sdk | Atoll.Sdk.LineHighlight | member | static op_Inequality(Atoll.Sdk.LineHighlight, Atoll.Sdk.LineHighlight) : boolean
+Atoll.Sdk | Atoll.Sdk.LineHighlightKind | type | enum
+Atoll.Sdk | Atoll.Sdk.LineHighlightKind | member | Base : Atoll.Sdk.LineHighlightKind = 2
+Atoll.Sdk | Atoll.Sdk.LineHighlightKind | member | Marker : Atoll.Sdk.LineHighlightKind = 3
+Atoll.Sdk | Atoll.Sdk.LineHighlightKind | member | Ours : Atoll.Sdk.LineHighlightKind = 0
+Atoll.Sdk | Atoll.Sdk.LineHighlightKind | member | Theirs : Atoll.Sdk.LineHighlightKind = 1
+Atoll.Sdk | Atoll.Sdk.NavigationKind | type | enum
+Atoll.Sdk | Atoll.Sdk.NavigationKind | member | Implementation : Atoll.Sdk.NavigationKind = 1
+Atoll.Sdk | Atoll.Sdk.NavigationKind | member | References : Atoll.Sdk.NavigationKind = 0
+Atoll.Sdk | Atoll.Sdk.NavigationKind | member | TypeDefinition : Atoll.Sdk.NavigationKind = 2
+Atoll.Sdk | Atoll.Sdk.ParameterInfo | type | sealed class
+Atoll.Sdk | Atoll.Sdk.ParameterInfo | base | System.IEquatable`1<Atoll.Sdk.ParameterInfo>
+Atoll.Sdk | Atoll.Sdk.ParameterInfo | member | .ctor(int32, int32, string) : void
+Atoll.Sdk | Atoll.Sdk.ParameterInfo | member | <Clone>$() : Atoll.Sdk.ParameterInfo
+Atoll.Sdk | Atoll.Sdk.ParameterInfo | member | Deconstruct(int32&, int32&, string&) : void
+Atoll.Sdk | Atoll.Sdk.ParameterInfo | member | Equals(Atoll.Sdk.ParameterInfo) : boolean
+Atoll.Sdk | Atoll.Sdk.ParameterInfo | member | get_Documentation() : string
+Atoll.Sdk | Atoll.Sdk.ParameterInfo | member | get_End() : int32
+Atoll.Sdk | Atoll.Sdk.ParameterInfo | member | get_Start() : int32
+Atoll.Sdk | Atoll.Sdk.ParameterInfo | member | set_Documentation(string) : void modreq(System.Runtime.CompilerServices.IsExternalInit)
+Atoll.Sdk | Atoll.Sdk.ParameterInfo | member | set_End(int32) : void modreq(System.Runtime.CompilerServices.IsExternalInit)
+Atoll.Sdk | Atoll.Sdk.ParameterInfo | member | set_Start(int32) : void modreq(System.Runtime.CompilerServices.IsExternalInit)
+Atoll.Sdk | Atoll.Sdk.ParameterInfo | member | static op_Equality(Atoll.Sdk.ParameterInfo, Atoll.Sdk.ParameterInfo) : boolean
+Atoll.Sdk | Atoll.Sdk.ParameterInfo | member | static op_Inequality(Atoll.Sdk.ParameterInfo, Atoll.Sdk.ParameterInfo) : boolean
+Atoll.Sdk | Atoll.Sdk.RenameTarget | type | sealed class
+Atoll.Sdk | Atoll.Sdk.RenameTarget | base | System.IEquatable`1<Atoll.Sdk.RenameTarget>
+Atoll.Sdk | Atoll.Sdk.RenameTarget | member | .ctor(int32, int32, string) : void
+Atoll.Sdk | Atoll.Sdk.RenameTarget | member | <Clone>$() : Atoll.Sdk.RenameTarget
+Atoll.Sdk | Atoll.Sdk.RenameTarget | member | Deconstruct(int32&, int32&, string&) : void
+Atoll.Sdk | Atoll.Sdk.RenameTarget | member | Equals(Atoll.Sdk.RenameTarget) : boolean
+Atoll.Sdk | Atoll.Sdk.RenameTarget | member | get_EndOffset() : int32
+Atoll.Sdk | Atoll.Sdk.RenameTarget | member | get_Placeholder() : string
+Atoll.Sdk | Atoll.Sdk.RenameTarget | member | get_StartOffset() : int32
+Atoll.Sdk | Atoll.Sdk.RenameTarget | member | set_EndOffset(int32) : void modreq(System.Runtime.CompilerServices.IsExternalInit)
+Atoll.Sdk | Atoll.Sdk.RenameTarget | member | set_Placeholder(string) : void modreq(System.Runtime.CompilerServices.IsExternalInit)
+Atoll.Sdk | Atoll.Sdk.RenameTarget | member | set_StartOffset(int32) : void modreq(System.Runtime.CompilerServices.IsExternalInit)
+Atoll.Sdk | Atoll.Sdk.RenameTarget | member | static op_Equality(Atoll.Sdk.RenameTarget, Atoll.Sdk.RenameTarget) : boolean
+Atoll.Sdk | Atoll.Sdk.RenameTarget | member | static op_Inequality(Atoll.Sdk.RenameTarget, Atoll.Sdk.RenameTarget) : boolean
+Atoll.Sdk | Atoll.Sdk.SidePanelOptions | type | sealed class
+Atoll.Sdk | Atoll.Sdk.SidePanelOptions | member | .ctor() : void
+Atoll.Sdk | Atoll.Sdk.SidePanelOptions | member | get_CreateContent() : System.Func`1<Avalonia.Controls.Control>
+Atoll.Sdk | Atoll.Sdk.SidePanelOptions | member | get_DefaultSide() : Atoll.Sdk.SidePanelSide
+Atoll.Sdk | Atoll.Sdk.SidePanelOptions | member | get_Icon() : string
+Atoll.Sdk | Atoll.Sdk.SidePanelOptions | member | get_Id() : string
+Atoll.Sdk | Atoll.Sdk.SidePanelOptions | member | get_ShowTitle() : boolean
+Atoll.Sdk | Atoll.Sdk.SidePanelOptions | member | get_Shown() : System.Action
+Atoll.Sdk | Atoll.Sdk.SidePanelOptions | member | get_Title() : string
+Atoll.Sdk | Atoll.Sdk.SidePanelOptions | member | get_ToolTip() : string
+Atoll.Sdk | Atoll.Sdk.SidePanelOptions | member | set_CreateContent(System.Func`1<Avalonia.Controls.Control>) : void modreq(System.Runtime.CompilerServices.IsExternalInit)
+Atoll.Sdk | Atoll.Sdk.SidePanelOptions | member | set_DefaultSide(Atoll.Sdk.SidePanelSide) : void modreq(System.Runtime.CompilerServices.IsExternalInit)
+Atoll.Sdk | Atoll.Sdk.SidePanelOptions | member | set_Icon(string) : void modreq(System.Runtime.CompilerServices.IsExternalInit)
+Atoll.Sdk | Atoll.Sdk.SidePanelOptions | member | set_Id(string) : void modreq(System.Runtime.CompilerServices.IsExternalInit)
+Atoll.Sdk | Atoll.Sdk.SidePanelOptions | member | set_ShowTitle(boolean) : void modreq(System.Runtime.CompilerServices.IsExternalInit)
+Atoll.Sdk | Atoll.Sdk.SidePanelOptions | member | set_Shown(System.Action) : void modreq(System.Runtime.CompilerServices.IsExternalInit)
+Atoll.Sdk | Atoll.Sdk.SidePanelOptions | member | set_Title(string) : void modreq(System.Runtime.CompilerServices.IsExternalInit)
+Atoll.Sdk | Atoll.Sdk.SidePanelOptions | member | set_ToolTip(string) : void modreq(System.Runtime.CompilerServices.IsExternalInit)
+Atoll.Sdk | Atoll.Sdk.SidePanelOptions | required | CreateContent
+Atoll.Sdk | Atoll.Sdk.SidePanelOptions | required | Id
+Atoll.Sdk | Atoll.Sdk.SidePanelOptions | required | Title
+Atoll.Sdk | Atoll.Sdk.SidePanelSide | type | enum
+Atoll.Sdk | Atoll.Sdk.SidePanelSide | member | Left : Atoll.Sdk.SidePanelSide = 0
+Atoll.Sdk | Atoll.Sdk.SidePanelSide | member | Right : Atoll.Sdk.SidePanelSide = 1
+Atoll.Sdk | Atoll.Sdk.SignatureHelp | type | sealed class
+Atoll.Sdk | Atoll.Sdk.SignatureHelp | base | System.IEquatable`1<Atoll.Sdk.SignatureHelp>
+Atoll.Sdk | Atoll.Sdk.SignatureHelp | member | .ctor(System.Collections.Generic.IReadOnlyList`1<Atoll.Sdk.SignatureInfo>, int32, int32) : void
+Atoll.Sdk | Atoll.Sdk.SignatureHelp | member | <Clone>$() : Atoll.Sdk.SignatureHelp
+Atoll.Sdk | Atoll.Sdk.SignatureHelp | member | Deconstruct(System.Collections.Generic.IReadOnlyList`1<Atoll.Sdk.SignatureInfo>&, int32&, int32&) : void
+Atoll.Sdk | Atoll.Sdk.SignatureHelp | member | Equals(Atoll.Sdk.SignatureHelp) : boolean
+Atoll.Sdk | Atoll.Sdk.SignatureHelp | member | get_ActiveParameter() : int32
+Atoll.Sdk | Atoll.Sdk.SignatureHelp | member | get_ActiveSignature() : int32
+Atoll.Sdk | Atoll.Sdk.SignatureHelp | member | get_Signatures() : System.Collections.Generic.IReadOnlyList`1<Atoll.Sdk.SignatureInfo>
+Atoll.Sdk | Atoll.Sdk.SignatureHelp | member | set_ActiveParameter(int32) : void modreq(System.Runtime.CompilerServices.IsExternalInit)
+Atoll.Sdk | Atoll.Sdk.SignatureHelp | member | set_ActiveSignature(int32) : void modreq(System.Runtime.CompilerServices.IsExternalInit)
+Atoll.Sdk | Atoll.Sdk.SignatureHelp | member | set_Signatures(System.Collections.Generic.IReadOnlyList`1<Atoll.Sdk.SignatureInfo>) : void modreq(System.Runtime.CompilerServices.IsExternalInit)
+Atoll.Sdk | Atoll.Sdk.SignatureHelp | member | static op_Equality(Atoll.Sdk.SignatureHelp, Atoll.Sdk.SignatureHelp) : boolean
+Atoll.Sdk | Atoll.Sdk.SignatureHelp | member | static op_Inequality(Atoll.Sdk.SignatureHelp, Atoll.Sdk.SignatureHelp) : boolean
+Atoll.Sdk | Atoll.Sdk.SignatureInfo | type | sealed class
+Atoll.Sdk | Atoll.Sdk.SignatureInfo | base | System.IEquatable`1<Atoll.Sdk.SignatureInfo>
+Atoll.Sdk | Atoll.Sdk.SignatureInfo | member | .ctor(string, string, System.Collections.Generic.IReadOnlyList`1<Atoll.Sdk.ParameterInfo>, System.Nullable`1<int32>) : void
+Atoll.Sdk | Atoll.Sdk.SignatureInfo | member | <Clone>$() : Atoll.Sdk.SignatureInfo
+Atoll.Sdk | Atoll.Sdk.SignatureInfo | member | Deconstruct(string&, string&, System.Collections.Generic.IReadOnlyList`1<Atoll.Sdk.ParameterInfo>&, System.Nullable`1<int32>&) : void
+Atoll.Sdk | Atoll.Sdk.SignatureInfo | member | Equals(Atoll.Sdk.SignatureInfo) : boolean
+Atoll.Sdk | Atoll.Sdk.SignatureInfo | member | get_ActiveParameter() : System.Nullable`1<int32>
+Atoll.Sdk | Atoll.Sdk.SignatureInfo | member | get_Documentation() : string
+Atoll.Sdk | Atoll.Sdk.SignatureInfo | member | get_Label() : string
+Atoll.Sdk | Atoll.Sdk.SignatureInfo | member | get_Parameters() : System.Collections.Generic.IReadOnlyList`1<Atoll.Sdk.ParameterInfo>
+Atoll.Sdk | Atoll.Sdk.SignatureInfo | member | set_ActiveParameter(System.Nullable`1<int32>) : void modreq(System.Runtime.CompilerServices.IsExternalInit)
+Atoll.Sdk | Atoll.Sdk.SignatureInfo | member | set_Documentation(string) : void modreq(System.Runtime.CompilerServices.IsExternalInit)
+Atoll.Sdk | Atoll.Sdk.SignatureInfo | member | set_Label(string) : void modreq(System.Runtime.CompilerServices.IsExternalInit)
+Atoll.Sdk | Atoll.Sdk.SignatureInfo | member | set_Parameters(System.Collections.Generic.IReadOnlyList`1<Atoll.Sdk.ParameterInfo>) : void modreq(System.Runtime.CompilerServices.IsExternalInit)
+Atoll.Sdk | Atoll.Sdk.SignatureInfo | member | static op_Equality(Atoll.Sdk.SignatureInfo, Atoll.Sdk.SignatureInfo) : boolean
+Atoll.Sdk | Atoll.Sdk.SignatureInfo | member | static op_Inequality(Atoll.Sdk.SignatureInfo, Atoll.Sdk.SignatureInfo) : boolean
+Atoll.Sdk | Atoll.Sdk.SourceLocation | type | sealed class
+Atoll.Sdk | Atoll.Sdk.SourceLocation | base | System.IEquatable`1<Atoll.Sdk.SourceLocation>
+Atoll.Sdk | Atoll.Sdk.SourceLocation | member | .ctor(string, int32, int32, int32, int32) : void
+Atoll.Sdk | Atoll.Sdk.SourceLocation | member | <Clone>$() : Atoll.Sdk.SourceLocation
+Atoll.Sdk | Atoll.Sdk.SourceLocation | member | Deconstruct(string&, int32&, int32&, int32&, int32&) : void
+Atoll.Sdk | Atoll.Sdk.SourceLocation | member | Equals(Atoll.Sdk.SourceLocation) : boolean
+Atoll.Sdk | Atoll.Sdk.SourceLocation | member | get_EndCharacter() : int32
+Atoll.Sdk | Atoll.Sdk.SourceLocation | member | get_EndLine() : int32
+Atoll.Sdk | Atoll.Sdk.SourceLocation | member | get_FilePath() : string
+Atoll.Sdk | Atoll.Sdk.SourceLocation | member | get_StartCharacter() : int32
+Atoll.Sdk | Atoll.Sdk.SourceLocation | member | get_StartLine() : int32
+Atoll.Sdk | Atoll.Sdk.SourceLocation | member | set_EndCharacter(int32) : void modreq(System.Runtime.CompilerServices.IsExternalInit)
+Atoll.Sdk | Atoll.Sdk.SourceLocation | member | set_EndLine(int32) : void modreq(System.Runtime.CompilerServices.IsExternalInit)
+Atoll.Sdk | Atoll.Sdk.SourceLocation | member | set_FilePath(string) : void modreq(System.Runtime.CompilerServices.IsExternalInit)
+Atoll.Sdk | Atoll.Sdk.SourceLocation | member | set_StartCharacter(int32) : void modreq(System.Runtime.CompilerServices.IsExternalInit)
+Atoll.Sdk | Atoll.Sdk.SourceLocation | member | set_StartLine(int32) : void modreq(System.Runtime.CompilerServices.IsExternalInit)
+Atoll.Sdk | Atoll.Sdk.SourceLocation | member | static op_Equality(Atoll.Sdk.SourceLocation, Atoll.Sdk.SourceLocation) : boolean
+Atoll.Sdk | Atoll.Sdk.SourceLocation | member | static op_Inequality(Atoll.Sdk.SourceLocation, Atoll.Sdk.SourceLocation) : boolean
+Atoll.Sdk | Atoll.Sdk.TerminalRequest | type | sealed class
+Atoll.Sdk | Atoll.Sdk.TerminalRequest | member | .ctor() : void
+Atoll.Sdk | Atoll.Sdk.TerminalRequest | member | get_Arguments() : System.Collections.Generic.IReadOnlyList`1<string>
+Atoll.Sdk | Atoll.Sdk.TerminalRequest | member | get_Environment() : System.Collections.Generic.IReadOnlyDictionary`2<string, string>
+Atoll.Sdk | Atoll.Sdk.TerminalRequest | member | get_Program() : string
+Atoll.Sdk | Atoll.Sdk.TerminalRequest | member | get_Title() : string
+Atoll.Sdk | Atoll.Sdk.TerminalRequest | member | get_WorkingDirectory() : string
+Atoll.Sdk | Atoll.Sdk.TerminalRequest | member | set_Arguments(System.Collections.Generic.IReadOnlyList`1<string>) : void modreq(System.Runtime.CompilerServices.IsExternalInit)
+Atoll.Sdk | Atoll.Sdk.TerminalRequest | member | set_Environment(System.Collections.Generic.IReadOnlyDictionary`2<string, string>) : void modreq(System.Runtime.CompilerServices.IsExternalInit)
+Atoll.Sdk | Atoll.Sdk.TerminalRequest | member | set_Program(string) : void modreq(System.Runtime.CompilerServices.IsExternalInit)
+Atoll.Sdk | Atoll.Sdk.TerminalRequest | member | set_Title(string) : void modreq(System.Runtime.CompilerServices.IsExternalInit)
+Atoll.Sdk | Atoll.Sdk.TerminalRequest | member | set_WorkingDirectory(string) : void modreq(System.Runtime.CompilerServices.IsExternalInit)
+Atoll.Sdk | Atoll.Sdk.TerminalRequest | required | Program
+Atoll.Sdk | Atoll.Sdk.TerminalRequest | required | Title
+Atoll.Sdk | Atoll.Sdk.UI.ChoiceDialog | type | sealed class
+Atoll.Sdk | Atoll.Sdk.UI.ChoiceDialog | base | Atoll.Sdk.UI.IdeDialog
+Atoll.Sdk | Atoll.Sdk.UI.ChoiceDialog | member | .ctor(string, string, System.Collections.Generic.IReadOnlyList`1<string>) : void
+Atoll.Sdk | Atoll.Sdk.UI.ChoiceDialog | member | Cancel() : void
+Atoll.Sdk | Atoll.Sdk.UI.ConfirmDialog | type | sealed class
+Atoll.Sdk | Atoll.Sdk.UI.ConfirmDialog | base | Atoll.Sdk.UI.IdeDialog
+Atoll.Sdk | Atoll.Sdk.UI.ConfirmDialog | member | .ctor(string, string, string, string) : void
+Atoll.Sdk | Atoll.Sdk.UI.ConfirmDialog | member | Cancel() : void
+Atoll.Sdk | Atoll.Sdk.UI.ConfirmDialog | member | DefaultDiscard : string
+Atoll.Sdk | Atoll.Sdk.UI.ConfirmResult | type | enum
+Atoll.Sdk | Atoll.Sdk.UI.ConfirmResult | member | Cancel : Atoll.Sdk.UI.ConfirmResult = 0
+Atoll.Sdk | Atoll.Sdk.UI.ConfirmResult | member | Discard : Atoll.Sdk.UI.ConfirmResult = 2
+Atoll.Sdk | Atoll.Sdk.UI.ConfirmResult | member | Save : Atoll.Sdk.UI.ConfirmResult = 1
+Atoll.Sdk | Atoll.Sdk.UI.Icons | type | static class
+Atoll.Sdk | Atoll.Sdk.UI.Icons | member | Agent : string
+Atoll.Sdk | Atoll.Sdk.UI.Icons | member | Appearance : string
+Atoll.Sdk | Atoll.Sdk.UI.Icons | member | Archive : string
+Atoll.Sdk | Atoll.Sdk.UI.Icons | member | Back : string
+Atoll.Sdk | Atoll.Sdk.UI.Icons | member | Check : string
+Atoll.Sdk | Atoll.Sdk.UI.Icons | member | Checklist : string
+Atoll.Sdk | Atoll.Sdk.UI.Icons | member | Chevron : string
+Atoll.Sdk | Atoll.Sdk.UI.Icons | member | ChevronDown : string
+Atoll.Sdk | Atoll.Sdk.UI.Icons | member | Circle : string
+Atoll.Sdk | Atoll.Sdk.UI.Icons | member | Close : string
+Atoll.Sdk | Atoll.Sdk.UI.Icons | member | Compare : string
+Atoll.Sdk | Atoll.Sdk.UI.Icons | member | Continue : string
+Atoll.Sdk | Atoll.Sdk.UI.Icons | member | Debug : string
+Atoll.Sdk | Atoll.Sdk.UI.Icons | member | Edit : string
+Atoll.Sdk | Atoll.Sdk.UI.Icons | member | Editor : string
+Atoll.Sdk | Atoll.Sdk.UI.Icons | member | Error : string
+Atoll.Sdk | Atoll.Sdk.UI.Icons | member | File : string
+Atoll.Sdk | Atoll.Sdk.UI.Icons | member | Files : string
+Atoll.Sdk | Atoll.Sdk.UI.Icons | member | Folder : string
+Atoll.Sdk | Atoll.Sdk.UI.Icons | member | Forward : string
+Atoll.Sdk | Atoll.Sdk.UI.Icons | member | Git : string
+Atoll.Sdk | Atoll.Sdk.UI.Icons | member | Globe : string
+Atoll.Sdk | Atoll.Sdk.UI.Icons | member | History : string
+Atoll.Sdk | Atoll.Sdk.UI.Icons | member | Info : string
+Atoll.Sdk | Atoll.Sdk.UI.Icons | member | Keyboard : string
+Atoll.Sdk | Atoll.Sdk.UI.Icons | member | Lightbulb : string
+Atoll.Sdk | Atoll.Sdk.UI.Icons | member | Minus : string
+Atoll.Sdk | Atoll.Sdk.UI.Icons | member | More : string
+Atoll.Sdk | Atoll.Sdk.UI.Icons | member | NewWindow : string
+Atoll.Sdk | Atoll.Sdk.UI.Icons | member | Pause : string
+Atoll.Sdk | Atoll.Sdk.UI.Icons | member | Play : string
+Atoll.Sdk | Atoll.Sdk.UI.Icons | member | Plugins : string
+Atoll.Sdk | Atoll.Sdk.UI.Icons | member | Plus : string
+Atoll.Sdk | Atoll.Sdk.UI.Icons | member | Problems : string
+Atoll.Sdk | Atoll.Sdk.UI.Icons | member | Pull : string
+Atoll.Sdk | Atoll.Sdk.UI.Icons | member | Push : string
+Atoll.Sdk | Atoll.Sdk.UI.Icons | member | Refresh : string
+Atoll.Sdk | Atoll.Sdk.UI.Icons | member | Search : string
+Atoll.Sdk | Atoll.Sdk.UI.Icons | member | Send : string
+Atoll.Sdk | Atoll.Sdk.UI.Icons | member | Server : string
+Atoll.Sdk | Atoll.Sdk.UI.Icons | member | Settings : string
+Atoll.Sdk | Atoll.Sdk.UI.Icons | member | StepInto : string
+Atoll.Sdk | Atoll.Sdk.UI.Icons | member | StepOut : string
+Atoll.Sdk | Atoll.Sdk.UI.Icons | member | StepOver : string
+Atoll.Sdk | Atoll.Sdk.UI.Icons | member | Stop : string
+Atoll.Sdk | Atoll.Sdk.UI.Icons | member | Terminal : string
+Atoll.Sdk | Atoll.Sdk.UI.Icons | member | Tools : string
+Atoll.Sdk | Atoll.Sdk.UI.Icons | member | Warning : string
+Atoll.Sdk | Atoll.Sdk.UI.Icons | member | static Folding(boolean, double) : Avalonia.Controls.Control
+Atoll.Sdk | Atoll.Sdk.UI.Icons | member | static View(string, double) : Avalonia.Controls.Control
+Atoll.Sdk | Atoll.Sdk.UI.Icons | member | static View(string, double, Avalonia.Media.IBrush) : Avalonia.Controls.Control
+Atoll.Sdk | Atoll.Sdk.UI.Icons | member | static WithText(string, string, double) : Avalonia.Controls.Control
+Atoll.Sdk | Atoll.Sdk.UI.IdeDialog | type | abstract class
+Atoll.Sdk | Atoll.Sdk.UI.IdeDialog | base | Avalonia.Controls.Window
+Atoll.Sdk | Atoll.Sdk.UI.IdeDialog | member | .ctor(string, Avalonia.Controls.Control) : void
+Atoll.Sdk | Atoll.Sdk.UI.IdeDialog | member | AddButton(string, boolean, System.Action) : Avalonia.Controls.Button
+Atoll.Sdk | Atoll.Sdk.UI.IdeDialog | member | Cancel() : void
+Atoll.Sdk | Atoll.Sdk.UI.IdeDialog | member | static Message(string) : Avalonia.Controls.TextBlock
+Atoll.Sdk | Atoll.Sdk.UI.IdeDialog | abstract | Cancel() : void
+Atoll.Sdk | Atoll.Sdk.UI.InputDialog | type | sealed class
+Atoll.Sdk | Atoll.Sdk.UI.InputDialog | base | Atoll.Sdk.UI.IdeDialog
+Atoll.Sdk | Atoll.Sdk.UI.InputDialog | member | .ctor(string, string, string, string) : void
+Atoll.Sdk | Atoll.Sdk.UI.InputDialog | member | Cancel() : void
+Atoll.Sdk | Atoll.Sdk.UI.InputDialog | member | get_AllowEmpty() : boolean
+Atoll.Sdk | Atoll.Sdk.UI.InputDialog | member | set_AllowEmpty(boolean) : void modreq(System.Runtime.CompilerServices.IsExternalInit)
+Atoll.Sdk | Atoll.Sdk.UI.LinkTextBlock | type | sealed class
+Atoll.Sdk | Atoll.Sdk.UI.LinkTextBlock | base | Avalonia.Controls.TextBlock
+Atoll.Sdk | Atoll.Sdk.UI.LinkTextBlock | member | .ctor(string) : void
+Atoll.Sdk | Atoll.Sdk.UI.LinkTextBlock | member | OnAttachedToLogicalTree(Avalonia.LogicalTree.LogicalTreeAttachmentEventArgs) : void
+Atoll.Sdk | Atoll.Sdk.UI.LinkTextBlock | member | OnPointerMoved(Avalonia.Input.PointerEventArgs) : void
+Atoll.Sdk | Atoll.Sdk.UI.LinkTextBlock | member | OnPointerPressed(Avalonia.Input.PointerPressedEventArgs) : void
+Atoll.Sdk | Atoll.Sdk.UI.MarkdownView | type | static class
+Atoll.Sdk | Atoll.Sdk.UI.MarkdownView | member | CodeFont : Avalonia.Media.FontFamily
+Atoll.Sdk | Atoll.Sdk.UI.MarkdownView | member | static AddBlocks(Avalonia.Controls.Panel, System.Collections.Generic.IReadOnlyList`1<Atoll.Core.Editing.MarkdownBlock>, Avalonia.StyledElement, string, System.Func`2<string, boolean>) : void
+Atoll.Sdk | Atoll.Sdk.UI.MarkdownView | member | static AddCode(Avalonia.Controls.Documents.InlineCollection, string, string, System.Nullable`1<System.ValueTuple`2<int32, int32>>, Avalonia.StyledElement) : void
+Atoll.Sdk | Atoll.Sdk.UI.MarkdownView | member | static Brush(Avalonia.StyledElement, string) : Avalonia.Media.IBrush
+Atoll.Sdk | Atoll.Sdk.UI.MarkdownView | member | static CodeBlock(string, string, Avalonia.StyledElement) : Avalonia.Controls.Control
+Atoll.Sdk | Atoll.Sdk.UI.MarkdownView | member | static LinkRun(string, string, Avalonia.StyledElement, System.Func`2<string, boolean>) : Avalonia.Controls.Documents.Inline
+Atoll.Sdk | Atoll.Sdk.UI.MarkdownView | member | static Paragraph(Atoll.Core.Editing.MarkdownParagraph, Avalonia.StyledElement, System.Func`2<string, boolean>) : Avalonia.Controls.Control
+Atoll.Sdk | Atoll.Sdk.UI.MarkdownView | member | static Rule(Avalonia.StyledElement) : Avalonia.Controls.Control
+Atoll.Sdk | Atoll.Sdk.UI.MarkdownView | member | static StyledRun(Atoll.Core.Editing.MarkdownRun, Avalonia.StyledElement) : Avalonia.Controls.Documents.Run
+Atoll.Sdk | Atoll.Sdk.UI.MarkdownView | member | static get_Colorizer() : System.Func`3<string, string, System.Collections.Generic.IReadOnlyList`1<System.Collections.Generic.IReadOnlyList`1<Atoll.Sdk.CodeRun>>>
+Atoll.Sdk | Atoll.Sdk.UI.MarkdownView | member | static set_Colorizer(System.Func`3<string, string, System.Collections.Generic.IReadOnlyList`1<System.Collections.Generic.IReadOnlyList`1<Atoll.Sdk.CodeRun>>>) : void
+Atoll.Sdk | Atoll.Sdk.UI.MessageDialog | type | sealed class
+Atoll.Sdk | Atoll.Sdk.UI.MessageDialog | base | Atoll.Sdk.UI.IdeDialog
+Atoll.Sdk | Atoll.Sdk.UI.MessageDialog | member | .ctor(string, string) : void
+Atoll.Sdk | Atoll.Sdk.UI.MessageDialog | member | Cancel() : void
+Atoll.Sdk | Atoll.Sdk.UI.TExtension | type | sealed class
+Atoll.Sdk | Atoll.Sdk.UI.TExtension | base | Avalonia.Markup.Xaml.MarkupExtension
+Atoll.Sdk | Atoll.Sdk.UI.TExtension | member | .ctor() : void
+Atoll.Sdk | Atoll.Sdk.UI.TExtension | member | .ctor(string, string) : void
+Atoll.Sdk | Atoll.Sdk.UI.TExtension | member | ProvideValue(System.IServiceProvider) : object
+Atoll.Sdk | Atoll.Sdk.UI.TExtension | member | get_Key() : string
+Atoll.Sdk | Atoll.Sdk.UI.TExtension | member | get_Text() : string
+Atoll.Sdk | Atoll.Sdk.UI.TExtension | member | set_Key(string) : void
+Atoll.Sdk | Atoll.Sdk.UI.TExtension | member | set_Text(string) : void
+Atoll.Sdk | Atoll.Sdk.UI.UiFont | type | static class
+Atoll.Sdk | Atoll.Sdk.UI.UiFont | member | Display : string
+Atoll.Sdk | Atoll.Sdk.UI.UiFont | member | Large : string
+Atoll.Sdk | Atoll.Sdk.UI.UiFont | member | Medium : string
+Atoll.Sdk | Atoll.Sdk.UI.UiFont | member | Normal : string
+Atoll.Sdk | Atoll.Sdk.UI.UiFont | member | Small : string
+Atoll.Sdk | Atoll.Sdk.UI.UiFont | member | Title : string
+Atoll.Sdk | Atoll.Sdk.UI.UiFont | member | static WithFontSize``1(!!0, string) : !!0

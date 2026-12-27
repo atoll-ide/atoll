@@ -8,6 +8,7 @@ namespace Atoll.Core.Editing;
 /// One conflict block left by git in a file (0-based lines):
 /// <c>&lt;&lt;&lt;&lt;&lt;&lt;&lt; ours</c> … [<c>||||||| base</c> …] <c>=======</c> … <c>&gt;&gt;&gt;&gt;&gt;&gt;&gt; theirs</c>.
 /// </summary>
+[PluginApi]
 public sealed record MergeConflict(int StartLine, int? BaseLine, int SeparatorLine, int EndLine, string OursLabel, string TheirsLabel)
 {
     public int OursFirst => StartLine + 1;
@@ -17,6 +18,7 @@ public sealed record MergeConflict(int StartLine, int? BaseLine, int SeparatorLi
     public int BaseCount => BaseLine is { } b ? SeparatorLine - b - 1 : 0;
 }
 
+[PluginApi]
 public enum ConflictChoice
 {
     Ours,
@@ -26,6 +28,7 @@ public enum ConflictChoice
     Both,
 }
 
+[PluginApi]
 public static class MergeConflicts
 {
     private const int MarkerLength = 7;

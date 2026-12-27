@@ -1,0 +1,46 @@
+apiVersion 4
+Atoll.Core | Atoll.Core.Localization.L
+Atoll.Core | Atoll.Core.Localization.L | static T(string, string) : string
+Atoll.Core | Atoll.Core.Localization.L | static T(string, string, object[]) : string
+Atoll.Sdk | Atoll.Sdk.CodeRun
+Atoll.Sdk | Atoll.Sdk.CodeRun | get_Bold() : boolean
+Atoll.Sdk | Atoll.Sdk.CodeRun | get_Color() : string
+Atoll.Sdk | Atoll.Sdk.CodeRun | get_Italic() : boolean
+Atoll.Sdk | Atoll.Sdk.CodeRun | get_Text() : string
+Atoll.Sdk | Atoll.Sdk.DocumentChange
+Atoll.Sdk | Atoll.Sdk.EditorPaneMode
+Atoll.Sdk | Atoll.Sdk.IEditorDocument
+Atoll.Sdk | Atoll.Sdk.IEditorDocument | GetText() : string
+Atoll.Sdk | Atoll.Sdk.IEditorDocument | add_Changed(System.Action`2<Atoll.Sdk.IEditorDocument, Atoll.Sdk.DocumentChange>) : void
+Atoll.Sdk | Atoll.Sdk.IEditorDocument | get_FilePath() : string
+Atoll.Sdk | Atoll.Sdk.IEditorDocument | get_LanguageId() : string
+Atoll.Sdk | Atoll.Sdk.IEditorDocument | remove_Changed(System.Action`2<Atoll.Sdk.IEditorDocument, Atoll.Sdk.DocumentChange>) : void
+Atoll.Sdk | Atoll.Sdk.IEditorPane
+Atoll.Sdk | Atoll.Sdk.IEditorPane | RevealInEditor(int32) : void
+Atoll.Sdk | Atoll.Sdk.IEditorPane | add_Changed(System.Action) : void
+Atoll.Sdk | Atoll.Sdk.IEditorPane | add_EditorScrolled(System.Action`1<double>) : void
+Atoll.Sdk | Atoll.Sdk.IEditorPane | get_Document() : Atoll.Sdk.IEditorDocument
+Atoll.Sdk | Atoll.Sdk.IEditorPane | get_EditorTopLine() : double
+Atoll.Sdk | Atoll.Sdk.IEditorPane | get_IsShown() : boolean
+Atoll.Sdk | Atoll.Sdk.IEditorPane | get_Mode() : Atoll.Sdk.EditorPaneMode
+Atoll.Sdk | Atoll.Sdk.IEditorPane | remove_Changed(System.Action) : void
+Atoll.Sdk | Atoll.Sdk.IEditorPane | remove_EditorScrolled(System.Action`1<double>) : void
+Atoll.Sdk | Atoll.Sdk.IEditorPane | set_Mode(Atoll.Sdk.EditorPaneMode) : void
+Atoll.Sdk | Atoll.Sdk.IEditorService
+Atoll.Sdk | Atoll.Sdk.IEditorService | Colorize(string, string) : System.Collections.Generic.IReadOnlyList`1<System.Collections.Generic.IReadOnlyList`1<Atoll.Sdk.CodeRun>>
+Atoll.Sdk | Atoll.Sdk.IEditorService | add_DocumentClosed(System.Action`1<Atoll.Sdk.IEditorDocument>) : void
+Atoll.Sdk | Atoll.Sdk.IEditorService | add_DocumentOpened(System.Action`1<Atoll.Sdk.IEditorDocument>) : void
+Atoll.Sdk | Atoll.Sdk.IEditorService | get_Active() : Atoll.Sdk.IEditorDocument
+Atoll.Sdk | Atoll.Sdk.IEditorService | get_OpenDocuments() : System.Collections.Generic.IReadOnlyList`1<Atoll.Sdk.IEditorDocument>
+Atoll.Sdk | Atoll.Sdk.IEditorService | remove_DocumentClosed(System.Action`1<Atoll.Sdk.IEditorDocument>) : void
+Atoll.Sdk | Atoll.Sdk.IEditorService | remove_DocumentOpened(System.Action`1<Atoll.Sdk.IEditorDocument>) : void
+Atoll.Sdk | Atoll.Sdk.IIdeHost
+Atoll.Sdk | Atoll.Sdk.IIdeHost | AddCommand(string, string, Avalonia.Input.KeyGesture, System.Action) : System.IDisposable
+Atoll.Sdk | Atoll.Sdk.IIdeHost | AttachEditorPane(Atoll.Sdk.IEditorDocument, string, System.Func`1<Avalonia.Controls.Control>) : Atoll.Sdk.IEditorPane
+Atoll.Sdk | Atoll.Sdk.IIdeHost | OpenFileAsync(string) : System.Threading.Tasks.Task
+Atoll.Sdk | Atoll.Sdk.IIdeHost | SetStatus(string) : void
+Atoll.Sdk | Atoll.Sdk.IIdeHost | add_ThemeChanged(System.Action) : void
+Atoll.Sdk | Atoll.Sdk.IIdeHost | get_Editor() : Atoll.Sdk.IEditorService
+Atoll.Sdk | Atoll.Sdk.IIdeHost | get_Window() : Avalonia.Controls.Window
+Atoll.Sdk | Atoll.Sdk.IIdeHost | remove_ThemeChanged(System.Action) : void
+Atoll.Sdk | Atoll.Sdk.IIdePlugin

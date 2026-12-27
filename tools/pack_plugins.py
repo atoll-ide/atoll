@@ -218,6 +218,8 @@ def main():
             'version': version,
             **({'readme': text} if (text := readme(folder)) else {}),
             'apiVersion': manifest.get('apiVersion', 1),
+            # Runs inside the IDE: such a plugin depends on the oldest API an IDE works with.
+            **({'code': 'ide' if manifest.get('assembly') else 'process'} if manifest.get('assembly') or manifest.get('process') else {}),
             'kind': 'language' if is_language else 'locale' if is_locale else 'feature',
             **({'screenshots': shots} if args.screenshots and (shots := screenshots(manifest, args.screenshots, out)) else {}),
             'url': args.base_url + file_name,

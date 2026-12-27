@@ -34,6 +34,7 @@ public static class IdeProxy
     public static event Action? Changed;
 
     /// <summary>A handler whose requests follow <see cref="Current"/>, also when it changes later.</summary>
+    [PluginApi]
     public static SocketsHttpHandler CreateHandler() => new() { Proxy = new Switch(), UseProxy = true };
 
     /// <summary>The proxy from the settings; null or not an address <see cref="TryParse"/> takes: none.</summary>
@@ -108,6 +109,7 @@ public static class IdeProxy
     }
 
     /// <summary>The variables <see cref="Variables"/> sets, for a process that must not inherit them (the proxy itself).</summary>
+    [PluginApi]
     public static IReadOnlyList<string> VariableNames { get; } = ["HTTP_PROXY", "HTTPS_PROXY", "NO_PROXY", "NODE_USE_ENV_PROXY"];
 
     private static void Apply()

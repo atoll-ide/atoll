@@ -288,6 +288,7 @@ public static class SettingsStore
     /// profile for a test run that must not touch the user's session, settings and servers;
     /// the old name IDE_DATA_DIR is understood too).
     /// </summary>
+    [PluginApi]
     public static string Folder { get; } = ResolveFolder(
         Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),
         Environment.GetEnvironmentVariable("ATOLL_DATA_DIR") is { Length: > 0 } custom ? custom

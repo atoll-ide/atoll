@@ -34,7 +34,7 @@ public partial class MainWindow
         PackageInfo package;
         try
         {
-            package = PluginPackage.Inspect(path, IdeApi.Version);
+            package = PluginPackage.Inspect(path, PluginManager.SupportedApi);
         }
         catch (InvalidDataException ex)
         {
@@ -85,7 +85,7 @@ public partial class MainWindow
         InstallResult result;
         try
         {
-            result = PluginPackage.Install(path, UserPluginsFolder, IdeApi.Version);
+            result = PluginPackage.Install(path, UserPluginsFolder, PluginManager.SupportedApi);
         }
         catch (Exception ex) when (ex is InvalidDataException or IOException or UnauthorizedAccessException)
         {

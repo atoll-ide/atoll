@@ -54,9 +54,9 @@ public static partial class PluginPackage
     public static bool IsValidId(string id) => IdPattern().IsMatch(id) && !id.Contains("..");
 
     /// <summary>Reads and checks the package.</summary>
-    /// <param name="supportedApi">The newest plugin API this IDE speaks.</param>
+    /// <param name="supportedApi">The plugin API versions this IDE works with.</param>
     /// <exception cref="InvalidDataException">Not a package this IDE can install; the message says why, for the user.</exception>
-    public static PackageInfo Inspect(string zipPath, int supportedApi)
+    public static PackageInfo Inspect(string zipPath, ApiRange supportedApi)
     {
         using var zip = Open(zipPath);
         return Inspect(zip, supportedApi, out _);
@@ -78,7 +78,7 @@ public static partial class PluginPackage
         }
     }
 
-    private static PackageInfo Inspect(ZipArchive zip, int supportedApi, out string prefix)
+    private static PackageInfo Inspect(ZipArchive zip, ApiRange supportedApi, out string prefix)
     {
         var files = zip.Entries.Where(e => !IsFolderEntry(e)).ToList();
         if (files.Count == 0)
@@ -143,17 +143,12 @@ public static partial class PluginPackage
             }
 
             var api = root.TryGetProperty("apiVersion", out var apiValue) && apiValue.TryGetInt32(out var parsed) ? parsed : 1;
-            if (api > supportedApi)
-            {
-                throw new InvalidDataException(L.T("plugin.manifest.newerIde", "the plugin needs a newer IDE (API {0}; this IDE knows up to {1})", api, supportedApi));
-            }
-
-            if (api < 1)
-            {
-                throw new InvalidDataException(L.T("package.badApi", "invalid apiVersion: {0}", api));
-            }
-
             var assembly = Str(root, "assembly") ?? "";
+            if (supportedApi.Problem(api, assembly.Length > 0) is { } problem)
+            {
+                throw new InvalidDataException(problem);
+            }
+
             if (assembly.Length > 0 && files.All(e => Normalize(e.FullName) != top + Normalize(assembly)))
             {
                 throw new InvalidDataException(L.T("package.noAssembly", "the archive has no {0} named in plugin.json", assembly));
@@ -214,7 +209,7 @@ public static partial class PluginPackage
     /// Unpacks the package into <c>&lt;pluginsFolder&gt;\&lt;id&gt;</c>. An existing version is replaced;
     /// if it cannot be (its code is loaded), the new one waits as <c>&lt;id&gt;.pending</c> for the next start.
     /// </summary>
-    public static InstallResult Install(string zipPath, string pluginsFolder, int supportedApi)
+    public static InstallResult Install(string zipPath, string pluginsFolder, ApiRange supportedApi)
     {
         using var zip = Open(zipPath);
         var info = Inspect(zip, supportedApi, out var prefix);

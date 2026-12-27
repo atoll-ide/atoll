@@ -5,6 +5,7 @@ using Atoll.Core.Localization;
 
 namespace Atoll.Core.Files;
 
+[PluginApi]
 public enum LineEnding
 {
     None,
@@ -15,6 +16,7 @@ public enum LineEnding
 }
 
 /// <summary>How a text file is stored on disk, so it can be saved back the same way.</summary>
+[PluginApi]
 public sealed record TextFileFormat(Encoding Encoding, bool HasBom, LineEnding LineEnding)
 {
     public string EncodingLabel => Encoding switch
@@ -36,9 +38,11 @@ public sealed record TextFileFormat(Encoding Encoding, bool HasBom, LineEnding L
     };
 }
 
+[PluginApi]
 public sealed record TextFileContent(string Text, TextFileFormat Format);
 
 /// <summary>Reads text files detecting encoding and line endings, and saves them back unchanged in format.</summary>
+[PluginApi]
 public static class TextFile
 {
     private static readonly Encoding Utf8Strict = new UTF8Encoding(encoderShouldEmitUTF8Identifier: false, throwOnInvalidBytes: true);

@@ -176,7 +176,7 @@ public sealed class WordPressTests : IDisposable
     public void The_manifest_tools_are_valid_and_the_snippets_parse()
     {
         var folder = Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "..", "..", "plugins", "WordPress");
-        var manifest = JsonSerializer.Deserialize<Atoll.Sdk.PluginManifest>(File.ReadAllText(Path.Combine(folder, "plugin.json")),
+        var manifest = JsonSerializer.Deserialize<Atoll.Core.Plugins.PluginManifest>(File.ReadAllText(Path.Combine(folder, "plugin.json")),
             new JsonSerializerOptions { PropertyNameCaseInsensitive = true })!;
         Assert.Equal(6, manifest.ApiVersion);
 

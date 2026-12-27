@@ -30,6 +30,7 @@ public sealed record CompletionResult(int ReplaceLength, string Word, IReadOnlyL
 }
 
 /// <summary>Names of a repository that the terminal can suggest.</summary>
+[PluginApi]
 public sealed record GitNames(
     IReadOnlyList<string> Branches,
     IReadOnlyList<string> RemoteBranches,

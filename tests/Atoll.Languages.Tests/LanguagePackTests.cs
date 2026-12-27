@@ -3,6 +3,7 @@ using System.Linq;
 using System.Text.Json;
 using Atoll.Core.Debugging;
 using Atoll.Core.Languages;
+using Atoll.Core.Plugins;
 using Atoll.Sdk;
 
 namespace Atoll.Languages.Tests;

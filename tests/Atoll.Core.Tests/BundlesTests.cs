@@ -74,7 +74,7 @@ public class BundlesTests
     public void Plan_DownloadsMissing_EnablesTurnedOff_SkipsTurnedOn()
     {
         var installed = new Dictionary<string, bool> { ["lang-html"] = false, ["lang-css"] = true };
-        var plan = BundlePlanner.Plan(Catalog(), new[] { "web", "cpp" }, installed, new string[0], _ => false, "win-x64", apiVersion: 2);
+        var plan = BundlePlanner.Plan(Catalog(), new[] { "web", "cpp" }, installed, new string[0], _ => false, "win-x64", supportedApi: new ApiRange(1, 2));
 
         Assert.Equal(new[] { "lang-html" }, plan.Enable);
         Assert.Equal(new[] { "lang-cpp" }, plan.Download.Select(e => e.Id)); // lang-future needs a newer IDE
@@ -87,12 +87,12 @@ public class BundlesTests
     public void Plan_TickedTools_OfChosenBundles_NotPresent_CountInTheSize()
     {
         var none = new Dictionary<string, bool>();
-        var plan = BundlePlanner.Plan(Catalog(), new[] { "cpp" }, none, new[] { "LLVM-MinGW", "cmake" }, id => id == "cmake", "win-x64", 2);
+        var plan = BundlePlanner.Plan(Catalog(), new[] { "cpp" }, none, new[] { "LLVM-MinGW", "cmake" }, id => id == "cmake", "win-x64", new ApiRange(1, 2));
 
         Assert.Equal(new[] { "llvm-mingw" }, plan.Tools.Select(t => t.Id));
         Assert.Equal(100 + 191000000, plan.DownloadBytes);
 
-        var webOnly = BundlePlanner.Plan(Catalog(), new[] { "web" }, none, new[] { "llvm-mingw" }, _ => false, "win-x64", 2);
+        var webOnly = BundlePlanner.Plan(Catalog(), new[] { "web" }, none, new[] { "llvm-mingw" }, _ => false, "win-x64", new ApiRange(1, 2));
         Assert.Empty(webOnly.Tools); // ticked, but the bundle that offers it is not chosen
     }
 
@@ -122,6 +122,6 @@ public class BundlesTests
     [Fact]
     public void Plan_NothingChosen_IsEmpty()
     {
-        Assert.True(BundlePlanner.Plan(Catalog(), new string[0], new Dictionary<string, bool>(), new string[0], _ => false, "win-x64", 2).IsEmpty);
+        Assert.True(BundlePlanner.Plan(Catalog(), new string[0], new Dictionary<string, bool>(), new string[0], _ => false, "win-x64", new ApiRange(1, 2)).IsEmpty);
     }
 }

@@ -296,7 +296,7 @@ public sealed class ServerSetupTests : IDisposable
     {
         foreach (var folder in Directory.GetDirectories(Path.Combine(LanguagePackTests.RepoRoot(), "plugins"), "lang-*"))
         {
-            var manifest = JsonSerializer.Deserialize<Atoll.Sdk.PluginManifest>(File.ReadAllText(Path.Combine(folder, "plugin.json")),
+            var manifest = JsonSerializer.Deserialize<Atoll.Core.Plugins.PluginManifest>(File.ReadAllText(Path.Combine(folder, "plugin.json")),
                 new JsonSerializerOptions { PropertyNameCaseInsensitive = true, ReadCommentHandling = JsonCommentHandling.Skip, AllowTrailingCommas = true })!;
             var registry = new LanguageRegistry(new[] { new LanguagePack(manifest.Id, folder, manifest.Contributes!) });
 

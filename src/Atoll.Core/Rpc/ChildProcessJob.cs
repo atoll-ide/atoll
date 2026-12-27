@@ -11,6 +11,7 @@ namespace Atoll.Core.Rpc;
 /// could not be reinstalled). Processes the server starts itself (tsserver under node) join the job too.
 /// Elsewhere it does nothing.
 /// </summary>
+[PluginApi]
 public static class ChildProcessJob
 {
     private const int JobObjectExtendedLimitInformation = 9;

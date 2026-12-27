@@ -8,6 +8,7 @@ namespace Atoll.Core.Editing;
 /// Line-by-line comparison of two texts (Myers' algorithm, as in git) and a unified diff of it.
 /// Line endings do not count: "a\r\n" and "a\n" are the same line.
 /// </summary>
+[PluginApi]
 public static class LineDiff
 {
     public enum Kind

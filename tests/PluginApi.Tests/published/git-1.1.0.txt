@@ -1,0 +1,132 @@
+apiVersion 4
+Atoll.Core | Atoll.Core.Editing.ConflictChoice
+Atoll.Core | Atoll.Core.Editing.FileTextEdit
+Atoll.Core | Atoll.Core.Editing.FileTextEdit | .ctor(string, int32, int32, int32, int32, string) : void
+Atoll.Core | Atoll.Core.Editing.LineChange
+Atoll.Core | Atoll.Core.Editing.LineChanges
+Atoll.Core | Atoll.Core.Editing.LineChanges | static Compare(string, string, int32) : System.Collections.Generic.List`1<Atoll.Core.Editing.LineChange>
+Atoll.Core | Atoll.Core.Editing.LineDiff
+Atoll.Core | Atoll.Core.Editing.LineDiff | static Compare(System.Collections.Generic.IReadOnlyList`1<string>, System.Collections.Generic.IReadOnlyList`1<string>, int32) : System.Collections.Generic.List`1<Atoll.Core.Editing.LineDiff/Line>
+Atoll.Core | Atoll.Core.Editing.LineDiff | static SplitLines(string) : string[]
+Atoll.Core | Atoll.Core.Editing.LineDiff | static Unified(System.Collections.Generic.IReadOnlyList`1<Atoll.Core.Editing.LineDiff/Line>, string, string, int32) : string
+Atoll.Core | Atoll.Core.Editing.LineDiff/Line
+Atoll.Core | Atoll.Core.Editing.MergeConflict
+Atoll.Core | Atoll.Core.Editing.MergeConflict | get_BaseCount() : int32
+Atoll.Core | Atoll.Core.Editing.MergeConflict | get_BaseLine() : System.Nullable`1<int32>
+Atoll.Core | Atoll.Core.Editing.MergeConflict | get_EndLine() : int32
+Atoll.Core | Atoll.Core.Editing.MergeConflict | get_OursCount() : int32
+Atoll.Core | Atoll.Core.Editing.MergeConflict | get_OursFirst() : int32
+Atoll.Core | Atoll.Core.Editing.MergeConflict | get_OursLabel() : string
+Atoll.Core | Atoll.Core.Editing.MergeConflict | get_SeparatorLine() : int32
+Atoll.Core | Atoll.Core.Editing.MergeConflict | get_StartLine() : int32
+Atoll.Core | Atoll.Core.Editing.MergeConflict | get_TheirsCount() : int32
+Atoll.Core | Atoll.Core.Editing.MergeConflict | get_TheirsFirst() : int32
+Atoll.Core | Atoll.Core.Editing.MergeConflict | get_TheirsLabel() : string
+Atoll.Core | Atoll.Core.Editing.MergeConflicts
+Atoll.Core | Atoll.Core.Editing.MergeConflicts | static Find(System.Collections.Generic.IReadOnlyList`1<string>) : System.Collections.Generic.List`1<Atoll.Core.Editing.MergeConflict>
+Atoll.Core | Atoll.Core.Editing.MergeConflicts | static HasMarkers(string) : boolean
+Atoll.Core | Atoll.Core.Editing.MergeConflicts | static Resolve(System.Collections.Generic.IReadOnlyList`1<string>, Atoll.Core.Editing.MergeConflict, Atoll.Core.Editing.ConflictChoice) : System.Collections.Generic.List`1<string>
+Atoll.Core | Atoll.Core.Editing.WorkspaceEdit
+Atoll.Core | Atoll.Core.Editing.WorkspaceEdit | .ctor(System.Collections.Generic.IReadOnlyList`1<Atoll.Core.Editing.FileTextEdit>) : void
+Atoll.Core | Atoll.Core.Files.TextFile
+Atoll.Core | Atoll.Core.Files.TextFile | static Decode(byte[]) : Atoll.Core.Files.TextFileContent
+Atoll.Core | Atoll.Core.Files.TextFile | static Read(string) : Atoll.Core.Files.TextFileContent
+Atoll.Core | Atoll.Core.Files.TextFileContent
+Atoll.Core | Atoll.Core.Files.TextFileContent | get_Text() : string
+Atoll.Core | Atoll.Core.Localization.L
+Atoll.Core | Atoll.Core.Localization.L | static T(string, string) : string
+Atoll.Core | Atoll.Core.Localization.L | static T(string, string, object[]) : string
+Atoll.Core | Atoll.Core.Terminal.GitNames
+Atoll.Core | Atoll.Core.Terminal.GitNames | .ctor(System.Collections.Generic.IReadOnlyList`1<string>, System.Collections.Generic.IReadOnlyList`1<string>, System.Collections.Generic.IReadOnlyList`1<string>, System.Collections.Generic.IReadOnlyList`1<string>) : void
+Atoll.Core | Atoll.Core.Terminal.GitNames | static get_None() : Atoll.Core.Terminal.GitNames
+Atoll.Sdk | Atoll.Sdk.DocumentChange
+Atoll.Sdk | Atoll.Sdk.FileDecoration
+Atoll.Sdk | Atoll.Sdk.FileDecoration | .ctor(Atoll.Sdk.FileDecorationKind, string, string) : void
+Atoll.Sdk | Atoll.Sdk.FileDecoration | get_Kind() : Atoll.Sdk.FileDecorationKind
+Atoll.Sdk | Atoll.Sdk.FileDecorationKind
+Atoll.Sdk | Atoll.Sdk.IEditorDocument
+Atoll.Sdk | Atoll.Sdk.IEditorDocument | GetText() : string
+Atoll.Sdk | Atoll.Sdk.IEditorDocument | add_Changed(System.Action`2<Atoll.Sdk.IEditorDocument, Atoll.Sdk.DocumentChange>) : void
+Atoll.Sdk | Atoll.Sdk.IEditorDocument | get_FilePath() : string
+Atoll.Sdk | Atoll.Sdk.IEditorDocument | get_Length() : int32
+Atoll.Sdk | Atoll.Sdk.IEditorDocument | get_Version() : int32
+Atoll.Sdk | Atoll.Sdk.IEditorDocument | remove_Changed(System.Action`2<Atoll.Sdk.IEditorDocument, Atoll.Sdk.DocumentChange>) : void
+Atoll.Sdk | Atoll.Sdk.IEditorService
+Atoll.Sdk | Atoll.Sdk.IEditorService | ApplyEditAsync(Atoll.Core.Editing.WorkspaceEdit) : System.Threading.Tasks.Task`1<int32>
+Atoll.Sdk | Atoll.Sdk.IEditorService | GetLineAnnotations(Atoll.Sdk.IEditorDocument) : Atoll.Sdk.LineAnnotations
+Atoll.Sdk | Atoll.Sdk.IEditorService | SetLineActions(Atoll.Sdk.IEditorDocument, string, System.Collections.Generic.IReadOnlyList`1<Atoll.Sdk.LineActions>) : void
+Atoll.Sdk | Atoll.Sdk.IEditorService | SetLineAnnotations(Atoll.Sdk.IEditorDocument, Atoll.Sdk.LineAnnotations) : void
+Atoll.Sdk | Atoll.Sdk.IEditorService | SetLineChanges(Atoll.Sdk.IEditorDocument, string, System.Collections.Generic.IReadOnlyList`1<Atoll.Core.Editing.LineChange>) : void
+Atoll.Sdk | Atoll.Sdk.IEditorService | SetLineHighlights(Atoll.Sdk.IEditorDocument, string, System.Collections.Generic.IReadOnlyList`1<Atoll.Sdk.LineHighlight>) : void
+Atoll.Sdk | Atoll.Sdk.IEditorService | add_DocumentClosed(System.Action`1<Atoll.Sdk.IEditorDocument>) : void
+Atoll.Sdk | Atoll.Sdk.IEditorService | add_DocumentOpened(System.Action`1<Atoll.Sdk.IEditorDocument>) : void
+Atoll.Sdk | Atoll.Sdk.IEditorService | get_Active() : Atoll.Sdk.IEditorDocument
+Atoll.Sdk | Atoll.Sdk.IEditorService | get_OpenDocuments() : System.Collections.Generic.IReadOnlyList`1<Atoll.Sdk.IEditorDocument>
+Atoll.Sdk | Atoll.Sdk.IEditorService | remove_DocumentClosed(System.Action`1<Atoll.Sdk.IEditorDocument>) : void
+Atoll.Sdk | Atoll.Sdk.IEditorService | remove_DocumentOpened(System.Action`1<Atoll.Sdk.IEditorDocument>) : void
+Atoll.Sdk | Atoll.Sdk.IFileDecorationProvider
+Atoll.Sdk | Atoll.Sdk.IIdeHost
+Atoll.Sdk | Atoll.Sdk.IIdeHost | AddCommand(string, string, Avalonia.Input.KeyGesture, System.Action) : System.IDisposable
+Atoll.Sdk | Atoll.Sdk.IIdeHost | AddFileDecorations(Atoll.Sdk.IFileDecorationProvider) : System.IDisposable
+Atoll.Sdk | Atoll.Sdk.IIdeHost | AddSidePanel(Atoll.Sdk.SidePanelOptions) : Atoll.Sdk.ISidePanel
+Atoll.Sdk | Atoll.Sdk.IIdeHost | CloseView(string) : void
+Atoll.Sdk | Atoll.Sdk.IIdeHost | IsTrusted(string) : boolean
+Atoll.Sdk | Atoll.Sdk.IIdeHost | IsViewOpen(string) : boolean
+Atoll.Sdk | Atoll.Sdk.IIdeHost | OpenDiff(string, string, string, string) : void
+Atoll.Sdk | Atoll.Sdk.IIdeHost | OpenView(string, string, Avalonia.Controls.Control) : void
+Atoll.Sdk | Atoll.Sdk.IIdeHost | ReloadOpenFilesFromDiskAsync() : System.Threading.Tasks.Task
+Atoll.Sdk | Atoll.Sdk.IIdeHost | SaveAllAsync() : System.Threading.Tasks.Task
+Atoll.Sdk | Atoll.Sdk.IIdeHost | SetStatus(string) : void
+Atoll.Sdk | Atoll.Sdk.IIdeHost | SetTerminalGitNames(Atoll.Sdk.ITerminalGitNames) : void
+Atoll.Sdk | Atoll.Sdk.IIdeHost | TrustRootFolder() : void
+Atoll.Sdk | Atoll.Sdk.IIdeHost | add_FileSaved(System.Action`1<string>) : void
+Atoll.Sdk | Atoll.Sdk.IIdeHost | add_FilesChangedOnDisk(System.Action) : void
+Atoll.Sdk | Atoll.Sdk.IIdeHost | add_RootFolderChanged(System.Action) : void
+Atoll.Sdk | Atoll.Sdk.IIdeHost | add_TrustChanged(System.Action) : void
+Atoll.Sdk | Atoll.Sdk.IIdeHost | add_WindowActivated(System.Action) : void
+Atoll.Sdk | Atoll.Sdk.IIdeHost | get_Editor() : Atoll.Sdk.IEditorService
+Atoll.Sdk | Atoll.Sdk.IIdeHost | get_HasUnsavedFiles() : boolean
+Atoll.Sdk | Atoll.Sdk.IIdeHost | get_RootFolder() : string
+Atoll.Sdk | Atoll.Sdk.IIdeHost | get_Window() : Avalonia.Controls.Window
+Atoll.Sdk | Atoll.Sdk.IIdeHost | remove_FileSaved(System.Action`1<string>) : void
+Atoll.Sdk | Atoll.Sdk.IIdeHost | remove_FilesChangedOnDisk(System.Action) : void
+Atoll.Sdk | Atoll.Sdk.IIdeHost | remove_RootFolderChanged(System.Action) : void
+Atoll.Sdk | Atoll.Sdk.IIdeHost | remove_TrustChanged(System.Action) : void
+Atoll.Sdk | Atoll.Sdk.IIdeHost | remove_WindowActivated(System.Action) : void
+Atoll.Sdk | Atoll.Sdk.IIdePlugin
+Atoll.Sdk | Atoll.Sdk.ISidePanel
+Atoll.Sdk | Atoll.Sdk.ISidePanel | Show() : void
+Atoll.Sdk | Atoll.Sdk.ISidePanel | get_IsVisible() : boolean
+Atoll.Sdk | Atoll.Sdk.ITerminalGitNames
+Atoll.Sdk | Atoll.Sdk.LineActionButton
+Atoll.Sdk | Atoll.Sdk.LineActionButton | .ctor(string, string, System.Action) : void
+Atoll.Sdk | Atoll.Sdk.LineActions
+Atoll.Sdk | Atoll.Sdk.LineActions | .ctor(int32, System.Collections.Generic.IReadOnlyList`1<Atoll.Sdk.LineActionButton>) : void
+Atoll.Sdk | Atoll.Sdk.LineAnnotation
+Atoll.Sdk | Atoll.Sdk.LineAnnotation | .ctor(int32, int32, string, string, string, double) : void
+Atoll.Sdk | Atoll.Sdk.LineAnnotation | <Clone>$() : Atoll.Sdk.LineAnnotation
+Atoll.Sdk | Atoll.Sdk.LineAnnotation | get_Key() : string
+Atoll.Sdk | Atoll.Sdk.LineAnnotation | get_LineCount() : int32
+Atoll.Sdk | Atoll.Sdk.LineAnnotation | get_StartLine() : int32
+Atoll.Sdk | Atoll.Sdk.LineAnnotation | set_LineCount(int32) : void modreq(System.Runtime.CompilerServices.IsExternalInit)
+Atoll.Sdk | Atoll.Sdk.LineAnnotations
+Atoll.Sdk | Atoll.Sdk.LineAnnotations | .ctor(System.Collections.Generic.IReadOnlyList`1<Atoll.Sdk.LineAnnotation>, System.Action`1<Atoll.Sdk.LineAnnotation>) : void
+Atoll.Sdk | Atoll.Sdk.LineHighlight
+Atoll.Sdk | Atoll.Sdk.LineHighlight | .ctor(int32, int32, Atoll.Sdk.LineHighlightKind) : void
+Atoll.Sdk | Atoll.Sdk.LineHighlightKind
+Atoll.Sdk | Atoll.Sdk.SidePanelOptions
+Atoll.Sdk | Atoll.Sdk.SidePanelOptions | .ctor() : void
+Atoll.Sdk | Atoll.Sdk.SidePanelOptions | set_CreateContent(System.Func`1<Avalonia.Controls.Control>) : void modreq(System.Runtime.CompilerServices.IsExternalInit)
+Atoll.Sdk | Atoll.Sdk.SidePanelOptions | set_Icon(string) : void modreq(System.Runtime.CompilerServices.IsExternalInit)
+Atoll.Sdk | Atoll.Sdk.SidePanelOptions | set_Id(string) : void modreq(System.Runtime.CompilerServices.IsExternalInit)
+Atoll.Sdk | Atoll.Sdk.SidePanelOptions | set_Shown(System.Action) : void modreq(System.Runtime.CompilerServices.IsExternalInit)
+Atoll.Sdk | Atoll.Sdk.SidePanelOptions | set_Title(string) : void modreq(System.Runtime.CompilerServices.IsExternalInit)
+Atoll.Sdk | Atoll.Sdk.SidePanelOptions | set_ToolTip(string) : void modreq(System.Runtime.CompilerServices.IsExternalInit)
+Atoll.Sdk | Atoll.Sdk.UI.ConfirmDialog
+Atoll.Sdk | Atoll.Sdk.UI.ConfirmDialog | .ctor(string, string, string, string) : void
+Atoll.Sdk | Atoll.Sdk.UI.ConfirmResult
+Atoll.Sdk | Atoll.Sdk.UI.InputDialog
+Atoll.Sdk | Atoll.Sdk.UI.InputDialog | .ctor(string, string, string, string) : void
+Atoll.Sdk | Atoll.Sdk.UI.TExtension
+Atoll.Sdk | Atoll.Sdk.UI.TExtension | .ctor(string, string) : void
+Atoll.Sdk | Atoll.Sdk.UI.TExtension | ProvideValue(System.IServiceProvider) : object
