@@ -87,6 +87,7 @@ public partial class MainWindow : Window
         {
             await RestoreSessionAsync();
             var startMs = Program.StartupClock.ElapsedMilliseconds;
+            StartupSpeed.LeaveToSystem();
             var restored = await RestoreBackupsAsync();
             ShowWelcomeIfFirstRun();
             OfferUiLanguagePack();

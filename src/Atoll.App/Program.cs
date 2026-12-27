@@ -29,6 +29,8 @@ class Program
     [STAThread]
     public static void Main(string[] args)
     {
+        StartupSpeed.Ask();
+
         // As it was given to us: PATH and the proxy variables are changed below, and a restarted IDE must not inherit that.
         var environment = Environment.GetEnvironmentVariables();
         WindowLink.CleanEnvironment = environment;
