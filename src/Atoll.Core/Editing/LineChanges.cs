@@ -2,6 +2,7 @@ using System.Collections.Generic;
 
 namespace Atoll.Core.Editing;
 
+[PluginApi]
 public enum LineChangeKind
 {
     /// <summary>New lines.</summary>
@@ -15,9 +16,11 @@ public enum LineChangeKind
 }
 
 /// <summary>A run of changed lines in the current text, 0-based; a deletion has no lines of its own.</summary>
+[PluginApi]
 public readonly record struct LineChange(int StartLine, int LineCount, LineChangeKind Kind);
 
 /// <summary>What the gutter shows next to a file compared with its committed version.</summary>
+[PluginApi]
 public static class LineChanges
 {
     /// <summary>

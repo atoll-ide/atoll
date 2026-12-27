@@ -1,0 +1,150 @@
+apiVersion 5
+Atoll.Core | Atoll.Core.Editing.FileTextEdit
+Atoll.Core | Atoll.Core.Editing.FileTextEdit | .ctor(string, int32, int32, int32, int32, string) : void
+Atoll.Core | Atoll.Core.Editing.HoverMarkdown
+Atoll.Core | Atoll.Core.Editing.HoverMarkdown | static Parse(string, boolean) : System.Collections.Generic.IReadOnlyList`1<Atoll.Core.Editing.MarkdownBlock>
+Atoll.Core | Atoll.Core.Editing.LineDiff
+Atoll.Core | Atoll.Core.Editing.LineDiff | static Compare(System.Collections.Generic.IReadOnlyList`1<string>, System.Collections.Generic.IReadOnlyList`1<string>, int32) : System.Collections.Generic.List`1<Atoll.Core.Editing.LineDiff/Line>
+Atoll.Core | Atoll.Core.Editing.LineDiff | static SplitLines(string) : string[]
+Atoll.Core | Atoll.Core.Editing.LineDiff | static Unified(System.Collections.Generic.IReadOnlyList`1<Atoll.Core.Editing.LineDiff/Line>, string, string, int32) : string
+Atoll.Core | Atoll.Core.Editing.LineDiff/Kind
+Atoll.Core | Atoll.Core.Editing.LineDiff/Line
+Atoll.Core | Atoll.Core.Editing.LineDiff/Line | get_Kind() : Atoll.Core.Editing.LineDiff/Kind
+Atoll.Core | Atoll.Core.Editing.LineDiff/Line | get_NewNumber() : int32
+Atoll.Core | Atoll.Core.Editing.MarkdownBlock
+Atoll.Core | Atoll.Core.Editing.WorkspaceEdit
+Atoll.Core | Atoll.Core.Editing.WorkspaceEdit | .ctor(System.Collections.Generic.IReadOnlyList`1<Atoll.Core.Editing.FileTextEdit>) : void
+Atoll.Core | Atoll.Core.Files.DirectoryReader
+Atoll.Core | Atoll.Core.Files.DirectoryReader | IgnoredDirectories : System.Collections.Generic.IReadOnlySet`1<string>
+Atoll.Core | Atoll.Core.Files.DirectoryReader | IgnoredFiles : System.Collections.Generic.IReadOnlySet`1<string>
+Atoll.Core | Atoll.Core.Languages.NpmServer
+Atoll.Core | Atoll.Core.Languages.NpmServer | .ctor() : void
+Atoll.Core | Atoll.Core.Languages.NpmServer | get_Packages() : System.Collections.Generic.List`1<string>
+Atoll.Core | Atoll.Core.Languages.NpmServer | set_BinPackage(string) : void
+Atoll.Core | Atoll.Core.Languages.NpmServer | set_OmitOptional(boolean) : void
+Atoll.Core | Atoll.Core.Languages.ServerDefinition
+Atoll.Core | Atoll.Core.Languages.ServerDefinition | .ctor() : void
+Atoll.Core | Atoll.Core.Languages.ServerDefinition | get_Languages() : System.Collections.Generic.List`1<string>
+Atoll.Core | Atoll.Core.Languages.ServerDefinition | set_Id(string) : void
+Atoll.Core | Atoll.Core.Languages.ServerDefinition | set_Name(string) : void
+Atoll.Core | Atoll.Core.Languages.ServerDefinition | set_Npm(Atoll.Core.Languages.NpmServer) : void
+Atoll.Core | Atoll.Core.Languages.ServerDefinition | set_PluginId(string) : void
+Atoll.Core | Atoll.Core.Localization.L
+Atoll.Core | Atoll.Core.Localization.L | static Plural(string, int64, string, string, object[]) : string
+Atoll.Core | Atoll.Core.Localization.L | static T(string, string) : string
+Atoll.Core | Atoll.Core.Localization.L | static T(string, string, object[]) : string
+Atoll.Core | Atoll.Core.Localization.L | static get_Culture() : System.Globalization.CultureInfo
+Atoll.Core | Atoll.Core.Rpc.RpcConnection
+Atoll.Core | Atoll.Core.Rpc.RpcConnection | Dispose() : void
+Atoll.Core | Atoll.Core.Rpc.RpcConnection | Notify(string, object) : void
+Atoll.Core | Atoll.Core.Rpc.RpcConnection | RequestAsync(string, object, System.Threading.CancellationToken) : System.Threading.Tasks.Task`1<System.Text.Json.JsonElement>
+Atoll.Core | Atoll.Core.Rpc.RpcConnection | add_Exited(System.Action) : void
+Atoll.Core | Atoll.Core.Rpc.RpcConnection | add_NotificationReceived(System.Action`2<string, System.Text.Json.JsonElement>) : void
+Atoll.Core | Atoll.Core.Rpc.RpcConnection | get_HasExited() : boolean
+Atoll.Core | Atoll.Core.Rpc.RpcConnection | get_StderrTail() : string
+Atoll.Core | Atoll.Core.Rpc.RpcConnection | set_RequestHandler(System.Func`3<string, System.Text.Json.JsonElement, object>) : void
+Atoll.Core | Atoll.Core.Rpc.RpcConnection | set_StoppedMessage(string) : void
+Atoll.Core | Atoll.Core.Rpc.RpcConnection | static Start(string, System.Collections.Generic.IEnumerable`1<string>, string, System.Collections.Generic.IReadOnlyDictionary`2<string, string>, Atoll.Core.Rpc.RpcFramingKind) : Atoll.Core.Rpc.RpcConnection
+Atoll.Core | Atoll.Core.Rpc.RpcException
+Atoll.Core | Atoll.Core.Rpc.RpcException | .ctor(int32, string) : void
+Atoll.Core | Atoll.Core.Rpc.RpcException | get_Code() : int32
+Atoll.Core | Atoll.Core.Rpc.RpcFramingKind
+Atoll.Core | Atoll.Core.Security.ISecretStore
+Atoll.Core | Atoll.Core.Security.ISecretStore | Delete(string) : void
+Atoll.Core | Atoll.Core.Security.ISecretStore | Get(string) : string
+Atoll.Core | Atoll.Core.Security.ISecretStore | Set(string, string) : void
+Atoll.Core | Atoll.Core.Security.MemorySecretStore
+Atoll.Core | Atoll.Core.Security.MemorySecretStore | .ctor() : void
+Atoll.Core | Atoll.Core.Security.WindowsSecretStore
+Atoll.Core | Atoll.Core.Security.WindowsSecretStore | .ctor() : void
+Atoll.Core | Atoll.Core.Settings.SettingsStore
+Atoll.Core | Atoll.Core.Settings.SettingsStore | static get_Folder() : string
+Atoll.Languages | Atoll.Languages.Lsp.NodeRelease
+Atoll.Languages | Atoll.Languages.Lsp.NodeRelease | get_Version() : string
+Atoll.Languages | Atoll.Languages.Lsp.NodeRuntime
+Atoll.Languages | Atoll.Languages.Lsp.NodeRuntime | .ctor(string) : void
+Atoll.Languages | Atoll.Languages.Lsp.NodeRuntime | InstallAsync(System.Net.Http.HttpClient, Atoll.Languages.Lsp.NodeRelease, System.Threading.CancellationToken) : System.Threading.Tasks.Task`1<string>
+Atoll.Languages | Atoll.Languages.Lsp.NodeRuntime | get_IsInstalled() : boolean
+Atoll.Languages | Atoll.Languages.Lsp.NodeRuntime | static FindLatestAsync(System.Net.Http.HttpClient, System.Threading.CancellationToken) : System.Threading.Tasks.Task`1<System.ValueTuple`2<Atoll.Languages.Lsp.NodeRelease, System.Nullable`1<int64>>>
+Atoll.Languages | Atoll.Languages.Lsp.ServerInstaller
+Atoll.Languages | Atoll.Languages.Lsp.ServerInstaller | .ctor(string, string, Atoll.Languages.Lsp.NodeRuntime, System.Net.Http.HttpClient) : void
+Atoll.Languages | Atoll.Languages.Lsp.ServerInstaller | FindLaunch(Atoll.Core.Languages.ServerDefinition) : System.ValueTuple`2<Atoll.Languages.Lsp.ServerLaunch, string>
+Atoll.Languages | Atoll.Languages.Lsp.ServerInstaller | FolderOf(Atoll.Core.Languages.ServerDefinition) : string
+Atoll.Languages | Atoll.Languages.Lsp.ServerInstaller | InstallAsync(Atoll.Core.Languages.ServerDefinition, System.Threading.CancellationToken) : System.Threading.Tasks.Task`1<string>
+Atoll.Languages | Atoll.Languages.Lsp.ServerInstaller | IsInstalled(Atoll.Core.Languages.ServerDefinition) : boolean
+Atoll.Languages | Atoll.Languages.Lsp.ServerInstaller | get_Node() : Atoll.Languages.Lsp.NodeRuntime
+Atoll.Languages | Atoll.Languages.Lsp.ServerLaunch
+Atoll.Languages | Atoll.Languages.Lsp.ServerLaunch | get_Arguments() : System.Collections.Generic.IReadOnlyList`1<string>
+Atoll.Languages | Atoll.Languages.Lsp.ServerLaunch | get_FileName() : string
+Atoll.Languages | Atoll.Languages.Lsp.VerifiedDownload
+Atoll.Languages | Atoll.Languages.Lsp.VerifiedDownload | Http : System.Net.Http.HttpClient
+Atoll.Sdk | Atoll.Sdk.IEditorDocument
+Atoll.Sdk | Atoll.Sdk.IEditorDocument | GetPosition(int32) : System.ValueTuple`2<int32, int32>
+Atoll.Sdk | Atoll.Sdk.IEditorDocument | GetText() : string
+Atoll.Sdk | Atoll.Sdk.IEditorDocument | GetText(int32, int32) : string
+Atoll.Sdk | Atoll.Sdk.IEditorDocument | get_FilePath() : string
+Atoll.Sdk | Atoll.Sdk.IEditorDocument | get_Selection() : System.ValueTuple`2<int32, int32>
+Atoll.Sdk | Atoll.Sdk.IEditorService
+Atoll.Sdk | Atoll.Sdk.IEditorService | ApplyEditAsync(Atoll.Core.Editing.WorkspaceEdit) : System.Threading.Tasks.Task`1<int32>
+Atoll.Sdk | Atoll.Sdk.IEditorService | add_ActiveChanged(System.Action) : void
+Atoll.Sdk | Atoll.Sdk.IEditorService | get_Active() : Atoll.Sdk.IEditorDocument
+Atoll.Sdk | Atoll.Sdk.IEditorService | get_OpenDocuments() : System.Collections.Generic.IReadOnlyList`1<Atoll.Sdk.IEditorDocument>
+Atoll.Sdk | Atoll.Sdk.IEditorService | remove_ActiveChanged(System.Action) : void
+Atoll.Sdk | Atoll.Sdk.IIdeHost
+Atoll.Sdk | Atoll.Sdk.IIdeHost | AddCommand(string, string, Avalonia.Input.KeyGesture, System.Action) : System.IDisposable
+Atoll.Sdk | Atoll.Sdk.IIdeHost | AddSidePanel(Atoll.Sdk.SidePanelOptions) : Atoll.Sdk.ISidePanel
+Atoll.Sdk | Atoll.Sdk.IIdeHost | AddTerminalLauncher(string, string, System.Action) : System.IDisposable
+Atoll.Sdk | Atoll.Sdk.IIdeHost | IsTrusted(string) : boolean
+Atoll.Sdk | Atoll.Sdk.IIdeHost | OpenDiff(string, string, string, string) : void
+Atoll.Sdk | Atoll.Sdk.IIdeHost | OpenFileAsync(string) : System.Threading.Tasks.Task
+Atoll.Sdk | Atoll.Sdk.IIdeHost | OpenFileAtAsync(string, int32, int32) : System.Threading.Tasks.Task
+Atoll.Sdk | Atoll.Sdk.IIdeHost | OpenTerminal(Atoll.Sdk.TerminalRequest) : Atoll.Sdk.ITerminalTab
+Atoll.Sdk | Atoll.Sdk.IIdeHost | ReloadOpenFilesFromDiskAsync() : System.Threading.Tasks.Task
+Atoll.Sdk | Atoll.Sdk.IIdeHost | SetStatus(string) : void
+Atoll.Sdk | Atoll.Sdk.IIdeHost | ShowBannerAsync(string, string, System.Collections.Generic.IReadOnlyList`1<string>, string) : System.Threading.Tasks.Task`1<int32>
+Atoll.Sdk | Atoll.Sdk.IIdeHost | TrustRootFolder() : void
+Atoll.Sdk | Atoll.Sdk.IIdeHost | add_RootFolderChanged(System.Action) : void
+Atoll.Sdk | Atoll.Sdk.IIdeHost | add_ThemeChanged(System.Action) : void
+Atoll.Sdk | Atoll.Sdk.IIdeHost | add_TrustChanged(System.Action) : void
+Atoll.Sdk | Atoll.Sdk.IIdeHost | get_Editor() : Atoll.Sdk.IEditorService
+Atoll.Sdk | Atoll.Sdk.IIdeHost | get_RootFolder() : string
+Atoll.Sdk | Atoll.Sdk.IIdeHost | get_Window() : Avalonia.Controls.Window
+Atoll.Sdk | Atoll.Sdk.IIdeHost | remove_RootFolderChanged(System.Action) : void
+Atoll.Sdk | Atoll.Sdk.IIdeHost | remove_ThemeChanged(System.Action) : void
+Atoll.Sdk | Atoll.Sdk.IIdeHost | remove_TrustChanged(System.Action) : void
+Atoll.Sdk | Atoll.Sdk.IIdePlugin
+Atoll.Sdk | Atoll.Sdk.ISidePanel
+Atoll.Sdk | Atoll.Sdk.ISidePanel | Show() : void
+Atoll.Sdk | Atoll.Sdk.ISidePanel | get_IsVisible() : boolean
+Atoll.Sdk | Atoll.Sdk.ITerminalTab
+Atoll.Sdk | Atoll.Sdk.ITerminalTab | Activate() : void
+Atoll.Sdk | Atoll.Sdk.ITerminalTab | add_Exited(System.Action`1<int32>) : void
+Atoll.Sdk | Atoll.Sdk.ITerminalTab | get_HasExited() : boolean
+Atoll.Sdk | Atoll.Sdk.SidePanelOptions
+Atoll.Sdk | Atoll.Sdk.SidePanelOptions | .ctor() : void
+Atoll.Sdk | Atoll.Sdk.SidePanelOptions | set_CreateContent(System.Func`1<Avalonia.Controls.Control>) : void modreq(System.Runtime.CompilerServices.IsExternalInit)
+Atoll.Sdk | Atoll.Sdk.SidePanelOptions | set_DefaultSide(Atoll.Sdk.SidePanelSide) : void modreq(System.Runtime.CompilerServices.IsExternalInit)
+Atoll.Sdk | Atoll.Sdk.SidePanelOptions | set_Icon(string) : void modreq(System.Runtime.CompilerServices.IsExternalInit)
+Atoll.Sdk | Atoll.Sdk.SidePanelOptions | set_Id(string) : void modreq(System.Runtime.CompilerServices.IsExternalInit)
+Atoll.Sdk | Atoll.Sdk.SidePanelOptions | set_ShowTitle(boolean) : void modreq(System.Runtime.CompilerServices.IsExternalInit)
+Atoll.Sdk | Atoll.Sdk.SidePanelOptions | set_Shown(System.Action) : void modreq(System.Runtime.CompilerServices.IsExternalInit)
+Atoll.Sdk | Atoll.Sdk.SidePanelOptions | set_Title(string) : void modreq(System.Runtime.CompilerServices.IsExternalInit)
+Atoll.Sdk | Atoll.Sdk.SidePanelOptions | set_ToolTip(string) : void modreq(System.Runtime.CompilerServices.IsExternalInit)
+Atoll.Sdk | Atoll.Sdk.SidePanelSide
+Atoll.Sdk | Atoll.Sdk.TerminalRequest
+Atoll.Sdk | Atoll.Sdk.TerminalRequest | .ctor() : void
+Atoll.Sdk | Atoll.Sdk.TerminalRequest | set_Arguments(System.Collections.Generic.IReadOnlyList`1<string>) : void modreq(System.Runtime.CompilerServices.IsExternalInit)
+Atoll.Sdk | Atoll.Sdk.TerminalRequest | set_Program(string) : void modreq(System.Runtime.CompilerServices.IsExternalInit)
+Atoll.Sdk | Atoll.Sdk.TerminalRequest | set_Title(string) : void modreq(System.Runtime.CompilerServices.IsExternalInit)
+Atoll.Sdk | Atoll.Sdk.TerminalRequest | set_WorkingDirectory(string) : void modreq(System.Runtime.CompilerServices.IsExternalInit)
+Atoll.Sdk | Atoll.Sdk.UI.ConfirmDialog
+Atoll.Sdk | Atoll.Sdk.UI.ConfirmDialog | .ctor(string, string, string, string) : void
+Atoll.Sdk | Atoll.Sdk.UI.ConfirmResult
+Atoll.Sdk | Atoll.Sdk.UI.Icons
+Atoll.Sdk | Atoll.Sdk.UI.Icons | static View(string, double) : Avalonia.Controls.Control
+Atoll.Sdk | Atoll.Sdk.UI.Icons | static View(string, double, Avalonia.Media.IBrush) : Avalonia.Controls.Control
+Atoll.Sdk | Atoll.Sdk.UI.MarkdownView
+Atoll.Sdk | Atoll.Sdk.UI.MarkdownView | CodeFont : Avalonia.Media.FontFamily
+Atoll.Sdk | Atoll.Sdk.UI.MarkdownView | static AddBlocks(Avalonia.Controls.Panel, System.Collections.Generic.IReadOnlyList`1<Atoll.Core.Editing.MarkdownBlock>, Avalonia.StyledElement, string, System.Func`2<string, boolean>) : void
+Atoll.Sdk | Atoll.Sdk.UI.UiFont
+Atoll.Sdk | Atoll.Sdk.UI.UiFont | static WithFontSize``1(!!0, string) : !!0

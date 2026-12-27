@@ -15,9 +15,11 @@ public static class L
     private static volatile Catalog _catalog = Catalog.English;
 
     /// <summary>The language in use, e.g. "en" or "ru".</summary>
+    [PluginApi]
     public static string Language => _catalog.Language;
 
     /// <summary>For numbers and dates in the language in use.</summary>
+    [PluginApi]
     public static CultureInfo Culture => _catalog.Culture;
 
     /// <summary>The translations in use. Set once at startup, before the window is created.</summary>
@@ -26,9 +28,11 @@ public static class L
     public static void Use(Catalog catalog) => _catalog = catalog;
 
     /// <summary>A text without placeholders.</summary>
+    [PluginApi]
     public static string T(string key, string english) => _catalog.Text(key) ?? english;
 
     /// <summary>A text with placeholders {0}, {1}… (string.Format); a broken translation falls back to English.</summary>
+    [PluginApi]
     public static string T(string key, string english, params object?[] args) => _catalog.Format(key, english, args);
 
     /// <summary>
@@ -36,6 +40,7 @@ public static class L
     /// number; further arguments are {1}, {2}… Translations give the forms their language needs (Russian: one,
     /// few, many — «1 файл», «2 файла», «5 файлов»).
     /// </summary>
+    [PluginApi]
     public static string Plural(string key, long count, string one, string other, params object?[] args) =>
         _catalog.FormatPlural(key, count, one, other, args);
 }

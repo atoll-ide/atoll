@@ -11,6 +11,7 @@ namespace Atoll.Core.Files;
 /// <c>*</c>, <c>?</c>, <c>**</c> and <c>[abc]</c>. As in git, a file inside an excluded folder
 /// cannot be included again. Paths are relative, with <c>/</c> or <c>\</c>.
 /// </summary>
+[PluginApi]
 public sealed class IgnoreRules
 {
     private sealed record Rule(Regex Regex, bool Negate, bool DirectoryOnly);

@@ -9,9 +9,11 @@ namespace Atoll.Core.Editing;
 // without the editor; the interfaces that provide them are in Atoll.Sdk (ILanguageFeatures).
 
 /// <summary>Replace a range of a file with new text.</summary>
+[PluginApi]
 public sealed record FileTextEdit(string FilePath, int StartLine, int StartCharacter, int EndLine, int EndCharacter, string NewText);
 
 /// <summary>Edits in one or more files (a rename, a quick fix, formatting).</summary>
+[PluginApi]
 public sealed record WorkspaceEdit(IReadOnlyList<FileTextEdit> Edits)
 {
     public static readonly WorkspaceEdit Empty = new(Array.Empty<FileTextEdit>());
@@ -21,6 +23,7 @@ public sealed record WorkspaceEdit(IReadOnlyList<FileTextEdit> Edits)
 }
 
 /// <summary>LSP SymbolKind (same numbers).</summary>
+[PluginApi]
 public enum SymbolKind
 {
     File = 1, Module, Namespace, Package, Class, Method, Property, Field, Constructor, Enum, Interface, Function,
@@ -29,6 +32,7 @@ public enum SymbolKind
 }
 
 /// <summary>A symbol of a file (class, method...) with what it contains; Name* is where its name is.</summary>
+[PluginApi]
 public sealed record DocumentSymbolInfo(
     string Name,
     string? Detail,
@@ -47,9 +51,11 @@ public sealed record DocumentSymbolInfo(
 }
 
 /// <summary>A symbol found in the whole project.</summary>
+[PluginApi]
 public sealed record WorkspaceSymbolInfo(string Name, string? Container, SymbolKind Kind, string FilePath, int Line, int Character);
 
 /// <summary>Lines that can be folded: <see cref="StartLine"/> stays visible, the rest up to <see cref="EndLine"/> hides.</summary>
+[PluginApi]
 public sealed record FoldingRangeInfo(int StartLine, int EndLine, string? Kind = null);
 
 public static class TextEdits

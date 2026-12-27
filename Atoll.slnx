@@ -16,6 +16,7 @@
   </Folder>
   <Folder Name="/tools/">
     <Project Path="tools/CatalogSigner/CatalogSigner.csproj" />
+    <Project Path="tools/PluginApi/PluginApi.csproj" />
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/AgentsPlugin.Tests/AgentsPlugin.Tests.csproj" />
@@ -23,6 +24,7 @@
     <Project Path="tests/GitPlugin.Tests/GitPlugin.Tests.csproj" />
     <Project Path="tests/Atoll.Languages.Tests/Atoll.Languages.Tests.csproj" />
     <Project Path="tests/MarkdownPreview.Tests/MarkdownPreview.Tests.csproj" />
+    <Project Path="tests/PluginApi.Tests/PluginApi.Tests.csproj" />
     <Project Path="tests/SftpPlugin.Tests/SftpPlugin.Tests.csproj" />
     <Project Path="tests/TodoExtension.Tests/TodoExtension.Tests.csproj" />
     <Project Path="tests/WordPressPlugin.Tests/WordPressPlugin.Tests.csproj" />

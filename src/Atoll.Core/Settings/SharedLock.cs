@@ -71,6 +71,7 @@ public sealed class SharedLock : IDisposable
     /// A folder only this window uses: <paramref name="folder"/>, or "folder-2", "folder-3"… while other windows have
     /// the ones before. For data that cannot be shared. Taken until the result is disposed or the process ends.
     /// </summary>
+    [PluginApi]
     public static (string Folder, IDisposable? Held) FreeFolder(string folder)
     {
         for (var i = 1; i < 100; i++)

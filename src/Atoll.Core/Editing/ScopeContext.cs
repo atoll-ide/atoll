@@ -8,6 +8,7 @@ namespace Atoll.Core.Editing;
 /// (a PHP file has HTML outside &lt;?php ?&gt;, an HTML file has JS in &lt;script&gt; and CSS in
 /// &lt;style&gt;), and whether it is inside a comment or a string.
 /// </summary>
+[PluginApi]
 public sealed record ScopeContext(string Language, bool InComment, bool InString)
 {
     private static readonly Dictionary<string, string> SourceLanguages = new(StringComparer.Ordinal)

@@ -12,6 +12,7 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <Compile Include="..\..\src\Atoll.Core\PluginApiAttribute.cs" Link="Rpc\PluginApiAttribute.cs" />
     <Compile Include="..\..\src\Atoll.Core\Rpc\RpcConnection.cs" Link="Rpc\RpcConnection.cs" />
     <Compile Include="..\..\src\Atoll.Core\Rpc\RpcFraming.cs" Link="Rpc\RpcFraming.cs" />
     <Compile Include="..\..\src\Atoll.Core\Rpc\ChildProcessJob.cs" Link="Rpc\ChildProcessJob.cs" />

@@ -12,6 +12,7 @@ using System.Threading.Tasks;
 namespace Atoll.Core.Rpc;
 
 /// <summary>An error response from the other side (or the other side went away).</summary>
+[PluginApi]
 public sealed class RpcException : Exception
 {
     public RpcException(int code, string message) : base(message) => Code = code;
@@ -91,9 +92,11 @@ public sealed class RpcConnection : IDisposable
     }
 
     /// <summary>A notification from the other side (method, params). Background thread.</summary>
+    [PluginApi]
     public event Action<string, JsonElement>? NotificationReceived;
 
     /// <summary>The other side ended (process exit, closed stream, broken message). Raised once. Background thread.</summary>
+    [PluginApi]
     public event Action? Exited;
 
     /// <summary>
@@ -101,20 +104,25 @@ public sealed class RpcConnection : IDisposable
     /// a <see cref="Task{TResult}"/> of object? to answer later. Throwing <see cref="RpcException"/> answers
     /// with that error; any other exception answers with a null result. Background thread.
     /// </summary>
+    [PluginApi]
     public Func<string, JsonElement, object?>? RequestHandler { get; set; }
 
     /// <summary>The message requests fail with once the other side has gone.</summary>
+    [PluginApi]
     public string StoppedMessage { get; set; } = "the process stopped";
 
+    [PluginApi]
     public bool HasExited => _exitRaised == 1 || (_process?.HasExited ?? false);
 
     /// <summary>The process id, or null without a process.</summary>
     public int? ProcessId => _process?.Id;
 
     /// <summary>Last lines the process wrote to stderr (for error messages); empty without a process.</summary>
+    [PluginApi]
     public string StderrTail => string.Join("\n", _stderrTail);
 
     /// <summary>Starts a process and talks to it over its stdin/stdout; it ends with the IDE.</summary>
+    [PluginApi]
     public static RpcConnection Start(string fileName, IEnumerable<string> arguments, string workingDirectory,
         IReadOnlyDictionary<string, string>? environment = null, RpcFramingKind framing = RpcFramingKind.ContentLength)
     {
@@ -145,6 +153,7 @@ public sealed class RpcConnection : IDisposable
         return new RpcConnection(process.StandardOutput.BaseStream, process.StandardInput.BaseStream, process, framing);
     }
 
+    [PluginApi]
     public Task<JsonElement> RequestAsync(string method, object? parameters, CancellationToken cancellationToken = default)
     {
         var id = Interlocked.Increment(ref _nextId);
@@ -176,6 +185,7 @@ public sealed class RpcConnection : IDisposable
         return completion.Task;
     }
 
+    [PluginApi]
     public void Notify(string method, object? parameters) => Send(Message(method, parameters, null));
 
     /// <summary>"params" is left out when there are none (JSON-RPC allows only an object or an array there).</summary>
@@ -196,6 +206,7 @@ public sealed class RpcConnection : IDisposable
         return message;
     }
 
+    [PluginApi]
     public void Dispose()
     {
         _outgoing.Writer.TryComplete();

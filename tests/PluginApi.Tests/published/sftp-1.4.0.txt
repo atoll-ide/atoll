@@ -1,0 +1,77 @@
+apiVersion 8
+Atoll.Core | Atoll.Core.Editing.LineDiff
+Atoll.Core | Atoll.Core.Editing.LineDiff | static Compare(System.Collections.Generic.IReadOnlyList`1<string>, System.Collections.Generic.IReadOnlyList`1<string>, int32) : System.Collections.Generic.List`1<Atoll.Core.Editing.LineDiff/Line>
+Atoll.Core | Atoll.Core.Editing.LineDiff | static SplitLines(string) : string[]
+Atoll.Core | Atoll.Core.Editing.LineDiff | static Unified(System.Collections.Generic.IReadOnlyList`1<Atoll.Core.Editing.LineDiff/Line>, string, string, int32) : string
+Atoll.Core | Atoll.Core.Editing.LineDiff/Line
+Atoll.Core | Atoll.Core.Files.IgnoreRules
+Atoll.Core | Atoll.Core.Files.IgnoreRules | .ctor(System.Collections.Generic.IEnumerable`1<string>, boolean) : void
+Atoll.Core | Atoll.Core.Files.IgnoreRules | IsIgnored(string, boolean) : boolean
+Atoll.Core | Atoll.Core.Files.TextFile
+Atoll.Core | Atoll.Core.Files.TextFile | static Decode(byte[]) : Atoll.Core.Files.TextFileContent
+Atoll.Core | Atoll.Core.Files.TextFileContent
+Atoll.Core | Atoll.Core.Files.TextFileContent | get_Text() : string
+Atoll.Core | Atoll.Core.Localization.L
+Atoll.Core | Atoll.Core.Localization.L | static T(string, string) : string
+Atoll.Core | Atoll.Core.Localization.L | static T(string, string, object[]) : string
+Atoll.Core | Atoll.Core.Security.ISecretStore
+Atoll.Core | Atoll.Core.Security.ISecretStore | Delete(string) : void
+Atoll.Core | Atoll.Core.Security.ISecretStore | Get(string) : string
+Atoll.Core | Atoll.Core.Security.ISecretStore | Set(string, string) : void
+Atoll.Core | Atoll.Core.Security.MemorySecretStore
+Atoll.Core | Atoll.Core.Security.MemorySecretStore | .ctor() : void
+Atoll.Core | Atoll.Core.Security.MemorySecretStore | Delete(string) : void
+Atoll.Core | Atoll.Core.Security.MemorySecretStore | Get(string) : string
+Atoll.Core | Atoll.Core.Security.MemorySecretStore | Set(string, string) : void
+Atoll.Core | Atoll.Core.Security.WindowsSecretStore
+Atoll.Core | Atoll.Core.Security.WindowsSecretStore | .ctor() : void
+Atoll.Core | Atoll.Core.Settings.SettingsStore
+Atoll.Core | Atoll.Core.Settings.SettingsStore | static get_Folder() : string
+Atoll.Core | Atoll.Core.Settings.SharedJson
+Atoll.Core | Atoll.Core.Settings.SharedJson | .ctor(string) : void
+Atoll.Core | Atoll.Core.Settings.SharedJson | Save(System.Text.Json.Nodes.JsonNode, System.Action`1<System.Text.Json.Nodes.JsonNode>) : System.Text.Json.Nodes.JsonNode
+Atoll.Core | Atoll.Core.Settings.SharedJson | set_Known(System.Text.Json.Nodes.JsonNode) : void
+Atoll.Sdk | Atoll.Sdk.IIdeHost
+Atoll.Sdk | Atoll.Sdk.IIdeHost | AddCommand(string, string, Avalonia.Input.KeyGesture, System.Action) : System.IDisposable
+Atoll.Sdk | Atoll.Sdk.IIdeHost | AddSidePanel(Atoll.Sdk.SidePanelOptions) : Atoll.Sdk.ISidePanel
+Atoll.Sdk | Atoll.Sdk.IIdeHost | OpenDiff(string, string, string, string) : void
+Atoll.Sdk | Atoll.Sdk.IIdeHost | OpenFileAsync(string) : System.Threading.Tasks.Task
+Atoll.Sdk | Atoll.Sdk.IIdeHost | ReloadOpenFilesFromDiskAsync() : System.Threading.Tasks.Task
+Atoll.Sdk | Atoll.Sdk.IIdeHost | SaveAllAsync() : System.Threading.Tasks.Task
+Atoll.Sdk | Atoll.Sdk.IIdeHost | SetStatus(string) : void
+Atoll.Sdk | Atoll.Sdk.IIdeHost | add_FileSaved(System.Action`1<string>) : void
+Atoll.Sdk | Atoll.Sdk.IIdeHost | add_RootFolderChanged(System.Action) : void
+Atoll.Sdk | Atoll.Sdk.IIdeHost | get_HasUnsavedFiles() : boolean
+Atoll.Sdk | Atoll.Sdk.IIdeHost | get_RootFolder() : string
+Atoll.Sdk | Atoll.Sdk.IIdeHost | get_Window() : Avalonia.Controls.Window
+Atoll.Sdk | Atoll.Sdk.IIdeHost | remove_FileSaved(System.Action`1<string>) : void
+Atoll.Sdk | Atoll.Sdk.IIdeHost | remove_RootFolderChanged(System.Action) : void
+Atoll.Sdk | Atoll.Sdk.IIdePlugin
+Atoll.Sdk | Atoll.Sdk.ISidePanel
+Atoll.Sdk | Atoll.Sdk.ISidePanel | Show() : void
+Atoll.Sdk | Atoll.Sdk.SidePanelOptions
+Atoll.Sdk | Atoll.Sdk.SidePanelOptions | .ctor() : void
+Atoll.Sdk | Atoll.Sdk.SidePanelOptions | set_CreateContent(System.Func`1<Avalonia.Controls.Control>) : void modreq(System.Runtime.CompilerServices.IsExternalInit)
+Atoll.Sdk | Atoll.Sdk.SidePanelOptions | set_DefaultSide(Atoll.Sdk.SidePanelSide) : void modreq(System.Runtime.CompilerServices.IsExternalInit)
+Atoll.Sdk | Atoll.Sdk.SidePanelOptions | set_Icon(string) : void modreq(System.Runtime.CompilerServices.IsExternalInit)
+Atoll.Sdk | Atoll.Sdk.SidePanelOptions | set_Id(string) : void modreq(System.Runtime.CompilerServices.IsExternalInit)
+Atoll.Sdk | Atoll.Sdk.SidePanelOptions | set_Shown(System.Action) : void modreq(System.Runtime.CompilerServices.IsExternalInit)
+Atoll.Sdk | Atoll.Sdk.SidePanelOptions | set_Title(string) : void modreq(System.Runtime.CompilerServices.IsExternalInit)
+Atoll.Sdk | Atoll.Sdk.SidePanelOptions | set_ToolTip(string) : void modreq(System.Runtime.CompilerServices.IsExternalInit)
+Atoll.Sdk | Atoll.Sdk.SidePanelSide
+Atoll.Sdk | Atoll.Sdk.UI.ChoiceDialog
+Atoll.Sdk | Atoll.Sdk.UI.ChoiceDialog | .ctor(string, string, System.Collections.Generic.IReadOnlyList`1<string>) : void
+Atoll.Sdk | Atoll.Sdk.UI.ConfirmDialog
+Atoll.Sdk | Atoll.Sdk.UI.ConfirmDialog | .ctor(string, string, string, string) : void
+Atoll.Sdk | Atoll.Sdk.UI.ConfirmResult
+Atoll.Sdk | Atoll.Sdk.UI.Icons
+Atoll.Sdk | Atoll.Sdk.UI.Icons | static Folding(boolean, double) : Avalonia.Controls.Control
+Atoll.Sdk | Atoll.Sdk.UI.Icons | static View(string, double) : Avalonia.Controls.Control
+Atoll.Sdk | Atoll.Sdk.UI.Icons | static View(string, double, Avalonia.Media.IBrush) : Avalonia.Controls.Control
+Atoll.Sdk | Atoll.Sdk.UI.Icons | static WithText(string, string, double) : Avalonia.Controls.Control
+Atoll.Sdk | Atoll.Sdk.UI.IdeDialog
+Atoll.Sdk | Atoll.Sdk.UI.IdeDialog | .ctor(string, Avalonia.Controls.Control) : void
+Atoll.Sdk | Atoll.Sdk.UI.IdeDialog | AddButton(string, boolean, System.Action) : Avalonia.Controls.Button
+Atoll.Sdk | Atoll.Sdk.UI.IdeDialog | Cancel() : void
+Atoll.Sdk | Atoll.Sdk.UI.UiFont
+Atoll.Sdk | Atoll.Sdk.UI.UiFont | static WithFontSize``1(!!0, string) : !!0

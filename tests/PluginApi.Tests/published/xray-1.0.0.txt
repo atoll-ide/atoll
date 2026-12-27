@@ -1,0 +1,53 @@
+apiVersion 7
+Atoll.Core | Atoll.Core.Localization.L
+Atoll.Core | Atoll.Core.Localization.L | static Plural(string, int64, string, string, object[]) : string
+Atoll.Core | Atoll.Core.Localization.L | static T(string, string) : string
+Atoll.Core | Atoll.Core.Localization.L | static T(string, string, object[]) : string
+Atoll.Core | Atoll.Core.Network.IdeProxy
+Atoll.Core | Atoll.Core.Network.IdeProxy | static CreateHandler() : System.Net.Http.SocketsHttpHandler
+Atoll.Core | Atoll.Core.Network.IdeProxy | static get_VariableNames() : System.Collections.Generic.IReadOnlyList`1<string>
+Atoll.Core | Atoll.Core.Rpc.ChildProcessJob
+Atoll.Core | Atoll.Core.Rpc.ChildProcessJob | static Add(System.Diagnostics.Process) : boolean
+Atoll.Core | Atoll.Core.Security.ISecretStore
+Atoll.Core | Atoll.Core.Security.ISecretStore | Get(string) : string
+Atoll.Core | Atoll.Core.Security.ISecretStore | Set(string, string) : void
+Atoll.Core | Atoll.Core.Security.MemorySecretStore
+Atoll.Core | Atoll.Core.Security.MemorySecretStore | .ctor() : void
+Atoll.Core | Atoll.Core.Security.WindowsSecretStore
+Atoll.Core | Atoll.Core.Security.WindowsSecretStore | .ctor() : void
+Atoll.Core | Atoll.Core.Settings.SettingsStore
+Atoll.Core | Atoll.Core.Settings.SettingsStore | static get_Folder() : string
+Atoll.Sdk | Atoll.Sdk.IIdeHost
+Atoll.Sdk | Atoll.Sdk.IIdeHost | AddCommand(string, string, Avalonia.Input.KeyGesture, System.Action) : System.IDisposable
+Atoll.Sdk | Atoll.Sdk.IIdeHost | AddSidePanel(Atoll.Sdk.SidePanelOptions) : Atoll.Sdk.ISidePanel
+Atoll.Sdk | Atoll.Sdk.IIdeHost | CloseBanner(string) : void
+Atoll.Sdk | Atoll.Sdk.IIdeHost | EnsureToolAsync(string, string) : System.Threading.Tasks.Task`1<string>
+Atoll.Sdk | Atoll.Sdk.IIdeHost | FindTool(string) : string
+Atoll.Sdk | Atoll.Sdk.IIdeHost | SetStatus(string) : void
+Atoll.Sdk | Atoll.Sdk.IIdeHost | ShowBannerAsync(string, string, System.Collections.Generic.IReadOnlyList`1<string>, string) : System.Threading.Tasks.Task`1<int32>
+Atoll.Sdk | Atoll.Sdk.IIdeHost | UseProxy(System.Uri) : System.IDisposable
+Atoll.Sdk | Atoll.Sdk.IIdeHost | get_Window() : Avalonia.Controls.Window
+Atoll.Sdk | Atoll.Sdk.IIdePlugin
+Atoll.Sdk | Atoll.Sdk.ISidePanel
+Atoll.Sdk | Atoll.Sdk.ISidePanel | Show() : void
+Atoll.Sdk | Atoll.Sdk.SidePanelOptions
+Atoll.Sdk | Atoll.Sdk.SidePanelOptions | .ctor() : void
+Atoll.Sdk | Atoll.Sdk.SidePanelOptions | set_CreateContent(System.Func`1<Avalonia.Controls.Control>) : void modreq(System.Runtime.CompilerServices.IsExternalInit)
+Atoll.Sdk | Atoll.Sdk.SidePanelOptions | set_DefaultSide(Atoll.Sdk.SidePanelSide) : void modreq(System.Runtime.CompilerServices.IsExternalInit)
+Atoll.Sdk | Atoll.Sdk.SidePanelOptions | set_Icon(string) : void modreq(System.Runtime.CompilerServices.IsExternalInit)
+Atoll.Sdk | Atoll.Sdk.SidePanelOptions | set_Id(string) : void modreq(System.Runtime.CompilerServices.IsExternalInit)
+Atoll.Sdk | Atoll.Sdk.SidePanelOptions | set_Title(string) : void modreq(System.Runtime.CompilerServices.IsExternalInit)
+Atoll.Sdk | Atoll.Sdk.SidePanelOptions | set_ToolTip(string) : void modreq(System.Runtime.CompilerServices.IsExternalInit)
+Atoll.Sdk | Atoll.Sdk.SidePanelSide
+Atoll.Sdk | Atoll.Sdk.UI.ConfirmDialog
+Atoll.Sdk | Atoll.Sdk.UI.ConfirmDialog | .ctor(string, string, string, string) : void
+Atoll.Sdk | Atoll.Sdk.UI.ConfirmResult
+Atoll.Sdk | Atoll.Sdk.UI.Icons
+Atoll.Sdk | Atoll.Sdk.UI.Icons | static View(string, double) : Avalonia.Controls.Control
+Atoll.Sdk | Atoll.Sdk.UI.IdeDialog
+Atoll.Sdk | Atoll.Sdk.UI.IdeDialog | .ctor(string, Avalonia.Controls.Control) : void
+Atoll.Sdk | Atoll.Sdk.UI.IdeDialog | AddButton(string, boolean, System.Action) : Avalonia.Controls.Button
+Atoll.Sdk | Atoll.Sdk.UI.IdeDialog | Cancel() : void
+Atoll.Sdk | Atoll.Sdk.UI.IdeDialog | static Message(string) : Avalonia.Controls.TextBlock
+Atoll.Sdk | Atoll.Sdk.UI.InputDialog
+Atoll.Sdk | Atoll.Sdk.UI.InputDialog | .ctor(string, string, string, string) : void

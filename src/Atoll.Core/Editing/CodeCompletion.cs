@@ -6,6 +6,7 @@ using Atoll.Core.Search;
 namespace Atoll.Core.Editing;
 
 /// <summary>What a completion item is; decides its icon and, a little, its order.</summary>
+[PluginApi]
 public enum CodeCompletionKind
 {
     Text,
@@ -38,6 +39,7 @@ public enum CodeCompletionKind
 }
 
 /// <summary>An extra edit made when an item is inserted (an import at the top): LSP positions, zero-based.</summary>
+[PluginApi]
 public sealed record CompletionTextEdit(int StartLine, int StartCharacter, int EndLine, int EndCharacter, string NewText);
 
 /// <summary>
@@ -56,6 +58,7 @@ public sealed record CompletionTextEdit(int StartLine, int StartCharacter, int E
 /// <param name="FullDetail">The whole detail when it has several lines (a type spelled out), for the details island; the row shows <paramref name="Detail"/>.</param>
 /// <param name="AdditionalEdits">Edits elsewhere in the file made together with the insertion (auto-import); may come with resolve.</param>
 /// <param name="CommitCharacters">Typing one of these while the item is selected inserts it first (".", "(").</param>
+[PluginApi]
 public sealed record CodeCompletionItem(
     string Label,
     string InsertText,

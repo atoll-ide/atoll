@@ -15,7 +15,7 @@ using Atoll.Core.Settings;
 namespace Atoll.Languages.Lsp;
 
 /// <summary>How to start an installed server.</summary>
-public sealed record ServerLaunch(string FileName, IReadOnlyList<string> Arguments);
+public sealed record ServerLaunch([property: Atoll.Core.PluginApi] string FileName, [property: Atoll.Core.PluginApi] IReadOnlyList<string> Arguments);
 
 /// <summary>
 /// Installs language servers for the language plugins, never globally, and tells how to start them.
@@ -49,6 +49,7 @@ public sealed class ServerInstaller
     /// <param name="pluginsDataFolder">%APPDATA%\Atoll\plugins: one folder per plugin for its own data.</param>
     /// <param name="packagesFolder">%APPDATA%\Atoll\packages: the shared store of server files.</param>
     /// <param name="http">For archive servers; the shared client by default.</param>
+    [Atoll.Core.PluginApi]
     public ServerInstaller(string pluginsDataFolder, string packagesFolder, NodeRuntime node, HttpClient? http = null)
     {
         _pluginsDataFolder = pluginsDataFolder;
@@ -57,6 +58,7 @@ public sealed class ServerInstaller
         _http = http ?? VerifiedDownload.Http;
     }
 
+    [Atoll.Core.PluginApi]
     public NodeRuntime Node => _node;
 
     /// <summary>The plugin's own folder for its servers' data.</summary>
@@ -67,6 +69,7 @@ public sealed class ServerInstaller
     public string DataFolderOf(ServerDefinition definition) => Path.Combine(PluginFolderOf(definition), definition.Id);
 
     /// <summary>The shared store folder with the server's files (${serverDir}).</summary>
+    [Atoll.Core.PluginApi]
     public string FolderOf(ServerDefinition definition) =>
         Path.Combine(_packagesFolder, definition.StoreKind, StoreKey(definition.InstallKey));
 
@@ -82,6 +85,7 @@ public sealed class ServerInstaller
         Path.Combine(FolderOf(definition), UsersFolder, $"{(definition.PluginId.Length > 0 ? definition.PluginId : "_")}+{definition.Id}");
 
     /// <summary>The store has the files and the plugin refers to them.</summary>
+    [Atoll.Core.PluginApi]
     public bool IsInstalled(ServerDefinition definition) => IsInStore(definition) && File.Exists(ReferenceOf(definition));
 
     /// <summary>Another plugin already brought these files: installing only adds a reference, nothing is downloaded.</summary>
@@ -338,6 +342,7 @@ public sealed class ServerInstaller
     }
 
     /// <summary>How to start the installed server, or null with the reason.</summary>
+    [Atoll.Core.PluginApi]
     public (ServerLaunch? Launch, string? Problem) FindLaunch(ServerDefinition definition)
     {
         var folder = FolderOf(definition);
@@ -636,6 +641,7 @@ public sealed class ServerInstaller
     }
 
     /// <summary>Installs (or updates) the server's packages into its folder. Returns null on success, or the error text.</summary>
+    [Atoll.Core.PluginApi]
     public async Task<string?> InstallAsync(ServerDefinition definition, CancellationToken cancellationToken)
     {
         // Two windows may want the same server at once: the second waits and finds it installed.

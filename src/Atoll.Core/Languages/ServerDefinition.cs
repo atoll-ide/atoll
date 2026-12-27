@@ -11,21 +11,30 @@ namespace Atoll.Core.Languages;
 /// <summary>A language server from npm, run with the IDE's own Node.js.</summary>
 public sealed class NpmServer
 {
+    [PluginApi]
+    public NpmServer()
+    {
+    }
+
     /// <summary>Packages for "npm install", e.g. ["typescript-language-server", "typescript@6"].</summary>
+    [PluginApi]
     public List<string> Packages { get; set; } = new();
 
     /// <summary>The package whose "bin" script is the server.</summary>
+    [PluginApi]
     public string BinPackage { get; set; } = "";
 
     /// <summary>Name of the bin entry when the package has several; default: the one named like the package, else the first.</summary>
     public string? Bin { get; set; }
 
+    [PluginApi]
     public List<string> Args { get; set; } = new();
 
     /// <summary>
     /// Install without optional dependencies ("npm install --omit=optional"): for a package that bundles a
     /// big program as an optional dependency the user may already have (an agent adapter and its agent).
     /// </summary>
+    [PluginApi]
     public bool OmitOptional { get; set; }
 
     /// <summary>
@@ -43,6 +52,7 @@ public sealed class NpmServer
 
     /// <summary>The full path of <see cref="Lock"/>, set by whoever knows the plugin's folder; null: no lock.</summary>
     [JsonIgnore]
+    [PluginApi]
     public string? LockPath { get; set; }
 
     private string? _lockHash;
@@ -83,6 +93,7 @@ public sealed class DotnetToolServer
 }
 
 /// <summary>One downloadable file of an <see cref="ArchiveServer"/>: where it is and its SHA-256.</summary>
+[PluginApi]
 public sealed class ArchiveDownload
 {
     public string Url { get; set; } = "";
@@ -99,18 +110,28 @@ public sealed class ArchiveDownload
 /// </summary>
 public sealed class ArchiveServer
 {
+    [PluginApi]
+    public ArchiveServer()
+    {
+    }
+
     /// <summary>Name for the store folder and the install stamp, e.g. "clangd".</summary>
+    [PluginApi]
     public string Package { get; set; } = "";
 
+    [PluginApi]
     public string Version { get; set; } = "";
 
     /// <summary>Platform ("win-x64", "win-arm64", "linux-x64", "osx-arm64", ...) → file.</summary>
     [JsonObjectCreationHandling(JsonObjectCreationHandling.Populate)] // keeps the case-insensitive dictionary
+    [PluginApi]
     public Dictionary<string, ArchiveDownload> Downloads { get; set; } = new(StringComparer.OrdinalIgnoreCase);
 
     /// <summary>The program inside the unpacked folder, e.g. "bin/clangd.exe" (with <see cref="Host"/>: the file it runs).</summary>
+    [PluginApi]
     public string Command { get; set; } = "";
 
+    [PluginApi]
     public List<string> Args { get; set; } = new();
 
     /// <summary>
@@ -158,6 +179,7 @@ public sealed class ArchiveServer
     }
 
     /// <summary>"win-x64" for this machine (the keys of <see cref="Downloads"/>), or null when unknown.</summary>
+    [PluginApi]
     public static string? PlatformKey()
     {
         var os = OperatingSystem.IsWindows() ? "win" : OperatingSystem.IsLinux() ? "linux" : OperatingSystem.IsMacOS() ? "osx" : null;
@@ -211,6 +233,11 @@ public sealed record CompilerLaunch(string? Program, IReadOnlyList<string> Args,
 /// </summary>
 public sealed class ServerDefinition
 {
+    [PluginApi]
+    public ServerDefinition()
+    {
+    }
+
     private static readonly JsonSerializerOptions JsonOptions = new()
     {
         PropertyNameCaseInsensitive = true,
@@ -218,11 +245,16 @@ public sealed class ServerDefinition
         AllowTrailingCommas = true,
     };
 
+    [PluginApi]
     public string Id { get; set; } = "";
+    [PluginApi]
     public string Name { get; set; } = "";
+    [PluginApi]
     public List<string> Languages { get; set; } = new();
+    [PluginApi]
     public NpmServer? Npm { get; set; }
     public DotnetToolServer? DotnetTool { get; set; }
+    [PluginApi]
     public ArchiveServer? Archive { get; set; }
     public JsonObject? InitializationOptions { get; set; }
 
@@ -285,6 +317,7 @@ public sealed class ServerDefinition
 
     /// <summary>The plugin this server belongs to (set by <see cref="LanguageRegistry"/>); it is installed in that plugin's folder.</summary>
     [JsonIgnore]
+    [PluginApi]
     public string PluginId { get; set; } = "";
 
     /// <summary>Has what is needed to install and start it.</summary>

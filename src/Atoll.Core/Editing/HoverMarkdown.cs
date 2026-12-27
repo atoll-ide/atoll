@@ -9,17 +9,21 @@ namespace Atoll.Core.Editing;
 /// A piece of a paragraph with one style; <see cref="Link"/> is an http(s) address to open, or — when the
 /// text was parsed with local links allowed — an absolute file path (maybe with "#L12" or ":12").
 /// </summary>
+[PluginApi]
 public sealed record MarkdownRun(string Text, bool Code = false, bool Bold = false, bool Italic = false, string? Link = null);
 
+[PluginApi]
 public abstract record MarkdownBlock;
 
 /// <summary>A fenced code block (```lang ... ```).</summary>
+[PluginApi]
 public sealed record MarkdownCode(string Language, string Text) : MarkdownBlock;
 
 /// <summary>
 /// Text with inline styles; <see cref="Bullet"/> for list items ("-", "*", "+"), <see cref="Marker"/> for
 /// numbered ones ("1."), <see cref="Indent"/> how deep a nested item is (0 at the top).
 /// </summary>
+[PluginApi]
 public sealed record MarkdownParagraph(IReadOnlyList<MarkdownRun> Runs, bool Bullet = false, bool Heading = false,
     string? Marker = null, int Indent = 0) : MarkdownBlock;
 
@@ -32,6 +36,7 @@ public sealed record MarkdownRule : MarkdownBlock;
 /// &lt;https://autolinks&gt; and backslash escapes. Images are left out (servers put badges there).
 /// Anything else is shown as text. Raw HTML is not rendered; common entities are decoded.
 /// </summary>
+[PluginApi]
 public static class HoverMarkdown
 {
     /// <param name="localLinks">Keep links to absolute file paths (an agent's answer about the project); hovers do not.</param>

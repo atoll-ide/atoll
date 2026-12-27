@@ -18,6 +18,7 @@ namespace Atoll.Languages.Lsp;
 public static class VerifiedDownload
 {
     /// <summary>The shared client: a generic name, nothing about the user.</summary>
+    [Atoll.Core.PluginApi]
     public static readonly HttpClient Http = CreateHttp();
 
     private static HttpClient CreateHttp()
