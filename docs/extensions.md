@@ -2,6 +2,8 @@
 
 An extension is an ordinary program in any language. The IDE starts it when it is needed and talks to it over stdin/stdout with JSON-RPC 2.0. An extension describes its tabs as data, and the IDE draws them with its own controls: the style and theme are the same everywhere, there are no web pages.
 
+How the protocol and `plugin.json` may change: [plugin-api.md](plugin-api.md).
+
 Example: [`plugins/Todo`](../plugins/Todo) — a "TODO" tab in C# (~300 lines).
 
 ## Package

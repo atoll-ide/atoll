@@ -117,7 +117,7 @@ C# + [Avalonia](https://avaloniaui.net), .NET 10.
 - The user build (core + Git + Markdown preview, everything else from the catalog; .NET inside, ReadyToRun): `dotnet publish src/Atoll.App -c Release -p:IdeUserBuild=true -o <folder>`.
 - A release (x64 and ARM64 `.zip` + `SHA256SUMS.txt`): `powershell -ExecutionPolicy Bypass -File tools/release.ps1` (`-Publish` creates the GitHub release). On GitHub the same script runs in the [Release workflow](.github/workflows/release.yml).
 
-How the project is built: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md). Security model and findings: [docs/SECURITY.md](docs/SECURITY.md).
+How to help, and how to write a plugin: [CONTRIBUTING.md](CONTRIBUTING.md). How the project is built: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md). What plugins may rely on: [docs/plugin-api.md](docs/plugin-api.md). Security model and findings: [docs/SECURITY.md](docs/SECURITY.md).
 
 ## License
 

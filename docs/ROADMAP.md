@@ -34,8 +34,8 @@ First everything 1.0 needs, then the new features. The details of many items are
 - [x] Several windows: a project each, tabs remembered by project; settings changed in one apply in all; after a restart, an update or a crash all windows come back.
 
 **1.2 A plugin API that stays**
-- [ ] A version of `Atoll.Sdk`, rules of what may change, compatibility tests. Before freezing it, check it against block 2 (several servers for one file, plugin pages, HTTP requests, databases).
-- [ ] A contributor guide.
+- [x] A version of `Atoll.Sdk`, rules of what may change, compatibility tests (`docs/plugin-api.md`). Checked against block 2: every plugin now has its own libraries, native ones too (databases need them), and a plugin for a newer IDE says so whatever is in its `plugin.json`. The API is frozen with 1.0.
+- [x] A contributor guide (`CONTRIBUTING.md`).
 
 **1.3 For everyone**
 - [ ] Accessibility: the whole IDE from the keyboard, names for screen readers, high contrast.
@@ -128,7 +128,7 @@ In the suggested order. "Testing HTTP requests" and the terminal's help with com
 ### P2 — so that others can develop it
 - [x] CI (GitHub Actions: build and tests).
 - [x] CI: plugin packaging (the catalog as a build artifact), dependency license check (`tools/check_licenses.py`: NuGet and the npm locks, exceptions with reasons in `tools/license-exceptions.json`).
-- [ ] A contributor guide: how to build, how plugins work, how to write a language plugin and an extension (`docs/extensions.md` exists), code and commit rules.
-- [ ] A stable plugin API: an `Atoll.Sdk` version, a list of what can change without breaking plugins, compatibility tests.
+- [x] A contributor guide: how to build, how plugins work, how to write a language plugin and an extension, code and commit rules (`CONTRIBUTING.md`).
+- [x] A stable plugin API: an `Atoll.Sdk` version, a list of what can change without breaking plugins, compatibility tests.
 - [ ] Accessibility: names for all icon buttons for screen readers, keyboard navigation between panels.
 - [ ] Linux and macOS — later.
