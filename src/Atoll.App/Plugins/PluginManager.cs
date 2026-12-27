@@ -105,13 +105,17 @@ public sealed class PluginManager
     /// Reads the manifests. Only small JSON files are touched here, no assemblies. Updates and removals
     /// that had to wait for a restart are finished first.
     /// </summary>
-    public void Discover()
+    /// <param name="applyPending">false while other windows are open: they use these files.</param>
+    public void Discover(bool applyPending = true)
     {
         if (_userFolder is not null)
         {
             try
             {
-                PluginPackage.ApplyPending(_userFolder);
+                if (applyPending)
+                {
+                    PluginPackage.ApplyPending(_userFolder);
+                }
             }
             catch (Exception e) when (e is IOException or UnauthorizedAccessException)
             {

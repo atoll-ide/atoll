@@ -275,6 +275,15 @@ public sealed class ThemePanel : StackPanel
         }
     }
 
+    /// <summary>The theme another window has chosen; <see cref="ThemeChanged"/> is not raised, it is saved already.</summary>
+    public void Show(ThemeColors colors, bool modified)
+    {
+        Colors = colors.Clone();
+        IsModified = modified;
+        RebuildGallery(); // it may be a new one of the user's own
+        SyncFromColors();
+    }
+
     public void ApplyPreset(ThemeColors preset)
     {
         Colors = preset.Clone();

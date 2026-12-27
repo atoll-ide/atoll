@@ -59,48 +59,18 @@ public partial class MainWindow
 
     private void OnProjectClick(object? sender, RoutedEventArgs e)
     {
-        var menu = new MenuFlyout { Placement = PlacementMode.BottomEdgeAlignedLeft };
         var current = _settings.LastFolder;
         var recent = _settings.RecentFolders
             .Where(p => !string.Equals(p, current, StringComparison.OrdinalIgnoreCase) && Directory.Exists(p))
             .ToList();
-
-        if (recent.Count > 0)
+        ProjectMenu.Create(recent, _palette?.IsDark != false, path => _ = OpenProjectAsync(path), path => StartWindow(new Atoll.Core.Windows.WindowToStart(path)), path =>
         {
-            menu.Items.Add(new MenuItem { Header = L.T("project.recent", "Recent"), IsEnabled = false });
-            foreach (var path in recent)
-            {
-                var row = new StackPanel { Spacing = 1 };
-                row.Children.Add(new TextBlock { Text = FolderName(path) });
-                var where = new TextBlock { Text = path, MaxWidth = 420, TextTrimming = Avalonia.Media.TextTrimming.CharacterEllipsis };
-                where.Classes.Add("caption");
-                row.Children.Add(where);
-                var item = new MenuItem { Header = row };
-                item.Click += (_, _) =>
-                {
-                    OpenFolder(path);
-                    SaveSession();
-                };
-                menu.Items.Add(item);
-            }
-
-            menu.Items.Add(new Separator());
-        }
-
-        var openFolder = new MenuItem { Header = L.T("project.openFolder", "Open Folder…"), InputGesture = new KeyGesture(Key.O, KeyModifiers.Control) };
-        openFolder.Click += (_, _) => _ = PickFolderAsync();
-        var openFile = new MenuItem { Header = L.T("project.openFile", "Open File…"), InputGesture = new KeyGesture(Key.O, KeyModifiers.Control | KeyModifiers.Shift) };
-        openFile.Click += (_, _) => _ = PickFileAsync();
-        menu.Items.Add(openFolder);
-        menu.Items.Add(openFile);
-        menu.ShowAt(ProjectButton);
+            _settings.RecentFolders.Remove(path);
+            SaveSession();
+        }, () => _ = PickFolderAsync(), () => _ = PickFileAsync(), () => StartWindow(new Atoll.Core.Windows.WindowToStart(null))).ShowAt(ProjectButton);
     }
 
-    private static string FolderName(string path)
-    {
-        var name = Path.GetFileName(path.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar));
-        return string.IsNullOrEmpty(name) ? path : name;
-    }
+    private static string FolderName(string path) => ProjectMenu.FolderName(path);
 
     // ---------- Settings ----------
 

@@ -1,41 +1,24 @@
 using System.Collections.Generic;
 using System.IO;
-using System.Threading;
 using Avalonia.Controls;
-using Avalonia.Threading;
 using Atoll.Core.Localization;
 
 namespace Atoll.App;
 
 /// <summary>
 /// Files and folders from the command line and from later starts ("Open in Atoll" in Explorer, <c>atoll .</c>):
-/// a folder becomes the open project, a file opens in a tab. Later starts reach this window through
-/// <see cref="SingleInstance"/> and bring it to the front.
+/// a folder becomes the open project, a file opens in a tab. Later starts reach the window they are for through
+/// <see cref="WindowLink"/> and bring it to the front.
 /// </summary>
 public partial class MainWindow
 {
-    private readonly CancellationTokenSource _listening = new();
-
-    /// <summary>After the session is restored: the paths of this start, then listening for the next starts.</summary>
-    private void StartCommandLine()
-    {
-        OpenPaths(Startup.PathsToOpen);
-        Closed += (_, _) => _listening.Cancel();
-        _ = SingleInstance.ListenAsync(paths => Dispatcher.UIThread.Post(() =>
-        {
-            OpenPaths(paths);
-            BringToFront();
-        }), _listening.Token);
-    }
-
     private void OpenPaths(IReadOnlyList<string> paths)
     {
         foreach (var path in paths)
         {
             if (Directory.Exists(path))
             {
-                OpenFolder(path);
-                SaveSession();
+                _ = OpenProjectAsync(path);
             }
             else if (File.Exists(path))
             {

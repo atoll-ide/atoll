@@ -1,4 +1,5 @@
 using System;
+using Atoll.Core.Settings;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
@@ -48,6 +49,8 @@ public sealed class ProfileStore(string folder, ISecretStore secrets)
 
     private string FilePath => Path.Combine(folder, "profiles.json");
 
+    private readonly SharedJson _shared = new(Path.Combine(folder, "profiles.json"));
+
     public void Load()
     {
         _profiles.Clear();
@@ -60,6 +63,7 @@ public sealed class ProfileStore(string folder, ISecretStore secrets)
         }
 
         var data = JsonSerializer.Deserialize<Data>(File.ReadAllText(FilePath), Json) ?? new Data();
+        _shared.Known = JsonSerializer.SerializeToNode(data, Json);
         (SelectedId, ConnectOnStart, Port) = (data.Selected, data.ConnectOnStart, data.Port is > 1023 and <= 65535 ? data.Port : 0);
         var key = data.Profiles.Count + data.Subscriptions.Count > 0 ? Key(create: false) : null;
         foreach (var entry in data.Profiles)
@@ -96,10 +100,8 @@ public sealed class ProfileStore(string folder, ISecretStore secrets)
             Profiles = _profiles.Select(p => new Entry { Id = p.Id, Name = p.Name, Subscription = p.SubscriptionId, Sealed = Seal(p.Id, p.Content, key!) }).Concat(_unreadable).ToList(),
             Subscriptions = _subscriptions.Select(s => new Entry { Id = s.Id, Name = s.Name, Sealed = Seal(s.Id, s.Url, key!) }).Concat(_unreadableSubscriptions).ToList(),
         };
-        Directory.CreateDirectory(folder);
-        var temporary = FilePath + ".tmp";
-        File.WriteAllText(temporary, JsonSerializer.Serialize(data, Json));
-        File.Move(temporary, FilePath, overwrite: true);
+        // Servers another window has added stay.
+        _shared.Save(JsonSerializer.SerializeToNode(data, Json)!);
     }
 
     public void Add(IEnumerable<XrayProfile> profiles) => _profiles.AddRange(profiles);

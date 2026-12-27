@@ -87,10 +87,11 @@ public partial class MainWindow : Window
         {
             await RestoreSessionAsync();
             var startMs = Program.StartupClock.ElapsedMilliseconds;
+            StartupSpeed.LeaveToSystem();
             var restored = await RestoreBackupsAsync();
             ShowWelcomeIfFirstRun();
             OfferUiLanguagePack();
-            StartCommandLine();
+            InitWindows();
             ScheduleUpdateCheck();
             _startedIn = L.T("about.started", "Started in {0} ms, plugins — {1} ms of it", startMs, _pluginsStartMs);
             StatusText.Text = restored > 0
@@ -190,6 +191,7 @@ public partial class MainWindow : Window
         InitRun();
         InitDebug();
         InitTrust();
+        InitWindowCommands();
         Command("tree.refresh", L.T("command.tree.refresh", "Refresh File Tree"), null, RefreshTree);
         Command("tree.collapseAll", L.T("command.tree.collapseAll", "Collapse All Folders"), null, CollapseTree);
         Command("settings.open", L.T("command.settings.open", "Settings"), "Ctrl+,", () => OpenSettings(_settingsView?.Current ?? AppearanceSection));
@@ -273,24 +275,20 @@ public partial class MainWindow : Window
         ApplyPaneLayout();
         ShowTopBanner(); // some strips are only for one kind of file
 
-        if (_active is { Kind: TabKind.File, Format: { } format })
+        ShowFormat();
+        if (_active is { Kind: TabKind.File })
         {
-            EncodingText.Text = format.EncodingLabel;
-            LineEndingText.Text = format.LineEndingLabel;
-            IndentText.Text = _active.Indent.Label;
             LanguageText.Text = _active.LanguageName;
             UpdateCaretText();
         }
         else
         {
-            EncodingText.Text = "";
-            LineEndingText.Text = "";
-            IndentText.Text = "";
             LanguageText.Text = _active?.Kind == TabKind.Diff ? L.T("status.diffReadOnly", "Diff · read-only") : "";
             CaretText.Text = "";
         }
 
-        Title = _active is null ? "Atoll" : $"{_active.Title} — Atoll";
+        // The project too: the taskbar and Alt+Tab show several windows by it.
+        Title = string.Join(" — ", new[] { _active?.Title, _tree.RootPath is { } root ? FolderName(root) : null, "Atoll" }.OfType<string>());
         UpdateRunButton(); // whether F5 debugs or only runs depends on the file
     }
 
@@ -327,5 +325,9 @@ public partial class MainWindow : Window
         }
 
         SettingsStore.Save(_settings);
+        if (_tree.RootPath is not null)
+        {
+            _sessions.Save(_settings);
+        }
     }
 }

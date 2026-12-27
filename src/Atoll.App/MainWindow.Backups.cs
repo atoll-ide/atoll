@@ -31,6 +31,7 @@ public partial class MainWindow
         try
         {
             _backups = new UnsavedBackups(Path.Combine(SettingsStore.Folder, "backups"));
+            WindowLink.Windows.Update(w => w with { Backups = Path.GetFileName(_backups.Folder) });
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
@@ -137,7 +138,10 @@ public partial class MainWindow
         IReadOnlyList<OrphanBackups> orphans;
         try
         {
-            orphans = await Task.Run(store.FindOrphans);
+            // Every window brings back its own; the first one also those nobody else was started for.
+            var plan = WindowLink.Plan;
+            var ofOthers = plan.Start.Select(w => w.Backups).OfType<string>().ToHashSet(StringComparer.OrdinalIgnoreCase);
+            orphans = await Task.Run(() => store.FindOrphans(name => plan.IsFirst ? !ofOthers.Contains(name) : plan.Backups.Contains(name)));
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {

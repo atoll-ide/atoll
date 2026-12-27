@@ -140,6 +140,7 @@ public partial class MainWindow
         }
 
         ToolsChanged?.Invoke();
+        WindowLink.TellAll(WindowMessage.Refresh);
 
         _pluginsPage?.Refresh();
     }
@@ -195,6 +196,7 @@ public partial class MainWindow
             ? L.T("uninstall.done", "The plugin “{0}” removed", plugin.Manifest.Name)
             : L.T("uninstall.atRestart", "The plugin “{0}” is disabled and will be removed at the next start (its code is in memory now)", plugin.Manifest.Name);
         RebuildLanguages();
+        WindowLink.TellAll(WindowMessage.Refresh);
         _pluginsPage?.Refresh();
     }
 }

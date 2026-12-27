@@ -148,6 +148,7 @@ public partial class MainWindow
             }
 
             ApplyToolEnvironment();
+            WindowLink.TellAll(WindowMessage.Refresh);
             _toolchain = null; // the page's search sees the new copy
             StatusText.Text = await ToolInstaller.VerifyAsync(release, CancellationToken.None) is { } trouble
                 ? trouble

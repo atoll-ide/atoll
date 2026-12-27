@@ -44,6 +44,8 @@ public sealed class ClosedTabs
         return null;
     }
 
+    public void Clear() => _stack.Clear();
+
     /// <summary>The file was opened again by other means: it is no longer "closed".</summary>
     public void Forget(string path) =>
         _stack.RemoveAll(t => string.Equals(t.Path, path, StringComparison.OrdinalIgnoreCase));

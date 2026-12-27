@@ -1,5 +1,6 @@
 using System;
 using Atoll.App.Editor;
+using Atoll.Core.Editing;
 using Atoll.Core.Files;
 using Atoll.Core.Localization;
 
@@ -17,12 +18,12 @@ public partial class MainWindow
         Command("editor.addCaretBelow", L.T("command.editor.addCaretBelow", "Add Cursor Below"), "Ctrl+Alt+Down", () => _multiCursor.AddCaretOnLine(above: false), inEditor);
     }
 
-    /// <summary>The line break of the active file (a new file or mixed endings: the system's).</summary>
+    /// <summary>The line break of the active file (a new file or mixed endings: the project's rule, else the system's).</summary>
     private string NewlineOfActive() => _active?.Format?.LineEnding switch
     {
         LineEnding.CrLf => "\r\n",
         LineEnding.Lf => "\n",
         LineEnding.Cr => "\r",
-        _ => Environment.NewLine,
+        _ => _active?.Rules.LineEnding is { } wanted ? SaveRules.Characters(wanted) : Environment.NewLine,
     };
 }

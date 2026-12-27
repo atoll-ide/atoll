@@ -10,6 +10,7 @@ using System.Text.Json.Serialization;
 using System.Threading;
 using System.Threading.Tasks;
 using Atoll.Core.Search;
+using Atoll.Core.Settings;
 
 namespace Atoll.Core.Files;
 
@@ -71,6 +72,9 @@ public sealed class FileHistory
     private readonly string _objects;
     private readonly TimeProvider _time;
     private readonly object _gate = new();
+    private readonly string _stampFile;
+    private string _stamp = "";
+    private bool _touched;
     private readonly object _queueGate = new();
     private Task _queue = Task.CompletedTask;
     private Dictionary<string, Record>? _records;
@@ -81,6 +85,7 @@ public sealed class FileHistory
         Folder = Path.GetFullPath(folder);
         _files = Path.Combine(Folder, "files");
         _objects = Path.Combine(Folder, "objects");
+        _stampFile = Path.Combine(Folder, "changed");
         _time = time ?? TimeProvider.System;
     }
 
@@ -181,6 +186,7 @@ public sealed class FileHistory
         var hash = Convert.ToHexStringLower(SHA256.HashData(content));
         lock (_gate)
         {
+            using var turn = TakeTurn();
             var records = Records();
             if (!records.TryGetValue(path, out var record))
             {
@@ -269,6 +275,7 @@ public sealed class FileHistory
     {
         lock (_gate)
         {
+            ForgetIfChanged();
             return Records().TryGetValue(Path.GetFullPath(path), out var record) ? Enumerable.Reverse(record.Versions).ToList() : [];
         }
     }
@@ -303,6 +310,7 @@ public sealed class FileHistory
         List<Record> records;
         lock (_gate)
         {
+            ForgetIfChanged();
             records = Records().Values.Where(r => r.Path.StartsWith(root + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase)).ToList();
         }
 
@@ -316,11 +324,12 @@ public sealed class FileHistory
     // ---------- Room ----------
 
     /// <summary>What the history takes on the disk.</summary>
+    /// <remarks>Without the stamp of several windows.</remarks>
     public long SizeOnDisk()
     {
         try
         {
-            return Directory.Exists(Folder) ? new DirectoryInfo(Folder).EnumerateFiles("*", SearchOption.AllDirectories).Sum(f => f.Length) : 0;
+            return Directory.Exists(Folder) ? new DirectoryInfo(Folder).EnumerateFiles("*", SearchOption.AllDirectories).Where(f => f.FullName != _stampFile).Sum(f => f.Length) : 0;
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException)
         {
@@ -337,6 +346,7 @@ public sealed class FileHistory
     {
         lock (_gate)
         {
+            using var turn = TakeTurn();
             var records = Records();
             var limit = _time.GetUtcNow().UtcDateTime - keep;
             foreach (var record in records.Values.ToList())
@@ -385,6 +395,7 @@ public sealed class FileHistory
         if (record.Versions.Count == 0)
         {
             Records().Remove(record.Path);
+            Touch();
             File.Delete(FileOf(record.Path));
         }
         else
@@ -405,6 +416,8 @@ public sealed class FileHistory
         {
             lock (_gate)
             {
+                using var turn = TakeTurn();
+                Touch();
                 foreach (var folder in new[] { _files, _objects })
                 {
                     if (Directory.Exists(folder))
@@ -421,6 +434,86 @@ public sealed class FileHistory
         });
     }
 
+    // ---------- Several windows ----------
+
+    /// <summary>
+    /// The history belongs to all windows of the IDE. Whoever changes it takes the turn and leaves a new stamp; a
+    /// window that finds a stamp it does not know reads the lists again. Without that a window would drop the versions
+    /// another one has added, or delete a text only the other one's list names.
+    /// </summary>
+    private Turn TakeTurn()
+    {
+        var turn = SharedLock.Take(Folder, TimeSpan.FromSeconds(10)) ?? throw new IOException("Another window is writing the history");
+        ForgetIfChanged();
+        return new Turn(this, turn);
+    }
+
+    private readonly struct Turn(FileHistory history, SharedLock turn) : IDisposable
+    {
+        public void Dispose()
+        {
+            try
+            {
+                if (history._touched)
+                {
+                    history._touched = false;
+                    history.WriteStamp(); // again: who read in between has half of it
+                }
+            }
+            finally
+            {
+                turn.Dispose();
+            }
+        }
+    }
+
+    private void ForgetIfChanged()
+    {
+        if (_records is not null && ReadStamp() != _stamp)
+        {
+            _records = null;
+        }
+    }
+
+    private void Touch()
+    {
+        if (!_touched)
+        {
+            _touched = true;
+            WriteStamp();
+        }
+    }
+
+    private void WriteStamp()
+    {
+        Directory.CreateDirectory(Folder);
+        var stamp = Guid.NewGuid().ToString("N");
+        using (var stream = new FileStream(_stampFile, FileMode.Create, FileAccess.Write, FileShare.ReadWrite | FileShare.Delete))
+        {
+            stream.Write(Encoding.ASCII.GetBytes(stamp));
+        }
+
+        _stamp = stamp;
+    }
+
+    private string ReadStamp()
+    {
+        try
+        {
+            using var stream = new FileStream(_stampFile, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
+            using var reader = new StreamReader(stream, Encoding.ASCII);
+            return reader.ReadToEnd();
+        }
+        catch (Exception e) when (e is FileNotFoundException or DirectoryNotFoundException)
+        {
+            return "";
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            return "?"; // not known: the lists are read again
+        }
+    }
+
     // ---------- Disk ----------
 
     private Dictionary<string, Record> Records()
@@ -430,6 +523,7 @@ public sealed class FileHistory
             return _records;
         }
 
+        _stamp = ReadStamp(); // before the lists: what changes while they are read is seen next time
         var records = new Dictionary<string, Record>(StringComparer.OrdinalIgnoreCase);
         _references.Clear();
         foreach (var file in Directory.Exists(_files) ? Directory.EnumerateFiles(_files, "*.json") : [])
@@ -457,7 +551,11 @@ public sealed class FileHistory
 
     private string ObjectFile(string hash) => Path.Combine(_objects, hash[..2], hash + ".gz");
 
-    private void Write(Record record) => WriteWhole(FileOf(record.Path), stream => JsonSerializer.Serialize(stream, record, Json));
+    private void Write(Record record)
+    {
+        Touch();
+        WriteWhole(FileOf(record.Path), stream => JsonSerializer.Serialize(stream, record, Json));
+    }
 
     private void Store(string hash, byte[] content)
     {
@@ -497,6 +595,7 @@ public sealed class FileHistory
             return;
         }
 
+        Touch();
         _references.Remove(hash);
         File.Delete(ObjectFile(hash));
     }

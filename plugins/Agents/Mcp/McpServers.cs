@@ -1,8 +1,10 @@
 using System;
+using Atoll.Core.Settings;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Text.Json;
+using System.Text.Json.Nodes;
 using Atoll.Core.Localization;
 
 namespace AgentsPlugin.Mcp;
@@ -34,14 +36,16 @@ public sealed record McpEntry(McpServer Server, McpState State, string? Reason =
 /// </summary>
 public sealed class McpApprovals
 {
-    private readonly string _file;
+    private readonly SharedJson _shared;
     private readonly HashSet<string> _approved;
 
     public McpApprovals(string file)
     {
-        _file = file;
         _approved = Load(file);
+        _shared = new SharedJson(file) { Known = Approved() };
     }
+
+    private JsonNode Approved() => JsonSerializer.SerializeToNode(_approved.Order(StringComparer.Ordinal).ToList())!;
 
     public bool IsApproved(McpServer server) => _approved.Contains(server.Fingerprint);
 
@@ -77,10 +81,7 @@ public sealed class McpApprovals
 
     private void Save()
     {
-        Directory.CreateDirectory(Path.GetDirectoryName(_file)!);
-        var temp = _file + ".tmp";
-        File.WriteAllText(temp, JsonSerializer.Serialize(_approved.Order(StringComparer.Ordinal).ToList()));
-        File.Move(temp, _file, overwrite: true);
+        _shared.Save(Approved()); // what another window approved or revoked stays so
     }
 }
 

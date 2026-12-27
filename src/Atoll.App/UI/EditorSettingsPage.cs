@@ -63,6 +63,10 @@ public sealed class EditorSettingsPage : UserControl
         _content.Children.Add(Row(L.T("editorPage.indent.width", "Width"), null, Segments(EditorSettings.TabSizes
             .Select(n => ($"{n}", _prefs.TabSize == n, (Action)(() => Set(p => p.TabSize = n)))).ToList())));
 
+        _content.Children.Add(Row(L.T("editorPage.editorConfig", "Follow .editorconfig"),
+            L.T("editorPage.editorConfig.hint", "The project's own rules win over the file's text and these defaults: indentation at once, spaces at line ends and the last line break on Ctrl+S, encoding and line endings in new files."),
+            Toggle(_prefs.EditorConfig, v => Set(p => p.EditorConfig = v))));
+
         // ---- View ----
         _content.Children.Add(SettingsParts.Group(L.T("editorPage.view", "VIEW")));
         _content.Children.Add(Row(L.T("editorPage.wordWrap", "Wrap long lines"), L.T("editorPage.wordWrap.hint", "Alt+Z in the editor."), Toggle(_prefs.WordWrap, v => Set(p => p.WordWrap = v))));

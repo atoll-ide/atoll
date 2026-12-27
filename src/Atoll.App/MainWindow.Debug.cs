@@ -67,12 +67,25 @@ public partial class MainWindow
     private void InitDebug()
     {
         _breakpoints.Load(_settings.Breakpoints);
-        _breakpoints.Changed += _ => Dispatcher.UIThread.Post(() =>
+        void OnChanged()
         {
             _settings.Breakpoints = _breakpoints.Snapshot();
             SettingsStore.Save(_settings);
             RedrawBreakpoints();
-        });
+        }
+
+        _breakpoints.Changed += _ =>
+        {
+            // At once when possible: another window's breakpoints may come in between and must not be lost.
+            if (Dispatcher.UIThread.CheckAccess())
+            {
+                OnChanged();
+            }
+            else
+            {
+                Dispatcher.UIThread.Post(OnChanged);
+            }
+        };
         _breakpoints.StatesChanged += _ => Dispatcher.UIThread.Post(RedrawBreakpoints);
 
         Command("debug.start", L.T("command.debug.start", "Start Debugging / Continue"), "F5", () => _ = DebugOrContinueAsync());

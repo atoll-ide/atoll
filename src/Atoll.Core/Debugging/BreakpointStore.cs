@@ -529,6 +529,47 @@ public sealed class BreakpointStore
         }
     }
 
+    /// <summary>
+    /// The breakpoints as another window of the IDE saved them. Files where nothing is different keep theirs, with what
+    /// the debugger said; no <see cref="Changed"/>: there is nothing new to save.
+    /// </summary>
+    public void TakeOver(IReadOnlyDictionary<string, List<Breakpoint>> saved)
+    {
+        static bool Same(List<Breakpoint> a, List<Breakpoint> b) => a.Count == b.Count && a.Zip(b).All(p =>
+            (p.First.Line, p.First.Enabled, p.First.Condition, p.First.HitCondition, p.First.LogMessage)
+            == (p.Second.Line, p.Second.Enabled, p.Second.Condition, p.Second.HitCondition, p.Second.LogMessage));
+
+        var changed = new List<string>();
+        lock (_gate)
+        {
+            var theirs = saved.Where(f => f.Key.Length > 0).ToDictionary(f => Key(f.Key),
+                f => f.Value.Where(b => b.Line > 0).DistinctBy(b => b.Line).OrderBy(b => b.Line).Select(b => b.Copy()).ToList(), StringComparer.OrdinalIgnoreCase);
+            foreach (var file in _byFile.Keys.Union(theirs.Keys, StringComparer.OrdinalIgnoreCase).ToList())
+            {
+                var now = theirs.GetValueOrDefault(file) ?? [];
+                if (Same(_byFile.GetValueOrDefault(file) ?? [], now))
+                {
+                    continue;
+                }
+
+                changed.Add(file);
+                if (now.Count > 0)
+                {
+                    _byFile[file] = now;
+                }
+                else
+                {
+                    _byFile.Remove(file);
+                }
+            }
+        }
+
+        foreach (var file in changed)
+        {
+            StatesChanged?.Invoke(file);
+        }
+    }
+
     private List<Breakpoint> ListFor(string path)
     {
         var key = Key(path);

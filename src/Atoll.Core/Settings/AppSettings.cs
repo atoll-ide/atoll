@@ -1,8 +1,10 @@
 using System;
+using System.Collections;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Text.Json;
+using System.Text.Json.Nodes;
 
 namespace Atoll.Core.Settings;
 
@@ -273,11 +275,14 @@ public sealed class PaneModeEntry
     public string Mode { get; set; } = "";
 }
 
-/// <summary>Stores <see cref="AppSettings"/> in %APPDATA%\Atoll\settings.json.</summary>
+/// <summary>
+/// Stores <see cref="AppSettings"/> in %APPDATA%\Atoll\settings.json. The file belongs to all windows of the IDE:
+/// each writes only its own changes (<see cref="SharedJson"/>) and takes over those of the others. The state of the
+/// window itself (<see cref="ProjectSessions.Names"/>) is in the file too — as the window closed last left it, for the
+/// next start — but is never taken over by a running one.
+/// </summary>
 public static class SettingsStore
 {
-    private static readonly JsonSerializerOptions JsonOptions = new() { WriteIndented = true };
-
     /// <summary>
     /// %APPDATA%\Atoll, or the folder in the ATOLL_DATA_DIR environment variable (a separate
     /// profile for a test run that must not touch the user's session, settings and servers;
@@ -324,16 +329,45 @@ public static class SettingsStore
 
     public static string FilePath { get; } = Path.Combine(Folder, "settings.json");
 
-    public static AppSettings Load()
+    private static readonly SettingsFile File = new(FilePath);
+
+    /// <inheritdoc cref="SettingsFile.ChangedElsewhere"/>
+    public static event Action<IReadOnlySet<string>>? ChangedElsewhere
+    {
+        add => File.ChangedElsewhere += value;
+        remove => File.ChangedElsewhere -= value;
+    }
+
+    public static AppSettings Load() => File.Load();
+
+    /// <inheritdoc cref="SettingsFile.Save"/>
+    public static void Save(AppSettings settings) => File.Save(settings);
+
+    /// <inheritdoc cref="SettingsFile.Reload"/>
+    public static void Reload(AppSettings settings) => File.Reload(settings);
+}
+
+/// <summary>A settings file as one window sees it.</summary>
+public sealed class SettingsFile(string path)
+{
+    private static readonly JsonSerializerOptions JsonOptions = new() { WriteIndented = true };
+
+    private readonly SharedJson _shared = new(path);
+
+    /// <summary>Settings another window has changed are in the object now: their names. On the thread that saved or reloaded.</summary>
+    public event Action<IReadOnlySet<string>>? ChangedElsewhere;
+
+    public AppSettings Load()
     {
         try
         {
-            if (File.Exists(FilePath))
+            if (File.Exists(path))
             {
-                var settings = JsonSerializer.Deserialize<AppSettings>(File.ReadAllText(FilePath), JsonOptions) ?? new AppSettings();
-                settings.Editor ??= new EditorSettings(); // "Editor": null in a hand-edited file
-                settings.Editor.Normalize();
-                settings.TrustedFolders ??= new List<string>();
+                // What a change is compared with is built from the same text at the first save: not on the way to the window.
+                var text = SharedJson.ReadText(path);
+                var settings = Clean(JsonSerializer.Deserialize<AppSettings>(text, JsonOptions)) ?? new AppSettings();
+                _shared.KnownLater(() => JsonSerializer.SerializeToNode(
+                    Clean(JsonSerializer.Deserialize<AppSettings>(text, JsonOptions)) ?? new AppSettings(), JsonOptions));
                 settings.MigrateTrust();
                 return settings;
             }
@@ -345,19 +379,132 @@ public static class SettingsStore
 
         // A broken file is not a first run: only a missing one is.
         // A new profile has nothing to migrate: every folder is asked about.
-        return new AppSettings { IsFirstRun = !File.Exists(FilePath), TrustMigrated = true };
+        var fresh = new AppSettings { IsFirstRun = !File.Exists(path), TrustMigrated = true };
+        _shared.Known = JsonSerializer.SerializeToNode(fresh, JsonOptions);
+        return fresh;
     }
 
-    public static void Save(AppSettings settings)
+    private static AppSettings? Deserialize(JsonNode? node) => Clean(node.Deserialize<AppSettings>(JsonOptions));
+
+    private static AppSettings? Clean(AppSettings? settings)
+    {
+        if (settings is not null)
+        {
+            settings.Editor ??= new EditorSettings(); // "Editor": null in a hand-edited file
+            settings.Editor.Normalize();
+            settings.TrustedFolders ??= new List<string>();
+        }
+
+        return settings;
+    }
+
+    /// <summary>Writes what this window has changed and takes over what the others have.</summary>
+    public void Save(AppSettings settings)
     {
         try
         {
-            Directory.CreateDirectory(Folder);
-            File.WriteAllText(FilePath, JsonSerializer.Serialize(settings, JsonOptions));
+            var mine = JsonSerializer.SerializeToNode(settings, JsonOptions)!;
+            var merged = _shared.Save(mine, result => Finish(result, mine));
+            TakeOver(settings, mine, merged);
         }
         catch (Exception)
         {
-            // Best effort: losing the session is not worth an error dialog.
+            // Best effort: losing the session is not worth an error dialog. What was not written goes with the next save.
+        }
+    }
+
+    /// <summary>Another window has written the file: its changes are taken over, this window's unsaved ones stay.</summary>
+    public void Reload(AppSettings settings)
+    {
+        try
+        {
+            if (_shared.Read() is { } disk)
+            {
+                var mine = JsonSerializer.SerializeToNode(settings, JsonOptions)!;
+                var merged = SharedJson.Merge(_shared.Known, mine, disk)!;
+                OrderRecent(merged, mine);
+                TakeOver(settings, mine, merged, disk);
+            }
+        }
+        catch (Exception)
+        {
+            // Being written: the next change of the file comes here again.
+        }
+    }
+
+    /// <summary>What a merge by entries does not know: the window's own state is the last writer's, the folder opened last is first.</summary>
+    private void Finish(JsonNode merged, JsonNode mine)
+    {
+        foreach (var name in ProjectSessions.Names)
+        {
+            // Values that are the default are not written: a null in their place would make the whole file unreadable.
+            merged.AsObject().Remove(name);
+            if (mine.AsObject().TryGetPropertyValue(name, out var value))
+            {
+                merged[name] = value?.DeepClone();
+            }
+        }
+
+        OrderRecent(merged, mine);
+    }
+
+    private void OrderRecent(JsonNode merged, JsonNode mine)
+    {
+        const string recent = nameof(AppSettings.RecentFolders);
+        if (merged[recent] is JsonArray folders && mine[recent] is JsonArray { Count: > 0 } ours
+            && !JsonNode.DeepEquals(ours[0], (_shared.Known?[recent] as JsonArray)?.FirstOrDefault()))
+        {
+            var first = folders.FirstOrDefault(f => JsonNode.DeepEquals(f, ours[0]));
+            folders.Remove(first);
+            folders.Insert(0, ours[0]!.DeepClone());
+        }
+
+        while (merged[recent] is JsonArray { Count: > AppSettings.MaxRecentFolders } all)
+        {
+            all.RemoveAt(all.Count - 1);
+        }
+    }
+
+    private void TakeOver(AppSettings settings, JsonNode mine, JsonNode merged, JsonNode? disk = null)
+    {
+        var changed = typeof(AppSettings).GetProperties()
+            .Where(p => (mine.AsObject().ContainsKey(p.Name) || merged.AsObject().ContainsKey(p.Name)) && p.CanWrite && !ProjectSessions.Names.Contains(p.Name)
+                        && !JsonNode.DeepEquals(mine[p.Name], merged[p.Name]))
+            .ToList();
+        if (changed.Count > 0 && Deserialize(merged) is { } fresh)
+        {
+            foreach (var property in changed)
+            {
+                // Pages and panels keep a list or the editor settings: the same object gets the new content.
+                var (old, value) = (property.GetValue(settings), property.GetValue(fresh));
+                if (old is IList list && value is IList items)
+                {
+                    list.Clear();
+                    foreach (var item in items)
+                    {
+                        list.Add(item);
+                    }
+                }
+                else if (old is EditorSettings editor && value is EditorSettings other)
+                {
+                    foreach (var part in typeof(EditorSettings).GetProperties().Where(x => x is { CanWrite: true, CanRead: true } && x.GetMethod!.IsStatic is false))
+                    {
+                        part.SetValue(editor, part.GetValue(other));
+                    }
+                }
+                else
+                {
+                    property.SetValue(settings, value);
+                }
+            }
+        }
+
+        // From now on a difference to this is a change made here. After a reload that is the file, not the merged
+        // content: what is not saved yet has to stay a difference.
+        _shared.Known = disk is null ? JsonSerializer.SerializeToNode(settings, JsonOptions) : JsonSerializer.SerializeToNode(Deserialize(disk), JsonOptions);
+        if (changed.Count > 0)
+        {
+            ChangedElsewhere?.Invoke(changed.Select(p => p.Name).ToHashSet());
         }
     }
 }

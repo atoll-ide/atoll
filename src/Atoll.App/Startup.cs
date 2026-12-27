@@ -38,8 +38,36 @@ internal static class Startup
         }
     }
 
-    /// <summary>Files and folders given on the command line, absolute; opened after the session is restored.</summary>
-    public static List<string> PathsToOpen { get; } = new();
+    /// <summary>Tabs and panels by project.</summary>
+    public static ProjectSessions Sessions { get; } = new(Path.Combine(SettingsStore.Folder, "sessions"));
+
+    /// <summary>
+    /// The settings with the project this window is for (<see cref="Windows.StartPlan"/>). Its state is in the settings
+    /// already when it is the window closed last.
+    /// </summary>
+    /// <returns>The project, null without one.</returns>
+    public static string? RunFor(Atoll.Core.Windows.StartPlan plan)
+    {
+        _applyPending = plan.IsFirst;
+        Run();
+        var settings = _settings!;
+        if (!plan.AsLastTime && !(plan.Folder is { } folder && settings.LastFolder is { } last && Atoll.Core.Windows.WindowInfo.SamePath(folder, last)))
+        {
+            var known = Sessions.Load(plan.Folder, settings);
+            if (!known && !plan.IsFirst && settings.Window is { Maximized: false } place)
+            {
+                (place.X, place.Y) = (place.X + 32, place.Y + 32); // not exactly over the other window
+            }
+        }
+
+        return settings.LastFolder is { } project && Directory.Exists(project) ? project : null;
+    }
+
+    private static bool _applyPending = true;
+    private static System.Threading.Tasks.Task<AppSettings>? _reading;
+
+    /// <summary>Reads the settings on another thread, while this one finds out which window it is going to be.</summary>
+    public static void ReadSettingsAhead() => _reading = System.Threading.Tasks.Task.Run(SettingsStore.Load);
 
     /// <summary>Time spent reading plugin manifests and translations, ms (shown with the startup time).</summary>
     public static long Milliseconds { get; private set; }
@@ -53,9 +81,9 @@ internal static class Startup
         }
 
         var clock = Stopwatch.StartNew();
-        _settings = SettingsStore.Load();
+        _settings = _reading?.GetAwaiter().GetResult() ?? SettingsStore.Load();
         _plugins = new PluginManager(Path.Combine(AppContext.BaseDirectory, "plugins"), Path.Combine(SettingsStore.Folder, "plugins"));
-        _plugins.Discover();
+        _plugins.Discover(_applyPending);
 
         var packs = EnabledLanguagePacks();
         var language = LanguagePacks.Resolve(_settings.Language, CultureInfo.CurrentUICulture.Name, packs.Select(p => p.Pack.LanguageId));

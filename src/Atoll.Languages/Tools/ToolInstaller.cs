@@ -8,6 +8,7 @@ using System.Threading.Tasks;
 using Atoll.Core.Toolchain;
 using Atoll.Languages.Lsp;
 using Atoll.Core.Localization;
+using Atoll.Core.Settings;
 
 namespace Atoll.Languages.Tools;
 
@@ -72,6 +73,8 @@ public sealed class ToolInstaller
             return L.T("tool.badDefinition", "the program's description has an error");
         }
 
+        // Two windows may want the same program at once: the second waits and finds it installed.
+        using var turn = await SharedLock.WaitForFileAsync(_store.FolderOf(definition) + ".lock", cancellationToken);
         if (_store.IsInstalled(definition))
         {
             return null;
