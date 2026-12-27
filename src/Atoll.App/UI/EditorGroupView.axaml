@@ -84,7 +84,7 @@
             <!-- The code and its minimap on the right (Editor/Minimap.cs; Settings → Editor) -->
             <DockPanel>
             <ed:Minimap x:Name="Minimap" DockPanel.Dock="Right" Margin="0,8,6,4" />
-            <ae:TextEditor x:Name="Editor"
+            <ed:IdeTextEditor x:Name="Editor"
                            Margin="0,8,4,4"
                            ShowLineNumbers="True"
                            FontFamily="Cascadia Code,Consolas,Courier New"
@@ -99,7 +99,7 @@
             <!-- Over the code: the light bulb of quick fixes -->
             <Canvas x:Name="Overlay" ClipToBounds="True" />
 
-            <GridSplitter Grid.Column="1" x:Name="PaneSplitter" Background="Transparent"
+            <GridSplitter Grid.Column="1" x:Name="PaneSplitter" AutomationProperties.Name="{l:T 'splitter.pane', 'Width of the Preview'}" Background="Transparent"
                           ResizeDirection="Columns" IsVisible="False" />
 
             <Border Grid.Column="2" x:Name="PaneHost" IsVisible="False" ClipToBounds="True"

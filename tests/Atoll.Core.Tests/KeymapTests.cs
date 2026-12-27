@@ -38,6 +38,20 @@ public class KeymapTests
     }, overrides);
 
     [Fact]
+    public void A_key_shared_with_a_command_that_works_at_times_is_no_conflict_until_the_user_changes_it()
+    {
+        Keymap Map(Dictionary<string, List<string>>? own = null) => new(new[]
+        {
+            new CommandInfo("view.nextPart", "Next part", new[] { "F6" }),
+            new CommandInfo("debug.pause", "Pause", new[] { "F6" }, Conditional: true),
+        }, own);
+        Assert.Equal(new[] { "debug.pause", "view.nextPart" }, Map().CommandsFor("F6"));
+        Assert.Empty(Map().ConflictsOf("view.nextPart"));
+        Assert.Empty(Map().CommandsFor("F7"));
+        Assert.Single(Map(new() { ["view.nextPart"] = new() { "F6" } }).ConflictsOf("debug.pause"));
+    }
+
+    [Fact]
     public void Defaults_AreUsed()
     {
         var map = Sample();

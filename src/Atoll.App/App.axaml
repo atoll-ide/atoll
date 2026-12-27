@@ -25,6 +25,7 @@
              never cover text or take clicks meant for it. The thumb has a minimum length, so it
              stays easy to grab in a very long file. ===== -->
         <ControlTheme x:Key="IdeScrollPageButton" TargetType="RepeatButton">
+            <Setter Property="AutomationProperties.AccessibilityView" Value="Raw" />
             <Setter Property="Focusable" Value="False" />
             <Setter Property="Template">
                 <ControlTemplate>
@@ -280,6 +281,10 @@
         <Style Selector="Button.sideTab.selected">
             <Setter Property="Background" Value="{DynamicResource Ide.Surface2}" />
             <Setter Property="Foreground" Value="{DynamicResource Ide.Text}" />
+        </Style>
+        <!-- A field without a name of its own is read aloud by its hint, in plugins too -->
+        <Style Selector="TextBox">
+            <Setter Property="AutomationProperties.Name" Value="{Binding $self.PlaceholderText}" />
         </Style>
         <Style Selector="TextBox.sideInput">
             <Setter Property="Background" Value="{DynamicResource Ide.Surface2}" />
@@ -706,6 +711,10 @@
         </Style>
         <Style Selector="ListBox.tree ListBoxItem:selected:pointerover /template/ ContentPresenter#PART_ContentPresenter">
             <Setter Property="Background" Value="{DynamicResource Ide.Border}" />
+        </Style>
+        <!-- The keyboard is in this list: its selected row in the accent color, not the same grey as without the focus -->
+        <Style Selector="ListBox.tree:focus-within ListBoxItem:selected /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="{DynamicResource Ide.MatchBg}" />
         </Style>
     </Application.Styles>
 </Application>

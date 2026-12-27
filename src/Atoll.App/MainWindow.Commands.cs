@@ -37,7 +37,7 @@ public partial class MainWindow
     };
 
     private Keymap CurrentKeymap => _keymap ??= new Keymap(
-        _commands.Select(c => new CommandInfo(c.Id, c.Title, c.Defaults)), _keyOverrides);
+        _commands.Select(c => new CommandInfo(c.Id, c.Title, c.Defaults, c.When is not null)), _keyOverrides);
 
     private void InitCommands()
     {
@@ -95,18 +95,15 @@ public partial class MainWindow
             return;
         }
 
-        if (CurrentKeymap.CommandFor(gesture) is not { } id || !_commandsById.TryGetValue(id, out var command))
+        foreach (var id in CurrentKeymap.CommandsFor(gesture))
         {
-            return;
+            if (_commandsById.TryGetValue(id, out var command) && command.When?.Invoke() != false)
+            {
+                e.Handled = true;
+                command.Run();
+                return;
+            }
         }
-
-        if (command.When is { } when && !when())
-        {
-            return;
-        }
-
-        e.Handled = true;
-        command.Run();
     }
 
     /// <summary>Saves the user's shortcuts after a change on the "Клавиши" page.</summary>

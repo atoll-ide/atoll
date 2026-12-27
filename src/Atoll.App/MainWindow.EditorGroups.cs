@@ -208,7 +208,7 @@ public partial class MainWindow
             ApplyEditorSettingsToView();
             ApplyEditorBrushes();
             _highlighter.SetLanguages(_languages);
-            _highlighter.SetTheme(_themePanel.Colors);
+            _highlighter.SetTheme(Atoll.App.Theme.HighContrast.Current(Avalonia.Application.Current?.PlatformSettings) ?? _themePanel.Colors);
             UpdateView();
         });
         return group;

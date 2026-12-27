@@ -116,4 +116,7 @@
     <Error Condition="'@(_PluginFile)' == ''" Text="No built plugins found in bin\$(Configuration)\net10.0\plugins" />
     <Copy SourceFiles="@(_PluginFile)" DestinationFiles="@(_PluginFile->'$(PublishDir)plugins\%(PluginName)\%(RecursiveDir)%(Filename)%(Extension)')" SkipUnchangedFiles="true" />
   </Target>
+  <ItemGroup>
+    <InternalsVisibleTo Include="Atoll.App.Tests" />
+  </ItemGroup>
 </Project>

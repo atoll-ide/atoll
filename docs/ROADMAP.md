@@ -38,7 +38,7 @@ First everything 1.0 needs, then the new features. The details of many items are
 - [x] A contributor guide (`CONTRIBUTING.md`).
 
 **1.3 For everyone**
-- [ ] Accessibility: the whole IDE from the keyboard, names for screen readers, high contrast.
+- [ ] Accessibility: the whole IDE from the keyboard, names for screen readers, high contrast. Done: F6 / Shift+F6 between the parts of the window, names (kept by a test), Windows contrast themes, the current line of code for a screen reader. Left: a pass over the main tasks without a mouse, tabs and the terminal, a check with a real screen reader.
 - [ ] Documentation for users: first steps, keys, common questions; a small site.
 
 **1.4 Release**

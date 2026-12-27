@@ -59,6 +59,7 @@ public partial class MainWindow : Window
         InitSearch();
         InitSidePanels();
         InitTopBar();
+        InitFocus();
         InitEditorSettings();
         InitTabMenu();
         InitMultiCursor();
