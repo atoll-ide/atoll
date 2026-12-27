@@ -4,14 +4,24 @@ A preview of Atoll IDE: a fast, light IDE for Windows in the "islands" style. A 
 
 ## Install
 
-- **Installer (recommended):** `Atoll-0.9.0-Setup-x64.exe` (`-arm64` for ARM laptops). For you only — no administrator rights — or for all users. Options: a desktop shortcut, "Open in Atoll" in the Explorer context menu for files and folders, Atoll in "Open with" for code files, and the `atoll` command in terminals (`atoll .` opens the current folder).
-- **Portable:** `Atoll-0.9.0-win-x64.zip` — unpack anywhere and run `Atoll.exe`.
+- **Installer (recommended):** `Atoll-0.10.0-Setup-x64.exe` (`-arm64` for ARM laptops). For you only — no administrator rights — or for all users. Options: a desktop shortcut, "Open in Atoll" in the Explorer context menu for files and folders, Atoll in "Open with" for code files, and the `atoll` command in terminals (`atoll .` opens the current folder).
+- **Portable:** `Atoll-0.10.0-win-x64.zip` — unpack anywhere and run `Atoll.exe`.
 
 .NET is inside; nothing else is needed. Windows SmartScreen may warn about an unrecognized app (the build is not signed yet): "More info" → "Run anyway". Check downloads against `SHA256SUMS.txt` if you like. On Windows 11 the Explorer items are under "Show more options" (Shift+right click).
 
 On the first start, "What do you work on?" offers plugin bundles (web, PHP/WordPress, C#, C/C++, Python, Unity, Unreal) — pick yours, or skip and enable plugins later in Settings → Plugins.
 
 **Language:** English by default. Russian: Settings → Plugins → install "Russian Language Pack", then Settings → Appearance → Language → Русский, restart. On a Russian Windows the IDE offers the pack by itself.
+
+## New in 0.10.0
+
+- **Several windows.** Each window has a project of its own: open a folder in a new window from the project menu (Ctrl+click or the icon on the right), an empty window with Ctrl+Shift+N. A folder that is open already comes to the front, a file goes to the window of its project. Settings, theme, shortcuts, trust and plugins change in all windows at once. After an update, a restart or a crash all windows come back.
+- **Tabs by project.** Another folder in the same window closes the tabs of the old project, after asking about unsaved edits, and brings back the tabs the new one had.
+- **`.editorconfig`.** Indentation follows the project's rules at once; spaces at line ends and the last line break are put right on a normal save, not on auto save; encoding and line endings apply to new files. A file with other line endings is not changed silently: the status bar offers it ("CRLF → LF").
+- **Project menu:** one line per folder with a colored tile; a folder can be taken off the list with ✕ or Delete, the folder itself stays.
+- **A faster start** on processors with fast and efficient cores, where Windows often started Atoll on the efficient ones: 0.66 s instead of 0.95 s on our computer.
+- For plugin authors: plugin API 8 — `SharedJson` and `SharedLock` for files that several windows write.
+- Plugins for this version: AI Agents 0.7.0, Server Sync 1.4.0, Xray 1.1.0, Russian Language Pack 1.10.0. They need 0.10.0; an older IDE keeps the versions it has.
 
 ## New in 0.9.0
 
