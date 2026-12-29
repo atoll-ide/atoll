@@ -84,4 +84,10 @@ public interface ILanguageFeatures
 
     /// <summary>Other occurrences of the symbol at the offset in the same document.</summary>
     Task<IReadOnlyList<HighlightRange>?> GetHighlightsAsync(IEditorDocument document, int offset, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// A file or a folder is about to get another path: the edits that keep the project working (imports). The files
+    /// in them have the paths from before; the IDE applies them after the move.
+    /// </summary>
+    Task<WorkspaceEdit?> GetMoveEditsAsync(string from, string to, CancellationToken cancellationToken) => Task.FromResult<WorkspaceEdit?>(null);
 }

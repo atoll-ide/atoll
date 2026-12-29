@@ -47,6 +47,8 @@ public sealed class LspClient : IDisposable
 
     public bool HasHover { get; private set; }
 
+    public bool HasCompletion { get; private set; }
+
     /// <summary>The server can fill in an item's details on completionItem/resolve.</summary>
     public bool HasCompletionResolve { get; private set; }
 
@@ -58,6 +60,10 @@ public sealed class LspClient : IDisposable
     public bool HasFormatting { get; private set; }
     public bool HasRangeFormatting { get; private set; }
     public bool HasRename { get; private set; }
+
+    /// <summary>The server gives the edits a moved file needs.</summary>
+    public bool HasMoveEdits { get; private set; }
+
     public bool HasPrepareRename { get; private set; }
     public bool HasReferences { get; private set; }
     public bool HasImplementation { get; private set; }
@@ -102,6 +108,13 @@ public sealed class LspClient : IDisposable
     {
         var connection = RpcConnection.Start(fileName, arguments, rootPath, environment);
         connection.StoppedMessage = L.T("lsp.stopped", "the language server stopped");
+        return await ConnectAsync(name, connection, rootPath, initializationOptions, settings, cancellationToken);
+    }
+
+    /// <summary>Starts talking to a server that already runs behind the connection.</summary>
+    internal static async Task<LspClient> ConnectAsync(string name, RpcConnection connection, string rootPath, object? initializationOptions,
+        Func<string?, object?> settings, CancellationToken cancellationToken)
+    {
         var client = new LspClient(connection, name, settings);
         try
         {
@@ -194,6 +207,7 @@ public sealed class LspClient : IDisposable
                     workspaceEdit = new { documentChanges = true },
                     symbol = new { symbolKind = new { valueSet = SymbolKinds } },
                     executeCommand = new { },
+                    fileOperations = new { willRename = true },
                 },
             },
         };
@@ -219,6 +233,9 @@ public sealed class LspClient : IDisposable
             HasFormatting = IsEnabled(capabilities, "documentFormattingProvider");
             HasRangeFormatting = IsEnabled(capabilities, "documentRangeFormattingProvider");
             HasRename = IsEnabled(capabilities, "renameProvider");
+            HasMoveEdits = capabilities.TryGetProperty("workspace", out var workspace) && workspace.ValueKind == JsonValueKind.Object
+                           && workspace.TryGetProperty("fileOperations", out var operations) && operations.ValueKind == JsonValueKind.Object
+                           && IsEnabled(operations, "willRename");
             HasPrepareRename = capabilities.TryGetProperty("renameProvider", out var rename) && rename.ValueKind == JsonValueKind.Object
                                && rename.TryGetProperty("prepareProvider", out var prepare) && prepare.ValueKind == JsonValueKind.True;
             HasReferences = IsEnabled(capabilities, "referencesProvider");
@@ -241,6 +258,7 @@ public sealed class LspClient : IDisposable
 
             if (capabilities.TryGetProperty("completionProvider", out var completion) && completion.ValueKind == JsonValueKind.Object)
             {
+                HasCompletion = true;
                 if (completion.TryGetProperty("triggerCharacters", out var triggers) && triggers.ValueKind == JsonValueKind.Array)
                 {
                     TriggerCharacters = triggers.EnumerateArray()
@@ -471,6 +489,13 @@ public sealed class LspClient : IDisposable
         }, cancellationToken);
         return LspFeatureMapping.ToWorkspaceEdit(result);
     }
+
+    /// <summary>Asked for any file: the server's filters only spare it questions, for others it answers with nothing.</summary>
+    public async Task<WorkspaceEdit> MoveEditsAsync(string from, string to, CancellationToken cancellationToken) =>
+        LspFeatureMapping.ToWorkspaceEdit(await AskAsync("workspace/willRenameFiles", new
+        {
+            files = new[] { new { oldUri = LspMapping.PathToUri(from), newUri = LspMapping.PathToUri(to) } },
+        }, cancellationToken));
 
     public async Task<List<SourceLocation>?> FindAsync(NavigationKind kind, IEditorDocument document, int offset, CancellationToken cancellationToken)
     {

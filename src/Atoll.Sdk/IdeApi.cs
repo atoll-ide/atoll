@@ -19,7 +19,8 @@ public static class IdeApi
     /// 7: a proxy for the IDE and its processes (<see cref="IIdeHost.UseProxy"/>, <see cref="IIdeHost.ProxyChanged"/>).
     /// 8: several windows — stores that belong to all of them (Atoll.Core.Settings.SharedJson, SharedLock).
     /// 9: every plugin has its own libraries, native ones too (a separate load context); the promised part of
-    /// Atoll.Core and Atoll.Languages is marked with [PluginApi] (docs/plugin-api.md).
+    /// Atoll.Core and Atoll.Languages is marked with [PluginApi] (docs/plugin-api.md). Edits for a moved file
+    /// (<see cref="ILanguageFeatures.GetMoveEditsAsync"/>).
     /// </summary>
     public const int Version = 9;
 

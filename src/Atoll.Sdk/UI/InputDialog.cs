@@ -1,3 +1,4 @@
+using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.Input;
 using Atoll.Core.Localization;
@@ -18,6 +19,7 @@ public sealed class InputDialog : IdeDialog
         : base(title, Body(label, input))
     {
         _input = input;
+        AutomationProperties.SetName(input, label);
         AddButton(okText, primary: true, Accept);
         AddButton(L.T("dialog.cancel", "Cancel"), primary: false, Cancel);
 

@@ -56,13 +56,15 @@ internal sealed class HooksPanel : DockPanel
         _list = new ListBox { Classes = { "tree" } };
         ScrollViewer.SetHorizontalScrollBarVisibility(_list, Avalonia.Controls.Primitives.ScrollBarVisibility.Disabled);
         _list.Tapped += (_, _) => Open(_list.SelectedItem as Control);
-        _list.KeyDown += (_, e) =>
+        // On the way down: the ListBox takes Enter for itself before a usual handler sees it.
+        _list.AddHandler(KeyDownEvent, (_, e) =>
         {
             if (e.Key == Avalonia.Input.Key.Enter)
             {
+                e.Handled = true;
                 Open(_list.SelectedItem as Control);
             }
-        };
+        }, Avalonia.Interactivity.RoutingStrategies.Tunnel);
         Children.Add(_list);
     }
 

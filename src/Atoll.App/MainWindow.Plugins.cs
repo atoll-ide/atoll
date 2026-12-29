@@ -214,6 +214,8 @@ public partial class MainWindow : IIdeHost
             {
                 Text = installed
                     ? L.T("plugins.server.installed", "Language server: {0} — installed", server.PackageList)
+                    : server.WhenFiles.Count > 0
+                    ? L.T("plugins.server.onDemand", "Language server: {0} — offered in projects with {1}", server.PackageList, string.Join(", ", server.WhenFiles))
                     : L.T("plugins.server.missing", "Language server: {0} — not installed, no code intelligence", server.PackageList),
                 VerticalAlignment = Avalonia.Layout.VerticalAlignment.Center,
                 TextWrapping = Avalonia.Media.TextWrapping.Wrap,

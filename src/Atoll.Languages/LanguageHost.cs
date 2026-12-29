@@ -78,11 +78,12 @@ public sealed class LanguageHost : IDisposable
 
     /// <summary>
     /// The user turned the plugin on: that is the consent to its servers (their sizes are on the plugins
-    /// page), so the missing ones are installed in the background without asking.
+    /// page), so the missing ones are installed in the background without asking. Those only some projects need
+    /// (<see cref="ServerDefinition.WhenFiles"/>) are offered when such a project is opened.
     /// </summary>
     public System.Threading.Tasks.Task InstallMissingOfAsync(string pluginId)
     {
-        var missing = ServersOf(pluginId).Where(d => !_servers.IsInstalled(d)).ToList();
+        var missing = ServersOf(pluginId).Where(d => d.WhenFiles.Count == 0 && !_servers.IsInstalled(d)).ToList();
         return missing.Count == 0
             ? System.Threading.Tasks.Task.CompletedTask
             : _servers.InstallAsync(missing, askFirst: false, fromUser: true);

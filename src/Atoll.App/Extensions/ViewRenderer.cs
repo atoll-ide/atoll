@@ -5,6 +5,7 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Templates;
 using Avalonia.Input;
+using Avalonia.Interactivity;
 using Avalonia.Layout;
 using Avalonia.Media;
 using Avalonia.Threading;
@@ -248,14 +249,15 @@ public static class ViewRenderer
                 list.SelectedItem = again;
             }
 
-            list.KeyDown += (_, e) =>
+            // On the way down: the ListBox takes Enter for itself before a usual handler sees it.
+            list.AddHandler(InputElement.KeyDownEvent, (_, e) =>
             {
-                if (e.Key == Key.Enter && list.SelectedItem is FlatRow row)
+                if (e.Key == Key.Enter && e.Source is (ListBox or ListBoxItem) && list.SelectedItem is FlatRow row)
                 {
                     e.Handled = true;
                     Select(node, row);
                 }
-            };
+            }, RoutingStrategies.Tunnel);
 
             if (_state.ScrollOffsets.TryGetValue(node.Id, out var offset) && offset > 0)
             {

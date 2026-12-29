@@ -57,6 +57,45 @@ public partial class MainWindow
         InitTerminalCompletion();
     }
 
+    /// <summary>The tabs of the terminal without a mouse.</summary>
+    private void InitTerminalCommands()
+    {
+        // The keys of the editor's tabs, while the terminal has the focus and there is somewhere to go.
+        Func<bool> several = () => _terminals.Count > 1 && IsTerminalFocused();
+        Command("terminal.nextTab", L.T("command.terminal.nextTab", "Terminal: Next Tab"), "Ctrl+Tab", () => SwitchTerminal(+1), several);
+        Command("terminal.previousTab", L.T("command.terminal.previousTab", "Terminal: Previous Tab"), "Ctrl+Shift+Tab", () => SwitchTerminal(-1), several);
+        Command("terminal.close", L.T("command.terminal.close", "Terminal: Close Tab"), "Ctrl+Shift+W", () =>
+        {
+            if (_activeTerminal is { } session)
+            {
+                CloseTerminal(session);
+            }
+        }, IsTerminalFocused);
+        Command("terminal.chooseShell", L.T("command.terminal.chooseShell", "Terminal: Choose the Shell…"), null, () =>
+        {
+            OpenTerminalPanel();
+            // After layout: the button has no place on the screen yet when the panel has just opened.
+            Dispatcher.UIThread.Post(() => ShellButton.Flyout?.ShowAt(ShellButton), DispatcherPriority.Loaded);
+        });
+    }
+
+    private void SwitchTerminal(int direction)
+    {
+        if (_activeTerminal is { } session && _terminals.Count > 1)
+        {
+            OpenTerminalPanel();
+            ActivateTerminal(_terminals[(_terminals.IndexOf(session) + direction + _terminals.Count) % _terminals.Count]);
+        }
+    }
+
+    private void OnTerminalTabInvoked(object? sender, RoutedEventArgs e)
+    {
+        if ((sender as Control)?.DataContext is TerminalSession session)
+        {
+            ActivateTerminal(session);
+        }
+    }
+
     // ---------- Show / hide ----------
 
     private void ToggleTerminal()

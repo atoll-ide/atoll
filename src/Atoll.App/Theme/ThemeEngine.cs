@@ -35,7 +35,8 @@ public static class ThemeEngine
     /// <summary>A theme with this background is a dark one (OKLCH lightness below 0.6).</summary>
     public static bool IsDark(Color background) => Oklch.FromColor(background).L < 0.6;
 
-    public static DerivedPalette Derive(ThemeColors c)
+    /// <param name="highContrast">A Windows contrast theme: borders and muted text in the full text color, one background.</param>
+    public static DerivedPalette Derive(ThemeColors c, bool highContrast = false)
     {
         var (bgL, bgC, bgH) = Oklch.FromColor(c.Background);
         var isDark = bgL < 0.6;
@@ -46,6 +47,11 @@ public static class ThemeEngine
 
         var (textL, textC, textH) = Oklch.FromColor(c.Text);
         var muted = Oklch.ToColor(textL + (bgL - textL) * 0.4, textC, textH);
+
+        if (highContrast)
+        {
+            (windowBg, border, muted) = (c.Background, c.Text, c.Text);
+        }
 
         var selection = Color.FromArgb(0x55, c.Accent.R, c.Accent.G, c.Accent.B);
 
@@ -68,9 +74,9 @@ public static class ThemeEngine
     private static readonly Dictionary<string, object> AppliedValues = new();
 
     /// <summary>Pushes the palette into application resources (controls use DynamicResource).</summary>
-    public static DerivedPalette Apply(Application app, ThemeColors c)
+    public static DerivedPalette Apply(Application app, ThemeColors c, bool highContrast = false)
     {
-        var p = Derive(c);
+        var p = Derive(c, highContrast);
         var res = app.Resources;
 
         SetBrush(res, "Ide.WindowBg", p.WindowBg);

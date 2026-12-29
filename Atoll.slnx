@@ -20,6 +20,7 @@
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/AgentsPlugin.Tests/AgentsPlugin.Tests.csproj" />
+    <Project Path="tests/Atoll.App.Tests/Atoll.App.Tests.csproj" />
     <Project Path="tests/Atoll.Core.Tests/Atoll.Core.Tests.csproj" />
     <Project Path="tests/GitPlugin.Tests/GitPlugin.Tests.csproj" />
     <Project Path="tests/Atoll.Languages.Tests/Atoll.Languages.Tests.csproj" />

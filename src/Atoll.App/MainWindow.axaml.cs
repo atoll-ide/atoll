@@ -59,6 +59,7 @@ public partial class MainWindow : Window
         InitSearch();
         InitSidePanels();
         InitTopBar();
+        InitFocus();
         InitEditorSettings();
         InitTabMenu();
         InitMultiCursor();
@@ -71,6 +72,7 @@ public partial class MainWindow : Window
         InitPlugins();
         InitBackups();
         InitHistory();
+        InitFileOperations();
         InitGroupCommands();
         InitTabDrag();
         InitFileDrop();
@@ -188,6 +190,7 @@ public partial class MainWindow : Window
         Command("editor.blockComment", L.T("command.editor.blockComment", "Toggle Block Comment"), "Shift+Alt+A", ToggleBlockComment);
         Command("terminal.toggle", L.T("command.terminal.toggle", "Terminal: Show / Hide"), "Ctrl+`", ToggleTerminal);
         Command("terminal.new", L.T("command.terminal.new", "Terminal: New Tab"), "Ctrl+Shift+`", () => NewTerminal(null));
+        InitTerminalCommands();
         InitRun();
         InitDebug();
         InitTrust();

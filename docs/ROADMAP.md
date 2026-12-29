@@ -22,15 +22,17 @@ Stages 1–6 of the plan are done (editor and languages, Git, terminal, SFTP/FTP
 
 ## Order of work
 
-First everything 1.0 needs, then the new features. The details of many items are in the sections below.
+First everything 1.0 needs, then the new features. The details of many items are in the sections below. Since 29.12.2026 version 1.0 comes with the full set: 1.4 is done before the beta.
 
 ### Block 1 — up to 1.0
 
 **1.1 Never lose work, open any project**
 - [x] Claude Code opens again after its terminal tab is closed.
-- [ ] Manual checks: go through the open ones in the checklist, SFTP/FTPS first (a mistake there can delete files on a server; tested against a local server and five ways to lose a file fixed, a real hosting is left).
+- [ ] Manual checks: go through the open ones in the checklist, SFTP/FTPS first (a mistake there can delete files on a server; tested against OpenSSH, ProFTPD and SFTPGo, the ways to lose a file that were found are fixed; a real hosting only once there is one for tests).
 - [x] Local file history: bring back an earlier version or a deleted file without Git.
 - [x] `.editorconfig`: indentation at once, trailing spaces and the last line break on a normal save, encoding and line endings of new files; other line endings of an existing file are offered in the status bar.
+- [x] Files from the tree: new file and folder, rename, delete into the Recycle Bin, Save As; open tabs, unsaved edits and breakpoints follow a renamed file. A right-click menu in the code.
+- [x] Moving and copying files in the tree (cut, copy, paste, drag and drop); imports updated by the language server after a move or a rename (TypeScript and JavaScript; basedpyright says it can, but gave no edits when tried). "Open With…" in the tree, Atoll in "Open with" of Explorer.
 - [x] Several windows: a project each, tabs remembered by project; settings changed in one apply in all; after a restart, an update or a crash all windows come back.
 
 **1.2 A plugin API that stays**
@@ -38,10 +40,16 @@ First everything 1.0 needs, then the new features. The details of many items are
 - [x] A contributor guide (`CONTRIBUTING.md`).
 
 **1.3 For everyone**
-- [ ] Accessibility: the whole IDE from the keyboard, names for screen readers, high contrast.
+- [ ] Accessibility: the whole IDE from the keyboard, names for screen readers, high contrast. Done: F6 / Shift+F6 between the parts of the window, names (kept by a test), Windows contrast themes, the current line of code for a screen reader. tabs of the editor and the terminal, menus from the keyboard. Left: Enter in the lists of the Git panel, the output of the terminal for a screen reader, a check with a real one.
 - [ ] Documentation for users: first steps, keys, common questions; a small site.
 
-**1.4 Release**
+**1.4 The full set**, in this order
+- [x] Several language servers for one file: a main one and additional ones, started only in projects that have their config.
+- [ ] ESLint, formatting with Prettier or Biome by the project's rules, Emmet.
+- [ ] Scripts from `package.json` in Run and on F5.
+- [ ] Inlay type hints and semantic highlighting from the language server.
+
+**1.5 Release**
 - [ ] Updating from the IDE: download, check, restart (today the banner opens the release page).
 - [ ] Releases built on GitHub (`.github/workflows/release.yml`): written, to be tried there; then `release.ps1 -Publish` from a computer is no longer used.
 - [x] Privacy page and code signing policy (`docs/PRIVACY.md`, `docs/CODE-SIGNING.md`).
@@ -56,7 +64,7 @@ First everything 1.0 needs, then the new features. The details of many items are
 4. [ ] Full-stack Node.js (its own section below), with the plugin for testing HTTP requests.
 
 ### Block 3 — after 1.0: planned before
-- [ ] From other IDEs: several folders in one project, inlay hints and semantic highlighting, GitHub pull requests, terminals side by side, moving settings to another computer.
+- [ ] From other IDEs: several folders in one project, GitHub pull requests, terminals side by side, moving settings to another computer.
 - [ ] WordPress: WooCommerce, ACF and other stubs, a local site with a database.
 - [ ] Xray: editing and checking configs, SFTP through the proxy.
 - [ ] Xdebug for PHP 8.6, when there is a Windows build.
@@ -87,7 +95,7 @@ First everything 1.0 needs, then the new features. The details of many items are
 ### Full-stack Node.js
 In the suggested order. "Testing HTTP requests" and the terminal's help with commands (P1 below) belong here too.
 - [ ] Scripts from `package.json` (npm, pnpm, yarn) in Run, with debugging on F5.
-- [ ] Several language servers for one file (today it is one): needed for ESLint and Tailwind next to TypeScript, and for ruff in Python.
+- [x] Several language servers for one file: needed for ESLint and Tailwind next to TypeScript, and for ruff in Python.
 - [ ] ESLint and Biome: the project's rules, problems and fixes.
 - [ ] Formatting by the project's config: Prettier, Biome.
 - [ ] Emmet in HTML, CSS and JSX.

@@ -251,7 +251,7 @@ public sealed class ThemePanel : StackPanel
     }
 
     /// <summary>Updates derived swatches, contrast hint and slider colors.</summary>
-    public void ShowPalette(DerivedPalette p, int syntaxFailures)
+    public void ShowPalette(DerivedPalette p, int syntaxFailures, bool highContrast = false)
     {
         _derived.Children.Clear();
         AddDerivedSwatch(L.T("theme.derived.window", "Window background (behind the islands)"), p.WindowBg);
@@ -267,6 +267,11 @@ public sealed class ThemePanel : StackPanel
         {
             text += L.T("theme.syntaxRecolorFailed", "\nCould not recolor syntax colors: {0}", syntaxFailures);
         }
+        if (highContrast)
+        {
+            text = L.T("theme.highContrast", "Windows contrast theme is on: the IDE uses its colors. Your theme is kept and comes back when it is off.") + "\n" + text;
+        }
+
         _contrastText.Text = text;
 
         foreach (var slider in _sliders)

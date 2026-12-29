@@ -105,6 +105,32 @@ public sealed class EditorService : IEditorService
         return null;
     }
 
+    /// <summary>What every provider wants changed when a file moves, together: a project may mix languages.</summary>
+    public async Task<IReadOnlyList<FileTextEdit>> MoveEditsAsync(string from, string to, System.Threading.CancellationToken cancellationToken)
+    {
+        var edits = new List<FileTextEdit>();
+        foreach (var features in _languageFeatures.ToArray())
+        {
+            try
+            {
+                if (await features.GetMoveEditsAsync(from, to, cancellationToken) is { } edit)
+                {
+                    edits.AddRange(edit.Edits);
+                }
+            }
+            catch (OperationCanceledException)
+            {
+                // Too slow: the file moves without it.
+            }
+            catch (Exception ex)
+            {
+                ReportError(ex);
+            }
+        }
+
+        return edits;
+    }
+
     private static IDisposable Add<T>(List<T> list, T provider)
     {
         list.Add(provider);

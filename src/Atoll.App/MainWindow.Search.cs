@@ -185,13 +185,25 @@ public partial class MainWindow
             : L.T("search.found", "Matches: {0:N0}{1} · files: {2:N0}", summary.Matches.Count, (summary.Truncated ? "+" : ""), summary.FilesWithMatches);
     }
 
-    private async void OnSearchResultTapped(object? sender, TappedEventArgs e)
+    private void OnSearchResultTapped(object? sender, TappedEventArgs e)
     {
-        if ((sender as Control)?.DataContext is not SearchResultRow row)
+        if ((sender as Control)?.DataContext is SearchResultRow row)
         {
-            return;
+            _ = OpenSearchResultAsync(row);
         }
+    }
 
+    private void OnSearchResultsKeyDown(object? sender, KeyEventArgs e)
+    {
+        if (e is { Key: Key.Enter, KeyModifiers: KeyModifiers.None } && SearchResults.SelectedItem is SearchResultRow row)
+        {
+            e.Handled = true;
+            _ = OpenSearchResultAsync(row);
+        }
+    }
+
+    private async Task OpenSearchResultAsync(SearchResultRow row)
+    {
         await OpenFileAsync(row.FilePath, activate: true);
         if (row.Match is not { } match || _active?.FilePath is not { } path
             || !string.Equals(path, row.FilePath, StringComparison.OrdinalIgnoreCase))

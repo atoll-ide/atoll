@@ -3,25 +3,39 @@ using System.Net;
 using System.Net.Sockets;
 using System.Security.Cryptography;
 using System.Security.Cryptography.X509Certificates;
+using System.Text.Json;
 using Atoll.Core.Security;
+using Renci.SshNet;
 using SftpPlugin.Core;
 using SftpPlugin.Transport;
 
 namespace SftpPlugin.Tests;
 
-/// <summary>Runs only where ATOLL_TEST_SFTPGO points to sftpgo.exe (github.com/drakkan/sftpgo, the portable build).</summary>
+/// <summary>
+/// Runs only where ATOLL_TEST_SFTPGO points to sftpgo.exe (github.com/drakkan/sftpgo, the portable build)
+/// or ATOLL_TEST_SERVER to a description of a running server (<see cref="RunningServer"/>), for example OpenSSH and ProFTPD in WSL.
+/// </summary>
 public sealed class RealServerTheoryAttribute : TheoryAttribute
 {
     public static string? Executable => Environment.GetEnvironmentVariable("ATOLL_TEST_SFTPGO");
 
+    public static string? Running => Environment.GetEnvironmentVariable("ATOLL_TEST_SERVER");
+
     public RealServerTheoryAttribute()
     {
-        if (string.IsNullOrEmpty(Executable))
+        if (string.IsNullOrEmpty(Executable) && string.IsNullOrEmpty(Running))
         {
-            Skip = "ATOLL_TEST_SFTPGO is not set";
+            Skip = "neither ATOLL_TEST_SFTPGO nor ATOLL_TEST_SERVER is set";
         }
     }
 }
+
+/// <summary>
+/// A server for tests only, already running on this computer. <paramref name="Site"/> is its folder as Windows sees it
+/// (<c>\\wsl.localhost\…</c>), the roots are the same folder as each protocol names it. Without a password over SFTP
+/// (OpenSSH run by an ordinary user cannot check one) <paramref name="SftpByKey"/> is set.
+/// </summary>
+public sealed record RunningServer(string Host, string Site, string User, string Password, string KeyFile, bool SftpByKey, int SftpPort, string SftpRoot, int FtpPort, string FtpRoot);
 
 /// <summary>A real SFTP and FTPS server on this computer, serving a temporary folder.</summary>
 public sealed class RealServer : IAsyncLifetime
@@ -32,13 +46,21 @@ public sealed class RealServer : IAsyncLifetime
     private Process? _process;
 
     public string Folder { get; } = Path.Combine(Path.GetTempPath(), "ide-sync-real-" + Guid.NewGuid().ToString("N"));
-    public string Site => Path.Combine(Folder, "server");
-    public string KeyFile => Path.Combine(Folder, "key.pem");
+    public RunningServer? Running { get; private set; }
+    public string Site => Running?.Site ?? Path.Combine(Folder, "server");
+    public string KeyFile => Running?.KeyFile ?? Path.Combine(Folder, "key.pem");
     public int SftpPort { get; private set; }
     public int FtpPort { get; private set; }
 
     public async Task InitializeAsync()
     {
+        if (RealServerTheoryAttribute.Running is { Length: > 0 } description)
+        {
+            Running = JsonSerializer.Deserialize<RunningServer>(await File.ReadAllTextAsync(description))!;
+            (SftpPort, FtpPort) = (Running.SftpPort, Running.FtpPort);
+            return;
+        }
+
         if (RealServerTheoryAttribute.Executable is not { Length: > 0 } exe)
         {
             return;
@@ -169,11 +191,20 @@ public sealed class RealServerTests(RealServer server) : IClassFixture<RealServe
         Directory.CreateDirectory(Path.Combine(server.Site, name));
         var profile = new SyncProfile
         {
-            Name = "real", Protocol = protocol, Host = "127.0.0.1", User = RealServer.User, LocalRoot = local, RemoteRoot = "/" + name,
+            Name = "real", Protocol = protocol, Host = server.Running?.Host ?? "127.0.0.1", User = server.Running?.User ?? RealServer.User, LocalRoot = local,
+            RemoteRoot = (protocol == SyncProtocol.Sftp ? server.Running?.SftpRoot : server.Running?.FtpRoot) + "/" + name,
             Port = protocol == SyncProtocol.Sftp ? server.SftpPort : server.FtpPort,
         };
         var secrets = new MemorySecretStore();
-        secrets.Set(profile.SecretKey, RealServer.Password);
+        if (protocol == SyncProtocol.Sftp && server.Running is { SftpByKey: true })
+        {
+            (profile.Auth, profile.KeyFile) = (SyncAuth.PrivateKey, server.KeyFile);
+        }
+        else
+        {
+            secrets.Set(profile.SecretKey, server.Running?.Password ?? RealServer.Password);
+        }
+
         var hosts = new KnownHosts(null);
         var service = new SyncService(new SyncProfileStore(Path.Combine(_data, "plugin")), p => RemoteConnectors.For(p, hosts, secrets));
         if (trust)
@@ -306,10 +337,95 @@ public sealed class RealServerTests(RealServer server) : IClassFixture<RealServe
         s.Hosts.Trust(unknown.Server, unknown.Fingerprint);
         s.Theirs.Write("a.txt", "1");
         Assert.Equal(1, await s.Service.TestAsync(s.Profile, default));
+        s.Profile.Auth = SyncAuth.Password;
         s.Secrets.Set(s.Profile.SecretKey, "wrong");
         var watch = Stopwatch.StartNew();
         await Assert.ThrowsAsync<LoginFailedException>(() => s.Service.TestAsync(s.Profile, default));
         Assert.True(watch.Elapsed < TimeSpan.FromSeconds(15), $"a wrong password took {watch.Elapsed.TotalSeconds:0} s to be reported");
+    }
+
+    private static SftpClient Ssh(RunningServer running)
+    {
+        var client = running.SftpByKey
+            ? new SftpClient(running.Host, running.SftpPort, running.User, new PrivateKeyFile(running.KeyFile))
+            : new SftpClient(running.Host, running.SftpPort, running.User, running.Password);
+        client.Connect();
+        return client;
+    }
+
+    /// <summary>A folder that could not be read is not an empty one: its files here would be offered for deletion.</summary>
+    [RealServerTheory]
+    [InlineData(SyncProtocol.Sftp)]
+    [InlineData(SyncProtocol.Ftps)]
+    public async Task A_folder_that_cannot_be_read_is_an_error_not_a_deletion(SyncProtocol protocol)
+    {
+        var s = await SetupAsync(protocol);
+        s.Mine.Write("index.php", "one");
+        s.Mine.Write("secret/a.php", "one");
+        Assert.Empty((await SyncAsync(s)).Failed);
+        Directory.CreateDirectory(s.Theirs.PathOf("empty"));
+        Assert.Equal("", await PlanAsync(s)); // an empty folder is fine
+
+        if (server.Running is { } running)
+        {
+            using var ssh = Ssh(running);
+            var secret = running.SftpRoot + "/" + Path.GetFileName(s.Profile.RemoteRoot) + "/secret";
+            foreach (short mode in new short[] { 0, 111 })
+            {
+                ssh.ChangePermissions(secret, mode);
+                Assert.Contains("secret", (await Assert.ThrowsAsync<IOException>(() => PlanAsync(s))).Message);
+            }
+
+            ssh.ChangePermissions(secret, 755);
+            Assert.Equal("", await PlanAsync(s));
+        }
+
+        Directory.Move(s.Theirs.PathOf(""), s.Theirs.PathOf("").TrimEnd('\\') + "-moved");
+        Assert.Contains(Path.GetFileName(s.Profile.RemoteRoot), (await Assert.ThrowsAsync<IOException>(() => PlanAsync(s))).Message);
+    }
+
+    /// <summary>wp-config.php is often 0600 or 0640: a new version must not open it to the neighbours on the hosting.</summary>
+    [RealServerTheory]
+    [InlineData(SyncProtocol.Sftp)]
+    [InlineData(SyncProtocol.Ftps)]
+    public async Task A_replaced_file_keeps_its_permissions(SyncProtocol protocol)
+    {
+        if (server.Running is not { } running)
+        {
+            return; // a server on Windows has no permissions of this kind
+        }
+
+        var s = await SetupAsync(protocol);
+        string[] names = ["wp-config.php", "group.php", "run.sh", "usual.php"];
+        foreach (var name in names)
+        {
+            s.Mine.Write(name, "one");
+        }
+
+        Assert.Empty((await SyncAsync(s)).Failed);
+
+        using var ssh = Ssh(running);
+        var root = running.SftpRoot + "/" + Path.GetFileName(s.Profile.RemoteRoot);
+        string Mode(string name)
+        {
+            var f = ssh.GetAttributes(root + "/" + name);
+            static int Digit(bool r, bool w, bool x) => (r ? 4 : 0) + (w ? 2 : 0) + (x ? 1 : 0);
+            return $"{Digit(f.OwnerCanRead, f.OwnerCanWrite, f.OwnerCanExecute)}{Digit(f.GroupCanRead, f.GroupCanWrite, f.GroupCanExecute)}{Digit(f.OthersCanRead, f.OthersCanWrite, f.OthersCanExecute)}";
+        }
+
+        Assert.Equal("644", Mode("usual.php"));
+        ssh.ChangePermissions(root + "/wp-config.php", 600);
+        ssh.ChangePermissions(root + "/group.php", 640);
+        ssh.ChangePermissions(root + "/run.sh", 755);
+
+        foreach (var name in names)
+        {
+            s.Mine.Write(name, "two");
+        }
+
+        Assert.Empty((await SyncAsync(s)).Failed);
+        Assert.Equal("two", s.Theirs.Read("usual.php"));
+        Assert.Equal(["600", "640", "755", "644"], names.Select(Mode));
     }
 
     [RealServerTheory]

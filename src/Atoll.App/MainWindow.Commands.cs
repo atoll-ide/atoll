@@ -33,11 +33,11 @@ public partial class MainWindow
     /// <summary>Shortcuts a shell uses itself: while the terminal has focus they go to the shell.</summary>
     private static readonly HashSet<string> ShellOwnedShortcuts = new(StringComparer.Ordinal)
     {
-        "Ctrl+W", "Ctrl+S", "Ctrl+O", "Ctrl+Shift+V", "Ctrl+R", "Ctrl+T", "Ctrl+G", "Ctrl+F", "Ctrl+H",
+        "Ctrl+W", "Ctrl+S", "Ctrl+O", "Ctrl+Shift+V", "Ctrl+R", "Ctrl+T", "Ctrl+G", "Ctrl+F", "Ctrl+H", "Ctrl+N",
     };
 
     private Keymap CurrentKeymap => _keymap ??= new Keymap(
-        _commands.Select(c => new CommandInfo(c.Id, c.Title, c.Defaults)), _keyOverrides);
+        _commands.Select(c => new CommandInfo(c.Id, c.Title, c.Defaults, c.When is not null)), _keyOverrides);
 
     private void InitCommands()
     {
@@ -95,18 +95,15 @@ public partial class MainWindow
             return;
         }
 
-        if (CurrentKeymap.CommandFor(gesture) is not { } id || !_commandsById.TryGetValue(id, out var command))
+        foreach (var id in CurrentKeymap.CommandsFor(gesture))
         {
-            return;
+            if (_commandsById.TryGetValue(id, out var command) && command.When?.Invoke() != false)
+            {
+                e.Handled = true;
+                command.Run();
+                return;
+            }
         }
-
-        if (command.When is { } when && !when())
-        {
-            return;
-        }
-
-        e.Handled = true;
-        command.Run();
     }
 
     /// <summary>Saves the user's shortcuts after a change on the "Клавиши" page.</summary>
@@ -121,6 +118,38 @@ public partial class MainWindow
         {
             StatusText.Text = L.T("keys.saveFailed", "Could not save the key bindings: {0}", ex.Message);
         }
+    }
+
+    /// <summary>
+    /// Shortcut text as a menu shows it. Not KeyGesture.Parse: it does not know "/", "[" or "Num+" and throws, and
+    /// the user may give a command any of them.
+    /// </summary>
+    internal static KeyGesture? MenuGesture(string? shortcut)
+    {
+        if (shortcut is null || Keymap.Normalize(shortcut) is not { } normal)
+        {
+            return null;
+        }
+
+        var modifiers = KeyModifiers.None;
+        foreach (var (name, modifier) in new[] { ("Ctrl+", KeyModifiers.Control), ("Shift+", KeyModifiers.Shift), ("Alt+", KeyModifiers.Alt), ("Win+", KeyModifiers.Meta) })
+        {
+            if (normal.StartsWith(name, StringComparison.Ordinal))
+            {
+                modifiers |= modifier;
+                normal = normal[name.Length..];
+            }
+        }
+
+        foreach (var key in Enum.GetValues<Key>())
+        {
+            if (GestureText(key, KeyModifiers.None) == normal)
+            {
+                return new KeyGesture(key, modifiers);
+            }
+        }
+
+        return null;
     }
 
     /// <summary>A key with modifiers as shortcut text ("Ctrl+Shift+T", "Ctrl+,"); null for a lone modifier.</summary>

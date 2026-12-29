@@ -179,6 +179,7 @@ public partial class MainWindow
         _settings.RememberFolder(path);
         WorkspaceText.Text = L.T("files.searchBox", "{0} — search files and commands", name);
         TreePlaceholder.IsVisible = false;
+        TreeNewButton.IsVisible = true;
 
         _fileIndex = new();
         _ = RebuildFileIndexAsync();
@@ -282,14 +283,32 @@ public partial class MainWindow
                 ActivateTreeRow(row);
                 e.Handled = true;
                 break;
-            case Key.Right when row.IsDirectory:
+            case Key.Right when row is { IsDirectory: true, IsExpanded: false }:
                 _tree.Expand(row);
                 e.Handled = true;
                 break;
-            case Key.Left when row.IsDirectory:
+            case Key.Right when row.IsDirectory:
+                GoToTreeRow(_tree.FirstChild(row));
+                e.Handled = true;
+                break;
+            case Key.Left when row is { IsDirectory: true, IsExpanded: true }:
                 _tree.Collapse(row);
                 e.Handled = true;
                 break;
+            case Key.Left:
+                GoToTreeRow(_tree.Parent(row));
+                e.Handled = true;
+                break;
+        }
+    }
+
+    private void GoToTreeRow(FileTreeRow? row)
+    {
+        if (row is not null)
+        {
+            FileList.SelectedItem = row;
+            FileList.ScrollIntoView(row);
+            FileList.ContainerFromItem(row)?.Focus(NavigationMethod.Directional);
         }
     }
 
@@ -307,10 +326,11 @@ public partial class MainWindow
 
     // ---------- Tabs ----------
 
-    private async Task OpenFileAsync(string path, bool activate)
+    /// <param name="again">A second tab even if the file has one: its name changed, only in the case of letters.</param>
+    private async Task OpenFileAsync(string path, bool activate, bool again = false)
     {
         var existing = FileTab(path);
-        if (existing is not null)
+        if (existing is not null && !again)
         {
             if (activate) Activate(existing);
             return;
@@ -428,13 +448,13 @@ public partial class MainWindow
             ClearSymbolHighlights();
             HideBulb();
             Editor.Document = tab.Document;
+            ((IdeTextEditor)Editor).FileTitle = tab.Title;
             Editor.IsReadOnly = tab.Kind == TabKind.Diff;
             ApplyIndent(Editor, tab);
             _highlighter.Apply(tab.GrammarScope);
             Editor.CaretOffset = Math.Clamp(tab.CaretOffset, 0, tab.Document.TextLength);
             RestoreScroll(tab);
             RefreshGutterLayout();
-            Editor.Focus();
 
             if (FindBar.IsVisible)
             {
@@ -443,6 +463,11 @@ public partial class MainWindow
         }
 
         UpdateView();
+        if (tab.HasEditor && tab.Document is not null)
+        {
+            FocusCode(); // after UpdateView: the first file shows the editor, and a hidden one takes no focus
+        }
+
         OnLanguageTabActivated(tab);
     }
 

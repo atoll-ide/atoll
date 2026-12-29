@@ -60,6 +60,10 @@ public sealed class TerminalSession : ObservableObject, IDisposable
             IsVisible = false,
         };
 
+        Avalonia.Automation.AutomationProperties.SetName(View, title);
+        Avalonia.Automation.AutomationProperties.SetIsControlElementOverride(View, true);
+        Avalonia.Automation.AutomationProperties.SetControlTypeOverride(View, Avalonia.Automation.Peers.AutomationControlType.Document);
+
         Model.UserInput += OnUserInput;
         Model.SizeChanged += OnSizeChanged;
 

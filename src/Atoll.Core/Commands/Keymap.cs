@@ -7,7 +7,8 @@ using System.Text.Json;
 namespace Atoll.Core.Commands;
 
 /// <summary>A command the user can run from the palette or a shortcut, with its default shortcuts.</summary>
-public sealed record CommandInfo(string Id, string Title, IReadOnlyList<string> DefaultGestures);
+/// <param name="Conditional">Its shortcut works only at times (pause: while the program runs), otherwise the key goes on.</param>
+public sealed record CommandInfo(string Id, string Title, IReadOnlyList<string> DefaultGestures, bool Conditional = false);
 
 /// <summary>
 /// Which shortcut runs which command: the defaults of the commands, replaced per command by the user's
@@ -146,10 +147,21 @@ public sealed class Keymap
     public string? CommandFor(string gesture) =>
         Normalize(gesture) is { } g && _idsByGesture.TryGetValue(g, out var ids) ? ids[0] : null;
 
+    /// <summary>All commands of a gesture, in the order they are tried: those that work only at times come first.</summary>
+    public IReadOnlyList<string> CommandsFor(string gesture) =>
+        Normalize(gesture) is { } g && _idsByGesture.TryGetValue(g, out var ids)
+            ? ids.OrderByDescending(IsConditional).ToList()
+            : Array.Empty<string>();
+
+    private bool IsConditional(string id) => _commands.Exists(c => c.Id == id && c.Conditional);
+
+    /// <summary>Meant so: both have it by default and one of them works only at times (F6: pause, else the next part).</summary>
+    private bool SharedByDesign(string a, string b) => !IsCustom(a) && !IsCustom(b) && IsConditional(a) != IsConditional(b);
+
     /// <summary>Other commands sharing a gesture of <paramref name="id"/>: (gesture, command ids).</summary>
     public IEnumerable<(string Gesture, IReadOnlyList<string> Others)> ConflictsOf(string id) =>
         GesturesOf(id)
-            .Select(g => (g, (IReadOnlyList<string>)_idsByGesture[g].Where(other => other != id).ToList()))
+            .Select(g => (g, (IReadOnlyList<string>)_idsByGesture[g].Where(other => other != id && !SharedByDesign(id, other)).ToList()))
             .Where(c => c.Item2.Count > 0);
 
     /// <summary>Gives the command its own shortcuts (replacing the defaults); null puts the defaults back.</summary>

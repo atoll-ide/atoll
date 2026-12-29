@@ -45,7 +45,6 @@ public partial class MainWindow
     {
         Command("file.history", L.T("command.file.history", "File History"), null, () => ShowHistory(_active?.FilePath), () => _active is { Kind: TabKind.File });
         Command("file.deleted", L.T("command.file.deleted", "Deleted Files"), null, ShowDeletedFiles, () => _tree.RootPath is not null);
-        FileList.ContextRequested += OnTreeContextRequested;
 
         Opened += (_, _) => DispatcherTimer.RunOnce(PruneHistory, PruneAfterStart);
         Closed += (_, _) => _history.Flush(TimeSpan.FromSeconds(3)); // the last save must not be lost with the process
@@ -195,39 +194,5 @@ public partial class MainWindow
         {
             StatusText.Text = L.T("files.saveFailed", "Could not save {0}: {1}", name, e.Message);
         }
-    }
-
-    // ---------- The menu of the file tree ----------
-
-    private void OnTreeContextRequested(object? sender, ContextRequestedEventArgs e)
-    {
-        var row = (e.Source as Control)?.DataContext as FileTreeRow ?? FileList.SelectedItem as FileTreeRow;
-        if (row is null || _tree.RootPath is not { } root)
-        {
-            return;
-        }
-
-        e.Handled = true;
-        FileList.SelectedItem = row;
-        var menu = new ContextMenu();
-        void Item(string header, Action action)
-        {
-            var item = new MenuItem { Header = header };
-            item.Click += (_, _) => action();
-            menu.Items.Add(item);
-        }
-
-        if (!row.IsDirectory)
-        {
-            Item(L.T("tree.open", "Open"), () => _ = OpenFileAsync(row.FullPath, activate: true));
-            Item(L.T("command.file.history", "File History"), () => ShowHistory(row.FullPath));
-            menu.Items.Add(new Separator());
-        }
-
-        Item(L.T("tabs.copyPath", "Copy Path"), () => _ = CopyTextAsync(row.FullPath));
-        Item(L.T("tabs.copyRelativePath", "Copy Relative Path"), () => _ = CopyTextAsync(Path.GetRelativePath(root, row.FullPath).Replace('\\', '/')));
-        menu.Items.Add(new Separator());
-        Item(L.T("command.file.deleted", "Deleted Files"), ShowDeletedFiles);
-        menu.Open(FileList);
     }
 }

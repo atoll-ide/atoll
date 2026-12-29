@@ -3,11 +3,13 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Runtime.CompilerServices;
 using System.Threading;
 using System.Threading.Tasks;
 using Atoll.Core.Files;
 using Renci.SshNet;
 using Renci.SshNet.Common;
+using Renci.SshNet.Sftp;
 using SftpPlugin.Core;
 using Atoll.Core.Localization;
 
@@ -193,7 +195,7 @@ internal sealed class SftpRemote : IRemoteFiles, IRemoteBrowser
         while (pending.Count > 0)
         {
             var folder = pending.Pop();
-            await foreach (var entry in _client.ListDirectoryAsync(Full(folder), cancellation).ConfigureAwait(false))
+            await foreach (var entry in ReadFolderAsync(Full(folder), cancellation).ConfigureAwait(false))
             {
                 if (entry.Name is "." or ".." || entry.Attributes.IsSymbolicLink || entry.Name.EndsWith(SyncPaths.TempSuffix, StringComparison.Ordinal))
                 {
@@ -216,6 +218,32 @@ internal sealed class SftpRemote : IRemoteFiles, IRemoteBrowser
         }
 
         return result;
+    }
+
+    /// <summary>The library's errors do not always say which folder it was.</summary>
+    private async IAsyncEnumerable<ISftpFile> ReadFolderAsync(string folder, [EnumeratorCancellation] CancellationToken cancellation)
+    {
+        await using var entries = _client.ListDirectoryAsync(folder.Length == 0 ? "/" : folder, cancellation).GetAsyncEnumerator(cancellation);
+        while (true)
+        {
+            try
+            {
+                if (!await entries.MoveNextAsync().ConfigureAwait(false))
+                {
+                    yield break;
+                }
+            }
+            catch (SftpPathNotFoundException ex)
+            {
+                throw new IOException(L.T("sftp.noFolder", "no such folder: {0}", folder), ex);
+            }
+            catch (SftpPermissionDeniedException ex)
+            {
+                throw new IOException(L.T("sftp.noRights", "no rights on the server ({0})", folder), ex);
+            }
+
+            yield return entries.Current;
+        }
     }
 
     public async Task<FileState?> StatAsync(string path, CancellationToken cancellation)

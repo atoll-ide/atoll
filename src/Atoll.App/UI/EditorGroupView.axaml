@@ -4,6 +4,7 @@
              xmlns:ed="using:Atoll.App.Editor"
              xmlns:l="using:Atoll.Sdk.UI"
              xmlns:ws="using:Atoll.App.Workspace"
+             xmlns:ui="using:Atoll.App.UI"
              x:Class="Atoll.App.UI.EditorGroupView">
     <!-- One half of the editor area: its tabs, breadcrumbs and the content of its active tab -->
     <Border Classes="island" Padding="0">
@@ -22,8 +23,8 @@
                 </ItemsControl.ItemsPanel>
                 <ItemsControl.ItemTemplate>
                     <DataTemplate x:DataType="ed:EditorTab">
-                        <Border Classes="tab" Classes.active="{Binding IsActive}"
-                                ToolTip.Tip="{Binding ToolTip}"
+                        <ui:TabBorder Classes="tab" Classes.active="{Binding IsActive}"
+                                ToolTip.Tip="{Binding ToolTip}" AutomationProperties.Name="{Binding SpokenTitle}" Invoked="OnTabInvoked"
                                 PointerPressed="OnTabPointerPressed">
                             <StackPanel Orientation="Horizontal" Spacing="6">
                                 <Viewbox Width="14" Height="14" VerticalAlignment="Center">
@@ -38,7 +39,7 @@
                                     <Path Data="M 0,0 L 7,7 M 7,0 L 0,7" />
                                 </Button>
                             </StackPanel>
-                        </Border>
+                        </ui:TabBorder>
                     </DataTemplate>
                 </ItemsControl.ItemTemplate>
             </ItemsControl>
@@ -84,7 +85,7 @@
             <!-- The code and its minimap on the right (Editor/Minimap.cs; Settings → Editor) -->
             <DockPanel>
             <ed:Minimap x:Name="Minimap" DockPanel.Dock="Right" Margin="0,8,6,4" />
-            <ae:TextEditor x:Name="Editor"
+            <ed:IdeTextEditor x:Name="Editor"
                            Margin="0,8,4,4"
                            ShowLineNumbers="True"
                            FontFamily="Cascadia Code,Consolas,Courier New"
@@ -99,7 +100,7 @@
             <!-- Over the code: the light bulb of quick fixes -->
             <Canvas x:Name="Overlay" ClipToBounds="True" />
 
-            <GridSplitter Grid.Column="1" x:Name="PaneSplitter" Background="Transparent"
+            <GridSplitter Grid.Column="1" x:Name="PaneSplitter" AutomationProperties.Name="{l:T 'splitter.pane', 'Width of the Preview'}" Background="Transparent"
                           ResizeDirection="Columns" IsVisible="False" />
 
             <Border Grid.Column="2" x:Name="PaneHost" IsVisible="False" ClipToBounds="True"

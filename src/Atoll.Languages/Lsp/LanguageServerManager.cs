@@ -35,7 +35,9 @@ public sealed partial class LanguageServerManager : ICodeCompletionProvider, ICo
     private readonly ServerInstaller _installer;
     private readonly LanguagesSettings _settings;
     private readonly Dictionary<string, ServerEntry> _servers = new(StringComparer.OrdinalIgnoreCase);
-    private readonly Dictionary<IEditorDocument, ServerEntry> _documents = new();
+
+    /// <summary>The servers of each open file, the main one first.</summary>
+    private readonly Dictionary<IEditorDocument, List<ServerEntry>> _documents = new();
     private readonly HashSet<string> _offeredThisSession = new();
     private readonly HashSet<string> _installing = new();
     private readonly List<ServerDefinition> _pendingOffers = new();
@@ -90,7 +92,7 @@ public sealed partial class LanguageServerManager : ICodeCompletionProvider, ICo
             StopServersOf(definition);
         }
 
-        foreach (var document in _host.Editor.OpenDocuments.Where(d => !_documents.ContainsKey(d)).ToList())
+        foreach (var document in _host.Editor.OpenDocuments.ToList())
         {
             OnDocumentOpened(document);
         }
@@ -112,7 +114,7 @@ public sealed partial class LanguageServerManager : ICodeCompletionProvider, ICo
             StopServer(entry);
         }
 
-        foreach (var document in _host.Editor.OpenDocuments.Where(d => !_documents.ContainsKey(d)).ToList())
+        foreach (var document in _host.Editor.OpenDocuments.ToList())
         {
             OnDocumentOpened(document);
         }
@@ -140,14 +142,7 @@ public sealed partial class LanguageServerManager : ICodeCompletionProvider, ICo
     private void StopServer(ServerEntry entry)
     {
         _servers.Remove(entry.Key);
-        foreach (var document in entry.Documents)
-        {
-            document.Changed -= OnDocumentChanged;
-            _documents.Remove(document);
-            _host.Editor.SetDiagnostics(document, entry.Definition.Id, Array.Empty<EditorDiagnostic>());
-        }
-
-        entry.Documents.Clear();
+        DetachAll(entry);
         entry.Opened.Clear();
         if (entry.Client is { } client)
         {
@@ -155,6 +150,33 @@ public sealed partial class LanguageServerManager : ICodeCompletionProvider, ICo
             _ = client.StopAsync();
         }
     }
+
+    /// <summary>The server's files no longer have it; their other servers stay.</summary>
+    private void DetachAll(ServerEntry entry)
+    {
+        foreach (var document in entry.Documents)
+        {
+            Detach(document, entry);
+            _host.Editor.SetDiagnostics(document, entry.Definition.Id, Array.Empty<EditorDiagnostic>());
+        }
+
+        entry.Documents.Clear();
+        entry.Diagnostics.Clear();
+    }
+
+    private void Detach(IEditorDocument document, ServerEntry entry)
+    {
+        if (_documents.TryGetValue(document, out var entries) && entries.Remove(entry) && entries.Count == 0)
+        {
+            _documents.Remove(document);
+            document.Changed -= OnDocumentChanged;
+        }
+    }
+
+    private IReadOnlyList<ServerEntry> EntriesOf(IEditorDocument document) =>
+        _documents.TryGetValue(document, out var entries) ? entries : [];
+
+    private ServerEntry? MainEntryOf(IEditorDocument document) => EntriesOf(document).FirstOrDefault(e => !e.Definition.Additional);
 
     /// <summary>The entry is still the one in use (not stopped or replaced while its server was starting).</summary>
     private bool IsCurrent(ServerEntry entry) => _servers.TryGetValue(entry.Key, out var current) && ReferenceEquals(current, entry);
@@ -168,8 +190,9 @@ public sealed partial class LanguageServerManager : ICodeCompletionProvider, ICo
 
     // ---------- Documents ----------
 
+    /// <summary>The main server of the file's language.</summary>
     private ServerDefinition? DefinitionFor(IEditorDocument document) =>
-        _definitions.FirstOrDefault(d => d.Languages.Contains(document.LanguageId));
+        _definitions.FirstOrDefault(d => !d.Additional && d.Languages.Contains(document.LanguageId));
 
     /// <summary>
     /// Files longer than this (characters) are not given to language servers: a server analyses the whole
@@ -178,9 +201,10 @@ public sealed partial class LanguageServerManager : ICodeCompletionProvider, ICo
     /// </summary>
     public const int MaxServerDocumentLength = 3_000_000;
 
+    /// <summary>Gives the file the servers it does not have yet; called again whenever there may be new ones.</summary>
     private void OnDocumentOpened(IEditorDocument document)
     {
-        if (_disposed || DefinitionFor(document) is not { } definition)
+        if (_disposed || !_definitions.Any(d => d.Languages.Contains(document.LanguageId)))
         {
             return;
         }
@@ -194,9 +218,31 @@ public sealed partial class LanguageServerManager : ICodeCompletionProvider, ICo
 
         // A server may run the project's code (its build, its own TypeScript, its Python): only for files of a
         // trusted folder. Not even the offer to install one in a folder the user has not trusted yet.
-        if (!_host.IsTrusted(RootFor(document)))
+        var root = RootFor(document);
+        if (!_host.IsTrusted(root))
         {
             return;
+        }
+
+        if (MainEntryOf(document) is null && DefinitionFor(document) is { } main)
+        {
+            Attach(document, main, root);
+        }
+
+        foreach (var additional in _definitions.Where(d => d.Additional && d.Languages.Contains(document.LanguageId)).ToList())
+        {
+            if (EntriesOf(document).All(e => e.Definition.Id != additional.Id) && additional.AppliesTo(document.FilePath, root))
+            {
+                Attach(document, additional, root);
+            }
+        }
+    }
+
+    private void Attach(IEditorDocument document, ServerDefinition definition, string root)
+    {
+        if (_restarts.GetValueOrDefault(definition.Id) > MaxRestarts)
+        {
+            return; // it keeps crashing, the user was told
         }
 
         if (!IsReady(definition))
@@ -211,7 +257,6 @@ public sealed partial class LanguageServerManager : ICodeCompletionProvider, ICo
             return;
         }
 
-        var root = RootFor(document);
         var key = $"{definition.Id}|{root}";
         if (!_servers.TryGetValue(key, out var entry))
         {
@@ -220,9 +265,14 @@ public sealed partial class LanguageServerManager : ICodeCompletionProvider, ICo
             _ = StartAsync(entry);
         }
 
-        _documents[document] = entry;
+        if (!_documents.TryGetValue(document, out var entries))
+        {
+            _documents[document] = entries = new List<ServerEntry>();
+            document.Changed += OnDocumentChanged;
+        }
+
+        entries.Insert(definition.Additional ? entries.Count : 0, entry);
         entry.Documents.Add(document);
-        document.Changed += OnDocumentChanged;
         if (entry.Client is { } client)
         {
             client.DidOpen(document);
@@ -233,7 +283,7 @@ public sealed partial class LanguageServerManager : ICodeCompletionProvider, ICo
 
     private void OnDocumentChanged(IEditorDocument document, DocumentChange change)
     {
-        if (_documents.TryGetValue(document, out var entry) && entry.Client is { } client && entry.Opened.Contains(document))
+        foreach (var client in ClientsOf(document))
         {
             client.DidChange(document, change);
         }
@@ -242,27 +292,42 @@ public sealed partial class LanguageServerManager : ICodeCompletionProvider, ICo
     private void OnDocumentClosed(IEditorDocument document)
     {
         document.Changed -= OnDocumentChanged;
-        _rawDiagnostics.Remove(document);
-        if (!_documents.Remove(document, out var entry))
+        if (!_documents.Remove(document, out var entries))
         {
             return;
         }
 
-        entry.Documents.Remove(document);
-        if (entry.Opened.Remove(document) && entry.Client is { } client)
+        foreach (var entry in entries)
         {
-            client.DidClose(document);
-        }
+            entry.Documents.Remove(document);
+            entry.Diagnostics.Remove(document);
+            if (entry.Opened.Remove(document) && entry.Client is { } client)
+            {
+                client.DidClose(document);
+            }
 
-        entry.LastUsed = DateTime.UtcNow;
+            entry.LastUsed = DateTime.UtcNow;
+        }
     }
 
     private void OnFileSaved(string path)
     {
         var document = _documents.Keys.FirstOrDefault(d => string.Equals(d.FilePath, path, StringComparison.OrdinalIgnoreCase));
-        if (document is not null && _documents[document].Client is { } client)
+        if (document is not null)
         {
-            client.DidSave(path);
+            foreach (var client in ClientsOf(document))
+            {
+                client.DidSave(path);
+            }
+        }
+
+        // The project has just got a config a server waited for.
+        if (_definitions.Any(d => d.IsConfigFile(path)))
+        {
+            foreach (var open in _host.Editor.OpenDocuments.ToList())
+            {
+                OnDocumentOpened(open);
+            }
         }
     }
 
@@ -301,6 +366,12 @@ public sealed partial class LanguageServerManager : ICodeCompletionProvider, ICo
             }
         }
 
+        if (ConnectForTests is { } connect)
+        {
+            await RunAsync(entry, () => LspClient.ConnectAsync(definition.Name, connect(definition), entry.Root, null, _ => null, CancellationToken.None));
+            return;
+        }
+
         var (launch, problem) = withCompiler?.Program is { } program
             ? (new ServerLaunch(program, definition.ArgsFor(serverDir, pluginDir)), (string?)null)
             : _installer.FindLaunch(definition);
@@ -308,6 +379,7 @@ public sealed partial class LanguageServerManager : ICodeCompletionProvider, ICo
         {
             entry.Ready.TrySetResult(null);
             _servers.Remove(entry.Key);
+            DetachAll(entry);
             _host.SetStatus(L.T("lsp.cannotStart", "{0}: {1}, language hints are off", definition.Name, problem));
             return;
         }
@@ -317,12 +389,22 @@ public sealed partial class LanguageServerManager : ICodeCompletionProvider, ICo
             launch = launch with { Arguments = launch.Arguments.Concat(withCompiler.Args).ToList() };
         }
 
-        try
+        await RunAsync(entry, () =>
         {
             Directory.CreateDirectory(pluginDir);
             var options = definition.InitializationOptionsFor(serverDir, pluginDir);
-            var client = await LspClient.StartAsync(definition.Name, launch.FileName, launch.Arguments, entry.Root, options,
+            return LspClient.StartAsync(definition.Name, launch.FileName, launch.Arguments, entry.Root, options,
                 section => definition.SettingsFor(section, serverDir, pluginDir, _extras.For(definition.Id)), CancellationToken.None, withCompiler?.Environment);
+        });
+    }
+
+    /// <summary>Starts the server and gives it the files that wait for it.</summary>
+    private async Task RunAsync(ServerEntry entry, Func<Task<LspClient>> start)
+    {
+        var definition = entry.Definition;
+        try
+        {
+            var client = await start();
 
             if (_disposed || !IsCurrent(entry))
             {
@@ -332,7 +414,7 @@ public sealed partial class LanguageServerManager : ICodeCompletionProvider, ICo
             }
 
             entry.Client = client;
-            client.Diagnostics += OnDiagnostics;
+            client.Diagnostics += (uri, diagnostics) => OnDiagnostics(entry, uri, diagnostics);
             client.Exited += OnServerExited;
             client.ApplyEdit = async edit => await _host.Editor.ApplyEditAsync(edit) > 0 || edit.Edits.Count == 0;
             client.AskUser = (message, _, choices) =>
@@ -359,18 +441,13 @@ public sealed partial class LanguageServerManager : ICodeCompletionProvider, ICo
             }
 
             _servers.Remove(entry.Key);
-            foreach (var document in entry.Documents)
-            {
-                document.Changed -= OnDocumentChanged;
-                _documents.Remove(document);
-            }
-
+            DetachAll(entry);
             _host.SetStatus(L.T("lsp.startFailed", "{0}: the server did not start: {1}", definition.Name, ex.Message));
         }
     }
 
     /// <summary>
-    /// The server of a document, waiting while it starts (a just installed server: the first start of a
+    /// The main server of a document, waiting while it starts (a just installed server: the first start of a
     /// new program can take seconds while the antivirus checks it). Null without a server.
     /// </summary>
     private async Task<LspClient?> ClientForAsync(IEditorDocument document, CancellationToken cancellationToken)
@@ -380,7 +457,7 @@ public sealed partial class LanguageServerManager : ICodeCompletionProvider, ICo
             return ready;
         }
 
-        if (!_documents.TryGetValue(document, out var entry))
+        if (MainEntryOf(document) is not { } entry)
         {
             return null;
         }
@@ -399,12 +476,7 @@ public sealed partial class LanguageServerManager : ICodeCompletionProvider, ICo
 
         _servers.Remove(entry.Key);
         var documents = entry.Documents.ToList();
-        foreach (var document in documents)
-        {
-            document.Changed -= OnDocumentChanged;
-            _documents.Remove(document);
-            _host.Editor.SetDiagnostics(document, entry.Definition.Id, Array.Empty<EditorDiagnostic>());
-        }
+        DetachAll(entry);
 
         var restarts = _restarts.GetValueOrDefault(entry.Definition.Id) + 1;
         _restarts[entry.Definition.Id] = restarts;
@@ -450,15 +522,9 @@ public sealed partial class LanguageServerManager : ICodeCompletionProvider, ICo
         _host.FileSaved -= OnFileSaved;
         _host.TrustChanged -= OnTrustChanged;
 
-        foreach (var (document, entry) in _documents)
-        {
-            document.Changed -= OnDocumentChanged;
-            _host.Editor.SetDiagnostics(document, entry.Definition.Id, Array.Empty<EditorDiagnostic>());
-        }
-
-        _documents.Clear();
         foreach (var entry in _servers.Values)
         {
+            DetachAll(entry);
             if (entry.Client is { } client)
             {
                 client.Exited -= OnServerExited;
@@ -471,7 +537,7 @@ public sealed partial class LanguageServerManager : ICodeCompletionProvider, ICo
 
     // ---------- Diagnostics and completion ----------
 
-    private void OnDiagnostics(string uri, List<LspDiagnostic> diagnostics)
+    private void OnDiagnostics(ServerEntry entry, string uri, List<LspDiagnostic> diagnostics)
     {
         string path;
         try
@@ -483,38 +549,102 @@ public sealed partial class LanguageServerManager : ICodeCompletionProvider, ICo
             return;
         }
 
-        var document = _documents.Keys.FirstOrDefault(d => string.Equals(
+        var document = entry.Documents.FirstOrDefault(d => string.Equals(
             Path.GetFullPath(d.FilePath), Path.GetFullPath(path), StringComparison.OrdinalIgnoreCase));
         if (document is null)
         {
             return;
         }
 
-        _rawDiagnostics[document] = diagnostics;
-        var source = _documents[document].Definition.Id;
+        entry.Diagnostics[document] = diagnostics;
         var converted = diagnostics.Select(d => new EditorDiagnostic(
                 document.GetOffset(d.StartLine, d.StartCharacter),
                 document.GetOffset(d.EndLine, d.EndCharacter),
                 d.Severity, d.Message, d.Code))
             .ToList();
-        _host.Editor.SetDiagnostics(document, source, converted);
+        _host.Editor.SetDiagnostics(document, entry.Definition.Id, converted);
     }
 
-    /// <summary>The running server of a document, or null (not started yet, or no server for its language).</summary>
+    /// <summary>The running main server of a document, or null (not started yet, or no server for its language).</summary>
     private LspClient? ClientFor(IEditorDocument document) =>
-        _documents.TryGetValue(document, out var entry) && entry.Opened.Contains(document) ? entry.Client : null;
+        MainEntryOf(document) is { } entry && entry.Opened.Contains(document) ? entry.Client : null;
+
+    /// <summary>All running servers that know the document, the main one first.</summary>
+    private IEnumerable<LspClient> ClientsOf(IEditorDocument document) =>
+        EntriesOf(document).Where(e => e.Opened.Contains(document)).Select(e => e.Client).OfType<LspClient>();
+
+    /// <summary>How long an answer waits for the additional servers once the main one has given its own: while typing, and when the user asked.</summary>
+    private static readonly TimeSpan TypingGrace = TimeSpan.FromMilliseconds(150);
+    private static readonly TimeSpan AskedGrace = TimeSpan.FromSeconds(2);
+
+    /// <summary>
+    /// The main server's answer and what the additional ones have to add, asked at the same time. An additional
+    /// server that fails or is slow is left out; an error of the main one counts only when nobody else answered.
+    /// </summary>
+    private async Task<List<(LspClient Client, T Answer)>> AskAllAsync<T>(IEditorDocument document, Task<LspClient?> main,
+        Func<LspClient, CancellationToken, Task<T?>> ask, TimeSpan grace, CancellationToken cancellationToken) where T : class
+    {
+        using var late = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        var mainClient = ClientFor(document);
+        var additional = ClientsOf(document).Where(c => c != mainClient).Select(QuietAsync).ToList();
+        var answers = new List<(LspClient, T)>();
+        System.Runtime.ExceptionServices.ExceptionDispatchInfo? error = null;
+        var alone = true;
+        try
+        {
+            if (await main is { } client)
+            {
+                alone = false;
+                if (await ask(client, cancellationToken) is { } answer)
+                {
+                    answers.Add((client, answer));
+                }
+            }
+        }
+        catch (Exception e) when (e is not OperationCanceledException && additional.Count > 0)
+        {
+            error = System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(e);
+        }
+
+        if (additional.Count > 0)
+        {
+            var all = Task.WhenAll(additional);
+            await Task.WhenAny(all, Task.Delay(alone ? AskedGrace : grace, cancellationToken));
+            answers.AddRange(additional.Where(t => t.IsCompletedSuccessfully && t.Result.Answer is not null).Select(t => (t.Result.Client, t.Result.Answer!)));
+            late.Cancel();
+            cancellationToken.ThrowIfCancellationRequested();
+        }
+
+        if (answers.Count == 0)
+        {
+            error?.Throw();
+        }
+
+        return answers;
+
+        async Task<(LspClient Client, T? Answer)> QuietAsync(LspClient client)
+        {
+            try
+            {
+                return (client, await ask(client, late.Token));
+            }
+            catch (Exception)
+            {
+                return (client, null);
+            }
+        }
+    }
 
     public async Task<EditorHover?> GetHoverAsync(IEditorDocument document, int offset, CancellationToken cancellationToken)
     {
-        if (ClientFor(document) is not { } client)
+        var client = ClientFor(document);
+        var hovers = await AskAllAsync(document, Task.FromResult(client), (c, token) => c.HoverAsync(document, offset, token), TypingGrace, cancellationToken);
+        if (hovers.Count == 0)
         {
-            return null;
+            return client is null ? null : await HoverFromCompletionAsync(client, document, offset, cancellationToken);
         }
 
-        if (await client.HoverAsync(document, offset, cancellationToken) is not { } hover)
-        {
-            return await HoverFromCompletionAsync(client, document, offset, cancellationToken);
-        }
+        var hover = hovers[0].Answer;
 
         int? start = null, end = null;
         if (hover is { StartLine: { } sl, StartCharacter: { } sc, EndLine: { } el, EndCharacter: { } ec })
@@ -523,7 +653,7 @@ public sealed partial class LanguageServerManager : ICodeCompletionProvider, ICo
             end = document.GetOffset(el, ec);
         }
 
-        return new EditorHover(hover.Markdown, start, end);
+        return new EditorHover(string.Join("\n\n---\n\n", hovers.Select(h => h.Answer.Markdown)), start, end);
     }
 
     /// <summary>
@@ -567,10 +697,10 @@ public sealed partial class LanguageServerManager : ICodeCompletionProvider, ICo
     }
 
     IReadOnlyCollection<char> ISignatureHelpProvider.TriggerCharacters =>
-        _servers.Values.Where(s => s.Client is not null).SelectMany(s => s.Client!.SignatureTriggerCharacters).Distinct().ToArray();
+        _servers.Values.Where(s => s.Client is not null && !s.Definition.Additional).SelectMany(s => s.Client!.SignatureTriggerCharacters).Distinct().ToArray();
 
     IReadOnlyCollection<char> ISignatureHelpProvider.RetriggerCharacters =>
-        _servers.Values.Where(s => s.Client is not null).SelectMany(s => s.Client!.SignatureRetriggerCharacters).Distinct().ToArray();
+        _servers.Values.Where(s => s.Client is not null && !s.Definition.Additional).SelectMany(s => s.Client!.SignatureRetriggerCharacters).Distinct().ToArray();
 
     public Task<SignatureHelp?> GetSignatureHelpAsync(IEditorDocument document, int offset, char? triggerCharacter, bool isRetrigger,
         CancellationToken cancellationToken) =>
@@ -606,17 +736,18 @@ public sealed partial class LanguageServerManager : ICodeCompletionProvider, ICo
 
     public async Task<IReadOnlyList<CodeCompletionItem>> GetCompletionsAsync(CodeCompletionRequest request, CancellationToken cancellationToken)
     {
-        if (!_documents.TryGetValue(request.Document, out var entry) || entry.Client is not { } client
-            || (request.Context.InComment && !request.Explicit))
+        if (request.Context.InComment && !request.Explicit)
         {
             return Array.Empty<CodeCompletionItem>();
         }
 
-        var completions = await client.CompletionAsync(request.Document, request.Offset, request.TriggerCharacter, cancellationToken);
         var document = request.Document;
-        var result = new List<CodeCompletionItem>(completions.Count);
+        var main = ClientFor(document);
+        var answers = await AskAllAsync(document, Task.FromResult(main), async (c, token) =>
+            c == main || c.HasCompletion ? await c.CompletionAsync(document, request.Offset, request.TriggerCharacter, token) : null, TypingGrace, cancellationToken);
+        var result = new List<CodeCompletionItem>(answers.Sum(a => a.Answer.Count));
         _resolvable.Clear(); // only the latest list can be resolved
-        foreach (var completion in completions)
+        foreach (var (client, completion) in answers.SelectMany(a => a.Answer.Select(c => (a.Client, c))))
         {
             var item = completion.Item;
 
@@ -872,12 +1003,10 @@ public sealed partial class LanguageServerManager : ICodeCompletionProvider, ICo
 
                 done.Add(definition.Name);
                 _settings.DeclinedServers.Remove(definition.Id);
+                _restarts.Remove(definition.Id);
                 foreach (var document in _host.Editor.OpenDocuments.Where(d => definition.Languages.Contains(d.LanguageId)).ToList())
                 {
-                    if (!_documents.ContainsKey(document))
-                    {
-                        OnDocumentOpened(document);
-                    }
+                    OnDocumentOpened(document);
                 }
             }
 
@@ -903,7 +1032,10 @@ public sealed partial class LanguageServerManager : ICodeCompletionProvider, ICo
 
     /// <summary>The server and what it runs on (the IDE's Node.js for npm servers) are in place.</summary>
     private bool IsReady(ServerDefinition definition) =>
-        (_installer.IsInstalled(definition) && (!definition.NeedsNode || _installer.Node.IsInstalled)) || HasCompilerServer(definition);
+        ConnectForTests is not null || (_installer.IsInstalled(definition) && (!definition.NeedsNode || _installer.Node.IsInstalled)) || HasCompilerServer(definition);
+
+    /// <summary>Tests: servers that are not programs, by definition.</summary>
+    internal Func<ServerDefinition, Atoll.Core.Rpc.RpcConnection>? ConnectForTests { get; init; }
 
     // ---------- The C/C++ compiler ----------
 
@@ -942,7 +1074,7 @@ public sealed partial class LanguageServerManager : ICodeCompletionProvider, ICo
     private async Task OpenWhenCompilerKnownAsync(IEditorDocument document)
     {
         await CompilerAsync();
-        if (!_disposed && !_documents.ContainsKey(document) && _host.Editor.OpenDocuments.Contains(document))
+        if (!_disposed && _host.Editor.OpenDocuments.Contains(document))
         {
             OnDocumentOpened(document);
         }
@@ -984,7 +1116,7 @@ public sealed partial class LanguageServerManager : ICodeCompletionProvider, ICo
             }
         }
 
-        foreach (var document in _host.Editor.OpenDocuments.Where(d => !_documents.ContainsKey(d) && DefinitionFor(d) is { UsesCompiler: true }).ToList())
+        foreach (var document in _host.Editor.OpenDocuments.Where(d => MainEntryOf(d) is null && DefinitionFor(d) is { UsesCompiler: true }).ToList())
         {
             OnDocumentOpened(document);
         }
@@ -1001,7 +1133,7 @@ public sealed partial class LanguageServerManager : ICodeCompletionProvider, ICo
     private string InstallOffer(IReadOnlyList<ServerDefinition> definitions, long? nodeSize)
     {
         var names = definitions.Select(d => d.Name).ToList();
-        var list = names.Count == 1 ? names[0] : string.Join(", ", names.Take(names.Count - 1)) + L.T("lsp.and", " and") + names[^1];
+        var list = names.Count == 1 ? names[0] : string.Join(", ", names.Take(names.Count - 1)) + L.T("lsp.and", " and ") + names[^1];
         var missing = definitions.Where(d => !_installer.IsInstalled(d)).ToList();
         var what = missing.Count == 0 ? L.T("lsp.needs.node", "Node.js is needed for the language servers")
             : missing.Count == 1 && _installer.IsOutdated(missing[0]) ? L.T("lsp.needs.update", "the language server needs an update")
@@ -1144,6 +1276,9 @@ public sealed partial class LanguageServerManager : ICodeCompletionProvider, ICo
 
         public HashSet<IEditorDocument> Documents { get; } = new();
         public HashSet<IEditorDocument> Opened { get; } = new();
+
+        /// <summary>The last diagnostics of each document as the server sent them (code actions need them back).</summary>
+        public Dictionary<IEditorDocument, List<LspDiagnostic>> Diagnostics { get; } = new();
 
         /// <summary>The client once the server is up (null if it failed to start).</summary>
         public TaskCompletionSource<LspClient?> Ready { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);

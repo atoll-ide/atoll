@@ -160,7 +160,7 @@ internal sealed class FtpsRemote : IRemoteFiles, IRemoteBrowser
         Explained(async () =>
         {
             var entries = new List<RemoteEntry>();
-            foreach (var entry in await _client.GetListing(absolutePath, cancellation).ConfigureAwait(false))
+            foreach (var entry in await ListingAsync(absolutePath, cancellation).ConfigureAwait(false))
             {
                 if (entry.Name is "." or ".." || entry.Name.EndsWith(SyncPaths.TempSuffix, StringComparison.Ordinal))
                 {
@@ -178,12 +178,6 @@ internal sealed class FtpsRemote : IRemoteFiles, IRemoteBrowser
                 {
                     entries.Add(new RemoteEntry(entry.Name, isDirectory, isDirectory ? 0 : entry.Size));
                 }
-            }
-
-            // Many FTP servers answer a missing folder with an empty listing.
-            if (entries.Count == 0 && absolutePath != "/" && !await _client.DirectoryExists(absolutePath, cancellation).ConfigureAwait(false))
-            {
-                throw new IOException(L.T("sftp.noFolder", "no such folder: {0}", absolutePath));
             }
 
             return RemoteBrowsing.Sorted(entries);
@@ -225,6 +219,74 @@ internal sealed class FtpsRemote : IRemoteFiles, IRemoteBrowser
         }
     }
 
+    /// <summary>
+    /// The folder's entries, or an error if it could not be read. FluentFTP turns a refusal ("550 Permission denied",
+    /// "550 No such file") into an empty list, and some servers do the same themselves; taken for an empty folder,
+    /// it would look as if everything in it had been deleted on the server.
+    /// </summary>
+    private async Task<FtpListItem[]> ListingAsync(string folder, CancellationToken cancellation)
+    {
+        var path = folder.Length == 0 ? "/" : folder;
+        FtpReply reply = default;
+        var entries = await WhenPortIsFreeAsync(async () =>
+        {
+            var found = await _client.GetListing(path, cancellation).ConfigureAwait(false);
+            reply = _client.LastReply;
+            return found.Length == 0 && reply.Code == PortBusy ? throw new FtpCommandException(reply) : found;
+        }, cancellation).ConfigureAwait(false);
+        if (entries.Length > 0)
+        {
+            return entries;
+        }
+
+        if (path != "/" && !await _client.DirectoryExists(path, cancellation).ConfigureAwait(false))
+        {
+            throw new IOException(L.T("sftp.noFolder", "no such folder: {0}", path));
+        }
+
+        // A few servers refuse to list an empty folder: "550 No files found".
+        if (!reply.Success && !(reply.Message ?? "").Contains("no files", StringComparison.OrdinalIgnoreCase))
+        {
+            throw new IOException(L.T("sftp.noRights", "no rights on the server ({0})", $"{path}: {reply.Code} {reply.Message?.Trim()}"));
+        }
+
+        return entries;
+    }
+
+    private const string PortBusy = "425";
+
+    /// <summary>
+    /// Every file and listing takes a new port of the server. A hosting that opens only a hundred of them runs out during
+    /// a long sync and answers 425 until the system frees some: nothing has been transferred yet, so wait and ask again.
+    /// </summary>
+    private static async Task<T> WhenPortIsFreeAsync<T>(Func<Task<T>> open, CancellationToken cancellation)
+    {
+        for (var wait = 250; ; wait *= 2)
+        {
+            try
+            {
+                return await open().ConfigureAwait(false);
+            }
+            catch (FtpException ex) when (wait <= 8000 && IsPortBusy(ex))
+            {
+                await Task.Delay(wait, cancellation).ConfigureAwait(false);
+            }
+        }
+    }
+
+    private static bool IsPortBusy(Exception? ex)
+    {
+        for (; ex is not null; ex = ex.InnerException)
+        {
+            if (ex is FtpCommandException { CompletionCode: PortBusy })
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
     private async Task<Dictionary<string, FileState>> ListCoreAsync(IgnoreRules rules, CancellationToken cancellation)
     {
         var result = new Dictionary<string, FileState>(StringComparer.Ordinal);
@@ -233,7 +295,7 @@ internal sealed class FtpsRemote : IRemoteFiles, IRemoteBrowser
         while (pending.Count > 0)
         {
             var folder = pending.Pop();
-            foreach (var entry in await _client.GetListing(Full(folder), cancellation).ConfigureAwait(false))
+            foreach (var entry in await ListingAsync(Full(folder), cancellation).ConfigureAwait(false))
             {
                 if (entry.Name is "." or ".." || entry.Name.EndsWith(SyncPaths.TempSuffix, StringComparison.Ordinal))
                 {
@@ -279,7 +341,7 @@ internal sealed class FtpsRemote : IRemoteFiles, IRemoteBrowser
         var mode = exists ? await TryGetChmodAsync(target, cancellation).ConfigureAwait(false) : 0;
 
         long sent;
-        var stream = await _client.OpenWrite(temp, FtpDataType.Binary, -1, cancellation).ConfigureAwait(false);
+        var stream = await WhenPortIsFreeAsync(() => _client.OpenWrite(temp, FtpDataType.Binary, -1, cancellation), cancellation).ConfigureAwait(false);
         try
         {
             await content.CopyToAsync(stream, 81920, cancellation).ConfigureAwait(false);
@@ -389,7 +451,7 @@ internal sealed class FtpsRemote : IRemoteFiles, IRemoteBrowser
 
     private async Task DownloadCoreAsync(string path, Stream destination, CancellationToken cancellation)
     {
-        if (!await _client.DownloadStream(destination, Full(path), 0, null, cancellation).ConfigureAwait(false))
+        if (!await WhenPortIsFreeAsync(() => _client.DownloadStream(destination, Full(path), 0, null, cancellation), cancellation).ConfigureAwait(false))
         {
             throw new IOException(L.T("sftp.downloadFailed", "could not download the file"));
         }

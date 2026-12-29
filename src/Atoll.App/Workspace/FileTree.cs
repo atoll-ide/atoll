@@ -111,6 +111,24 @@ public sealed class FileTree
         return row;
     }
 
+    /// <summary>The folder a row is in; null at the top.</summary>
+    public FileTreeRow? Parent(FileTreeRow row)
+    {
+        for (var i = Rows.IndexOf(row) - 1; i >= 0; i--)
+        {
+            if (Rows[i].Depth < row.Depth)
+            {
+                return Rows[i];
+            }
+        }
+
+        return null;
+    }
+
+    /// <summary>The first row inside an open folder; null when it is empty.</summary>
+    public FileTreeRow? FirstChild(FileTreeRow row) =>
+        Rows.IndexOf(row) is >= 0 and var i && i + 1 < Rows.Count && Rows[i + 1].Depth > row.Depth ? Rows[i + 1] : null;
+
     public void Toggle(FileTreeRow row)
     {
         if (!row.IsDirectory)

@@ -37,6 +37,10 @@ public partial class MainWindow
         };
 
         ApplyTheme(save: false);
+        if (Application.Current?.PlatformSettings is { } platform)
+        {
+            platform.ColorValuesChanged += (_, _) => Dispatcher.UIThread.Post(() => ApplyTheme(save: false)); // a contrast theme on or off
+        }
     }
 
     /// <summary>Applies the theme once after pending input instead of on every pointer move.</summary>
@@ -63,8 +67,9 @@ public partial class MainWindow
             return;
         }
 
-        var colors = _themePanel.Colors;
-        var palette = ThemeEngine.Apply(app, colors);
+        var system = HighContrast.Current(app.PlatformSettings);
+        var colors = system ?? _themePanel.Colors;
+        var palette = ThemeEngine.Apply(app, colors, highContrast: system is not null);
         _palette = palette;
         ForEachGroup(ApplyEditorBrushes);
         ApplyTerminalPalette(palette);
@@ -77,7 +82,7 @@ public partial class MainWindow
             ForEachGroup(() => _highlighter.SetTheme(colors));
         }
 
-        _themePanel.ShowPalette(palette, 0);
+        _themePanel.ShowPalette(palette, 0, highContrast: system is not null);
         RaiseThemeChanged();
 
         if (save)

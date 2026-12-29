@@ -273,6 +273,61 @@ public sealed class ServerDefinition
     /// <summary>Steps after npm install (see <see cref="AfterInstallStep"/>), run again when their result is missing.</summary>
     public List<AfterInstallStep> AfterInstall { get; set; } = new();
 
+    /// <summary>
+    /// Works next to the main server of a language instead of being it (a linter: ESLint beside TypeScript). Its
+    /// problems, quick fixes, completion and hover are added to the main server's; everything else (definitions,
+    /// rename, symbols, folding) is asked of the main one only. A language has one main server, the first declared.
+    /// </summary>
+    public bool Additional { get; set; }
+
+    /// <summary>
+    /// Names of files ("*" allowed, no folders) that show the project uses this tool, e.g. "eslint.config.*": the
+    /// server starts, and is offered for installing, only for files with one of them in their folder or in one
+    /// above it, up to the project's root. Empty: for every file of its languages.
+    /// </summary>
+    public List<string> WhenFiles { get; set; } = new();
+
+    /// <summary>An additional server that formats the files instead of the main one (the project has its config, see <see cref="WhenFiles"/>).</summary>
+    public bool Formats { get; set; }
+
+    /// <summary>Whether the project of a file uses this server (<see cref="WhenFiles"/>).</summary>
+    public bool AppliesTo(string filePath, string root)
+    {
+        if (WhenFiles.Count == 0)
+        {
+            return true;
+        }
+
+        var top = Path.TrimEndingDirectorySeparator(Path.GetFullPath(root));
+        for (var folder = Path.GetDirectoryName(Path.GetFullPath(filePath)); folder is not null; folder = Path.GetDirectoryName(folder))
+        {
+            try
+            {
+                if (WhenFiles.Any(name => IsFileName(name) && Directory.EnumerateFiles(folder, name).Any()))
+                {
+                    return true;
+                }
+            }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+            {
+                // Not readable: as if there was nothing in it.
+            }
+
+            if (string.Equals(Path.TrimEndingDirectorySeparator(folder), top, StringComparison.OrdinalIgnoreCase))
+            {
+                break;
+            }
+        }
+
+        return false;
+    }
+
+    /// <summary>A saved file with this name may be what the server waited for.</summary>
+    public bool IsConfigFile(string path) =>
+        WhenFiles.Any(name => System.IO.Enumeration.FileSystemName.MatchesSimpleExpression(name, Path.GetFileName(path)));
+
+    private static bool IsFileName(string name) => name.Length > 0 && name.IndexOfAny(['/', '\\', ':']) < 0 && name != "..";
+
     /// <summary>What the user is told before installing (e.g. that a server is not open source), or null.</summary>
     public string? Notice { get; set; }
 

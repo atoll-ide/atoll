@@ -164,6 +164,38 @@ public sealed class BreakpointStore
         return removed;
     }
 
+    /// <summary>A file, or a folder with files, was renamed: its breakpoints go with it.</summary>
+    public void Move(string from, string to)
+    {
+        var changed = new List<string>();
+        lock (_gate)
+        {
+            foreach (var old in _byFile.Keys.ToList())
+            {
+                if (Atoll.Core.Files.FileOperations.Follow(old, Key(from), Key(to)) is not { } path || !_byFile.Remove(old, out var list))
+                {
+                    continue;
+                }
+
+                foreach (var breakpoint in list)
+                {
+                    breakpoint.State = BreakpointState.Unknown;
+                    breakpoint.Message = null;
+                    breakpoint.AdapterId = null;
+                }
+
+                _byFile[path] = list;
+                changed.Add(old);
+                changed.Add(path);
+            }
+        }
+
+        foreach (var path in changed.Distinct(StringComparer.OrdinalIgnoreCase))
+        {
+            Changed?.Invoke(path);
+        }
+    }
+
     /// <summary>Removes every breakpoint; the files that had some.</summary>
     public IReadOnlyList<string> Clear()
     {
