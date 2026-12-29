@@ -33,7 +33,7 @@ public partial class MainWindow
     /// <summary>Shortcuts a shell uses itself: while the terminal has focus they go to the shell.</summary>
     private static readonly HashSet<string> ShellOwnedShortcuts = new(StringComparer.Ordinal)
     {
-        "Ctrl+W", "Ctrl+S", "Ctrl+O", "Ctrl+Shift+V", "Ctrl+R", "Ctrl+T", "Ctrl+G", "Ctrl+F", "Ctrl+H",
+        "Ctrl+W", "Ctrl+S", "Ctrl+O", "Ctrl+Shift+V", "Ctrl+R", "Ctrl+T", "Ctrl+G", "Ctrl+F", "Ctrl+H", "Ctrl+N",
     };
 
     private Keymap CurrentKeymap => _keymap ??= new Keymap(

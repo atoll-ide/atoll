@@ -12,7 +12,8 @@ using Atoll.Core.Commands;
 namespace Atoll.App.Tests;
 
 /// <summary>The window without a mouse and with a screen reader.</summary>
-public class AccessibilityTests(WindowFixture fixture) : IClassFixture<WindowFixture>
+[Collection(WindowTests.Name)]
+public class AccessibilityTests(WindowFixture fixture)
 {
     [Theory]
     [InlineData(null)]

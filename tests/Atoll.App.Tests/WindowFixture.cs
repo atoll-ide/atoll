@@ -8,6 +8,13 @@ using Atoll.App;
 
 namespace Atoll.App.Tests;
 
+/// <summary>All tests of the window share it: Avalonia starts once in a process.</summary>
+[CollectionDefinition(Name)]
+public sealed class WindowTests : ICollectionFixture<WindowFixture>
+{
+    public const string Name = "window";
+}
+
 /// <summary>
 /// The real window without a screen, one for all tests: its own thread, an empty data folder, the plugins
 /// that the build puts next to the IDE, a small project with a text file open.
@@ -44,6 +51,20 @@ public sealed class WindowFixture : IDisposable
         var result = read(Window);
         Settle();
         return result;
+    });
+
+    /// <summary>Starts something on the window's thread and waits for its end; the window goes on meanwhile.</summary>
+    public async Task<T> OnAsync<T>(Func<MainWindow, Task<T>> start)
+    {
+        var result = await Dispatcher.UIThread.InvokeAsync(() => start(Window)).WaitAsync(TimeSpan.FromSeconds(30));
+        On(_ => 0);
+        return result;
+    }
+
+    public Task OnAsync(Func<MainWindow, Task> start) => OnAsync(async w =>
+    {
+        await start(w);
+        return 0;
     });
 
     public void Dispose()
