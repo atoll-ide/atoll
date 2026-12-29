@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
+using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Media;
 using Avalonia.Threading;
@@ -37,6 +38,7 @@ public sealed class HistoryView : UserControl
         _host = host;
         _view = new ListDetailsView(DetailsOf, L.T("history.filter", "Find a version"), L.T("history.back", "All Versions"));
         _view.SearchChanged += Refresh;
+        _view.Header.Margin = HistoryRows.HeaderMargin;
         _view.Header.Children.Add(HistoryRows.Title(Path.GetFileName(path)));
         _view.Header.Children.Add(Details.Caption(path));
         Content = _view;
@@ -146,6 +148,7 @@ public sealed class DeletedFilesView : UserControl
         _showHistory = showHistory;
         _view = new ListDetailsView(DetailsOf, L.T("history.deleted.filter", "Find a file"), L.T("history.deleted.back", "All Files"));
         _view.SearchChanged += Refresh;
+        _view.Header.Margin = HistoryRows.HeaderMargin;
         _view.Header.Children.Add(HistoryRows.Title(L.T("history.deleted.tab", "Deleted Files")));
         _view.Header.Children.Add(Details.Caption(L.T("history.deleted.intro", "Files of this folder that were opened in Atoll and are not on the disk any more. The day is when the text last changed.")));
         Content = _view;
@@ -195,6 +198,9 @@ public sealed class DeletedFilesView : UserControl
 /// <summary>What both lists have in common.</summary>
 internal static class HistoryRows
 {
+    /// <summary>The title in line with the list below; pages of the settings bring this space with their own title.</summary>
+    public static readonly Thickness HeaderMargin = new(SettingsParts.Side, 20, SettingsParts.Side, 14);
+
     public static TextBlock Title(string text) =>
         new TextBlock { Text = text, FontWeight = FontWeight.SemiBold, TextTrimming = TextTrimming.CharacterEllipsis }.WithFontSize(UiFont.Title);
 
