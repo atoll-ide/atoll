@@ -4,14 +4,26 @@ A preview of Atoll IDE: a fast, light IDE for Windows in the "islands" style. A 
 
 ## Install
 
-- **Installer (recommended):** `Atoll-0.10.0-Setup-x64.exe` (`-arm64` for ARM laptops). For you only — no administrator rights — or for all users. Options: a desktop shortcut, "Open in Atoll" in the Explorer context menu for files and folders, Atoll in "Open with" for code files, and the `atoll` command in terminals (`atoll .` opens the current folder).
-- **Portable:** `Atoll-0.10.0-win-x64.zip` — unpack anywhere and run `Atoll.exe`.
+- **Installer (recommended):** `Atoll-0.11.0-Setup-x64.exe` (`-arm64` for ARM laptops). For you only — no administrator rights — or for all users. Options: a desktop shortcut, "Open in Atoll" in the Explorer context menu for files and folders, Atoll in "Open with" for code files, and the `atoll` command in terminals (`atoll .` opens the current folder).
+- **Portable:** `Atoll-0.11.0-win-x64.zip` — unpack anywhere and run `Atoll.exe`.
 
 .NET is inside; nothing else is needed. Windows SmartScreen may warn about an unrecognized app (the build is not signed yet): "More info" → "Run anyway". Check downloads against `SHA256SUMS.txt` if you like. On Windows 11 the Explorer items are under "Show more options" (Shift+right click).
 
 On the first start, "What do you work on?" offers plugin bundles (web, PHP/WordPress, C#, C/C++, Python, Unity, Unreal) — pick yours, or skip and enable plugins later in Settings → Plugins.
 
 **Language:** English by default. Russian: Settings → Plugins → install "Russian Language Pack", then Settings → Appearance → Language → Русский, restart. On a Russian Windows the IDE offers the pack by itself.
+
+## New in 0.11.0
+
+- **FTPS sync: update the Server Sync plugin to 1.4.1.** A folder the server refused to show (no rights, or not there) was taken for an empty one, and "Compare" could offer to delete its files on your computer; now it is an error that names the folder. When the server runs out of ports in a long sync, the files wait instead of failing. The new version works in 0.10.0 too.
+- **Files from the tree.** Create, rename, delete into the Recycle Bin, cut, copy, paste and drag onto a folder; "Save As" (Ctrl+Shift+S); "Open With…". Open tabs, unsaved edits and breakpoints follow a file that moved, and in TypeScript and JavaScript the imports are updated, unsaved until you save them.
+- **A menu in the code** on right click or Shift+F10.
+- **Atoll from the keyboard.** F6 and Shift+F6 go around the parts of the window, Esc goes back to the code; Ctrl+Tab and Ctrl+Shift+W work in the terminal tabs. Enter opens a file or a folder in the tree and a place in the search results; after a rename or a deletion the keyboard stays in the tree; after the start you can type at once.
+- **Screen readers and contrast themes:** buttons, fields and tabs have names, the code is read line by line, Windows contrast themes are followed.
+- **The taskbar:** a window minimized by a click on its icon opens at the next click; 0.10.0 needed two.
+- Atoll is in "Open with" of the Explorer menu for code files.
+- For plugin authors: plugin API 9 — the promised part of the API is [written down](https://github.com/atoll-ide/atoll/blob/main/docs/plugin-api.md) and kept by tests, every plugin has its own versions of libraries, several language servers can work on one file.
+- Plugins for this version: Server Sync 1.4.1, WordPress 1.0.1, Russian Language Pack 1.11.0. The language pack needs 0.11.0.
 
 ## New in 0.10.0
 
