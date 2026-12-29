@@ -21,7 +21,9 @@ On the first start, "What do you work on?" offers plugin bundles (web, PHP/WordP
 - **Atoll from the keyboard.** F6 and Shift+F6 go around the parts of the window, Esc goes back to the code; Ctrl+Tab and Ctrl+Shift+W work in the terminal tabs. Enter opens a file or a folder in the tree and a place in the search results; after a rename or a deletion the keyboard stays in the tree; after the start you can type at once.
 - **Screen readers and contrast themes:** buttons, fields and tabs have names, the code is read line by line, Windows contrast themes are followed.
 - **The taskbar:** a window minimized by a click on its icon opens at the next click; 0.10.0 needed two.
+- **A new icon,** drawn again: even islands, sharp at every size.
 - Atoll is in "Open with" of the Explorer menu for code files.
+- The titles of the "File History" and "Deleted Files" tabs are in line with the list.
 - For plugin authors: plugin API 9 — the promised part of the API is [written down](https://github.com/atoll-ide/atoll/blob/main/docs/plugin-api.md) and kept by tests, every plugin has its own versions of libraries, several language servers can work on one file.
 - Plugins for this version: Server Sync 1.4.1, WordPress 1.0.1, Russian Language Pack 1.11.0. The language pack needs 0.11.0.
 
