@@ -10,6 +10,7 @@ using Avalonia.Input;
 using Avalonia.Input.Platform;
 using Avalonia.Interactivity;
 using Avalonia.Platform.Storage;
+using Avalonia.Threading;
 using Avalonia.VisualTree;
 using Atoll.App.Editor;
 using Atoll.App.Workspace;
@@ -31,14 +32,14 @@ public partial class MainWindow
     private void InitFileOperations()
     {
         Command("file.new", L.T("command.file.new", "New File…"), "Ctrl+N", () => _ = NewFileAsync(NewItemFolder()));
-        Command("file.newFolder", L.T("command.file.newFolder", "New Folder…"), null, () => _ = NewFolderAsync(NewItemFolder()));
+        Command("file.newFolder", L.T("command.file.newFolder", "New Folder…"), null, () => _ = BackToTreeAsync(() => NewFolderAsync(NewItemFolder())));
         Command("file.saveAs", L.T("command.file.saveAs", "Save As…"), "Ctrl+Shift+S", () => _ = SaveAsAsync(), () => _active is { Kind: TabKind.File });
         // Only for the row under the keyboard: from the palette it would not be clear which file goes.
-        Command("tree.rename", L.T("command.tree.rename", "Rename the File or Folder"), "F2", () => _ = RenameAsync(SelectedRow!.FullPath), IsRowFocused, palette: false);
-        Command("tree.delete", L.T("command.tree.delete", "Delete the File or Folder"), "Delete", () => _ = DeleteAsync(SelectedRow!.FullPath), IsRowFocused, palette: false);
+        Command("tree.rename", L.T("command.tree.rename", "Rename the File or Folder"), "F2", () => _ = BackToTreeAsync(() => RenameAsync(SelectedRow!.FullPath)), IsRowFocused, palette: false);
+        Command("tree.delete", L.T("command.tree.delete", "Delete the File or Folder"), "Delete", () => _ = BackToTreeAsync(() => DeleteAsync(SelectedRow!.FullPath)), IsRowFocused, palette: false);
         Command("tree.cut", L.T("command.tree.cut", "Cut the File or Folder"), "Ctrl+X", () => _ = ToClipboardAsync(SelectedRow!.FullPath, cut: true), IsRowFocused, palette: false);
         Command("tree.copy", L.T("command.tree.copy", "Copy the File or Folder"), "Ctrl+C", () => _ = ToClipboardAsync(SelectedRow!.FullPath, cut: false), IsRowFocused, palette: false);
-        Command("tree.paste", L.T("command.tree.paste", "Paste Files into the Folder"), "Ctrl+V", () => _ = PasteAsync(NewItemFolder()!), () => _tree.RootPath is not null && IsTreeFocused(), palette: false);
+        Command("tree.paste", L.T("command.tree.paste", "Paste Files into the Folder"), "Ctrl+V", () => _ = BackToTreeAsync(() => PasteAsync(NewItemFolder()!)), () => _tree.RootPath is not null && IsTreeFocused(), palette: false);
 
         FileList.ContextRequested += OnTreeContextRequested;
         TreeNewButton.Click += (_, _) => ShowTreeMenu(null, TreeNewButton, onlyNew: true);
@@ -48,6 +49,36 @@ public partial class MainWindow
 
     private bool IsTreeFocused() =>
         FocusManager?.GetFocusedElement() is Visual focused && (focused == FileList || FileList.IsVisualAncestorOf(focused));
+
+    /// <summary>
+    /// What was started from the tree with the keyboard ends in the tree: its rows are new after the change, and an
+    /// open file that moved has taken the focus. After a deletion — the row that is now in its place.
+    /// </summary>
+    private async Task BackToTreeAsync(Func<Task> action)
+    {
+        var fromTree = IsTreeFocused();
+        var index = FileList.SelectedIndex;
+        await action();
+        if (fromTree)
+        {
+            Dispatcher.UIThread.Post(() => FocusTree(index), DispatcherPriority.Loaded);
+        }
+    }
+
+    private bool FocusTree(int otherwise)
+    {
+        if (FileList is not { IsEffectivelyVisible: true, ItemCount: > 0 })
+        {
+            return false;
+        }
+
+        if (FileList.SelectedIndex < 0)
+        {
+            FileList.SelectedIndex = Math.Clamp(otherwise, 0, FileList.ItemCount - 1);
+        }
+
+        return (FileList.ContainerFromIndex(FileList.SelectedIndex) ?? FileList).Focus(NavigationMethod.Tab);
+    }
 
     private bool IsRowFocused() => SelectedRow is not null && IsTreeFocused();
 
@@ -730,6 +761,18 @@ public partial class MainWindow
     {
         Editor.Document.Insert(Editor.CaretOffset, text);
         Editor.CaretOffset = Editor.Document.TextLength;
+    }
+
+    internal Task RenameInTreeForTestsAsync(string from, string to) => BackToTreeAsync(() => MoveAsync(from, to));
+
+    internal Task DeleteInTreeForTestsAsync(string path) => BackToTreeAsync(() => DeleteNowAsync(path));
+
+    internal string? FocusedRowForTests => IsTreeFocused() ? SelectedRow?.Name : null;
+
+    internal bool FocusRowForTests(string path)
+    {
+        SelectInTree(path);
+        return FocusTree(0);
     }
 
     internal void UndoForTests() => Editor.Undo();

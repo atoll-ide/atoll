@@ -5,6 +5,7 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Interactivity;
+using Avalonia.Threading;
 using Avalonia.VisualTree;
 using Atoll.Core.Commands;
 using Atoll.Core.Localization;
@@ -31,6 +32,10 @@ public partial class MainWindow
                 _lastFocus[part] = new WeakReference<InputElement>(element);
             }
         }, RoutingStrategies.Bubble, handledEventsToo: true);
+
+        // On the way down: a ListBox takes Enter for itself (to select the row) before a usual handler sees it.
+        FileList.AddHandler(KeyDownEvent, OnFileListKeyDown, RoutingStrategies.Tunnel);
+        SearchResults.AddHandler(KeyDownEvent, OnSearchResultsKeyDown, RoutingStrategies.Tunnel);
 
         foreach (var root in new Control[] { TopBar, LeftBar, LeftIsland, RightIsland, RightBar })
         {
@@ -90,6 +95,25 @@ public partial class MainWindow
         }
     }
 
+    /// <summary>
+    /// The keyboard into the code. The first file has just made the editor visible: its inner part, which takes the
+    /// keys, is not built until the layout, and the focus would stay on the shell around it.
+    /// </summary>
+    private void FocusCode()
+    {
+        Editor.Focus();
+        if (!Editor.TextArea.IsKeyboardFocusWithin)
+        {
+            Dispatcher.UIThread.Post(() =>
+            {
+                if (_active is { HasEditor: true } && FocusManager?.GetFocusedElement() is var focused && (focused is null || focused == Editor))
+                {
+                    Editor.TextArea.Focus();
+                }
+            }, DispatcherPriority.Loaded);
+        }
+    }
+
     private bool FocusPart(WindowPart part)
     {
         if (part == WindowPart.Editor && _active is { HasEditor: true } && Editor.IsEffectivelyVisible)
@@ -107,6 +131,17 @@ public partial class MainWindow
             && last.Focus(NavigationMethod.Tab))
         {
             return true;
+        }
+
+        if (part == WindowPart.Left && FileList is { IsEffectivelyVisible: true, ItemCount: > 0 })
+        {
+            // The files, not the "+" above them.
+            return (FileList.ContainerFromIndex(Math.Max(0, FileList.SelectedIndex)) ?? FileList).Focus(NavigationMethod.Tab);
+        }
+
+        if (part == WindowPart.Left && FocusTree(0))
+        {
+            return true; // the files, not the "+" above them
         }
 
         return RootsOf(part).Where(r => r.IsEffectivelyVisible)
@@ -159,6 +194,8 @@ public partial class MainWindow
     internal void ShowFileForTests() => Activate(_tabs.First(t => t.HasEditor));
 
     internal bool FocusPartForTests(WindowPart part) => FocusPart(part);
+
+    internal bool IsTypingInCodeForTests => Editor.TextArea.IsKeyboardFocusWithin;
 
     internal WindowPart? FocusedPartForTests => FocusManager?.GetFocusedElement() is Visual focused ? PartOf(focused) : null;
 }

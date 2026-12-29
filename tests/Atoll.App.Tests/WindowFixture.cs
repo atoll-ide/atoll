@@ -44,6 +44,9 @@ public sealed class WindowFixture : IDisposable
 
     public MainWindow Window { get; private set; } = null!;
 
+    /// <summary>Whether the very first file, opened at the start, took the keyboard.</summary>
+    public bool TypingInCodeAtStart { get; private set; }
+
     /// <summary>Runs on the window's thread and waits until the window is done with what it caused.</summary>
     public T On<T>(Func<MainWindow, T> read) => Dispatcher.UIThread.Invoke(() =>
     {
@@ -105,6 +108,8 @@ public sealed class WindowFixture : IDisposable
                 try
                 {
                     await Window.OpenForTestsAsync(project, Path.Combine(project, "notes.txt"));
+                    Settle();
+                    TypingInCodeAtStart = Window.IsTypingInCodeForTests;
                     _ready.SetResult();
                 }
                 catch (Exception e)

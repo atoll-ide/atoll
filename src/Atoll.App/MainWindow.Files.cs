@@ -455,7 +455,6 @@ public partial class MainWindow
             Editor.CaretOffset = Math.Clamp(tab.CaretOffset, 0, tab.Document.TextLength);
             RestoreScroll(tab);
             RefreshGutterLayout();
-            Editor.Focus();
 
             if (FindBar.IsVisible)
             {
@@ -464,6 +463,11 @@ public partial class MainWindow
         }
 
         UpdateView();
+        if (tab.HasEditor && tab.Document is not null)
+        {
+            FocusCode(); // after UpdateView: the first file shows the editor, and a hidden one takes no focus
+        }
+
         OnLanguageTabActivated(tab);
     }
 

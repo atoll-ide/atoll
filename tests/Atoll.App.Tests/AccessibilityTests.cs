@@ -44,6 +44,19 @@ public class AccessibilityTests(WindowFixture fixture)
     });
 
     [Fact]
+    public async Task The_first_file_opened_takes_the_keyboard()
+    {
+        Assert.True(fixture.TypingInCodeAtStart);
+        var file = fixture.On(w => w.OpenPathsForTests.First(p => p.EndsWith("notes.txt", StringComparison.Ordinal)));
+        fixture.On(w => w.RunCommandForTests("tabs.closeAll"));
+        Assert.Empty(fixture.On(w => w.OpenPathsForTests));
+
+        await fixture.OnAsync(w => w.OpenForTestsAsync(Path.GetDirectoryName(file)!, file));
+
+        Assert.True(fixture.On(w => w.IsTypingInCodeForTests));
+    }
+
+    [Fact]
     public void F6_walks_around_the_window_and_Esc_comes_back_to_the_code() => fixture.On(w =>
     {
         w.ShowFileForTests();

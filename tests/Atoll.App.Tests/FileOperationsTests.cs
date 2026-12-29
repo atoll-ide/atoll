@@ -50,6 +50,49 @@ public class FileOperationsTests(WindowFixture fixture)
     }
 
     [Fact]
+    public async Task Enter_in_the_tree_opens_files_and_folders()
+    {
+        var project = Project;
+        var file = Path.Combine(project, "keys", "inner.txt");
+        await fixture.OnAsync(w => w.CreateForTestsAsync(file));
+        fixture.On(w => w.RunCommandForTests("tabs.closeAll"));
+        Assert.True(fixture.On(w => w.FocusRowForTests(file)));
+        fixture.On(w =>
+        {
+            w.KeyPressQwerty(PhysicalKey.Enter, RawInputModifiers.None);
+            return 0;
+        });
+        await Task.Delay(300);
+        Assert.Equal([file], fixture.On(w => w.OpenPathsForTests));
+
+        Assert.True(fixture.On(w => w.FocusRowForTests(Path.Combine(project, "keys"))));
+        fixture.On(w =>
+        {
+            w.KeyPressQwerty(PhysicalKey.Enter, RawInputModifiers.None);
+            return 0;
+        });
+        Assert.DoesNotContain("inner.txt", fixture.On(w => w.TreeForTests));
+
+        await fixture.OnAsync(w => w.DeleteForTestsAsync(Path.Combine(project, "keys")));
+        await fixture.OnAsync(w => w.OpenForTestsAsync(project, Path.Combine(project, "notes.txt")));
+    }
+
+    [Fact]
+    public async Task The_keyboard_stays_in_the_tree()
+    {
+        var project = Project;
+        var old = Path.Combine(project, "kept.txt");
+        await fixture.OnAsync(w => w.CreateForTestsAsync(old));
+        Assert.True(fixture.On(w => w.FocusRowForTests(old)));
+
+        await fixture.OnAsync(w => w.RenameInTreeForTestsAsync(old, Path.Combine(project, "renamed.txt")));
+        Assert.Equal("renamed.txt", fixture.On(w => w.FocusedRowForTests));
+
+        await fixture.OnAsync(w => w.DeleteInTreeForTestsAsync(Path.Combine(project, "renamed.txt")));
+        Assert.NotNull(fixture.On(w => w.FocusedRowForTests));
+    }
+
+    [Fact]
     public async Task A_file_open_in_both_halves_stays_in_both()
     {
         var project = Project;
