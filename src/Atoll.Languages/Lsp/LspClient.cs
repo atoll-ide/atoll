@@ -58,6 +58,10 @@ public sealed class LspClient : IDisposable
     public bool HasFormatting { get; private set; }
     public bool HasRangeFormatting { get; private set; }
     public bool HasRename { get; private set; }
+
+    /// <summary>The server gives the edits a moved file needs.</summary>
+    public bool HasMoveEdits { get; private set; }
+
     public bool HasPrepareRename { get; private set; }
     public bool HasReferences { get; private set; }
     public bool HasImplementation { get; private set; }
@@ -194,6 +198,7 @@ public sealed class LspClient : IDisposable
                     workspaceEdit = new { documentChanges = true },
                     symbol = new { symbolKind = new { valueSet = SymbolKinds } },
                     executeCommand = new { },
+                    fileOperations = new { willRename = true },
                 },
             },
         };
@@ -219,6 +224,9 @@ public sealed class LspClient : IDisposable
             HasFormatting = IsEnabled(capabilities, "documentFormattingProvider");
             HasRangeFormatting = IsEnabled(capabilities, "documentRangeFormattingProvider");
             HasRename = IsEnabled(capabilities, "renameProvider");
+            HasMoveEdits = capabilities.TryGetProperty("workspace", out var workspace) && workspace.ValueKind == JsonValueKind.Object
+                           && workspace.TryGetProperty("fileOperations", out var operations) && operations.ValueKind == JsonValueKind.Object
+                           && IsEnabled(operations, "willRename");
             HasPrepareRename = capabilities.TryGetProperty("renameProvider", out var rename) && rename.ValueKind == JsonValueKind.Object
                                && rename.TryGetProperty("prepareProvider", out var prepare) && prepare.ValueKind == JsonValueKind.True;
             HasReferences = IsEnabled(capabilities, "referencesProvider");
@@ -471,6 +479,13 @@ public sealed class LspClient : IDisposable
         }, cancellationToken);
         return LspFeatureMapping.ToWorkspaceEdit(result);
     }
+
+    /// <summary>Asked for any file: the server's filters only spare it questions, for others it answers with nothing.</summary>
+    public async Task<WorkspaceEdit> MoveEditsAsync(string from, string to, CancellationToken cancellationToken) =>
+        LspFeatureMapping.ToWorkspaceEdit(await AskAsync("workspace/willRenameFiles", new
+        {
+            files = new[] { new { oldUri = LspMapping.PathToUri(from), newUri = LspMapping.PathToUri(to) } },
+        }, cancellationToken));
 
     public async Task<List<SourceLocation>?> FindAsync(NavigationKind kind, IEditorDocument document, int offset, CancellationToken cancellationToken)
     {

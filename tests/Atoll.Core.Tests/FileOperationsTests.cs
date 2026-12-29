@@ -79,6 +79,36 @@ public sealed class FileOperationsTests : IDisposable
         Assert.Equal(expected, FileOperations.Follow(path, @"C:\p\src", @"C:\p\lib"));
 
     [Fact]
+    public void A_copy_gets_a_free_name()
+    {
+        foreach (var name in new[] { "a.txt", "a copy.txt", ".gitignore" })
+        {
+            File.WriteAllText(Path.Combine(_folder, name), "");
+        }
+
+        Assert.Equal("b.txt", Path.GetFileName(FileOperations.FreePath(_folder, "b.txt")));
+        Assert.Equal("a copy 2.txt", Path.GetFileName(FileOperations.FreePath(_folder, "a.txt")));
+        Assert.Equal(".gitignore copy", Path.GetFileName(FileOperations.FreePath(_folder, ".gitignore")));
+    }
+
+    [Fact]
+    public void A_folder_is_copied_whole_but_not_into_itself()
+    {
+        var source = Directory.CreateDirectory(Path.Combine(_folder, "src")).FullName;
+        FileOperations.CreateFile(Path.Combine(source, "deep", "a.txt"));
+        File.WriteAllText(Path.Combine(source, "deep", "a.txt"), "a");
+
+        Assert.False(FileOperations.FitsInto(source, source));
+        Assert.False(FileOperations.FitsInto(source, Path.Combine(source, "deep")));
+        Assert.True(FileOperations.FitsInto(source, _folder));
+        Assert.Throws<IOException>(() => FileOperations.Copy(source, Path.Combine(source, "deep", "src")));
+
+        Assert.Empty(FileOperations.Copy(source, Path.Combine(_folder, "src copy")));
+        Assert.Equal("a", File.ReadAllText(Path.Combine(_folder, "src copy", "deep", "a.txt")));
+        Assert.True(File.Exists(Path.Combine(source, "deep", "a.txt")));
+    }
+
+    [Fact]
     public void Breakpoints_follow_a_renamed_folder()
     {
         var store = new BreakpointStore();

@@ -52,6 +52,25 @@ public sealed partial class LanguageServerManager : ILanguageFeatures
     public async Task<WorkspaceEdit?> RenameAsync(IEditorDocument document, int offset, string newName, CancellationToken cancellationToken) =>
         (await ClientForAsync(document, cancellationToken)) is { HasRename: true } client ? await client.RenameAsync(document, offset, newName, cancellationToken) : null;
 
+    /// <summary>From the servers that run: one is not started for a file only because it moves.</summary>
+    public async Task<WorkspaceEdit?> GetMoveEditsAsync(string from, string to, CancellationToken cancellationToken)
+    {
+        var edits = new List<FileTextEdit>();
+        foreach (var client in _servers.Values.Select(s => s.Client).OfType<LspClient>().Where(c => c.HasMoveEdits).ToList())
+        {
+            try
+            {
+                edits.AddRange((await client.MoveEditsAsync(from, to, cancellationToken)).Edits);
+            }
+            catch (LanguageFeatureException)
+            {
+                // One server without an answer: the file moves all the same.
+            }
+        }
+
+        return edits.Count > 0 ? new WorkspaceEdit(edits) : null;
+    }
+
     public async Task<IReadOnlyList<SourceLocation>?> FindAsync(NavigationKind kind, IEditorDocument document, int offset,
         CancellationToken cancellationToken) =>
         (await ClientForAsync(document, cancellationToken)) is { } client ? await client.FindAsync(kind, document, offset, cancellationToken) : null;

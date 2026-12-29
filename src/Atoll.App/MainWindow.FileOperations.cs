@@ -7,11 +7,13 @@ using System.Threading.Tasks;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
+using Avalonia.Input.Platform;
 using Avalonia.Interactivity;
 using Avalonia.Platform.Storage;
 using Avalonia.VisualTree;
 using Atoll.App.Editor;
 using Atoll.App.Workspace;
+using Atoll.Core.Editing;
 using Atoll.Core.Files;
 using Atoll.Core.Localization;
 using Atoll.Sdk.UI;
@@ -34,6 +36,9 @@ public partial class MainWindow
         // Only for the row under the keyboard: from the palette it would not be clear which file goes.
         Command("tree.rename", L.T("command.tree.rename", "Rename the File or Folder"), "F2", () => _ = RenameAsync(SelectedRow!.FullPath), IsRowFocused, palette: false);
         Command("tree.delete", L.T("command.tree.delete", "Delete the File or Folder"), "Delete", () => _ = DeleteAsync(SelectedRow!.FullPath), IsRowFocused, palette: false);
+        Command("tree.cut", L.T("command.tree.cut", "Cut the File or Folder"), "Ctrl+X", () => _ = ToClipboardAsync(SelectedRow!.FullPath, cut: true), IsRowFocused, palette: false);
+        Command("tree.copy", L.T("command.tree.copy", "Copy the File or Folder"), "Ctrl+C", () => _ = ToClipboardAsync(SelectedRow!.FullPath, cut: false), IsRowFocused, palette: false);
+        Command("tree.paste", L.T("command.tree.paste", "Paste Files into the Folder"), "Ctrl+V", () => _ = PasteAsync(NewItemFolder()!), () => _tree.RootPath is not null && IsTreeFocused(), palette: false);
 
         FileList.ContextRequested += OnTreeContextRequested;
         TreeNewButton.Click += (_, _) => ShowTreeMenu(null, TreeNewButton, onlyNew: true);
@@ -88,6 +93,7 @@ public partial class MainWindow
         if (row is { IsDirectory: false })
         {
             Item(L.T("tree.open", "Open"), () => _ = OpenFileAsync(row.FullPath, activate: true));
+            Item(L.T("tree.openWith", "Open With…"), () => _ = OpenWithAsync(row.FullPath));
             Item(L.T("command.file.history", "File History"), () => ShowHistory(row.FullPath));
             menu.Items.Add(new Separator());
         }
@@ -96,6 +102,14 @@ public partial class MainWindow
         Item(L.T("command.file.newFolder", "New Folder…"), () => _ = NewFolderAsync(folder), "file.newFolder");
         if (!onlyNew)
         {
+            menu.Items.Add(new Separator());
+            if (row is not null)
+            {
+                Item(L.T("editorMenu.cut", "Cut"), () => _ = ToClipboardAsync(row.FullPath, cut: true), "tree.cut");
+                Item(L.T("editorMenu.copy", "Copy"), () => _ = ToClipboardAsync(row.FullPath, cut: false), "tree.copy");
+            }
+
+            Item(L.T("editorMenu.paste", "Paste"), () => _ = PasteAsync(folder!), "tree.paste");
             menu.Items.Add(new Separator());
             if (row is not null)
             {
@@ -131,6 +145,147 @@ public partial class MainWindow
         catch (Exception e) when (e is System.ComponentModel.Win32Exception or FileNotFoundException)
         {
             StatusText.Text = e.Message;
+        }
+    }
+
+    private async Task OpenWithAsync(string path)
+    {
+        try
+        {
+            await OnShellThreadAsync(owner =>
+            {
+                FileOperations.OpenWith(path, owner);
+                return true;
+            });
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            StatusText.Text = L.T("files.openFailed", "Could not open {0}: {1}", Path.GetFileName(path), e.Message);
+        }
+    }
+
+    // ---------- Move and copy ----------
+
+    /// <summary>What Ctrl+X took. The files themselves are in the clipboard of the system, so they can be pasted in Explorer too (as a copy).</summary>
+    private string? _cutPath;
+
+    private async Task ToClipboardAsync(string path, bool cut)
+    {
+        IStorageItem? item = Directory.Exists(path)
+            ? await StorageProvider.TryGetFolderFromPathAsync(path)
+            : await StorageProvider.TryGetFileFromPathAsync(path);
+        if (item is null || Clipboard is not { } clipboard)
+        {
+            return;
+        }
+
+        await clipboard.SetFileAsync(item);
+        _cutPath = cut ? path : null;
+        StatusText.Text = cut
+            ? L.T("fileops.cut", "{0}: choose a folder and paste (Ctrl+V) to move it there", Path.GetFileName(path))
+            : L.T("fileops.copied", "{0}: choose a folder and paste (Ctrl+V)", Path.GetFileName(path));
+    }
+
+    private async Task PasteAsync(string folder)
+    {
+        var paths = Clipboard is { } clipboard
+            ? (await clipboard.TryGetFilesAsync() ?? []).Select(f => f.TryGetLocalPath()).OfType<string>().Select(p => p.TrimEnd(Path.DirectorySeparatorChar)).ToList()
+            : [];
+        if (paths.Count == 0)
+        {
+            StatusText.Text = L.T("fileops.nothingToPaste", "There are no files in the clipboard");
+            return;
+        }
+
+        // Something else may have been copied since the cut.
+        if (_cutPath is { } cut && paths.Count == 1 && string.Equals(paths[0], cut, StringComparison.OrdinalIgnoreCase))
+        {
+            if (await MoveIntoAsync(cut, folder))
+            {
+                _cutPath = null;
+                await Clipboard!.ClearAsync();
+            }
+
+            return;
+        }
+
+        foreach (var path in paths)
+        {
+            if (!await CopyIntoAsync(path, folder))
+            {
+                return; // it has said why
+            }
+        }
+    }
+
+    private async Task DropInTreeAsync(string path, string folder, bool copy)
+    {
+        if (copy)
+        {
+            await CopyIntoAsync(path, folder);
+            return;
+        }
+
+        // A hand that slips would move a file without a word.
+        if (await new ConfirmDialog(L.T("fileops.move.title", "Move?"),
+                    L.T("fileops.move.text", "Move “{0}” to “{1}”?", Path.GetFileName(path), Path.GetFileName(folder)),
+                    saveText: L.T("fileops.move.ok", "Move"), discardText: null).ShowDialog<ConfirmResult>(this) == ConfirmResult.Save)
+        {
+            await MoveIntoAsync(path, folder);
+        }
+    }
+
+    private async Task<bool> MoveIntoAsync(string path, string folder)
+    {
+        var name = Path.GetFileName(path);
+        var target = Path.Combine(folder, name);
+        if (string.Equals(path, target, StringComparison.OrdinalIgnoreCase))
+        {
+            return true; // it is there
+        }
+
+        if (!FileOperations.FitsInto(path, folder))
+        {
+            StatusText.Text = L.T("fileops.intoItself", "{0}: a folder cannot go into itself", name);
+            return false;
+        }
+
+        if (File.Exists(target) || Directory.Exists(target))
+        {
+            StatusText.Text = L.T("fileops.moveExists", "{0} was not moved: there is one with this name in “{1}”", name, Path.GetFileName(folder));
+            return false;
+        }
+
+        return await MoveAsync(path, target);
+    }
+
+    private async Task<bool> CopyIntoAsync(string path, string folder)
+    {
+        var name = Path.GetFileName(path);
+        if (!FileOperations.FitsInto(path, folder))
+        {
+            StatusText.Text = L.T("fileops.intoItself", "{0}: a folder cannot go into itself", name);
+            return false;
+        }
+
+        try
+        {
+            var (target, skipped) = await Task.Run(() =>
+            {
+                var free = FileOperations.FreePath(folder, name);
+                return (free, FileOperations.Copy(path, free));
+            });
+            SelectInTree(target);
+            StatusText.Text = skipped.Count == 0
+                ? L.T("fileops.pasted", "Copied: {0}", Path.GetFileName(target))
+                : L.T("fileops.pastedWithoutLinks", "Copied: {0}, without the links in it: {1}", Path.GetFileName(target), skipped.Count);
+            return true;
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            RefreshTree(); // a folder may be there in part
+            StatusText.Text = L.T("fileops.copyFailed", "Could not copy {0}: {1}", name, e.Message);
+            return false;
         }
     }
 
@@ -279,8 +434,15 @@ public partial class MainWindow
         }
     }
 
+    /// <summary>How long a language server may think about the imports: the user waits for the file to move.</summary>
+    private static readonly TimeSpan MoveEditsTimeout = TimeSpan.FromSeconds(10);
+
     private async Task<bool> MoveAsync(string from, string to)
     {
+        // Before the move the server still sees who imports the file; applied after it, so a failed move changes nothing.
+        StatusText.Text = L.T("fileops.moving", "{0}: moving…", Path.GetFileName(from));
+        using var timeout = new CancellationTokenSource(MoveEditsTimeout);
+        var edits = await _editorService.MoveEditsAsync(from, to, timeout.Token);
         try
         {
             await Task.Run(() => FileOperations.Move(from, to));
@@ -294,7 +456,12 @@ public partial class MainWindow
         await FollowInTabsAsync(from, to);
         _breakpoints.Move(from, to); // after the unsaved edits are in the new tabs: putting them there must not shift the lines
         SelectInTree(to);
-        StatusText.Text = L.T("fileops.renamed", "Renamed: {0} → {1}", Path.GetFileName(from), Path.GetFileName(to));
+        var edited = edits.Count == 0 ? 0 : await ApplyWorkspaceEditAsync(new WorkspaceEdit(
+            edits.Select(e => e with { FilePath = FileOperations.Follow(e.FilePath, from, to) ?? e.FilePath }).ToList()));
+        var names = string.Equals(Path.GetDirectoryName(from), Path.GetDirectoryName(to), StringComparison.OrdinalIgnoreCase)
+            ? L.T("fileops.renamed", "Renamed: {0} → {1}", Path.GetFileName(from), Path.GetFileName(to))
+            : L.T("fileops.moved", "{0} is in “{1}” now", Path.GetFileName(to), Path.GetFileName(Path.GetDirectoryName(to)));
+        StatusText.Text = edited == 0 ? names : names + " · " + L.T("fileops.importsUpdated", "imports updated, files to save: {0}", edited);
         return true;
     }
 
@@ -332,7 +499,7 @@ public partial class MainWindow
 
             if (old is { IsDirty: true, Document: { } edited } && opened.Document is { } document)
             {
-                var (offset, length, replacement) = TextChange.Between(document.Text, edited.Text);
+                var (offset, length, replacement) = Atoll.Core.Files.TextChange.Between(document.Text, edited.Text);
                 document.Replace(offset, length, replacement);
             }
 
@@ -404,7 +571,7 @@ public partial class MainWindow
         var name = Path.GetFileName(path);
         try
         {
-            if (!await RecycleAsync(path))
+            if (!await OnShellThreadAsync(owner => FileOperations.MoveToRecycleBin(path, owner)))
             {
                 return;
             }
@@ -428,8 +595,8 @@ public partial class MainWindow
         StatusText.Text = L.T("fileops.deleted", "{0} is in the Recycle Bin", name);
     }
 
-    /// <summary>The shell wants a thread of its own kind (STA), and a big folder takes a while.</summary>
-    private Task<bool> RecycleAsync(string path)
+    /// <summary>The shell wants a thread of its own kind (STA), and it takes its time: a big folder, a window of its own.</summary>
+    private Task<bool> OnShellThreadAsync(Func<IntPtr, bool> action)
     {
         var owner = TryGetPlatformHandle()?.Handle ?? IntPtr.Zero;
         var done = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -437,13 +604,13 @@ public partial class MainWindow
         {
             try
             {
-                done.SetResult(FileOperations.MoveToRecycleBin(path, owner));
+                done.SetResult(action(owner));
             }
             catch (Exception e)
             {
                 done.SetException(e);
             }
-        }) { IsBackground = true, Name = "Recycle Bin" };
+        }) { IsBackground = true, Name = "Windows shell" };
         if (OperatingSystem.IsWindows())
         {
             thread.SetApartmentState(ApartmentState.STA);
@@ -546,6 +713,14 @@ public partial class MainWindow
     internal Task CreateForTestsAsync(string path) => CreateAndOpenAsync(path);
 
     internal Task<bool> MoveForTestsAsync(string from, string to) => MoveAsync(from, to);
+
+    internal Task<bool> MoveIntoForTestsAsync(string path, string folder) => MoveIntoAsync(path, folder);
+
+    internal Task ToClipboardForTestsAsync(string path, bool cut) => ToClipboardAsync(path, cut);
+
+    internal Task PasteForTestsAsync(string folder) => PasteAsync(folder);
+
+    internal Sdk.IEditorService EditorServiceForTests => _editorService;
 
     internal Task SaveAsForTestsAsync(string target) => SaveAsAsync(_active!, target);
 

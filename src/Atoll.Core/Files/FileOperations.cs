@@ -93,6 +93,78 @@ public static class FileOperations
         }
     }
 
+    /// <summary>Whether something may go into a folder: not a folder into itself or into one inside it.</summary>
+    public static bool FitsInto(string path, string folder) => Follow(folder, path, path) is null;
+
+    /// <summary>The path of a copy in a folder: the same name, else "name copy.ext", "name copy 2.ext"…</summary>
+    public static string FreePath(string folder, string name)
+    {
+        var path = Path.Combine(folder, name);
+        // ".gitignore" is all name, no extension
+        var extension = Path.GetFileNameWithoutExtension(name).Length > 0 ? Path.GetExtension(name) : "";
+        var stem = name[..^extension.Length];
+        for (var i = 1; File.Exists(path) || Directory.Exists(path); i++)
+        {
+            path = Path.Combine(folder, $"{stem} copy{(i == 1 ? "" : " " + i)}{extension}");
+        }
+
+        return path;
+    }
+
+    /// <summary>
+    /// Copies a file or a folder; fails if the new path is taken. Links inside a folder are left out: what they
+    /// point to may be large, elsewhere, or the folder itself.
+    /// </summary>
+    /// <returns>The links left out.</returns>
+    public static IReadOnlyList<string> Copy(string from, string to)
+    {
+        var skipped = new List<string>();
+        if (!Directory.Exists(from))
+        {
+            File.Copy(from, to, overwrite: false);
+            return skipped;
+        }
+
+        if (!FitsInto(from, to) || File.Exists(to) || Directory.Exists(to))
+        {
+            throw new IOException(to);
+        }
+
+        CopyFolder(new DirectoryInfo(from), to);
+        return skipped;
+
+        void CopyFolder(DirectoryInfo source, string target)
+        {
+            Directory.CreateDirectory(target);
+            foreach (var entry in source.EnumerateFileSystemInfos().ToList())
+            {
+                if (entry.LinkTarget is not null)
+                {
+                    skipped.Add(entry.FullName);
+                }
+                else if (entry is DirectoryInfo folder)
+                {
+                    CopyFolder(folder, Path.Combine(target, folder.Name));
+                }
+                else
+                {
+                    ((FileInfo)entry).CopyTo(Path.Combine(target, entry.Name), overwrite: false);
+                }
+            }
+        }
+    }
+
+    /// <summary>The window of Windows where the user picks a program for the file; the choice is for this time only.</summary>
+    public static void OpenWith(string path, IntPtr owner)
+    {
+        var info = new OpenAsInfo { File = Path.GetFullPath(path), Flags = 0x04 | 0x20 }; // EXEC, HIDE_REGISTRATION
+        var result = SHOpenWithDialog(owner, ref info);
+        if (result < 0 && result != unchecked((int)0x800704C7)) // closed without a choice
+        {
+            throw new IOException(Marshal.GetExceptionForHR(result)?.Message ?? $"0x{result:X}");
+        }
+    }
+
     /// <summary>Where a path is after <paramref name="from"/> (it or a folder above it) became <paramref name="to"/>; null when it is elsewhere.</summary>
     public static string? Follow(string path, string from, string to)
     {
@@ -174,6 +246,17 @@ public static class FileOperations
         public IntPtr NameMappings;
         [MarshalAs(UnmanagedType.LPWStr)] public string? ProgressTitle;
     }
+
+    [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
+    private struct OpenAsInfo
+    {
+        [MarshalAs(UnmanagedType.LPWStr)] public string File;
+        [MarshalAs(UnmanagedType.LPWStr)] public string? Class;
+        public uint Flags;
+    }
+
+    [DllImport("shell32.dll", CharSet = CharSet.Unicode)]
+    private static extern int SHOpenWithDialog(IntPtr owner, ref OpenAsInfo info);
 
     [DllImport("shell32.dll", EntryPoint = "SHFileOperationW", CharSet = CharSet.Unicode)]
     private static extern int SHFileOperation(ref ShellOperation operation);

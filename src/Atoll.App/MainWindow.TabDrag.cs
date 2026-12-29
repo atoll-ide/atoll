@@ -7,13 +7,15 @@ using Avalonia.Interactivity;
 using Avalonia.Media;
 using Atoll.App.Editor;
 using Atoll.App.Workspace;
+using Atoll.Core.Files;
 
 namespace Atoll.App;
 
 /// <summary>
 /// Dragging with the mouse, inside the window (no system drag and drop): a tab along its strip changes the
 /// order, onto the other half's strip or code moves it there, onto the right or left part of the only half
-/// splits the editor; a file from the tree opens where it is dropped. With Ctrl held a file tab stays where it
+/// splits the editor; a file from the tree opens where it is dropped, on a folder of the tree
+/// it moves there (with Ctrl: a copy). With Ctrl held a file tab stays where it
 /// is and its file opens in the other half too. A semi-transparent copy of the tab follows the mouse ("+" with
 /// Ctrl), the place it goes to is lit; Esc cancels.
 /// </summary>
@@ -22,15 +24,18 @@ public partial class MainWindow
     /// <summary>How far the mouse moves with the button down before a click becomes a drag.</summary>
     private const double DragThreshold = 6;
 
-    private enum DropKind { None, Strip, Group, SplitRight, SplitLeft }
+    private enum DropKind { None, Strip, Group, SplitRight, SplitLeft, Folder }
 
-    private readonly record struct DropTarget(DropKind Kind, EditorGroup? Group, int Index, Rect Highlight);
+    private readonly record struct DropTarget(DropKind Kind, EditorGroup? Group, int Index, Rect Highlight, string? Folder = null);
 
     /// <summary>What is pressed and may become a drag: a tab or a file of the tree.</summary>
     private sealed class DragState
     {
         public EditorTab? Tab { get; init; }
         public string? FilePath { get; init; }
+
+        /// <summary>A folder of the tree: it can only go to another folder.</summary>
+        public bool IsFolder { get; init; }
         public string Title { get; init; } = "";
         public Point Start { get; init; }
         public bool Started { get; set; }
@@ -63,9 +68,9 @@ public partial class MainWindow
         FileList.AddHandler(PointerPressedEvent, (_, e) =>
         {
             if (e.GetCurrentPoint(this).Properties.IsLeftButtonPressed
-                && (e.Source as Control)?.DataContext is FileTreeRow { IsDirectory: false } row)
+                && (e.Source as Control)?.DataContext is FileTreeRow row)
             {
-                _drag = new DragState { FilePath = row.FullPath, Title = row.Name, Start = e.GetPosition(this) };
+                _drag = new DragState { FilePath = row.FullPath, IsFolder = row.IsDirectory, Title = row.Name, Start = e.GetPosition(this) };
             }
         }, RoutingStrategies.Tunnel, handledEventsToo: true);
 
@@ -142,6 +147,16 @@ public partial class MainWindow
 
     private DropTarget FindDropTarget(DragState drag, Point position)
     {
+        if (drag.FilePath is { } moved && BoundsInWindow(FileList) is { } tree && FileList.IsEffectivelyVisible && tree.Contains(position))
+        {
+            return FindFolderTarget(moved, drag.Copy, position, tree);
+        }
+
+        if (drag.IsFolder)
+        {
+            return default;
+        }
+
         foreach (var group in _groups)
         {
             var ui = group.Ui;
@@ -176,6 +191,23 @@ public partial class MainWindow
         }
 
         return default;
+    }
+
+    /// <summary>In the tree: into the folder under the mouse, or the one the file under it is in.</summary>
+    private DropTarget FindFolderTarget(string path, bool copy, Point position, Rect tree)
+    {
+        var row = (FileList.InputHitTest(position - tree.Position) as Control)?.DataContext as FileTreeRow;
+        var into = row is { IsDirectory: false } ? _tree.Parent(row) : row;
+        var folder = into?.FullPath ?? _tree.RootPath!;
+        if (!FileOperations.FitsInto(path, folder) || (!copy && string.Equals(System.IO.Path.GetDirectoryName(path), folder, StringComparison.OrdinalIgnoreCase)))
+        {
+            return default;
+        }
+
+        var place = into is not null && FileList.ContainerFromItem(into) is Control container && BoundsInWindow(container) is { } box
+            ? box.Intersect(tree)
+            : tree;
+        return new DropTarget(DropKind.Folder, null, -1, place, folder);
     }
 
     /// <summary>The index a tab dropped at the mouse would get in the strip, and the x of the gap there.</summary>
@@ -259,6 +291,12 @@ public partial class MainWindow
     private void Drop(DragState drag)
     {
         var target = drag.Target;
+        if (target is { Kind: DropKind.Folder, Folder: { } folder })
+        {
+            _ = DropInTreeAsync(drag.FilePath!, folder, drag.Copy);
+            return;
+        }
+
         if (target.Kind == DropKind.None || target.Group is not { } group)
         {
             return;
