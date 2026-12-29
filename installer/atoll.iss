@@ -65,6 +65,8 @@ english.TaskContextFolder=Add "Open Folder in Atoll" to the context menu of fold
 russian.TaskContextFolder=Добавить «Открыть папку в Atoll» в контекстное меню папок
 english.TaskOpenWith=Add Atoll to "Open with" for code files
 russian.TaskOpenWith=Добавить Atoll в «Открыть с помощью» для файлов кода
+english.FileType=Code File
+russian.FileType=Файл кода
 english.TaskPath=Add Atoll to PATH (the "atoll" command in terminals; takes effect in new terminals)
 russian.TaskPath=Добавить Atoll в PATH (команда «atoll» в терминале; работает в новых терминалах)
 english.GroupOther=Other:
@@ -106,7 +108,13 @@ Root: HKA; Subkey: "Software\Classes\Directory\Background\shell\Atoll\command"; 
 Root: HKA; Subkey: "Software\Classes\Applications\Atoll.exe"; ValueType: string; ValueName: "FriendlyAppName"; ValueData: "Atoll IDE"; Flags: uninsdeletekey
 Root: HKA; Subkey: "Software\Classes\Applications\Atoll.exe\DefaultIcon"; ValueType: string; ValueName: ""; ValueData: """{app}\Atoll.exe"",0"
 Root: HKA; Subkey: "Software\Classes\Applications\Atoll.exe\shell\open\command"; ValueType: string; ValueName: ""; ValueData: """{app}\Atoll.exe"" ""%1"""
-#define OpenWith(ext) "Root: HKA; Subkey: ""Software\Classes\Applications\Atoll.exe\SupportedTypes""; ValueType: string; ValueName: """ + ext + """; ValueData: """"; Tasks: openwith"
+; The submenu "Open with" of Explorer is built from OpenWithProgids; SupportedTypes alone only puts Atoll into the full list behind it.
+Root: HKA; Subkey: "Software\Classes\Atoll.File"; ValueType: string; ValueName: ""; ValueData: "{cm:FileType}"; Tasks: openwith; Flags: uninsdeletekey
+Root: HKA; Subkey: "Software\Classes\Atoll.File\DefaultIcon"; ValueType: string; ValueName: ""; ValueData: """{app}\Atoll.exe"",0"; Tasks: openwith
+Root: HKA; Subkey: "Software\Classes\Atoll.File\Application"; ValueType: string; ValueName: "ApplicationName"; ValueData: "Atoll IDE"; Tasks: openwith
+Root: HKA; Subkey: "Software\Classes\Atoll.File\shell\open\command"; ValueType: string; ValueName: ""; ValueData: """{app}\Atoll.exe"" ""%1"""; Tasks: openwith
+#define OpenWith(ext) "Root: HKA; Subkey: ""Software\Classes\Applications\Atoll.exe\SupportedTypes""; ValueType: string; ValueName: """ + ext + """; ValueData: """"; Tasks: openwith" + NewLine + \
+  "Root: HKA; Subkey: ""Software\Classes\" + ext + "\OpenWithProgids""; ValueType: string; ValueName: ""Atoll.File""; ValueData: """"; Tasks: openwith; Flags: uninsdeletevalue"
 #emit OpenWith(".txt")
 #emit OpenWith(".md")
 #emit OpenWith(".json")
