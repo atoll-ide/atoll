@@ -26,7 +26,7 @@ public sealed class AboutPage : UserControl
         names.Children.Add(Details.Caption(L.T("about.version", "Version {0} · preview · MIT license", version)));
         names.Children.Add(Details.Caption(started));
         var product = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 14 };
-        var icon = new Image { Source = new Bitmap(AssetLoader.Open(new Uri("avares://Atoll/Assets/atoll-64.png"))), Width = 48, Height = 48 };
+        var icon = new Image { Source = new Bitmap(AssetLoader.Open(new Uri("avares://Atoll/Assets/atoll-128.png"))), Width = 48, Height = 48 };
         RenderOptions.SetBitmapInterpolationMode(icon, BitmapInterpolationMode.HighQuality);
         product.Children.Add(icon);
         product.Children.Add(names);

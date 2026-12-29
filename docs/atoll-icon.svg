@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
+  <defs>
+    <linearGradient id="back" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2E3042"/><stop offset="1" stop-color="#14151D"/></linearGradient>
+    <linearGradient id="edge" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".16"/><stop offset=".5" stop-color="#fff" stop-opacity=".03"/></linearGradient>
+    <linearGradient id="land" gradientUnits="userSpaceOnUse" x1="250" y1="250" x2="774" y2="774"><stop offset="0" stop-color="#8FA6FF"/><stop offset="1" stop-color="#6ED8C3"/></linearGradient>
+    <radialGradient id="water" gradientUnits="userSpaceOnUse" cx="512" cy="512" r="206"><stop offset="0" stop-color="#2F4478"/><stop offset=".65" stop-color="#37598A"/><stop offset="1" stop-color="#4A84A0"/></radialGradient>
+    <filter id="shadow" x="-20%" y="-20%" width="140%" height="140%"><feDropShadow dx="0" dy="14" stdDeviation="18" flood-color="#07080C" flood-opacity=".5"/></filter>
+  </defs>
+  <rect width="1024" height="1024" rx="224" fill="url(#back)"/><rect x="3" y="3" width="1018" height="1018" rx="221" fill="none" stroke="url(#edge)" stroke-width="6"/>
+  <circle cx="512" cy="512" r="206" fill="url(#water)"/>
+  <path d="M459.21 212.62A304 304 0 0 1 815.26 490.79M785.23 645.26A304 304 0 0 1 575.21 809.36M418.06 801.12A304 304 0 0 1 210.96 469.69M272.44 324.84A304 304 0 0 1 316.59 279.12" fill="none" stroke="url(#land)" stroke-width="120" stroke-linecap="round" filter="url(#shadow)"/>
+</svg>
