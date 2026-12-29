@@ -57,6 +57,7 @@ public partial class MainWindow
         }
         view.Highlighter.Error += ex => StatusText.Text = L.T("status.highlightError", "Highlighting error: {0}", ex.Message);
 
+        view.InlayHints = new InlayHintsView(editor);
         view.Completion = new CodeCompletionController(editor, CodeCompletionPopup, CodeCompletionList, _editorService,
             view.Highlighter.ScopesAt, new CompletionDocsView(CodeCompletionDocs, CodeCompletionDocsContent));
         view.Completion.Error += ex => StatusText.Text = L.T("status.completionError", "Completion error: {0}", ex.Message);
@@ -163,7 +164,15 @@ public partial class MainWindow
         {
             if (Focused()) PositionBulb();
         });
-        textView.ScrollOffsetChanged += (_, _) => positionBulb.Request();
+        textView.ScrollOffsetChanged += (_, _) =>
+        {
+            positionBulb.Request();
+            if (Focused() && HintsOn)
+            {
+                _hintScroll.Stop();
+                _hintScroll.Start();
+            }
+        };
         editor.PointerEntered += (_, _) => { if (view.FoldingMargin is not null) view.FoldingMargin.ShowOpen = true; };
         editor.PointerExited += (_, _) => { if (view.FoldingMargin is not null) view.FoldingMargin.ShowOpen = false; };
 

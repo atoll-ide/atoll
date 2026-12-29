@@ -58,9 +58,15 @@ public partial class MainWindow
     {
         _editorService.EditApplier = ApplyWorkspaceEditAsync;
         InitSemanticColors();
+        InitInlayHints();
         _editorService.FeaturesChanged += document =>
         {
             RefreshSemantics(document);
+            if (ReferenceEquals(_active?.EditorDocument, document))
+            {
+                RefreshInlayHints();
+            }
+
             // A server has started for the document: what was cached without it (no symbols, folding by indent) is stale.
             if (ReferenceEquals(_active?.EditorDocument, document))
             {
@@ -770,6 +776,7 @@ public partial class MainWindow
         UpdateBreadcrumbs();
         _documentIdle.Stop();
         ShowSemantics();
+        ShowInlayHints();
         if (tab is { Kind: TabKind.File })
         {
             _ = RefreshDocumentInfoAsync();

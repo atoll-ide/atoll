@@ -62,6 +62,26 @@ public class SemanticColorsTests
         Assert.True(marks.Replace([]));
     }
 
+    [Theory]
+    [InlineData("100, x", true)]
+    [InlineData("-1)", true)]
+    [InlineData("-x)", false)]
+    [InlineData(".5)", true)]
+    [InlineData("\"a\")", true)]
+    [InlineData("f'{x}'", true)]
+    [InlineData("$@\"a\"", true)]
+    [InlineData("true)", true)]
+    [InlineData("trueish)", false)]
+    [InlineData("None", true)]
+    [InlineData("width)", false)]
+    [InlineData("[1, 2]", false)]
+    [InlineData("", false)]
+    public void Literals_among_arguments(string argument, bool literal) => Assert.Equal(literal, InlayHints.IsLiteral(argument));
+
+    [Fact]
+    public void Long_labels_are_cut() =>
+        Assert.Equal((InlayHints.MaxLabel, "a b"), (InlayHints.Shorten(new string('x', 200)).Length, InlayHints.Shorten(" a\r\nb ")));
+
     [Fact]
     public void Kinds_are_the_same_object_and_only_names()
     {

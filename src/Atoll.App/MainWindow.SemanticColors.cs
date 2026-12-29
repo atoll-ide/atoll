@@ -37,6 +37,7 @@ public partial class MainWindow
             if (_active?.EditorDocument is { } document)
             {
                 RefreshSemantics(document);
+                RefreshInlayHints();
             }
         };
     }

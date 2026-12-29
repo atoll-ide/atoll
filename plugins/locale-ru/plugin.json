@@ -4,7 +4,7 @@
   "summary": "The IDE and its plugins in Russian",
   "description": "The IDE and its built-in plugins in Russian. Choose the language in Settings → Appearance.",
   "icon": "RU",
-  "changes": "Texts of the linters and formatters: ESLint, Prettier, Biome, Emmet.",
+  "changes": "Texts of the linters and formatters: ESLint, Prettier, Biome, Emmet; colors from the language server and hints inside the code.",
   "screenshots": [
     { "file": "window.webp", "caption": "The IDE in Russian" }
   ],

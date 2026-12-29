@@ -17,6 +17,16 @@ public enum AutoSaveMode
     OnFocusLost,
 }
 
+/// <summary>Whether the names of parameters are shown before the arguments of a call.</summary>
+public enum ParameterHints
+{
+    Off,
+
+    /// <summary>Only before values that do not say what they are for: <c>resize(width: 100)</c>.</summary>
+    Literals,
+    All,
+}
+
 /// <summary>How the code editor looks and behaves ("Настройки → Редактор").</summary>
 public sealed class EditorSettings
 {
@@ -48,6 +58,11 @@ public sealed class EditorSettings
 
     /// <summary>Color names by what the language server says they are, over the colors of the grammar.</summary>
     public bool SemanticColors { get; set; } = true;
+
+    public ParameterHints ParameterHints { get; set; } = ParameterHints.Literals;
+
+    /// <summary>Types the code leaves out, and whatever else the server has to say inside a line.</summary>
+    public bool TypeHints { get; set; }
 
     /// <summary>The small picture of the file to the right of the code.</summary>
     public bool Minimap { get; set; } = true;
@@ -86,6 +101,11 @@ public sealed class EditorSettings
         Ruler = Ruler is < 0 or > 400 ? 0 : Ruler;
         FileHistoryDays = Math.Clamp(FileHistoryDays, 1, 365);
         AutoSaveDelaySeconds = Math.Clamp(AutoSaveDelaySeconds, 1, 600);
+        if (!Enum.IsDefined(ParameterHints))
+        {
+            ParameterHints = ParameterHints.Literals;
+        }
+
         if (!Enum.IsDefined(AutoSave))
         {
             AutoSave = AutoSaveMode.Off;

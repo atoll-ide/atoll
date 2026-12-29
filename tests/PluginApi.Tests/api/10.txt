@@ -948,6 +948,7 @@ Atoll.Sdk | Atoll.Sdk.ILanguageFeatures | member | GetCodeActionsAsync(Atoll.Sdk
 Atoll.Sdk | Atoll.Sdk.ILanguageFeatures | member | GetDocumentSymbolsAsync(Atoll.Sdk.IEditorDocument, System.Threading.CancellationToken) : System.Threading.Tasks.Task`1<System.Collections.Generic.IReadOnlyList`1<Atoll.Core.Editing.DocumentSymbolInfo>>
 Atoll.Sdk | Atoll.Sdk.ILanguageFeatures | member | GetFoldingRangesAsync(Atoll.Sdk.IEditorDocument, System.Threading.CancellationToken) : System.Threading.Tasks.Task`1<System.Collections.Generic.IReadOnlyList`1<Atoll.Core.Editing.FoldingRangeInfo>>
 Atoll.Sdk | Atoll.Sdk.ILanguageFeatures | member | GetHighlightsAsync(Atoll.Sdk.IEditorDocument, int32, System.Threading.CancellationToken) : System.Threading.Tasks.Task`1<System.Collections.Generic.IReadOnlyList`1<Atoll.Sdk.HighlightRange>>
+Atoll.Sdk | Atoll.Sdk.ILanguageFeatures | member | GetInlayHintsAsync(Atoll.Sdk.IEditorDocument, int32, int32, System.Threading.CancellationToken) : System.Threading.Tasks.Task`1<System.Collections.Generic.IReadOnlyList`1<Atoll.Sdk.InlayHint>>
 Atoll.Sdk | Atoll.Sdk.ILanguageFeatures | member | GetMoveEditsAsync(string, string, System.Threading.CancellationToken) : System.Threading.Tasks.Task`1<Atoll.Core.Editing.WorkspaceEdit>
 Atoll.Sdk | Atoll.Sdk.ILanguageFeatures | member | GetSemanticTokensAsync(Atoll.Sdk.IEditorDocument, System.Threading.CancellationToken) : System.Threading.Tasks.Task`1<System.Collections.Generic.IReadOnlyList`1<Atoll.Sdk.SemanticToken>>
 Atoll.Sdk | Atoll.Sdk.ILanguageFeatures | member | GetWorkspaceSymbolsAsync(string, System.Threading.CancellationToken) : System.Threading.Tasks.Task`1<System.Collections.Generic.IReadOnlyList`1<Atoll.Core.Editing.WorkspaceSymbolInfo>>
@@ -996,6 +997,27 @@ Atoll.Sdk | Atoll.Sdk.ITerminalTab | abstract | remove_Exited(System.Action`1<in
 Atoll.Sdk | Atoll.Sdk.IdeApi | type | static class
 Atoll.Sdk | Atoll.Sdk.IdeApi | member | Oldest : int32
 Atoll.Sdk | Atoll.Sdk.IdeApi | member | Version : int32
+Atoll.Sdk | Atoll.Sdk.InlayHint | type | struct
+Atoll.Sdk | Atoll.Sdk.InlayHint | base | System.IEquatable`1<Atoll.Sdk.InlayHint>
+Atoll.Sdk | Atoll.Sdk.InlayHint | member | .ctor(int32, string, Atoll.Sdk.InlayHintKind, boolean, boolean) : void
+Atoll.Sdk | Atoll.Sdk.InlayHint | member | Deconstruct(int32&, string&, Atoll.Sdk.InlayHintKind&, boolean&, boolean&) : void
+Atoll.Sdk | Atoll.Sdk.InlayHint | member | Equals(Atoll.Sdk.InlayHint) : boolean
+Atoll.Sdk | Atoll.Sdk.InlayHint | member | get_Kind() : Atoll.Sdk.InlayHintKind
+Atoll.Sdk | Atoll.Sdk.InlayHint | member | get_Label() : string
+Atoll.Sdk | Atoll.Sdk.InlayHint | member | get_Offset() : int32
+Atoll.Sdk | Atoll.Sdk.InlayHint | member | get_PaddingLeft() : boolean
+Atoll.Sdk | Atoll.Sdk.InlayHint | member | get_PaddingRight() : boolean
+Atoll.Sdk | Atoll.Sdk.InlayHint | member | set_Kind(Atoll.Sdk.InlayHintKind) : void modreq(System.Runtime.CompilerServices.IsExternalInit)
+Atoll.Sdk | Atoll.Sdk.InlayHint | member | set_Label(string) : void modreq(System.Runtime.CompilerServices.IsExternalInit)
+Atoll.Sdk | Atoll.Sdk.InlayHint | member | set_Offset(int32) : void modreq(System.Runtime.CompilerServices.IsExternalInit)
+Atoll.Sdk | Atoll.Sdk.InlayHint | member | set_PaddingLeft(boolean) : void modreq(System.Runtime.CompilerServices.IsExternalInit)
+Atoll.Sdk | Atoll.Sdk.InlayHint | member | set_PaddingRight(boolean) : void modreq(System.Runtime.CompilerServices.IsExternalInit)
+Atoll.Sdk | Atoll.Sdk.InlayHint | member | static op_Equality(Atoll.Sdk.InlayHint, Atoll.Sdk.InlayHint) : boolean
+Atoll.Sdk | Atoll.Sdk.InlayHint | member | static op_Inequality(Atoll.Sdk.InlayHint, Atoll.Sdk.InlayHint) : boolean
+Atoll.Sdk | Atoll.Sdk.InlayHintKind | type | enum
+Atoll.Sdk | Atoll.Sdk.InlayHintKind | member | Other : Atoll.Sdk.InlayHintKind = 0
+Atoll.Sdk | Atoll.Sdk.InlayHintKind | member | Parameter : Atoll.Sdk.InlayHintKind = 2
+Atoll.Sdk | Atoll.Sdk.InlayHintKind | member | Type : Atoll.Sdk.InlayHintKind = 1
 Atoll.Sdk | Atoll.Sdk.LanguageFeatureException | type | sealed class
 Atoll.Sdk | Atoll.Sdk.LanguageFeatureException | base | System.Exception
 Atoll.Sdk | Atoll.Sdk.LanguageFeatureException | member | .ctor(string) : void

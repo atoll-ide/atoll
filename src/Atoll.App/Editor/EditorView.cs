@@ -36,6 +36,7 @@ public sealed class EditorView
     public CodeCompletionController Completion { get; set; } = null!;
     public TypingAssist Typing { get; set; } = null!;
     public DiagnosticsView Diagnostics { get; set; } = null!;
+    public InlayHintsView InlayHints { get; set; } = null!;
     public HoverController Hover { get; set; } = null!;
     public SignatureHelpController Signature { get; set; } = null!;
     public MultiCursorController MultiCursor { get; set; } = null!;

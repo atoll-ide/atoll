@@ -44,6 +44,17 @@ public sealed record HighlightRange(int StartOffset, int EndOffset, bool IsWrite
 /// <summary>What a name in the text is: a token type and modifiers of LSP ("parameter", "class" with "static").</summary>
 public readonly record struct SemanticToken(int StartOffset, int EndOffset, string Type, IReadOnlyList<string> Modifiers);
 
+public enum InlayHintKind
+{
+    /// <summary>Neither of the others: the value of an enum member, the name of a field.</summary>
+    Other = 0,
+    Type = 1,
+    Parameter = 2,
+}
+
+/// <summary>A few words to show inside a line that are not in the text: the name of a parameter, a type left out.</summary>
+public readonly record struct InlayHint(int Offset, string Label, InlayHintKind Kind, bool PaddingLeft, bool PaddingRight);
+
 /// <summary>
 /// Language features beyond completion and hover, as a language server provides them. Every method
 /// returns null when the provider has nothing for this document (no server, or the server cannot do
@@ -97,6 +108,10 @@ public interface ILanguageFeatures
     /// <summary>What the names of the document are, in the order of the text; the IDE colors them over the grammar.</summary>
     Task<IReadOnlyList<SemanticToken>?> GetSemanticTokensAsync(IEditorDocument document, CancellationToken cancellationToken) =>
         Task.FromResult<IReadOnlyList<SemanticToken>?>(null);
+
+    /// <summary>Hints for a part of the document (offsets); give all there are, the user's settings choose among them.</summary>
+    Task<IReadOnlyList<InlayHint>?> GetInlayHintsAsync(IEditorDocument document, int start, int end, CancellationToken cancellationToken) =>
+        Task.FromResult<IReadOnlyList<InlayHint>?>(null);
 
     /// <summary>
     /// A file or a folder is about to get another path: the edits that keep the project working (imports). The files

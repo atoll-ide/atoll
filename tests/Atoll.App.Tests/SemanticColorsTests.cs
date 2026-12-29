@@ -3,6 +3,7 @@ using System.Text.Json;
 using Avalonia.Media;
 using AvaloniaEdit;
 using Atoll.Core.Editing;
+using Atoll.Core.Settings;
 using Atoll.Languages.Lsp;
 using Atoll.Sdk;
 
@@ -35,6 +36,8 @@ public class SemanticColorsTests(WindowFixture fixture) : IAsyncLifetime
         {
             _added?.Dispose();
             w.EditorPrefsForTests.SemanticColors = true;
+            w.EditorPrefsForTests.ParameterHints = ParameterHints.Literals;
+            w.EditorPrefsForTests.TypeHints = false;
             w.ApplyEditorSettingsForTests();
             return 0;
         });
@@ -139,10 +142,134 @@ public class SemanticColorsTests(WindowFixture fixture) : IAsyncLifetime
         Assert.Null(SemanticLegend.Read(none.RootElement));
     }
 
+    // ---------- Hints inside the lines ----------
+
+    private string[] Labels() => fixture.On(w => w.InlayHintsForTests.ToArray());
+
+    /// <summary>"f(100, x)": a hint at the start of the line, before the value and before the name.</summary>
+    private void ShowHints()
+    {
+        fixture.On(w =>
+        {
+            w.EditorForTests.Document.Text = "f(100, x)\nend";
+            return 0;
+        });
+        _server.Hints.AddRange(
+        [
+            new InlayHint(0, "start", InlayHintKind.Type, false, true), new InlayHint(2, "width:", InlayHintKind.Parameter, false, true),
+            new InlayHint(7, "name:", InlayHintKind.Parameter, false, true), new InlayHint(9, ": int", InlayHintKind.Type, true, false),
+        ]);
+        ServerKnowsMore();
+        Until(() => Labels().Length > 0);
+    }
+
+    private void Prefs(ParameterHints parameters, bool types) => fixture.On(w =>
+    {
+        w.EditorPrefsForTests.ParameterHints = parameters;
+        w.EditorPrefsForTests.TypeHints = types;
+        w.ApplyEditorSettingsForTests();
+        return 0;
+    });
+
+    [Fact]
+    public void The_settings_choose_among_the_hints()
+    {
+        ShowHints();
+        Assert.Equal(["width:"], Labels()); // by default only before values
+        Prefs(ParameterHints.All, types: false);
+        Until(() => Labels() is ["width:", "name:"]);
+        Prefs(ParameterHints.Off, types: true);
+        Until(() => Labels() is ["start", ": int"]);
+        Prefs(ParameterHints.Off, types: false);
+        Assert.Empty(Labels());
+    }
+
+    [Fact]
+    public void The_caret_passes_a_hint_in_one_step_and_editing_works_beside_it()
+    {
+        ShowHints();
+        Prefs(ParameterHints.All, types: true);
+        Until(() => Labels().Length == 4);
+
+        // Every press moves by one place in the text, both ways.
+        Assert.Equal(Enumerable.Range(1, 9), Walk(0, EditingCommands.MoveRightByCharacter, 9));
+        Assert.Equal(Enumerable.Range(0, 9).Reverse(), Walk(9, EditingCommands.MoveLeftByCharacter, 9));
+        Assert.Equal([1], Walk(0, EditingCommands.SelectRightByCharacter, 1));
+
+        Assert.Equal("f(00, x)", Edited(2, EditingCommands.Delete)); // right after the caret and the hint
+        Assert.Equal("f100, x)", Edited(2, EditingCommands.Backspace));
+        Assert.Equal("(100, x)", Edited(0, EditingCommands.Delete));
+        Assert.Equal("f(100, x", Edited(9, EditingCommands.Backspace));
+
+        int[] Walk(int from, RoutedCommand command, int steps) => fixture.On(w =>
+        {
+            var editor = w.EditorForTests;
+            editor.Select(from, 0);
+            return Enumerable.Range(0, steps).Select(_ =>
+            {
+                command.Execute(null, editor.TextArea);
+                return editor.CaretOffset;
+            }).ToArray();
+        });
+
+        string Edited(int from, RoutedCommand command) => fixture.On(w =>
+        {
+            var editor = w.EditorForTests;
+            editor.Select(from, 0);
+            command.Execute(null, editor.TextArea);
+            var line = editor.Document.GetText(editor.Document.GetLineByNumber(1));
+            editor.Undo();
+            return line;
+        });
+    }
+
+    [Fact]
+    public void A_click_to_the_right_of_a_hint_is_the_same_place_as_to_the_left()
+    {
+        ShowHints();
+        var (left, right, offset) = fixture.On(w =>
+        {
+            var editor = w.EditorForTests;
+            editor.CaretOffset = 2;
+            var place = editor.TextArea.Caret.VisualColumn;
+            editor.TextArea.Caret.Position = new TextViewPosition(1, 3, place + 1);
+            return (place, editor.TextArea.Caret.VisualColumn, editor.CaretOffset);
+        });
+        Assert.Equal((left, 2), (right, offset));
+    }
+
+    [Fact]
+    public void Hints_are_not_in_the_text_and_move_with_it()
+    {
+        ShowHints();
+        fixture.On(w =>
+        {
+            Assert.Equal("f(100, x)\nend", w.EditorForTests.Text);
+            w.EditorForTests.SelectAll();
+            Assert.Equal("f(100, x)\nend", w.EditorForTests.SelectedText);
+            _server.Hints.Clear();
+            _server.Hints.Add(new InlayHint(3, "width:", InlayHintKind.Parameter, false, true));
+            w.EditorForTests.Document.Insert(0, "g");
+            return 0;
+        });
+        Assert.Equal(["width:"], Labels());
+        fixture.On(w =>
+        {
+            w.EditorForTests.Document.Remove(1, 5); // the call is gone, and the hint with it at once
+            return 0;
+        });
+        Assert.Empty(Labels());
+    }
+
     /// <summary>Says that the first five characters are a name of the type.</summary>
     private sealed class FakeFeatures : ILanguageFeatures
     {
         public string? Type { get; set; }
+
+        public List<InlayHint> Hints { get; } = [];
+
+        public Task<IReadOnlyList<InlayHint>?> GetInlayHintsAsync(IEditorDocument document, int start, int end, CancellationToken cancellationToken) =>
+            Task.FromResult<IReadOnlyList<InlayHint>?>(Hints.ToList());
 
         public Task<IReadOnlyList<SemanticToken>?> GetSemanticTokensAsync(IEditorDocument document, CancellationToken cancellationToken) =>
             Task.FromResult<IReadOnlyList<SemanticToken>?>(Type is { } type ? [new SemanticToken(0, 5, type, [])] : null);

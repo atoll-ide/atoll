@@ -78,6 +78,8 @@ public sealed class LspClient : IDisposable
     public bool HasFolding { get; private set; }
     public bool HasCodeActions { get; private set; }
 
+    public bool HasInlayHints { get; private set; }
+
     /// <summary>What the numbers of the server's semantic tokens mean, or null when it has none.</summary>
     internal SemanticLegend? Semantics { get; private set; }
 
@@ -197,6 +199,7 @@ public sealed class LspClient : IDisposable
                             activeParameterSupport = true,
                         },
                     },
+                    inlayHint = new { dynamicRegistration = false },
                     definition = new { linkSupport = true },
                     implementation = new { linkSupport = true },
                     typeDefinition = new { linkSupport = true },
@@ -236,6 +239,7 @@ public sealed class LspClient : IDisposable
                     executeCommand = new { },
                     fileOperations = new { willRename = true },
                     semanticTokens = new { refreshSupport = true },
+                    inlayHint = new { refreshSupport = true },
                 },
             },
         };
@@ -283,6 +287,7 @@ public sealed class LspClient : IDisposable
                                    && actions.TryGetProperty("resolveProvider", out var resolveActions) && resolveActions.ValueKind == JsonValueKind.True;
             HasDefinition = IsEnabled(capabilities, "definitionProvider");
             Semantics = SemanticLegend.Read(capabilities);
+            HasInlayHints = IsEnabled(capabilities, "inlayHintProvider");
             if (capabilities.TryGetProperty("signatureHelpProvider", out var signature) && signature.ValueKind == JsonValueKind.Object)
             {
                 HasSignatureHelp = true;
@@ -664,6 +669,18 @@ public sealed class LspClient : IDisposable
         return legend.ToTokens(result, document);
     }
 
+    public async Task<IReadOnlyList<InlayHint>?> InlayHintsAsync(IEditorDocument document, int start, int end, CancellationToken cancellationToken)
+    {
+        if (!HasInlayHints)
+        {
+            return null;
+        }
+
+        var result = await AskAsync("textDocument/inlayHint",
+            new { textDocument = DocumentId(document), range = RangeOf(document, start, end) }, cancellationToken);
+        return LspFeatureMapping.ToInlayHints(result, document);
+    }
+
     private static object PositionParams(IEditorDocument document, int offset)
     {
         var (line, character) = document.GetPosition(offset);
@@ -737,7 +754,7 @@ public sealed class LspClient : IDisposable
             return null;
         }
 
-        if (method == "workspace/semanticTokens/refresh")
+        if (method is "workspace/semanticTokens/refresh" or "workspace/inlayHint/refresh")
         {
             Dispatcher.UIThread.Post(() => FeaturesOutdated?.Invoke());
             return null;

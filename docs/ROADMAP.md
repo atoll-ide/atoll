@@ -47,7 +47,7 @@ First everything 1.0 needs, then the new features. The details of many items are
 - [x] Several language servers for one file: a main one and additional ones, started only in projects that have their config.
 - [x] ESLint, formatting with Prettier or Biome by the project's rules, Emmet (the `web-tools` plugin).
 - [x] Scripts from `package.json` in Run and on F5.
-- [ ] Inlay type hints and semantic highlighting from the language server.
+- [x] Inlay hints and semantic highlighting from the language server (TypeScript, Python, C#, C++; Intelephense has no semantic tokens and sells its hints).
 
 **1.5 Release**
 - [ ] Updating from the IDE: download, check, restart (today the banner opens the release page).
