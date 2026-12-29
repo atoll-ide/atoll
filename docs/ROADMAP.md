@@ -45,7 +45,7 @@ First everything 1.0 needs, then the new features. The details of many items are
 
 **1.4 The full set**, in this order
 - [x] Several language servers for one file: a main one and additional ones, started only in projects that have their config.
-- [ ] ESLint, formatting with Prettier or Biome by the project's rules, Emmet.
+- [x] ESLint, formatting with Prettier or Biome by the project's rules, Emmet (the `web-tools` plugin).
 - [ ] Scripts from `package.json` in Run and on F5.
 - [ ] Inlay type hints and semantic highlighting from the language server.
 
@@ -96,9 +96,9 @@ First everything 1.0 needs, then the new features. The details of many items are
 In the suggested order. "Testing HTTP requests" and the terminal's help with commands (P1 below) belong here too.
 - [ ] Scripts from `package.json` (npm, pnpm, yarn) in Run, with debugging on F5.
 - [x] Several language servers for one file: needed for ESLint and Tailwind next to TypeScript, and for ruff in Python.
-- [ ] ESLint and Biome: the project's rules, problems and fixes.
-- [ ] Formatting by the project's config: Prettier, Biome.
-- [ ] Emmet in HTML, CSS and JSX.
+- [x] ESLint and Biome: the project's rules, problems and fixes.
+- [x] Formatting by the project's config: Prettier, Biome.
+- [x] Emmet in HTML, CSS and JSX.
 - [ ] Tailwind CSS: class completion.
 - [ ] Tests: Vitest, Jest, Playwright — run and debug one test, a list of the failed ones.
 - [ ] Databases: PostgreSQL, MySQL, SQLite — tables and queries, as a plugin.

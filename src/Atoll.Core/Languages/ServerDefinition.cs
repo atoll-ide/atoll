@@ -50,6 +50,17 @@ public sealed class NpmServer
     /// </summary>
     public string? Lock { get; set; }
 
+    /// <summary>
+    /// A script of the plugin that is the server, relative to the plugin's folder, run instead of the package's own
+    /// program: for a tool that has no language server (Prettier) or whose copy in the project comes first (Biome).
+    /// <c>${serverDir}</c> in <see cref="Args"/> tells it where the installed packages are.
+    /// </summary>
+    public string? Script { get; set; }
+
+    /// <summary>The full path of <see cref="Script"/>, set by <see cref="LanguageRegistry"/>.</summary>
+    [JsonIgnore]
+    public string? ScriptPath { get; set; }
+
     /// <summary>The full path of <see cref="Lock"/>, set by whoever knows the plugin's folder; null: no lock.</summary>
     [JsonIgnore]
     [PluginApi]
@@ -200,6 +211,15 @@ public sealed class ArchiveServer
             : null;
 }
 
+/// <summary>How to answer a request of the server that is not part of LSP (see <see cref="ServerDefinition.Answers"/>).</summary>
+public sealed class ServerAnswer
+{
+    public JsonNode? Result { get; set; }
+
+    /// <summary>Told to the user, once for each start of the server.</summary>
+    public string? Message { get; set; }
+}
+
 /// <summary>What a language server does differently with one compiler (see <see cref="ServerDefinition.Compilers"/>).</summary>
 public sealed class ServerCompilerVariant
 {
@@ -287,13 +307,35 @@ public sealed class ServerDefinition
     /// </summary>
     public List<string> WhenFiles { get; set; } = new();
 
-    /// <summary>An additional server that formats the files instead of the main one (the project has its config, see <see cref="WhenFiles"/>).</summary>
+    /// <summary>
+    /// npm packages that show the same as <see cref="WhenFiles"/> when a package.json names them: as a dependency of
+    /// the project or as a key with the tool's settings ("prettier": { ... }).
+    /// </summary>
+    public List<string> WhenPackages { get; set; } = new();
+
+    /// <summary>
+    /// An additional server that formats the files instead of the main one (the project has its config, see
+    /// <see cref="WhenFiles"/>). Of several the first declared is asked first; one that has no answer for the file
+    /// (null) leaves it to the next.
+    /// </summary>
     public bool Formats { get; set; }
 
-    /// <summary>Whether the project of a file uses this server (<see cref="WhenFiles"/>).</summary>
+    /// <summary>The server does not send its problems, it is asked for them (textDocument/diagnostic), as ESLint's.</summary>
+    public bool PullDiagnostics { get; set; }
+
+    /// <summary>
+    /// The completion is abbreviations of markup and styles (Emmet): asked for only where markup or styles are
+    /// written, not in the code of a script or of a .jsx/.tsx file.
+    /// </summary>
+    public bool Abbreviations { get; set; }
+
+    /// <summary>Answers to the server's own requests by method, e.g. "eslint/noLibrary".</summary>
+    public Dictionary<string, ServerAnswer> Answers { get; set; } = new(StringComparer.Ordinal);
+
+    /// <summary>Whether the project of a file uses this server (<see cref="WhenFiles"/>, <see cref="WhenPackages"/>).</summary>
     public bool AppliesTo(string filePath, string root)
     {
-        if (WhenFiles.Count == 0)
+        if (WhenFiles.Count == 0 && WhenPackages.Count == 0)
         {
             return true;
         }
@@ -303,7 +345,7 @@ public sealed class ServerDefinition
         {
             try
             {
-                if (WhenFiles.Any(name => IsFileName(name) && Directory.EnumerateFiles(folder, name).Any()))
+                if (WhenFiles.Any(name => IsFileName(name) && Directory.EnumerateFiles(folder, name).Any()) || PackageNamesTool(folder))
                 {
                     return true;
                 }
@@ -324,7 +366,32 @@ public sealed class ServerDefinition
 
     /// <summary>A saved file with this name may be what the server waited for.</summary>
     public bool IsConfigFile(string path) =>
-        WhenFiles.Any(name => System.IO.Enumeration.FileSystemName.MatchesSimpleExpression(name, Path.GetFileName(path)));
+        WhenFiles.Any(name => System.IO.Enumeration.FileSystemName.MatchesSimpleExpression(name, Path.GetFileName(path)))
+        || (WhenPackages.Count > 0 && string.Equals(Path.GetFileName(path), "package.json", StringComparison.OrdinalIgnoreCase));
+
+    private bool PackageNamesTool(string folder)
+    {
+        var path = Path.Combine(folder, "package.json");
+        if (WhenPackages.Count == 0 || !File.Exists(path))
+        {
+            return false;
+        }
+
+        try
+        {
+            using var json = JsonDocument.Parse(File.ReadAllText(path));
+            var root = json.RootElement;
+            return root.ValueKind == JsonValueKind.Object && WhenPackages.Any(name =>
+                root.TryGetProperty(name, out _) || Has("dependencies", name) || Has("devDependencies", name));
+
+            bool Has(string section, string name) =>
+                root.TryGetProperty(section, out var list) && list.ValueKind == JsonValueKind.Object && list.TryGetProperty(name, out _);
+        }
+        catch (JsonException)
+        {
+            return false; // being edited
+        }
+    }
 
     private static bool IsFileName(string name) => name.Length > 0 && name.IndexOfAny(['/', '\\', ':']) < 0 && name != "..";
 
@@ -441,9 +508,10 @@ public sealed class ServerDefinition
     /// The answer to one workspace/configuration item: the settings at the dotted <paramref name="section"/>
     /// ("basedpyright.analysis"), the whole settings for an empty section, null when there is nothing.
     /// </summary>
-    public JsonNode? SettingsFor(string? section, string serverDir, string pluginDir, IReadOnlyList<JsonObject>? extras = null)
+    /// <param name="root">The project's folder, for <c>${workspaceFolder}</c>, <c>${workspaceFolderName}</c> and <c>${workspaceFolderUri}</c>.</param>
+    public JsonNode? SettingsFor(string? section, string serverDir, string pluginDir, IReadOnlyList<JsonObject>? extras = null, string? root = null)
     {
-        if (ServerSettingsExtras.Merge(Expand(Settings, serverDir, pluginDir) as JsonObject, extras ?? []) is not { } settings)
+        if (ServerSettingsExtras.Merge(Expand(Settings, serverDir, pluginDir, root) as JsonObject, extras ?? []) is not { } settings)
         {
             return null;
         }
@@ -477,10 +545,24 @@ public sealed class ServerDefinition
         .Select(a => a.Replace("${serverDir}", serverDir, StringComparison.Ordinal).Replace("${pluginDir}", pluginDir, StringComparison.Ordinal))
         .ToList();
 
-    private static JsonNode? Expand(JsonObject? json, string serverDir, string pluginDir) =>
-        json is null
-            ? null
-            : JsonNode.Parse(json.ToJsonString()
-                .Replace("${serverDir}", serverDir.Replace("\\", "/"), StringComparison.Ordinal)
-                .Replace("${pluginDir}", pluginDir.Replace("\\", "/"), StringComparison.Ordinal));
+    private static JsonNode? Expand(JsonObject? json, string serverDir, string pluginDir, string? root = null)
+    {
+        if (json is null)
+        {
+            return null;
+        }
+
+        var text = json.ToJsonString()
+            .Replace("${serverDir}", serverDir.Replace("\\", "/"), StringComparison.Ordinal)
+            .Replace("${pluginDir}", pluginDir.Replace("\\", "/"), StringComparison.Ordinal);
+        if (root is not null)
+        {
+            var folder = Path.TrimEndingDirectorySeparator(root);
+            text = text.Replace("${workspaceFolder}", folder.Replace("\\", "/"), StringComparison.Ordinal)
+                .Replace("${workspaceFolderName}", Path.GetFileName(folder), StringComparison.Ordinal)
+                .Replace("${workspaceFolderUri}", new Uri(folder).AbsoluteUri, StringComparison.Ordinal);
+        }
+
+        return JsonNode.Parse(text);
+    }
 }

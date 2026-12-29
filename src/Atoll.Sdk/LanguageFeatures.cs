@@ -80,6 +80,12 @@ public interface ILanguageFeatures
     /// </summary>
     Task<string?> RunCodeActionAsync(CodeActionInfo action, CancellationToken cancellationToken);
 
+    /// <summary>
+    /// Makes every fix the project's linters can make by themselves in the document. Returns how many of them changed
+    /// it, or null when no linter works with it.
+    /// </summary>
+    Task<int?> FixAllAsync(IEditorDocument document, CancellationToken cancellationToken) => Task.FromResult<int?>(null);
+
     Task<IReadOnlyList<FoldingRangeInfo>?> GetFoldingRangesAsync(IEditorDocument document, CancellationToken cancellationToken);
 
     /// <summary>Other occurrences of the symbol at the offset in the same document.</summary>

@@ -90,6 +90,9 @@
   <ItemGroup>
     <None Include="..\..\plugins\lang-*\**\*" LinkBase="plugins" CopyToOutputDirectory="PreserveNewest"
           CopyToPublishDirectory="$(_LanguagesToPublish)" />
+    <!-- Also only data (plugin.json and scripts for the IDE's Node.js). -->
+    <None Include="..\..\plugins\web-tools\**\*" LinkBase="plugins\web-tools" CopyToOutputDirectory="PreserveNewest"
+          CopyToPublishDirectory="$(_LanguagesToPublish)" />
     <!-- UI language packs (locale-*): data too; the user build gets them from the catalog. -->
     <None Include="..\..\plugins\locale-*\**\*" LinkBase="plugins" CopyToOutputDirectory="PreserveNewest"
           CopyToPublishDirectory="$(_LanguagesToPublish)" />

@@ -73,6 +73,15 @@ public sealed record CodeCompletionItem(
     IReadOnlyList<CompletionTextEdit>? AdditionalEdits = null,
     string? CommitCharacters = null)
 {
+    /// <summary>
+    /// Characters before the word that the item replaces too: "ul>" of the abbreviation "ul>li". They must still be
+    /// there when the item is inserted.
+    /// </summary>
+    public string? ReplacesBefore { get; init; }
+
+    /// <summary>Made from what is typed so far (an abbreviation): the providers are asked again after the next character.</summary>
+    public bool DependsOnTypedText { get; init; }
+
     /// <summary>The text the prefix is matched against.</summary>
     public string MatchText => FilterText ?? Label;
 

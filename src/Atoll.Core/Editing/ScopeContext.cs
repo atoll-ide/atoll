@@ -11,6 +11,9 @@ namespace Atoll.Core.Editing;
 [PluginApi]
 public sealed record ScopeContext(string Language, bool InComment, bool InString)
 {
+    /// <summary>Between the tags of JSX, where markup is written, not in a tag or in a {expression}.</summary>
+    public bool InJsxMarkup { get; init; }
+
     private static readonly Dictionary<string, string> SourceLanguages = new(StringComparer.Ordinal)
     {
         ["js"] = "javascript",
@@ -42,6 +45,8 @@ public sealed record ScopeContext(string Language, bool InComment, bool InString
         var inComment = false;
         var inString = false;
 
+        bool? inMarkup = null;
+
         // Innermost first: the nearest embedded language wins.
         for (var i = scopes.Count - 1; i >= 0; i--)
         {
@@ -55,10 +60,13 @@ public sealed record ScopeContext(string Language, bool InComment, bool InString
                 inString = true;
             }
 
+            inMarkup ??= scope.StartsWith("meta.jsx.children", StringComparison.Ordinal) ? true
+                : scope.StartsWith("meta.embedded.expression", StringComparison.Ordinal) || scope.StartsWith("meta.tag", StringComparison.Ordinal) ? false
+                : null;
             language ??= LanguageOf(scope);
         }
 
-        return new ScopeContext(language ?? fileLanguage, inComment, inString);
+        return new ScopeContext(language ?? fileLanguage, inComment, inString) { InJsxMarkup = inMarkup == true };
     }
 
     private static string? LanguageOf(string scope)

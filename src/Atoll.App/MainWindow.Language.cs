@@ -84,6 +84,7 @@ public partial class MainWindow
         };
 
         Command("editor.format", L.T("command.editor.format", "Format Document (or Selection)"), "Shift+Alt+F", () => _ = FormatActiveAsync());
+        Command("editor.fixAll", L.T("command.editor.fixAll", "Fix All Linter Problems in the File"), null, () => _ = FixAllActiveAsync());
         Command("editor.rename", L.T("command.editor.rename", "Rename Symbol"), "F2", () => _ = RenameAtCaretAsync());
         Command("nav.references", L.T("command.nav.references", "Find All References"), "Shift+F12", () => _ = FindAtCaretAsync(NavigationKind.References));
         Command("nav.implementation", L.T("command.nav.implementation", "Go to Implementation"), "Ctrl+F12", () => _ = FindAtCaretAsync(NavigationKind.Implementation));
@@ -105,6 +106,9 @@ public partial class MainWindow
         yield return new PaletteItem(_settings.FormatOnSave
             ? L.T("command.editor.formatOnSave.off", "Format on Save: Turn Off")
             : L.T("command.editor.formatOnSave.on", "Format on Save: Turn On"), null, null, CommandIcon, ToggleFormatOnSave);
+        yield return new PaletteItem(_settings.FixOnSave
+            ? L.T("command.editor.fixOnSave.off", "Fix Linter Problems on Save: Turn Off")
+            : L.T("command.editor.fixOnSave.on", "Fix Linter Problems on Save: Turn On"), null, null, CommandIcon, ToggleFixOnSave);
     }
 
     /// <summary>The active file tab with its document for plugins, or null (with a message why).</summary>
@@ -189,6 +193,49 @@ public partial class MainWindow
             : L.T("language.formatOnSave.off", "Format on save is off");
     }
 
+    private void ToggleFixOnSave()
+    {
+        _settings.FixOnSave = !_settings.FixOnSave;
+        SaveSession();
+        StatusText.Text = _settings.FixOnSave
+            ? L.T("language.fixOnSave.on", "Linter problems are fixed on save")
+            : L.T("language.fixOnSave.off", "Linter problems are not fixed on save");
+    }
+
+    private async Task FixAllActiveAsync()
+    {
+        if (ActiveFile() is { } active && await FixAllAsync(active.Document, FeatureTimeout) is var result)
+        {
+            StatusText.Text = result switch
+            {
+                null => L.T("language.fixAll.unavailable", "No linter works with this file: the project has no config of ESLint or Biome, or the plugin is off"),
+                < 0 => StatusText.Text, // the reason is there
+                0 => L.T("language.fixAll.nothing", "Nothing to fix automatically"),
+                _ => L.T("language.fixAll.done", "Fixed what the linter can fix by itself"),
+            };
+        }
+    }
+
+    /// <summary>The linters' fixes; null when there is no linter, -1 when it failed (the reason is in the status bar).</summary>
+    private async Task<int?> FixAllAsync(EditorDocument document, TimeSpan timeout)
+    {
+        using var cts = new CancellationTokenSource(timeout);
+        try
+        {
+            return await _editorService.AskAsync(async f => (object?)await f.FixAllAsync(document, cts.Token)) as int?;
+        }
+        catch (OperationCanceledException)
+        {
+            StatusText.Text = L.T("language.fixAll.timeout", "The linter did not answer in time, nothing was fixed");
+            return -1;
+        }
+        catch (LanguageFeatureException ex)
+        {
+            StatusText.Text = L.T("language.fixAll.error", "The linter could not fix the file: {0}", ex.Message);
+            return -1;
+        }
+    }
+
     private async Task FormatActiveAsync()
     {
         if (ActiveFile() is not { } active)
@@ -249,6 +296,12 @@ public partial class MainWindow
     /// <summary>Format on save (if turned on): quietly, with a short timeout, before the file is written.</summary>
     private async Task FormatBeforeSaveAsync(EditorTab tab)
     {
+        // The fixes first: the formatter then tidies up after them.
+        if (_settings.FixOnSave && tab.EditorDocument is { } fixing && !tab.IsLarge)
+        {
+            await FixAllAsync(fixing, FormatOnSaveTimeout);
+        }
+
         if (_settings.FormatOnSave && tab.EditorDocument is { } document && !tab.IsLarge)
         {
             await FormatAsync(tab, document, null, FormatOnSaveTimeout);

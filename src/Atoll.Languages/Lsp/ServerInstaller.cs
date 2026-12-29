@@ -359,6 +359,16 @@ public sealed class ServerInstaller
                 return (null, L.T("installer.serverMissing", "the server was not found, install it again"));
             }
 
+            if (definition.Npm.Script is { Length: > 0 })
+            {
+                if (definition.Npm.ScriptPath is not { } own || !File.Exists(own))
+                {
+                    return (null, L.T("installer.scriptMissing", "the plugin's file {0} is missing, install the plugin again", definition.Npm.Script));
+                }
+
+                script = own;
+            }
+
             var arguments = new List<string> { script };
             arguments.AddRange(definition.ArgsFor(folder, DataFolderOf(definition)));
             return (new ServerLaunch(node, arguments), null);

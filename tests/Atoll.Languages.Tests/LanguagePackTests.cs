@@ -43,6 +43,8 @@ public class LanguagePackTests
             data.Add(Path.GetFileName(folder));
         }
 
+        data.Add("web-tools"); // servers for the languages of other plugins
+
         return data;
     }
 
@@ -55,7 +57,7 @@ public class LanguagePackTests
 
         Assert.Equal(folderName, manifest.Id);
         Assert.False(manifest.HasCode);
-        Assert.True(manifest.IsLanguagePack);
+        Assert.Equal(folderName != "web-tools", manifest.IsLanguagePack);
 
         var registry = new LanguageRegistry(new[] { new LanguagePack(manifest.Id, folder, manifest.Contributes!) });
         Assert.Equal(manifest.Contributes!.Languages.Count, registry.Languages.Count);

@@ -56,6 +56,9 @@ public class SeveralServersTests(WindowFixture fixture) : IAsyncLifetime
         {
             Id = id, Name = id, Languages = [_document.LanguageId], Additional = additional, Formats = additional,
             WhenFiles = additional ? ["linter.config.*"] : [],
+            Abbreviations = additional && _linter.Abbreviation is not null,
+            PullDiagnostics = additional && _linter.Pulled,
+            Answers = additional ? new() { ["linter/noLibrary"] = new ServerAnswer { Result = "told", Message = "install it" } } : new(),
         };
 
         fixture.On(w =>
@@ -181,6 +184,73 @@ public class SeveralServersTests(WindowFixture fixture) : IAsyncLifetime
         Assert.Equal((1, 1), (_main.Starts, _linter.Starts));
     }
 
+    [Fact]
+    public async Task A_linter_that_does_not_send_its_problems_is_asked_for_them()
+    {
+        _linter.Pulled = true;
+        File.WriteAllText(_config, "");
+        var host = Start();
+        Until(() => Problems() is ["linter problem", "main problem"]);
+
+        _linter.Problem = "after typing";
+        fixture.On(w =>
+        {
+            w.TypeForTests("!");
+            return 0;
+        });
+        Until(() => Problems() is ["after typing", "main problem"]);
+
+        _linter.Problem = "after its config";
+        fixture.On(_ =>
+        {
+            host.Save(_config);
+            return 0;
+        });
+        Until(() => Problems() is ["after its config", "main problem"]);
+
+        // Its own request gets the answer of plugin.json, the user the message, once.
+        Assert.Equal("told", (await _linter.RequestAsync("linter/noLibrary")).GetString());
+        await _linter.RequestAsync("linter/noLibrary");
+        Until(() => host.Statuses.Contains("linter: install it"));
+        Assert.Single(host.Statuses, s => s == "linter: install it");
+    }
+
+    [Fact]
+    public async Task Fix_all_asks_the_linter_and_a_formatter_without_an_answer_leaves_the_file_to_the_main_server()
+    {
+        File.WriteAllText(_config, "");
+        _linter.Formats = false;
+        Start();
+        Until(() => Problems().Length == 2);
+
+        var edit = await Ask(t => _manager.FormatAsync(_document, null, new FormattingOptions(4, true), t));
+        Assert.Equal("main format", Assert.Single(edit!).NewText);
+
+        Assert.Equal(1, await Ask(t => _manager.FixAllAsync(_document, t)));
+        Assert.StartsWith("fixed", fixture.On(_ => _document.GetText()));
+        Assert.Equal("source.fixAll", _linter.AskedOnly);
+        Assert.Null(_main.AskedOnly);
+    }
+
+    [Fact]
+    public async Task An_abbreviation_replaces_all_that_was_typed_and_comes_before_its_longer_tags()
+    {
+        _linter.Abbreviation = "bad code"; // what the file has: "bad " stands for "ul>"
+        File.WriteAllText(_config, "");
+        Start();
+        Until(() => Problems().Length == 2);
+
+        var items = await fixture.OnAsync(_ => _manager.GetCompletionsAsync(
+            new CodeCompletionRequest(_document, 8, 4, "code", null, true, new ScopeContext("html", false, false), "ad "), CancellationToken.None));
+        var abbreviations = CompletionRanking.Filter("code", items.Where(i => i.DependsOnTypedText));
+        Assert.Equal(["bad code", "coded"], abbreviations.Select(i => i.Label));
+        Assert.Equal(("bad ", "<bad code>"), (abbreviations[0].ReplacesBefore, abbreviations[0].InsertText));
+
+        var inScript = await fixture.OnAsync(_ => _manager.GetCompletionsAsync(
+            new CodeCompletionRequest(_document, 8, 4, "code", null, true, new ScopeContext("javascript", false, false), "ad "), CancellationToken.None));
+        Assert.DoesNotContain(inScript, i => i.DependsOnTypedText);
+    }
+
     private Task<IReadOnlyList<CodeCompletionItem>> GetCompletions() => _manager.GetCompletionsAsync(Completion(), CancellationToken.None);
 
     /// <summary>A language server in this process, answering everything with its name.</summary>
@@ -195,6 +265,13 @@ public class SeveralServersTests(WindowFixture fixture) : IAsyncLifetime
         public int Starts => _starts;
         public int Changes => _changes;
         public string? SentDiagnostics { get; private set; }
+        public bool Pulled { get; set; }
+        public string? Abbreviation { get; set; }
+        public bool Formats { get; set; } = true;
+        public string? AskedOnly { get; private set; }
+        private string _uri = "";
+
+        public Task<JsonElement> RequestAsync(string method) => _connection!.RequestAsync(method, new { }, CancellationToken.None);
         public ConcurrentBag<string> Asked { get; } = new();
 
         public RpcConnection Connect()
@@ -208,6 +285,12 @@ public class SeveralServersTests(WindowFixture fixture) : IAsyncLifetime
             {
                 if (method == "textDocument/didOpen")
                 {
+                    _uri = parameters.GetProperty("textDocument").GetProperty("uri").GetString()!;
+                    if (Pulled)
+                    {
+                        return;
+                    }
+
                     server.Notify("textDocument/publishDiagnostics", new
                     {
                         uri = parameters.GetProperty("textDocument").GetProperty("uri").GetString(),
@@ -246,16 +329,31 @@ public class SeveralServersTests(WindowFixture fixture) : IAsyncLifetime
                             documentFormattingProvider = true, completionProvider = new { },
                         },
                     };
+                case "textDocument/diagnostic":
+                    return new { kind = "full", items = new[] { new { range = Range(0, 3), severity = 1, message = Problem } } };
+                case "textDocument/codeAction" when parameters.GetProperty("context").TryGetProperty("only", out var only):
+                    AskedOnly = only[0].GetString();
+                    return new[]
+                    {
+                        new
+                        {
+                            title = "fix all", kind = "source.fixAll.linter",
+                            edit = new { changes = new Dictionary<string, object> { [_uri] = new[] { new { range = Range(0, 3), newText = "fixed" } } } },
+                        },
+                    };
                 case "textDocument/codeAction":
                     SentDiagnostics = string.Join(", ", parameters.GetProperty("context").GetProperty("diagnostics").EnumerateArray()
                         .Select(d => d.GetProperty("message").GetString()));
                     return new[] { new { title = name + " fix", kind = "quickfix", edit = new { changes = new { } } } };
+                case "textDocument/completion" when Abbreviation is { } typed:
+                    object Tag(string label) => new { label, insertTextFormat = 2, textEdit = new { range = Range(0, typed.Length), newText = $"<{label}>" } };
+                    return new[] { Tag(typed), Tag("coded") };
                 case "textDocument/completion":
                     return new[] { new { label = name + " item" } };
                 case "textDocument/hover":
                     return new { contents = name + " hover" };
                 case "textDocument/formatting":
-                    return new[] { new { range = Range(0, 0), newText = name + " format" } };
+                    return Formats ? new[] { new { range = Range(0, 0), newText = name + " format" } } : null;
                 default:
                     return null;
             }
@@ -268,6 +366,8 @@ public class SeveralServersTests(WindowFixture fixture) : IAsyncLifetime
 
         public IEditorService Editor { get; set; } = null!;
         public string Root { get; set; } = "";
+
+        public ConcurrentBag<string> Statuses { get; } = new();
 
         public void Save(string path) => _saved?.Invoke(path);
 
@@ -285,6 +385,8 @@ public class SeveralServersTests(WindowFixture fixture) : IAsyncLifetime
                     _saved += (Action<string>)args![0]!;
                     return null;
                 case nameof(IIdeHost.SetStatus):
+                    Statuses.Add((string)args![0]!);
+                    return null;
                 case var name when name.StartsWith("add_", StringComparison.Ordinal) || name.StartsWith("remove_", StringComparison.Ordinal):
                     return null;
                 default:

@@ -44,6 +44,12 @@ public sealed class CodeCompletionController
     private CancellationTokenSource? _requestCts;
     private SnippetSession? _snippet;
     private int _wordStart;
+
+    /// <summary>
+    /// Where the caret was when a provider made an item of all that was typed (<see cref="CodeCompletionItem.DependsOnTypedText"/>),
+    /// or -1. The next character asks again, even the first of a word: "ul>li" goes on as "ul>li>a".
+    /// </summary>
+    private int _abbreviationEnd = -1;
     private bool _editing;
 
     private readonly CompletionDocsView _docs;
@@ -125,6 +131,18 @@ public sealed class CodeCompletionController
         var item = row.Item;
         var resolver = !row.IsResolved && _providerOf.TryGetValue(row.Original, out var provider) ? provider as ICodeCompletionResolver : null;
         var original = row.Original;
+        if (item.ReplacesBefore is { Length: > 0 } before)
+        {
+            var from = wordStart - before.Length;
+            if (from < 0 || document.GetText(from, before.Length) != before)
+            {
+                Close();
+                return;
+            }
+
+            wordStart = from;
+        }
+
         Close();
 
         _editing = true;
@@ -275,7 +293,11 @@ public sealed class CodeCompletionController
         var typed = text[^1];
         if (CompletionRanking.IsWordChar(typed))
         {
-            if (!IsOpen && CurrentWordStart() is var start && Area.Caret.Offset - start >= MinPrefixForAutoOpen)
+            var start = CurrentWordStart();
+            var length = Area.Caret.Offset - start;
+            if (_abbreviationEnd == Area.Caret.Offset - 1 || (!IsOpen &&
+                    // "li*3": the number after "*" is one character long
+                    (length >= MinPrefixForAutoOpen || (start > 0 && char.IsAsciiDigit(typed) && _editor.Document.GetCharAt(start - 1) == '*'))))
             {
                 _ = RequestAsync(null, explicitRequest: false);
             }
@@ -418,6 +440,15 @@ public sealed class CodeCompletionController
         _providerOf = providerOf;
         _resolved.Clear();
         _items = results.SelectMany(r => r).ToList();
+        var abbreviation = _items.Any(i => i.DependsOnTypedText);
+        _abbreviationEnd = abbreviation ? caret : -1;
+        if (abbreviation && Area.Caret.Offset > caret)
+        {
+            // More was typed while the providers thought: the answer is for the shorter abbreviation.
+            _ = RequestAsync(null, explicitRequest);
+            return;
+        }
+
         _wordStart = wordStart;
         Refilter(keepEmpty: explicitRequest || trigger is not null);
     }

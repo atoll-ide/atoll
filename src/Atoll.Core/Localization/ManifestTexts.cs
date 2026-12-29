@@ -32,6 +32,8 @@ public static class ManifestTexts
 
     public static string DebugFilterLabel(string plugin, string debugger, string filter) => $"plugin.{plugin}.debugger.{debugger}.exceptionFilter.{filter}";
 
+    public static string ServerAnswerMessage(string plugin, string server, string method) => $"plugin.{plugin}.server.{server}.answer.{method}";
+
     public static string BundleName(string id) => $"bundle.{id}.name";
 
     public static string BundleDescription(string id) => $"bundle.{id}.description";
@@ -67,6 +69,14 @@ public static class ManifestTexts
             if (server.Notice is { } notice)
             {
                 server.Notice = Text(catalog, $"plugin.{pluginId}.server.{server.Id}.notice", notice);
+            }
+
+            foreach (var (method, answer) in server.Answers)
+            {
+                if (answer.Message is { } message)
+                {
+                    answer.Message = Text(catalog, ServerAnswerMessage(pluginId, server.Id, method), message);
+                }
             }
         }
 

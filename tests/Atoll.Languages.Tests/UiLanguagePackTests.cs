@@ -206,6 +206,11 @@ internal static class UiTexts
             {
                 keys[$"plugin.{m.Id}.server.{s.Id}.name"] = s.Name;
                 keys[$"plugin.{m.Id}.server.{s.Id}.notice"] = s.Notice ?? "";
+                foreach (var (method, answer) in s.Answers.Where(a => a.Value.Message is not null))
+                {
+                    keys[$"plugin.{m.Id}.server.{s.Id}.answer.{method}"] = answer.Message!;
+                }
+
             }
 
             foreach (var d in c.Debuggers)
