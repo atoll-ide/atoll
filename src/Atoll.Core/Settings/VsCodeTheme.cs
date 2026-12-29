@@ -31,6 +31,11 @@ public sealed class VsCodeTheme
     /// <summary>Token rules, one scope each, in file order (base theme first).</summary>
     public List<TokenRule> Rules { get; } = new();
 
+    /// <summary>The <c>semanticTokenColors</c>: a selector ("parameter", "variable.readonly:python") in place of the scope.</summary>
+    public List<TokenRule> SemanticColors { get; } = new();
+
+    public bool? SemanticHighlighting { get; private set; }
+
     /// <summary>The foreground of the rule without a scope (the default text color), if any.</summary>
     public string? DefaultForeground { get; private set; }
 
@@ -133,6 +138,16 @@ public sealed class VsCodeTheme
                 }
             }
 
+            if (root.TryGetProperty("semanticHighlighting", out var semantic) && semantic.ValueKind is JsonValueKind.True or JsonValueKind.False)
+            {
+                SemanticHighlighting = semantic.GetBoolean();
+            }
+
+            if (root.TryGetProperty("semanticTokenColors", out var semanticColors) && semanticColors.ValueKind == JsonValueKind.Object)
+            {
+                ReadSemanticRules(semanticColors);
+            }
+
             if (root.TryGetProperty("tokenColors", out var tokens))
             {
                 if (tokens.ValueKind == JsonValueKind.String)
@@ -144,6 +159,38 @@ public sealed class VsCodeTheme
                 {
                     ReadRules(tokens);
                 }
+            }
+        }
+    }
+
+    /// <summary>"type.modifier:language" with a color, or with { foreground, fontStyle, bold, italic… }.</summary>
+    private void ReadSemanticRules(JsonElement colors)
+    {
+        foreach (var rule in colors.EnumerateObject())
+        {
+            if (rule.Value.ValueKind == JsonValueKind.String)
+            {
+                SemanticColors.Add(new TokenRule(rule.Name, rule.Value.GetString()));
+                continue;
+            }
+
+            if (rule.Value.ValueKind != JsonValueKind.Object)
+            {
+                continue;
+            }
+
+            var foreground = rule.Value.TryGetProperty("foreground", out var fg) && fg.ValueKind == JsonValueKind.String ? fg.GetString() : null;
+            var style = rule.Value.TryGetProperty("fontStyle", out var fs) && fs.ValueKind == JsonValueKind.String ? fs.GetString() : null;
+            var flags = new[] { "bold", "italic", "underline", "strikethrough" }
+                .Where(f => rule.Value.TryGetProperty(f, out var on) && on.ValueKind == JsonValueKind.True).ToList();
+            if (flags.Count > 0)
+            {
+                style = string.Join(' ', flags.Prepend(style).Where(s => !string.IsNullOrEmpty(s)).Distinct());
+            }
+
+            if (foreground is not null || style is not null)
+            {
+                SemanticColors.Add(new TokenRule(rule.Name, foreground, style));
             }
         }
     }
@@ -327,6 +374,10 @@ public sealed class VsCodeTheme
             Text = text,
             Accent = accent,
             TokenColors = rules,
+            SemanticColors = SemanticColors.Count == 0 ? null : SemanticColors
+                .Select(r => r with { Foreground = Opaque(r.Foreground, background) })
+                .Where(r => r.Foreground is not null || r.FontStyle is not null).ToList(),
+            SemanticHighlighting = SemanticHighlighting,
         };
 
         foreach (var group in SyntaxGroups.All)

@@ -94,7 +94,14 @@ public enum DiagnosticSeverity
 }
 
 /// <summary>A problem in a document: an offset range, how bad it is and what is wrong.</summary>
-public sealed record EditorDiagnostic(int StartOffset, int EndOffset, DiagnosticSeverity Severity, string Message, string? Code = null);
+public sealed record EditorDiagnostic(int StartOffset, int EndOffset, DiagnosticSeverity Severity, string Message, string? Code = null)
+{
+    /// <summary>Code that does nothing (an unused variable, unreachable lines): shown faded.</summary>
+    public bool IsUnnecessary { get; init; }
+
+    /// <summary>Something out of use: shown crossed out.</summary>
+    public bool IsDeprecated { get; init; }
+}
 
 /// <summary>An open file. Read it on the UI thread.</summary>
 public interface IEditorDocument

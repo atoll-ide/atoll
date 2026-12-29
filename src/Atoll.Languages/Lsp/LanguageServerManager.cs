@@ -429,6 +429,7 @@ public sealed partial class LanguageServerManager : ICodeCompletionProvider, ICo
             client.Diagnostics += (uri, diagnostics) => OnDiagnostics(entry, uri, diagnostics);
             client.Exited += OnServerExited;
             client.DiagnosticsOutdated += () => PullDiagnosticsOf(entry);
+            client.FeaturesOutdated += () => _ = FeaturesOutdatedAsync(entry);
             client.Told += message => _host.SetStatus($"{definition.Name}: {message}");
             client.ApplyEdit = async edit => await _host.Editor.ApplyEditAsync(edit) > 0 || edit.Edits.Count == 0;
             client.AskUser = (message, _, choices) =>
@@ -563,6 +564,28 @@ public sealed partial class LanguageServerManager : ICodeCompletionProvider, ICo
         }
     }
 
+    /// <summary>The server knows more now (it has read the project): what was asked for is asked again, once for several calls.</summary>
+    private async Task FeaturesOutdatedAsync(ServerEntry entry)
+    {
+        if (entry.FeaturesOutdated)
+        {
+            return;
+        }
+
+        entry.FeaturesOutdated = true;
+        await Task.Delay(300);
+        entry.FeaturesOutdated = false;
+        if (_disposed || !IsCurrent(entry))
+        {
+            return;
+        }
+
+        foreach (var document in entry.Opened.ToList())
+        {
+            _host.Editor.LanguageFeaturesChanged(document);
+        }
+    }
+
     private void PullDiagnosticsOf(ServerEntry entry)
     {
         foreach (var document in entry.Opened)
@@ -635,7 +658,7 @@ public sealed partial class LanguageServerManager : ICodeCompletionProvider, ICo
         var converted = diagnostics.Select(d => new EditorDiagnostic(
                 document.GetOffset(d.StartLine, d.StartCharacter),
                 document.GetOffset(d.EndLine, d.EndCharacter),
-                d.Severity, d.Message, d.Code))
+                d.Severity, d.Message, d.Code) { IsUnnecessary = d.HasTag(1), IsDeprecated = d.HasTag(2) })
             .ToList();
         _host.Editor.SetDiagnostics(document, entry.Definition.Id, converted);
     }
@@ -1368,6 +1391,9 @@ public sealed partial class LanguageServerManager : ICodeCompletionProvider, ICo
         public ServerDefinition Definition { get; }
         public string Root { get; }
         public LspClient? Client { get; set; }
+
+        /// <summary>The server asked to ask again, and it is about to happen.</summary>
+        public bool FeaturesOutdated { get; set; }
 
         /// <summary>The compiler the server was started for (servers that use one), null otherwise.</summary>
         public CompilerContext? Compiler { get; set; }

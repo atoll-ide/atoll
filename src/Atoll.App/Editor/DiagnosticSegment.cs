@@ -19,6 +19,11 @@ public sealed class DiagnosticSegment : TextSegment
     public string Message { get; }
     public string? Code { get; }
 
+    /// <summary>Code that does nothing: drawn faded instead of underlined.</summary>
+    public bool IsUnnecessary { get; init; }
+
+    public bool IsDeprecated { get; init; }
+
     /// <summary>For the tooltip and the status bar: "message (source code)".</summary>
     public string Text => Code is null ? $"{Message} ({Source})" : $"{Message} ({Source} {Code})";
 }

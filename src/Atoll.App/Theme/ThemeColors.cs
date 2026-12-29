@@ -41,6 +41,12 @@ public sealed class ThemeColors
     /// </summary>
     public IReadOnlyList<TokenRule>? TokenColors { get; set; }
 
+    /// <summary>The <c>semanticTokenColors</c> of an imported theme, or null; like <see cref="TokenColors"/> never changed in place.</summary>
+    public IReadOnlyList<TokenRule>? SemanticColors { get; set; }
+
+    /// <summary>False: the imported theme does not want the names colored by the language server.</summary>
+    public bool? SemanticHighlighting { get; set; }
+
     /// <summary>The color a group of code has now.</summary>
     public Color Syntax(SyntaxGroup group) => group switch
     {
@@ -80,6 +86,11 @@ public sealed class ThemeColors
         {
             TokenColors = TokenRules.Recolor(rules, group, ColorHex.ToHex(color));
         }
+
+        if (SemanticColors is { } semantic)
+        {
+            SemanticColors = SemanticRules.Recolor(semantic, group, ColorHex.ToHex(color));
+        }
     }
 
     /// <summary>A short text that changes whenever anything the code coloring uses changes.</summary>
@@ -94,6 +105,8 @@ public sealed class ThemeColors
 
         // The rules list is replaced on every change, so its identity is enough.
         key.Append(',').Append(TokenColors is null ? 0 : System.Runtime.CompilerServices.RuntimeHelpers.GetHashCode(TokenColors));
+        key.Append(',').Append(SemanticColors is null ? 0 : System.Runtime.CompilerServices.RuntimeHelpers.GetHashCode(SemanticColors));
+        key.Append(',').Append(SemanticHighlighting);
         return key.ToString();
     }
 

@@ -235,6 +235,9 @@ public sealed partial class LanguageServerManager : ILanguageFeatures
             .ToList();
     }
 
+    public async Task<IReadOnlyList<SemanticToken>?> GetSemanticTokensAsync(IEditorDocument document, CancellationToken cancellationToken) =>
+        (await ClientForAsync(document, cancellationToken)) is { } client ? await client.SemanticTokensAsync(document, cancellationToken) : null;
+
     /// <summary>Languages whose names may contain "-" (Get-ChildItem, background-color, my-element).</summary>
     private static readonly HashSet<string> DashedNameLanguages = new(StringComparer.Ordinal)
     {

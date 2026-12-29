@@ -396,6 +396,8 @@
   "editorPage.ruler.hint": "Вертикальная черта на этой колонке — граница длины строки.",
   "editorPage.ruler.none": "Нет",
   "editorPage.saving": "СОХРАНЕНИЕ",
+  "editorPage.semantic": "Цвета от языкового сервера",
+  "editorPage.semantic.hint": "Типы, функции и константы получают свой цвет везде, где встречаются, а не только там, где это видно по самому тексту. Для TypeScript, Python, C# и C++.",
   "editorPage.size": "Размер",
   "editorPage.size.hint": "Ctrl+колесо мыши, Ctrl+= и Ctrl+− в редакторе; Ctrl+0 — 13.",
   "editorPage.view": "ВИД",

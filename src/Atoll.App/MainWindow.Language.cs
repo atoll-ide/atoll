@@ -57,8 +57,10 @@ public partial class MainWindow
     private void InitLanguageFeatures()
     {
         _editorService.EditApplier = ApplyWorkspaceEditAsync;
+        InitSemanticColors();
         _editorService.FeaturesChanged += document =>
         {
+            RefreshSemantics(document);
             // A server has started for the document: what was cached without it (no symbols, folding by indent) is stale.
             if (ReferenceEquals(_active?.EditorDocument, document))
             {
@@ -767,6 +769,7 @@ public partial class MainWindow
         _breadcrumbKey = "";
         UpdateBreadcrumbs();
         _documentIdle.Stop();
+        ShowSemantics();
         if (tab is { Kind: TabKind.File })
         {
             _ = RefreshDocumentInfoAsync();

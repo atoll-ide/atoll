@@ -77,6 +77,10 @@ public sealed class LspClient : IDisposable
     public bool HasHighlights { get; private set; }
     public bool HasFolding { get; private set; }
     public bool HasCodeActions { get; private set; }
+
+    /// <summary>What the numbers of the server's semantic tokens mean, or null when it has none.</summary>
+    internal SemanticLegend? Semantics { get; private set; }
+
     public bool HasCodeActionResolve { get; private set; }
 
     /// <summary>
@@ -102,6 +106,9 @@ public sealed class LspClient : IDisposable
 
     /// <summary>The server wants to be asked for the problems of the open files again. UI thread.</summary>
     public event Action? DiagnosticsOutdated;
+
+    /// <summary>What the server said about names is out of date, for any file. UI thread.</summary>
+    public event Action? FeaturesOutdated;
 
     /// <summary>Diagnostics for a document URI (replace the previous ones). UI thread.</summary>
     public event Action<string, List<LspDiagnostic>>? Diagnostics;
@@ -168,7 +175,17 @@ public sealed class LspClient : IDisposable
                             resolveSupport = new { properties = new[] { "documentation", "detail", "additionalTextEdits" } },
                         },
                     },
-                    publishDiagnostics = new { relatedInformation = false },
+                    publishDiagnostics = new { relatedInformation = false, tagSupport = new { valueSet = new[] { 1, 2 } } },
+                    semanticTokens = new
+                    {
+                        requests = new { full = true, range = true },
+                        tokenTypes = SemanticLegend.StandardTypes,
+                        tokenModifiers = SemanticLegend.StandardModifiers,
+                        formats = new[] { "relative" },
+                        overlappingTokenSupport = false,
+                        multilineTokenSupport = false,
+                        augmentsSyntaxTokens = true,
+                    },
                     hover = new { contentFormat = new[] { "markdown", "plaintext" } },
                     signatureHelp = new
                     {
@@ -218,6 +235,7 @@ public sealed class LspClient : IDisposable
                     symbol = new { symbolKind = new { valueSet = SymbolKinds } },
                     executeCommand = new { },
                     fileOperations = new { willRename = true },
+                    semanticTokens = new { refreshSupport = true },
                 },
             },
         };
@@ -264,6 +282,7 @@ public sealed class LspClient : IDisposable
             HasCodeActionResolve = capabilities.TryGetProperty("codeActionProvider", out var actions) && actions.ValueKind == JsonValueKind.Object
                                    && actions.TryGetProperty("resolveProvider", out var resolveActions) && resolveActions.ValueKind == JsonValueKind.True;
             HasDefinition = IsEnabled(capabilities, "definitionProvider");
+            Semantics = SemanticLegend.Read(capabilities);
             if (capabilities.TryGetProperty("signatureHelpProvider", out var signature) && signature.ValueKind == JsonValueKind.Object)
             {
                 HasSignatureHelp = true;
@@ -630,6 +649,21 @@ public sealed class LspClient : IDisposable
         return LspFeatureMapping.ToHighlights(result);
     }
 
+    /// <summary>The names of the whole document; a server that only answers for a range (Roslyn) is asked for all of it.</summary>
+    public async Task<IReadOnlyList<SemanticToken>?> SemanticTokensAsync(IEditorDocument document, CancellationToken cancellationToken)
+    {
+        if (Semantics is not { } legend)
+        {
+            return null;
+        }
+
+        var result = legend.Full
+            ? await AskAsync("textDocument/semanticTokens/full", new { textDocument = DocumentId(document) }, cancellationToken)
+            : await AskAsync("textDocument/semanticTokens/range",
+                new { textDocument = DocumentId(document), range = RangeOf(document, 0, document.Length) }, cancellationToken);
+        return legend.ToTokens(result, document);
+    }
+
     private static object PositionParams(IEditorDocument document, int offset)
     {
         var (line, character) = document.GetPosition(offset);
@@ -700,6 +734,12 @@ public sealed class LspClient : IDisposable
         if (method == "workspace/diagnostic/refresh")
         {
             Dispatcher.UIThread.Post(() => DiagnosticsOutdated?.Invoke());
+            return null;
+        }
+
+        if (method == "workspace/semanticTokens/refresh")
+        {
+            Dispatcher.UIThread.Post(() => FeaturesOutdated?.Invoke());
             return null;
         }
 

@@ -72,6 +72,9 @@ public sealed class EditorSettingsPage : UserControl
         _content.Children.Add(Row(L.T("editorPage.wordWrap", "Wrap long lines"), L.T("editorPage.wordWrap.hint", "Alt+Z in the editor."), Toggle(_prefs.WordWrap, v => Set(p => p.WordWrap = v))));
         _content.Children.Add(Row(L.T("editorPage.whitespace", "Show spaces and tabs"), L.T("editorPage.whitespace.hint", "Dots and arrows in place of invisible characters."), Toggle(_prefs.ShowWhitespace, v => Set(p => p.ShowWhitespace = v))));
         _content.Children.Add(Row(L.T("editorPage.currentLine", "Highlight the line with the cursor"), null, Toggle(_prefs.HighlightCurrentLine, v => Set(p => p.HighlightCurrentLine = v))));
+        _content.Children.Add(Row(L.T("editorPage.semantic", "Colors from the language server"),
+            L.T("editorPage.semantic.hint", "Types, functions and constants get their color everywhere they are used, not only where the text alone shows it. For TypeScript, Python, C# and C++."),
+            Toggle(_prefs.SemanticColors, v => Set(p => p.SemanticColors = v))));
         _content.Children.Add(Row(L.T("editorPage.minimap", "Minimap"), L.T("editorPage.minimap.hint", "A small picture of the file to the right of the code; a click or a drag scrolls."),
             Toggle(_prefs.Minimap, v => Set(p => p.Minimap = v))));
         _content.Children.Add(Row(L.T("editorPage.ruler", "Ruler"), L.T("editorPage.ruler.hint", "A vertical line at this column — the line length limit."), Segments(EditorSettings.Rulers

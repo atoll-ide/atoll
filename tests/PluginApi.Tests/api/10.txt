@@ -651,11 +651,15 @@ Atoll.Sdk | Atoll.Sdk.EditorDiagnostic | member | Deconstruct(int32&, int32&, At
 Atoll.Sdk | Atoll.Sdk.EditorDiagnostic | member | Equals(Atoll.Sdk.EditorDiagnostic) : boolean
 Atoll.Sdk | Atoll.Sdk.EditorDiagnostic | member | get_Code() : string
 Atoll.Sdk | Atoll.Sdk.EditorDiagnostic | member | get_EndOffset() : int32
+Atoll.Sdk | Atoll.Sdk.EditorDiagnostic | member | get_IsDeprecated() : boolean
+Atoll.Sdk | Atoll.Sdk.EditorDiagnostic | member | get_IsUnnecessary() : boolean
 Atoll.Sdk | Atoll.Sdk.EditorDiagnostic | member | get_Message() : string
 Atoll.Sdk | Atoll.Sdk.EditorDiagnostic | member | get_Severity() : Atoll.Sdk.DiagnosticSeverity
 Atoll.Sdk | Atoll.Sdk.EditorDiagnostic | member | get_StartOffset() : int32
 Atoll.Sdk | Atoll.Sdk.EditorDiagnostic | member | set_Code(string) : void modreq(System.Runtime.CompilerServices.IsExternalInit)
 Atoll.Sdk | Atoll.Sdk.EditorDiagnostic | member | set_EndOffset(int32) : void modreq(System.Runtime.CompilerServices.IsExternalInit)
+Atoll.Sdk | Atoll.Sdk.EditorDiagnostic | member | set_IsDeprecated(boolean) : void modreq(System.Runtime.CompilerServices.IsExternalInit)
+Atoll.Sdk | Atoll.Sdk.EditorDiagnostic | member | set_IsUnnecessary(boolean) : void modreq(System.Runtime.CompilerServices.IsExternalInit)
 Atoll.Sdk | Atoll.Sdk.EditorDiagnostic | member | set_Message(string) : void modreq(System.Runtime.CompilerServices.IsExternalInit)
 Atoll.Sdk | Atoll.Sdk.EditorDiagnostic | member | set_Severity(Atoll.Sdk.DiagnosticSeverity) : void modreq(System.Runtime.CompilerServices.IsExternalInit)
 Atoll.Sdk | Atoll.Sdk.EditorDiagnostic | member | set_StartOffset(int32) : void modreq(System.Runtime.CompilerServices.IsExternalInit)
@@ -945,6 +949,7 @@ Atoll.Sdk | Atoll.Sdk.ILanguageFeatures | member | GetDocumentSymbolsAsync(Atoll
 Atoll.Sdk | Atoll.Sdk.ILanguageFeatures | member | GetFoldingRangesAsync(Atoll.Sdk.IEditorDocument, System.Threading.CancellationToken) : System.Threading.Tasks.Task`1<System.Collections.Generic.IReadOnlyList`1<Atoll.Core.Editing.FoldingRangeInfo>>
 Atoll.Sdk | Atoll.Sdk.ILanguageFeatures | member | GetHighlightsAsync(Atoll.Sdk.IEditorDocument, int32, System.Threading.CancellationToken) : System.Threading.Tasks.Task`1<System.Collections.Generic.IReadOnlyList`1<Atoll.Sdk.HighlightRange>>
 Atoll.Sdk | Atoll.Sdk.ILanguageFeatures | member | GetMoveEditsAsync(string, string, System.Threading.CancellationToken) : System.Threading.Tasks.Task`1<Atoll.Core.Editing.WorkspaceEdit>
+Atoll.Sdk | Atoll.Sdk.ILanguageFeatures | member | GetSemanticTokensAsync(Atoll.Sdk.IEditorDocument, System.Threading.CancellationToken) : System.Threading.Tasks.Task`1<System.Collections.Generic.IReadOnlyList`1<Atoll.Sdk.SemanticToken>>
 Atoll.Sdk | Atoll.Sdk.ILanguageFeatures | member | GetWorkspaceSymbolsAsync(string, System.Threading.CancellationToken) : System.Threading.Tasks.Task`1<System.Collections.Generic.IReadOnlyList`1<Atoll.Core.Editing.WorkspaceSymbolInfo>>
 Atoll.Sdk | Atoll.Sdk.ILanguageFeatures | member | PrepareRenameAsync(Atoll.Sdk.IEditorDocument, int32, System.Threading.CancellationToken) : System.Threading.Tasks.Task`1<Atoll.Sdk.RenameTarget>
 Atoll.Sdk | Atoll.Sdk.ILanguageFeatures | member | RenameAsync(Atoll.Sdk.IEditorDocument, int32, string, System.Threading.CancellationToken) : System.Threading.Tasks.Task`1<Atoll.Core.Editing.WorkspaceEdit>
@@ -1103,6 +1108,21 @@ Atoll.Sdk | Atoll.Sdk.RenameTarget | member | set_Placeholder(string) : void mod
 Atoll.Sdk | Atoll.Sdk.RenameTarget | member | set_StartOffset(int32) : void modreq(System.Runtime.CompilerServices.IsExternalInit)
 Atoll.Sdk | Atoll.Sdk.RenameTarget | member | static op_Equality(Atoll.Sdk.RenameTarget, Atoll.Sdk.RenameTarget) : boolean
 Atoll.Sdk | Atoll.Sdk.RenameTarget | member | static op_Inequality(Atoll.Sdk.RenameTarget, Atoll.Sdk.RenameTarget) : boolean
+Atoll.Sdk | Atoll.Sdk.SemanticToken | type | struct
+Atoll.Sdk | Atoll.Sdk.SemanticToken | base | System.IEquatable`1<Atoll.Sdk.SemanticToken>
+Atoll.Sdk | Atoll.Sdk.SemanticToken | member | .ctor(int32, int32, string, System.Collections.Generic.IReadOnlyList`1<string>) : void
+Atoll.Sdk | Atoll.Sdk.SemanticToken | member | Deconstruct(int32&, int32&, string&, System.Collections.Generic.IReadOnlyList`1<string>&) : void
+Atoll.Sdk | Atoll.Sdk.SemanticToken | member | Equals(Atoll.Sdk.SemanticToken) : boolean
+Atoll.Sdk | Atoll.Sdk.SemanticToken | member | get_EndOffset() : int32
+Atoll.Sdk | Atoll.Sdk.SemanticToken | member | get_Modifiers() : System.Collections.Generic.IReadOnlyList`1<string>
+Atoll.Sdk | Atoll.Sdk.SemanticToken | member | get_StartOffset() : int32
+Atoll.Sdk | Atoll.Sdk.SemanticToken | member | get_Type() : string
+Atoll.Sdk | Atoll.Sdk.SemanticToken | member | set_EndOffset(int32) : void modreq(System.Runtime.CompilerServices.IsExternalInit)
+Atoll.Sdk | Atoll.Sdk.SemanticToken | member | set_Modifiers(System.Collections.Generic.IReadOnlyList`1<string>) : void modreq(System.Runtime.CompilerServices.IsExternalInit)
+Atoll.Sdk | Atoll.Sdk.SemanticToken | member | set_StartOffset(int32) : void modreq(System.Runtime.CompilerServices.IsExternalInit)
+Atoll.Sdk | Atoll.Sdk.SemanticToken | member | set_Type(string) : void modreq(System.Runtime.CompilerServices.IsExternalInit)
+Atoll.Sdk | Atoll.Sdk.SemanticToken | member | static op_Equality(Atoll.Sdk.SemanticToken, Atoll.Sdk.SemanticToken) : boolean
+Atoll.Sdk | Atoll.Sdk.SemanticToken | member | static op_Inequality(Atoll.Sdk.SemanticToken, Atoll.Sdk.SemanticToken) : boolean
 Atoll.Sdk | Atoll.Sdk.SidePanelOptions | type | sealed class
 Atoll.Sdk | Atoll.Sdk.SidePanelOptions | member | .ctor() : void
 Atoll.Sdk | Atoll.Sdk.SidePanelOptions | member | get_CreateContent() : System.Func`1<Avalonia.Controls.Control>

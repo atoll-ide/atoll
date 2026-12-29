@@ -42,7 +42,13 @@ public sealed class SyntaxHighlighter
     public SyntaxHighlighter(TextEditor editor)
     {
         _editor = editor;
+        _semantics = new SemanticColorizer(editor.TextArea.TextView, StyleOf);
     }
+
+    private readonly SemanticColorizer _semantics;
+
+    /// <summary>The names of this document are colored as the language server says; null: only the grammar's colors.</summary>
+    public void ShowSemantics(EditorDocument? document, bool names) => _semantics.Show(document, names && _colors?.SemanticHighlighting != false);
 
     /// <summary>
     /// Raised after TextMate applied a theme. TextMate may change editor brushes
@@ -254,15 +260,7 @@ public sealed class SyntaxHighlighter
                 return false;
             }
 
-            if (_codeRegistry is null)
-            {
-                _codeRegistry = new Registry(new PluginGrammars(Options, _languages));
-                _codeRegistry.SetTheme(BuildTheme(_colors));
-                _codeGrammars.Clear();
-                _scopeColors.Clear();
-            }
-
-            var theme = _codeRegistry.GetTheme();
+            var theme = ThemeOf(_colors);
             foreach (var token in tokens)
             {
                 var key = string.Join('|', token.Scopes);
@@ -291,6 +289,57 @@ public sealed class SyntaxHighlighter
             into.Clear();
             return false; // the model changes under us while typing: plain blocks this time
         }
+    }
+
+    /// <summary>The theme, to match scopes with outside of the installed grammar.</summary>
+    private TextMateSharp.Themes.Theme ThemeOf(ThemeColors colors)
+    {
+        if (_codeRegistry is null)
+        {
+            _codeRegistry = new Registry(new PluginGrammars(Options, _languages));
+            _codeRegistry.SetTheme(BuildTheme(colors));
+            _codeGrammars.Clear();
+            _scopeColors.Clear();
+        }
+
+        return _codeRegistry.GetTheme();
+    }
+
+    /// <summary>
+    /// How the theme shows a kind of name: its own semantic rules first, then the scopes VS Code uses for the kind.
+    /// Without a color for it the grammar's color stays.
+    /// </summary>
+    private SemanticStyle StyleOf(SemanticKind kind, string? language)
+    {
+        if (_colors is null)
+        {
+            return default;
+        }
+
+        var (foreground, fontStyle) = _colors.SemanticColors is { } rules ? SemanticRules.Find(rules, kind, language) : (null, null);
+        if (foreground is null)
+        {
+            try
+            {
+                var theme = ThemeOf(_colors);
+                foreach (var scope in kind.Scopes)
+                {
+                    if (theme.Match([scope]).FirstOrDefault(r => r.foreground > 0) is { } rule)
+                    {
+                        foreground = theme.GetColor(rule.foreground);
+                        break;
+                    }
+                }
+            }
+            catch (Exception)
+            {
+                return default;
+            }
+        }
+
+        return new SemanticStyle(
+            Avalonia.Media.Color.TryParse(foreground, out var color) ? new Avalonia.Media.Immutable.ImmutableSolidColorBrush(color) : null,
+            fontStyle?.Contains("bold", StringComparison.Ordinal), fontStyle?.Contains("italic", StringComparison.Ordinal));
     }
 
     /// <summary>
@@ -338,6 +387,7 @@ public sealed class SyntaxHighlighter
     {
         _colors = colors.Clone();
         _codeRegistry = null; // snippets in hovers get the new colors too
+        _semantics.ForgetStyles();
         if (_installation is null)
         {
             return;
@@ -361,6 +411,7 @@ public sealed class SyntaxHighlighter
         }
 
         _installation = TextMateInstall.InstallTextMate(_editor, new PluginGrammars(Options, _languages), true, OnTextMateError);
+        _semantics.ToTheEnd(); // after TextMate: over its colors
         _installation.AppliedTheme += (_, _) => ThemeApplied?.Invoke();
 
         if (_colors is not null)
@@ -452,6 +503,7 @@ public sealed class SyntaxHighlighter
             Rule(new[] { "keyword.operator", "punctuation", "meta.brace" }, text),
             Rule(new[] { "variable", "variable.other" }, Hex(SyntaxGroup.Variable)),
             Rule(new[] { "variable.other.property", "variable.other.object.property", "variable.other.member",
+                         "variable.other.constant.property", "variable.other.event", "support.variable.property",
                          "support.type.property-name", "meta.object-literal.key" }, Hex(SyntaxGroup.Property)),
             Rule(new[] { "variable.parameter" }, Hex(SyntaxGroup.Parameter)),
             Rule(new[] { "keyword.operator.new", "keyword.operator.expression", "keyword.operator.logical.python",

@@ -37,6 +37,13 @@ public sealed class ThemeFile
     /// themes, whose rules are built from the group colors.
     /// </summary>
     public List<TokenRule>? TokenColors { get; set; }
+
+    /// <summary>The <c>semanticTokenColors</c> of an imported theme: colors for what a language server says a name is.</summary>
+    public List<TokenRule>? SemanticColors { get; set; }
+
+    /// <summary>False: the theme does not want the names colored by the language server.</summary>
+    public bool? SemanticHighlighting { get; set; }
+
     public double Radius { get; set; } = 6;
     public double Gap { get; set; } = 6;
 
@@ -47,6 +54,7 @@ public sealed class ThemeFile
     {
         var copy = (ThemeFile)MemberwiseClone();
         copy.TokenColors = TokenColors?.ToList();
+        copy.SemanticColors = SemanticColors?.ToList();
         return copy;
     }
 

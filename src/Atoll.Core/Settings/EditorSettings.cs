@@ -46,6 +46,9 @@ public sealed class EditorSettings
 
     public bool HighlightCurrentLine { get; set; } = true;
 
+    /// <summary>Color names by what the language server says they are, over the colors of the grammar.</summary>
+    public bool SemanticColors { get; set; } = true;
+
     /// <summary>The small picture of the file to the right of the code.</summary>
     public bool Minimap { get; set; } = true;
 

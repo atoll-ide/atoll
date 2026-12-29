@@ -84,6 +84,7 @@ public partial class MainWindow
         Editor.Options.ShowTabs = prefs.ShowWhitespace;
         Editor.Options.HighlightCurrentLine = prefs.HighlightCurrentLine;
         UpdateMinimap();
+        ShowSemantics();
         Editor.Options.ShowColumnRulers = prefs.Ruler > 0;
         // No columns at all when the ruler is off: AvaloniaEdit 12.0.0 hands the positions to the ruler again
         // whenever its pen changes (every theme change) without looking at ShowColumnRulers, and its default

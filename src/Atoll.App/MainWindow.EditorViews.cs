@@ -153,6 +153,8 @@ public partial class MainWindow
             HideBulb();
             _documentIdle.Stop();
             _documentIdle.Start();
+            _semanticIdle.Stop();
+            _semanticIdle.Start();
         };
         // Not right away: AvaloniaEdit also raises ScrollOffsetChanged in the middle of a document change,
         // when the old line layout is gone and the new one does not exist yet. Asking the view for line

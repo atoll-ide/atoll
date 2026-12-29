@@ -23,7 +23,8 @@ public static class IdeApi
     /// (<see cref="ILanguageFeatures.GetMoveEditsAsync"/>).
     /// 10: linters and formatters of the project beside the main language server — <c>whenPackages</c>,
     /// <c>pullDiagnostics</c>, <c>abbreviations</c>, <c>answers</c> of a server and <c>npm.script</c>;
-    /// <see cref="ILanguageFeatures.FixAllAsync"/>.
+    /// <see cref="ILanguageFeatures.FixAllAsync"/>. What names are (<see cref="ILanguageFeatures.GetSemanticTokensAsync"/>),
+    /// unnecessary and deprecated code (<see cref="EditorDiagnostic.IsUnnecessary"/>).
     /// </summary>
     public const int Version = 10;
 
