@@ -19,6 +19,13 @@ public partial class MainWindow
     private void InitTabMenu()
     {
         Command("tabs.reopen", L.T("command.tabs.reopen", "Reopen Closed Tab"), "Ctrl+Shift+T", () => _ = ReopenClosedTabAsync());
+        Command("tabs.menu", L.T("command.tabs.menu", "Menu of the Tab"), null, () =>
+        {
+            if (_active is { } tab && TabStrip.ContainerFromItem(tab) is { } container)
+            {
+                ShowTabMenu(tab, container, atPointer: false);
+            }
+        });
     }
 
     /// <summary>Called by CloseTabAsync just before a file tab goes away.</summary>
@@ -47,7 +54,7 @@ public partial class MainWindow
         }
     }
 
-    private void ShowTabMenu(EditorTab tab, Control anchor)
+    private void ShowTabMenu(EditorTab tab, Control anchor, bool atPointer = true)
     {
         var strip = tab.Group?.Tabs ?? _group.Tabs;
         var index = strip.IndexOf(tab);
@@ -96,6 +103,11 @@ public partial class MainWindow
 
         menu.Items.Add(new Separator());
         Item(L.T("command.tabs.reopen", "Reopen Closed Tab"), "Ctrl+Shift+T", () => _ = ReopenClosedTabAsync(), _closedTabs.Count > 0);
+        if (!atPointer)
+        {
+            menu.Placement = PlacementMode.BottomEdgeAlignedLeft;
+        }
+
         menu.Open(anchor);
     }
 

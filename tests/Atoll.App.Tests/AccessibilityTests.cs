@@ -83,6 +83,55 @@ public class AccessibilityTests(WindowFixture fixture)
     });
 
     [Fact]
+    public void Tabs_say_what_they_are_and_whether_they_are_saved() => fixture.On(w =>
+    {
+        w.ShowFileForTests();
+        WindowFixture.Settle();
+        var tab = w.GetVisualDescendants().OfType<Atoll.App.UI.TabBorder>().First(t => t.IsEffectivelyVisible && t.Classes.Contains("active"));
+        var peer = ControlAutomationPeer.CreatePeerForElement(tab);
+        var title = Path.GetFileName(w.ActiveForTests.Path!);
+        Assert.Equal(AutomationControlType.TabItem, peer.GetAutomationControlType());
+        Assert.True(peer.IsControlElement());
+        Assert.Equal(title, peer.GetName());
+
+        w.TypeForTests("x");
+        Assert.Equal(title + ", not saved", peer.GetName());
+        w.UndoForTests();
+        Assert.Equal(title, peer.GetName());
+
+        w.FocusPartForTests(WindowPart.Editor);
+        var code = ControlAutomationPeer.CreatePeerForElement(Assert.IsAssignableFrom<Control>(w.FocusManager!.GetFocusedElement()));
+        Assert.StartsWith(title + ", line ", code.GetName());
+
+        peer.GetProvider<IInvokeProvider>()!.Invoke();
+        Assert.Equal(title, Path.GetFileName(w.ActiveForTests.Path));
+        return 0;
+    });
+
+    [Fact]
+    public void The_code_and_the_tree_have_menus_from_the_keyboard() => fixture.On(w =>
+    {
+        w.ShowFileForTests();
+        Assert.True(w.FocusPartForTests(WindowPart.Editor));
+        Assert.True(w.EditorMenuForTests >= 6);
+        Assert.True(w.RunCommandForTests("tabs.menu"));
+        return 0;
+    });
+
+    [Theory]
+    [InlineData("Ctrl+/")]
+    [InlineData("Ctrl+Shift+[")]
+    [InlineData("Ctrl+Num+")]
+    [InlineData("Alt+Left")]
+    [InlineData("Delete")]
+    [InlineData("F2")]
+    public void Menus_show_every_shortcut_a_command_can_have(string shortcut)
+    {
+        var gesture = Assert.IsType<KeyGesture>(MainWindow.MenuGesture(shortcut));
+        Assert.Equal(shortcut, MainWindow.GestureText(gesture.Key, gesture.KeyModifiers));
+    }
+
+    [Fact]
     public void A_contrast_theme_gives_its_own_colors()
     {
         // "Aquatic" of Windows 11

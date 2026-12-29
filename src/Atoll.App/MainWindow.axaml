@@ -356,7 +356,8 @@
                                     </ItemsControl.ItemsPanel>
                                     <ItemsControl.ItemTemplate>
                                         <DataTemplate x:DataType="term:TerminalSession">
-                                            <Border Classes="tab" Classes.active="{Binding IsActive}"
+                                            <ui:TabBorder Classes="tab" Classes.active="{Binding IsActive}"
+                                                    AutomationProperties.Name="{Binding Title}" Invoked="OnTerminalTabInvoked"
                                                     PointerPressed="OnTerminalTabPointerPressed">
                                                 <StackPanel Orientation="Horizontal" Spacing="6">
                                                     <TextBlock Text="&gt;_" FontFamily="Cascadia Mono,Consolas,Courier New"
@@ -368,7 +369,7 @@
                                                         <Path Data="M 0,0 L 7,7 M 7,0 L 0,7" />
                                                     </Button>
                                                 </StackPanel>
-                                            </Border>
+                                            </ui:TabBorder>
                                         </DataTemplate>
                                     </ItemsControl.ItemTemplate>
                                 </ItemsControl>

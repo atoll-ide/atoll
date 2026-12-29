@@ -16,12 +16,36 @@ public sealed class IdeTextEditor : TextEditor
         Focusable = true; // TextEditor's own default does not reach a derived class, and Focus() did nothing
     }
 
+    /// <summary>The name of the file, said before the line: another tab brings another file into the same editor.</summary>
+    public string? FileTitle
+    {
+        get => ((IdeTextArea)TextArea).FileTitle;
+        set => ((IdeTextArea)TextArea).FileTitle = value;
+    }
+
     protected override Type StyleKeyOverride => typeof(TextEditor);
 }
 
 /// <summary>The part of the editor that has the focus.</summary>
 internal sealed class IdeTextArea : TextArea
 {
+    private string? _fileTitle;
+
+    public string? FileTitle
+    {
+        get => _fileTitle;
+        set
+        {
+            if (_fileTitle != value)
+            {
+                _fileTitle = value;
+                FileTitleChanged?.Invoke();
+            }
+        }
+    }
+
+    public event Action? FileTitleChanged;
+
     protected override Type StyleKeyOverride => typeof(TextArea);
 
     protected override AutomationPeer OnCreateAutomationPeer() => new IdeTextAreaPeer(this);
@@ -36,15 +60,16 @@ internal sealed class IdeTextAreaPeer : ControlAutomationPeer, IValueProvider
 {
     private const int MaxLength = 1000; // a minified file is one line of megabytes
 
-    private readonly TextArea _area;
+    private readonly IdeTextArea _area;
     private string _last = "";
 
-    public IdeTextAreaPeer(TextArea area) : base(area)
+    public IdeTextAreaPeer(IdeTextArea area) : base(area)
     {
         _area = area;
         _last = Read();
         area.Caret.PositionChanged += (_, _) => Update();
         area.SelectionChanged += (_, _) => Update();
+        area.FileTitleChanged += () => RaisePropertyChangedEvent(AutomationElementIdentifiers.NameProperty, null, GetName());
     }
 
     public bool IsReadOnly => true; // typing goes through the keyboard; replacing a line from outside would skip the editor's rules
@@ -55,7 +80,9 @@ internal sealed class IdeTextAreaPeer : ControlAutomationPeer, IValueProvider
 
     protected override AutomationControlType GetAutomationControlTypeCore() => AutomationControlType.Edit;
 
-    protected override string? GetNameCore() => L.T("editor.name", "Code, line {0}", _area.Caret.Line);
+    protected override string? GetNameCore() => _area.FileTitle is { } file
+        ? L.T("editor.fileName", "{0}, line {1}", file, _area.Caret.Line)
+        : L.T("editor.name", "Code, line {0}", _area.Caret.Line);
 
     protected override bool IsControlElementCore() => true;
 

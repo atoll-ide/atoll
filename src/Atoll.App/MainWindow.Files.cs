@@ -448,6 +448,7 @@ public partial class MainWindow
             ClearSymbolHighlights();
             HideBulb();
             Editor.Document = tab.Document;
+            ((IdeTextEditor)Editor).FileTitle = tab.Title;
             Editor.IsReadOnly = tab.Kind == TabKind.Diff;
             ApplyIndent(Editor, tab);
             _highlighter.Apply(tab.GrammarScope);

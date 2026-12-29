@@ -79,12 +79,7 @@ public partial class MainWindow
         var menu = new ContextMenu();
         void Item(string header, Action action, string? command = null)
         {
-            var item = new MenuItem { Header = header };
-            if (command is not null && ShortcutOf(command) is { } shortcut)
-            {
-                item.InputGesture = KeyGesture.Parse(shortcut);
-            }
-
+            var item = new MenuItem { Header = header, InputGesture = command is null ? null : MenuGesture(ShortcutOf(command)) };
             item.Click += (_, _) => action();
             menu.Items.Add(item);
         }
@@ -561,6 +556,8 @@ public partial class MainWindow
         Editor.Document.Insert(Editor.CaretOffset, text);
         Editor.CaretOffset = Editor.Document.TextLength;
     }
+
+    internal void UndoForTests() => Editor.Undo();
 
     internal Core.Debugging.BreakpointStore BreakpointsForTests => _breakpoints;
 

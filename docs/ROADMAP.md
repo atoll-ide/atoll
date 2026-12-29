@@ -31,6 +31,8 @@ First everything 1.0 needs, then the new features. The details of many items are
 - [ ] Manual checks: go through the open ones in the checklist, SFTP/FTPS first (a mistake there can delete files on a server; tested against a local server and five ways to lose a file fixed, a real hosting is left).
 - [x] Local file history: bring back an earlier version or a deleted file without Git.
 - [x] `.editorconfig`: indentation at once, trailing spaces and the last line break on a normal save, encoding and line endings of new files; other line endings of an existing file are offered in the status bar.
+- [x] Files from the tree: new file and folder, rename, delete into the Recycle Bin, Save As; open tabs, unsaved edits and breakpoints follow a renamed file. A right-click menu in the code.
+- [ ] Moving files in the tree (cut and paste, drag and drop); imports updated by the language server after a rename.
 - [x] Several windows: a project each, tabs remembered by project; settings changed in one apply in all; after a restart, an update or a crash all windows come back.
 
 **1.2 A plugin API that stays**
@@ -38,7 +40,7 @@ First everything 1.0 needs, then the new features. The details of many items are
 - [x] A contributor guide (`CONTRIBUTING.md`).
 
 **1.3 For everyone**
-- [ ] Accessibility: the whole IDE from the keyboard, names for screen readers, high contrast. Done: F6 / Shift+F6 between the parts of the window, names (kept by a test), Windows contrast themes, the current line of code for a screen reader. Left: a pass over the main tasks without a mouse, tabs and the terminal, a check with a real screen reader.
+- [ ] Accessibility: the whole IDE from the keyboard, names for screen readers, high contrast. Done: F6 / Shift+F6 between the parts of the window, names (kept by a test), Windows contrast themes, the current line of code for a screen reader. tabs of the editor and the terminal, menus from the keyboard. Left: the output of the terminal for a screen reader, a check with a real one.
 - [ ] Documentation for users: first steps, keys, common questions; a small site.
 
 **1.4 Release**

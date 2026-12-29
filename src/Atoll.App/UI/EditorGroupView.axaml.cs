@@ -39,6 +39,9 @@ public partial class EditorGroupView : UserControl
     /// <summary>A press on a tab (sender: the tab's border, DataContext: the tab).</summary>
     public event EventHandler<PointerPressedEventArgs>? TabPointerPressed;
 
+    /// <summary>A screen reader opens the tab.</summary>
+    public event EventHandler<RoutedEventArgs>? TabInvoked;
+
     /// <summary>The × of a tab.</summary>
     public event EventHandler<RoutedEventArgs>? TabCloseClick;
 
@@ -58,6 +61,8 @@ public partial class EditorGroupView : UserControl
     private void OnTabListClick(object? sender, RoutedEventArgs e) => TabListClick?.Invoke(sender, e);
 
     private void OnTabPointerPressed(object? sender, PointerPressedEventArgs e) => TabPointerPressed?.Invoke(sender, e);
+
+    private void OnTabInvoked(object? sender, RoutedEventArgs e) => TabInvoked?.Invoke(sender, e);
 
     private void OnTabCloseClick(object? sender, RoutedEventArgs e) => TabCloseClick?.Invoke(sender, e);
 

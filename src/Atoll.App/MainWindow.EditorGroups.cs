@@ -58,6 +58,14 @@ public partial class MainWindow
         var group = new EditorGroup(ui, CreateEditorView(ui.Editor, ui.Overlay));
         ui.TabStrip.ItemsSource = group.Tabs;
         ui.TabPointerPressed += (sender, e) => OnTabPointerPressed(sender, e);
+        ui.TabInvoked += (sender, _) =>
+        {
+            if ((sender as Control)?.DataContext is EditorTab tab)
+            {
+                Activate(tab);
+            }
+        };
+        ui.Editor.ContextRequested += OnEditorContextRequested;
         ui.TabCloseClick += (sender, e) => OnTabCloseClick(sender, e);
         ui.PaneModeClick += (sender, e) => OnPaneModeClick(sender, e);
         // Tunnel: the wheel reaches us before the scroll presenter inside, which only scrolls sideways

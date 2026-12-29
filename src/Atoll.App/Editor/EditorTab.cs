@@ -180,12 +180,21 @@ public sealed class EditorTab : ObservableObject
     /// <summary>Caret position remembered while the tab is in the background.</summary>
     public int CaretOffset { get; set; }
 
+    /// <summary>For a screen reader: it does not see the dot of unsaved edits.</summary>
+    public string SpokenTitle => IsDirty ? Atoll.Core.Localization.L.T("tabs.unsaved", "{0}, not saved", Title) : Title;
+
     public string ToolTip => FilePath ?? DiffSourcePath ?? Title;
 
     public bool IsDirty
     {
         get => _isDirty;
-        set => Set(ref _isDirty, value);
+        set
+        {
+            if (Set(ref _isDirty, value))
+            {
+                Raise(nameof(SpokenTitle));
+            }
+        }
     }
 
     public bool IsActive

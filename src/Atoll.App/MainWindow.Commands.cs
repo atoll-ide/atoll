@@ -120,6 +120,38 @@ public partial class MainWindow
         }
     }
 
+    /// <summary>
+    /// Shortcut text as a menu shows it. Not KeyGesture.Parse: it does not know "/", "[" or "Num+" and throws, and
+    /// the user may give a command any of them.
+    /// </summary>
+    internal static KeyGesture? MenuGesture(string? shortcut)
+    {
+        if (shortcut is null || Keymap.Normalize(shortcut) is not { } normal)
+        {
+            return null;
+        }
+
+        var modifiers = KeyModifiers.None;
+        foreach (var (name, modifier) in new[] { ("Ctrl+", KeyModifiers.Control), ("Shift+", KeyModifiers.Shift), ("Alt+", KeyModifiers.Alt), ("Win+", KeyModifiers.Meta) })
+        {
+            if (normal.StartsWith(name, StringComparison.Ordinal))
+            {
+                modifiers |= modifier;
+                normal = normal[name.Length..];
+            }
+        }
+
+        foreach (var key in Enum.GetValues<Key>())
+        {
+            if (GestureText(key, KeyModifiers.None) == normal)
+            {
+                return new KeyGesture(key, modifiers);
+            }
+        }
+
+        return null;
+    }
+
     /// <summary>A key with modifiers as shortcut text ("Ctrl+Shift+T", "Ctrl+,"); null for a lone modifier.</summary>
     internal static string? GestureText(Key key, KeyModifiers modifiers)
     {
