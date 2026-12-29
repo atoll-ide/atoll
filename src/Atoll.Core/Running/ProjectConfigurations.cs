@@ -14,7 +14,8 @@ namespace Atoll.Core.Running;
 /// compiler, into build/) and "CMake: build"; with CMakePresets.json also one pair per preset, the
 /// preset naming its own compiler;</item>
 /// <item>a .sln / .slnx — with C++ projects (.vcxproj) "MSBuild: build" in MSVC's environment, otherwise
-/// "dotnet: build".</item>
+/// "dotnet: build";</item>
+/// <item>the scripts of package.json — "npm: dev" (see <see cref="PackageScripts"/>).</item>
 /// </list>
 /// A run.json configuration with the same name replaces one of these, and run.json ones can name them in "before".
 /// </summary>
@@ -36,6 +37,7 @@ public static class ProjectConfigurations
             found.Add(SolutionBuild(solution));
         }
 
+        found.AddRange(PackageScripts.Detect(root));
         foreach (var configuration in found)
         {
             configuration.IsBuiltIn = true;

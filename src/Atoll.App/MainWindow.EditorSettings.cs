@@ -84,6 +84,8 @@ public partial class MainWindow
         Editor.Options.ShowTabs = prefs.ShowWhitespace;
         Editor.Options.HighlightCurrentLine = prefs.HighlightCurrentLine;
         UpdateMinimap();
+        ShowSemantics();
+        ShowInlayHints();
         Editor.Options.ShowColumnRulers = prefs.Ruler > 0;
         // No columns at all when the ruler is off: AvaloniaEdit 12.0.0 hands the positions to the ruler again
         // whenever its pen changes (every theme change) without looking at ShowColumnRulers, and its default
@@ -107,6 +109,7 @@ public partial class MainWindow
         view.CurrentLineBorder = new Pen(Brushes.Transparent, 0); // null brings back AvaloniaEdit's default frame
         view.NonPrintableCharacterBrush = new SolidColorBrush(p.TextMuted, 0.6);
         view.ColumnRulerPen = new Pen(new SolidColorBrush(p.Border), 1);
+        ApplyInlayHintBrushes(p);
         _view.LongLines.Foreground = new SolidColorBrush(p.TextMuted);
         view.Redraw();
     }

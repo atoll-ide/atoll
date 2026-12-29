@@ -105,6 +105,11 @@ public sealed class DiagnosticsView : IBackgroundRenderer
         foreach (var segment in document.Diagnostics.FindOverlappingSegments(first, last - first)
                      .OrderByDescending(s => s.Severity)) // errors drawn last, on top
         {
+            if (segment.Severity == DiagnosticSeverity.Hint && (segment.IsUnnecessary || segment.IsDeprecated))
+            {
+                continue; // the text itself shows it (SemanticColorizer)
+            }
+
             var pen = segment.Severity switch
             {
                 DiagnosticSeverity.Error => ErrorPen,

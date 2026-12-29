@@ -40,14 +40,14 @@ First everything 1.0 needs, then the new features. The details of many items are
 - [x] A contributor guide (`CONTRIBUTING.md`).
 
 **1.3 For everyone**
-- [ ] Accessibility: the whole IDE from the keyboard, names for screen readers, high contrast. Done: F6 / Shift+F6 between the parts of the window, names (kept by a test), Windows contrast themes, the current line of code for a screen reader. tabs of the editor and the terminal, menus from the keyboard. Left: Enter in the lists of the Git panel, the output of the terminal for a screen reader, a check with a real one.
+- [ ] Accessibility: the whole IDE from the keyboard, names for screen readers, high contrast. Done: F6 / Shift+F6 between the parts of the window, names (kept by a test), Windows contrast themes, the current line of code for a screen reader, tabs of the editor and the terminal, menus from the keyboard, the lists of the Git panel, the output of the terminal for a screen reader. Left: a check with a real one.
 - [ ] Documentation for users: first steps, keys, common questions; a small site.
 
 **1.4 The full set**, in this order
 - [x] Several language servers for one file: a main one and additional ones, started only in projects that have their config.
-- [ ] ESLint, formatting with Prettier or Biome by the project's rules, Emmet.
-- [ ] Scripts from `package.json` in Run and on F5.
-- [ ] Inlay type hints and semantic highlighting from the language server.
+- [x] ESLint, formatting with Prettier or Biome by the project's rules, Emmet (the `web-tools` plugin).
+- [x] Scripts from `package.json` in Run and on F5.
+- [x] Inlay hints and semantic highlighting from the language server (TypeScript, Python, C#, C++; Intelephense has no semantic tokens and sells its hints).
 
 **1.5 Release**
 - [ ] Updating from the IDE: download, check, restart (today the banner opens the release page).
@@ -94,11 +94,12 @@ First everything 1.0 needs, then the new features. The details of many items are
 
 ### Full-stack Node.js
 In the suggested order. "Testing HTTP requests" and the terminal's help with commands (P1 below) belong here too.
-- [ ] Scripts from `package.json` (npm, pnpm, yarn) in Run, with debugging on F5.
+- [x] Scripts from `package.json` (npm, pnpm, yarn) in Run, with debugging on F5; the packages of a monorepo too.
+- [ ] One start for a dev server and its page: the script and the browser, both under the debugger.
 - [x] Several language servers for one file: needed for ESLint and Tailwind next to TypeScript, and for ruff in Python.
-- [ ] ESLint and Biome: the project's rules, problems and fixes.
-- [ ] Formatting by the project's config: Prettier, Biome.
-- [ ] Emmet in HTML, CSS and JSX.
+- [x] ESLint and Biome: the project's rules, problems and fixes.
+- [x] Formatting by the project's config: Prettier, Biome.
+- [x] Emmet in HTML, CSS and JSX.
 - [ ] Tailwind CSS: class completion.
 - [ ] Tests: Vitest, Jest, Playwright — run and debug one test, a list of the failed ones.
 - [ ] Databases: PostgreSQL, MySQL, SQLite — tables and queries, as a plugin.

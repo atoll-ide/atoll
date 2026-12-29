@@ -105,6 +105,11 @@ public sealed class LanguageRegistry
                         npm.LockPath = Resolve(pack, npm.Lock);
                     }
 
+                    if (server.Npm is { Script.Length: > 0 } scripted)
+                    {
+                        scripted.ScriptPath = Resolve(pack, scripted.Script);
+                    }
+
                     _servers.Add(server);
                 }
             }

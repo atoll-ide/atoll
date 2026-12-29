@@ -72,6 +72,20 @@ public sealed class EditorSettingsPage : UserControl
         _content.Children.Add(Row(L.T("editorPage.wordWrap", "Wrap long lines"), L.T("editorPage.wordWrap.hint", "Alt+Z in the editor."), Toggle(_prefs.WordWrap, v => Set(p => p.WordWrap = v))));
         _content.Children.Add(Row(L.T("editorPage.whitespace", "Show spaces and tabs"), L.T("editorPage.whitespace.hint", "Dots and arrows in place of invisible characters."), Toggle(_prefs.ShowWhitespace, v => Set(p => p.ShowWhitespace = v))));
         _content.Children.Add(Row(L.T("editorPage.currentLine", "Highlight the line with the cursor"), null, Toggle(_prefs.HighlightCurrentLine, v => Set(p => p.HighlightCurrentLine = v))));
+        _content.Children.Add(Row(L.T("editorPage.semantic", "Colors from the language server"),
+            L.T("editorPage.semantic.hint", "Types, functions and constants get their color everywhere they are used, not only where the text alone shows it. For TypeScript, Python, C# and C++."),
+            Toggle(_prefs.SemanticColors, v => Set(p => p.SemanticColors = v))));
+        _content.Children.Add(Row(L.T("editorPage.parameterHints", "Names of parameters in calls"),
+            L.T("editorPage.parameterHints.hint", "Small text inside the line, not a part of the file: resize(width: 100). “Values” — only before numbers, strings, true and null."),
+            Segments(new[]
+            {
+                (L.T("editorPage.parameterHints.off", "Off"), _prefs.ParameterHints == ParameterHints.Off, (Action)(() => Set(p => p.ParameterHints = ParameterHints.Off))),
+                (L.T("editorPage.parameterHints.literals", "Values"), _prefs.ParameterHints == ParameterHints.Literals, () => Set(p => p.ParameterHints = ParameterHints.Literals)),
+                (L.T("editorPage.parameterHints.all", "All"), _prefs.ParameterHints == ParameterHints.All, () => Set(p => p.ParameterHints = ParameterHints.All)),
+            })));
+        _content.Children.Add(Row(L.T("editorPage.typeHints", "Types left out in the code"),
+            L.T("editorPage.typeHints.hint", "The types of variables and results where they are not written, values of enum members."),
+            Toggle(_prefs.TypeHints, v => Set(p => p.TypeHints = v))));
         _content.Children.Add(Row(L.T("editorPage.minimap", "Minimap"), L.T("editorPage.minimap.hint", "A small picture of the file to the right of the code; a click or a drag scrolls."),
             Toggle(_prefs.Minimap, v => Set(p => p.Minimap = v))));
         _content.Children.Add(Row(L.T("editorPage.ruler", "Ruler"), L.T("editorPage.ruler.hint", "A vertical line at this column — the line length limit."), Segments(EditorSettings.Rulers

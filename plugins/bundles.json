@@ -5,14 +5,14 @@
   {
     "id": "web",
     "name": "Web",
-    "description": "Sites and web applications: HTML, CSS/SCSS, JavaScript and TypeScript, JSON.",
-    "plugins": [ "lang-html", "lang-css", "lang-typescript", "lang-json" ]
+    "description": "Sites and web applications: HTML, CSS/SCSS, JavaScript and TypeScript, JSON; ESLint, Prettier, Biome and Emmet.",
+    "plugins": [ "lang-html", "lang-css", "lang-typescript", "lang-json", "web-tools" ]
   },
   {
     "id": "php",
     "name": "PHP and WordPress",
     "description": "PHP together with the web, WordPress (hints, coding standards, WP-CLI, hooks) and sync with a server over SFTP/FTPS — for sites on a hosting.",
-    "plugins": [ "lang-php", "wordpress", "lang-html", "lang-css", "lang-typescript", "lang-json", "sftp" ],
+    "plugins": [ "lang-php", "wordpress", "lang-html", "lang-css", "lang-typescript", "lang-json", "web-tools", "sftp" ],
     "tools": [ "php", "composer", "wp-cli", "phpcs-wordpress" ]
   },
   {

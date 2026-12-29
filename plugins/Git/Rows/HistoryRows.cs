@@ -5,6 +5,7 @@ using System.Linq;
 using Avalonia.Media;
 using Avalonia.Media.Immutable;
 using GitPlugin.Core;
+using GitPlugin.Views;
 using Atoll.Core.Localization;
 
 namespace GitPlugin.Rows;
@@ -41,6 +42,11 @@ public static class GitColors
     private static IBrush Brush(string hex) => new ImmutableSolidColorBrush(Color.Parse(hex));
 }
 
+internal static class SpokenRows
+{
+    public static string Join(params string[] parts) => string.Join(", ", parts.Where(p => p.Length > 0));
+}
+
 /// <summary>A colored label next to a commit: branch, remote branch, tag or HEAD.</summary>
 public sealed record RefLabel(string Text, IBrush Background, string Tip)
 {
@@ -57,7 +63,7 @@ public sealed record RefLabel(string Text, IBrush Background, string Tip)
 }
 
 /// <summary>One row of the history view.</summary>
-public sealed class CommitRow
+public sealed class CommitRow : ISpokenRow
 {
     public CommitRow(GitCommit commit, GraphRow? graph, double graphWidth)
     {
@@ -82,6 +88,7 @@ public sealed class CommitRow
     public string Author => Commit.Author;
     public string DateText { get; }
     public string ShortHash => Commit.ShortHash;
+    public string Spoken => SpokenRows.Join([Subject, .. Labels.Select(l => l.Text), Author, DateText]);
     public FontWeight Weight => Commit.IsHead ? FontWeight.SemiBold : FontWeight.Normal;
 
     public static string FormatDate(DateTimeOffset time)
@@ -95,7 +102,7 @@ public sealed class CommitRow
 }
 
 /// <summary>A file changed by the selected commit.</summary>
-public sealed class CommitFileRow
+public sealed class CommitFileRow : ISpokenRow
 {
     public CommitFileRow(GitCommitFile file)
     {
@@ -108,6 +115,7 @@ public sealed class CommitFileRow
     }
 
     public GitCommitFile File { get; }
+    public string Spoken => SpokenRows.Join(FileName, GitChangeRow.StatusName(File.Status), Folder);
     public string StatusLetter { get; }
     public IBrush StatusBrush { get; }
     public string FileName { get; }
@@ -115,7 +123,7 @@ public sealed class CommitFileRow
 }
 
 /// <summary>A row of the branch list: a group header or a branch.</summary>
-public sealed class BranchRow
+public sealed class BranchRow : ISpokenRow
 {
     private BranchRow() { }
 
@@ -142,6 +150,9 @@ public sealed class BranchRow
             CanEdit = !branch.IsRemote,
         };
     }
+
+    public string Spoken => SpokenRows.Join(Name, IsCurrent ? L.T("git.branch.current", "current") : "",
+        Branch is { Ahead: > 0 } or { Behind: > 0 } ? L.T("git.sync.tip", "Commits to send: {0} · to get: {1}", Branch.Ahead, Branch.Behind) : TrackText);
 
     public bool IsHeader { get; private init; }
     public GitBranch? Branch { get; private init; }

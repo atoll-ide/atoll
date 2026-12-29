@@ -7,6 +7,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using Avalonia.Threading;
 using Atoll.Core.Editing;
+using Atoll.Core.Languages;
 using Atoll.Core.Rpc;
 using Atoll.Sdk;
 using Atoll.Core.Localization;
@@ -23,9 +24,12 @@ public sealed class LspClient : IDisposable
     private readonly Func<string?, object?> _settings;
     private int _syncKind = 1; // 0 none, 1 full, 2 incremental
     private bool _stopping;
+    private readonly ServerDefinition? _definition;
+    private readonly HashSet<string> _told = new(StringComparer.Ordinal);
 
-    private LspClient(RpcConnection connection, string name, Func<string?, object?> settings)
+    private LspClient(RpcConnection connection, string name, Func<string?, object?> settings, ServerDefinition? definition)
     {
+        _definition = definition;
         _connection = connection;
         _settings = settings;
         Name = name;
@@ -73,6 +77,12 @@ public sealed class LspClient : IDisposable
     public bool HasHighlights { get; private set; }
     public bool HasFolding { get; private set; }
     public bool HasCodeActions { get; private set; }
+
+    public bool HasInlayHints { get; private set; }
+
+    /// <summary>What the numbers of the server's semantic tokens mean, or null when it has none.</summary>
+    internal SemanticLegend? Semantics { get; private set; }
+
     public bool HasCodeActionResolve { get; private set; }
 
     /// <summary>
@@ -93,6 +103,15 @@ public sealed class LspClient : IDisposable
 
     public IReadOnlyCollection<char> SignatureRetriggerCharacters { get; private set; } = Array.Empty<char>();
 
+    /// <summary>A message of the plugin for the user, in answer to a request of the server (<see cref="ServerAnswer"/>). UI thread.</summary>
+    public event Action<string>? Told;
+
+    /// <summary>The server wants to be asked for the problems of the open files again. UI thread.</summary>
+    public event Action? DiagnosticsOutdated;
+
+    /// <summary>What the server said about names is out of date, for any file. UI thread.</summary>
+    public event Action? FeaturesOutdated;
+
     /// <summary>Diagnostics for a document URI (replace the previous ones). UI thread.</summary>
     public event Action<string, List<LspDiagnostic>>? Diagnostics;
 
@@ -104,18 +123,18 @@ public sealed class LspClient : IDisposable
     /// <param name="settings">Answer to one workspace/configuration item by its section (null: the server's defaults).</param>
     public static async Task<LspClient> StartAsync(string name, string fileName, IEnumerable<string> arguments,
         string rootPath, object? initializationOptions, Func<string?, object?> settings, CancellationToken cancellationToken,
-        IReadOnlyDictionary<string, string>? environment = null)
+        IReadOnlyDictionary<string, string>? environment = null, ServerDefinition? definition = null)
     {
         var connection = RpcConnection.Start(fileName, arguments, rootPath, environment);
         connection.StoppedMessage = L.T("lsp.stopped", "the language server stopped");
-        return await ConnectAsync(name, connection, rootPath, initializationOptions, settings, cancellationToken);
+        return await ConnectAsync(name, connection, rootPath, initializationOptions, settings, cancellationToken, definition);
     }
 
     /// <summary>Starts talking to a server that already runs behind the connection.</summary>
     internal static async Task<LspClient> ConnectAsync(string name, RpcConnection connection, string rootPath, object? initializationOptions,
-        Func<string?, object?> settings, CancellationToken cancellationToken)
+        Func<string?, object?> settings, CancellationToken cancellationToken, ServerDefinition? definition = null)
     {
-        var client = new LspClient(connection, name, settings);
+        var client = new LspClient(connection, name, settings, definition);
         try
         {
             await client.InitializeAsync(rootPath, initializationOptions, cancellationToken);
@@ -158,7 +177,17 @@ public sealed class LspClient : IDisposable
                             resolveSupport = new { properties = new[] { "documentation", "detail", "additionalTextEdits" } },
                         },
                     },
-                    publishDiagnostics = new { relatedInformation = false },
+                    publishDiagnostics = new { relatedInformation = false, tagSupport = new { valueSet = new[] { 1, 2 } } },
+                    semanticTokens = new
+                    {
+                        requests = new { full = true, range = true },
+                        tokenTypes = SemanticLegend.StandardTypes,
+                        tokenModifiers = SemanticLegend.StandardModifiers,
+                        formats = new[] { "relative" },
+                        overlappingTokenSupport = false,
+                        multilineTokenSupport = false,
+                        augmentsSyntaxTokens = true,
+                    },
                     hover = new { contentFormat = new[] { "markdown", "plaintext" } },
                     signatureHelp = new
                     {
@@ -170,6 +199,7 @@ public sealed class LspClient : IDisposable
                             activeParameterSupport = true,
                         },
                     },
+                    inlayHint = new { dynamicRegistration = false },
                     definition = new { linkSupport = true },
                     implementation = new { linkSupport = true },
                     typeDefinition = new { linkSupport = true },
@@ -208,6 +238,8 @@ public sealed class LspClient : IDisposable
                     symbol = new { symbolKind = new { valueSet = SymbolKinds } },
                     executeCommand = new { },
                     fileOperations = new { willRename = true },
+                    semanticTokens = new { refreshSupport = true },
+                    inlayHint = new { refreshSupport = true },
                 },
             },
         };
@@ -232,6 +264,11 @@ public sealed class LspClient : IDisposable
             HasHover = IsEnabled(capabilities, "hoverProvider");
             HasFormatting = IsEnabled(capabilities, "documentFormattingProvider");
             HasRangeFormatting = IsEnabled(capabilities, "documentRangeFormattingProvider");
+            if (_definition is { Formats: true } && !HasFormatting && !HasRangeFormatting)
+            {
+                HasFormatting = HasRangeFormatting = true; // Biome announces it later, once it has read the project's config
+            }
+
             HasRename = IsEnabled(capabilities, "renameProvider");
             HasMoveEdits = capabilities.TryGetProperty("workspace", out var workspace) && workspace.ValueKind == JsonValueKind.Object
                            && workspace.TryGetProperty("fileOperations", out var operations) && operations.ValueKind == JsonValueKind.Object
@@ -249,6 +286,8 @@ public sealed class LspClient : IDisposable
             HasCodeActionResolve = capabilities.TryGetProperty("codeActionProvider", out var actions) && actions.ValueKind == JsonValueKind.Object
                                    && actions.TryGetProperty("resolveProvider", out var resolveActions) && resolveActions.ValueKind == JsonValueKind.True;
             HasDefinition = IsEnabled(capabilities, "definitionProvider");
+            Semantics = SemanticLegend.Read(capabilities);
+            HasInlayHints = IsEnabled(capabilities, "inlayHintProvider");
             if (capabilities.TryGetProperty("signatureHelpProvider", out var signature) && signature.ValueKind == JsonValueKind.Object)
             {
                 HasSignatureHelp = true;
@@ -342,6 +381,19 @@ public sealed class LspClient : IDisposable
 
     public void DidSave(string path) =>
         _connection.Notify("textDocument/didSave", new { textDocument = new { uri = LspMapping.PathToUri(path) } });
+
+    /// <summary>A file the server reads by itself (its config) was saved.</summary>
+    public void WatchedFileChanged(string path) =>
+        _connection.Notify("workspace/didChangeWatchedFiles", new { changes = new[] { new { uri = LspMapping.PathToUri(path), type = 2 } } });
+
+    /// <summary>The problems of a document, for a server that is asked for them; null when it has no answer.</summary>
+    public async Task<List<LspDiagnostic>?> PullDiagnosticsAsync(IEditorDocument document, CancellationToken cancellationToken)
+    {
+        var result = await _connection.RequestAsync("textDocument/diagnostic", new { textDocument = DocumentId(document) }, cancellationToken);
+        return result.ValueKind == JsonValueKind.Object && result.TryGetProperty("items", out var items) && items.ValueKind == JsonValueKind.Array
+            ? LspMapping.ToDiagnostics(items)
+            : null;
+    }
 
     public void DidClose(IEditorDocument document) =>
         _connection.Notify("textDocument/didClose", new { textDocument = new { uri = LspMapping.PathToUri(document.FilePath) } });
@@ -463,6 +515,11 @@ public sealed class LspClient : IDisposable
             return null;
         }
 
+        if (_definition is { Additional: true } && result.ValueKind is JsonValueKind.Null or JsonValueKind.Undefined)
+        {
+            return null; // not a file this formatter takes: the next one is asked
+        }
+
         return LspFeatureMapping.ToTextEdits(result, document.FilePath);
     }
 
@@ -541,7 +598,7 @@ public sealed class LspClient : IDisposable
     }
 
     public async Task<List<LspCodeAction>?> CodeActionsAsync(IEditorDocument document, int start, int end,
-        IReadOnlyList<JsonElement> diagnostics, CancellationToken cancellationToken)
+        IReadOnlyList<JsonElement> diagnostics, CancellationToken cancellationToken, string? only = null)
     {
         if (!HasCodeActions)
         {
@@ -552,7 +609,7 @@ public sealed class LspClient : IDisposable
         {
             textDocument = DocumentId(document),
             range = RangeOf(document, start, end),
-            context = new { diagnostics, triggerKind = 1 },
+            context = only is null ? (object)new { diagnostics, triggerKind = 1 } : new { diagnostics, triggerKind = 1, only = new[] { only } },
         }, cancellationToken);
         return LspFeatureMapping.ToCodeActions(result);
     }
@@ -595,6 +652,33 @@ public sealed class LspClient : IDisposable
 
         var result = await AskAsync("textDocument/documentHighlight", PositionParams(document, offset), cancellationToken);
         return LspFeatureMapping.ToHighlights(result);
+    }
+
+    /// <summary>The names of the whole document; a server that only answers for a range (Roslyn) is asked for all of it.</summary>
+    public async Task<IReadOnlyList<SemanticToken>?> SemanticTokensAsync(IEditorDocument document, CancellationToken cancellationToken)
+    {
+        if (Semantics is not { } legend)
+        {
+            return null;
+        }
+
+        var result = legend.Full
+            ? await AskAsync("textDocument/semanticTokens/full", new { textDocument = DocumentId(document) }, cancellationToken)
+            : await AskAsync("textDocument/semanticTokens/range",
+                new { textDocument = DocumentId(document), range = RangeOf(document, 0, document.Length) }, cancellationToken);
+        return legend.ToTokens(result, document);
+    }
+
+    public async Task<IReadOnlyList<InlayHint>?> InlayHintsAsync(IEditorDocument document, int start, int end, CancellationToken cancellationToken)
+    {
+        if (!HasInlayHints)
+        {
+            return null;
+        }
+
+        var result = await AskAsync("textDocument/inlayHint",
+            new { textDocument = DocumentId(document), range = RangeOf(document, start, end) }, cancellationToken);
+        return LspFeatureMapping.ToInlayHints(result, document);
     }
 
     private static object PositionParams(IEditorDocument document, int offset)
@@ -662,6 +746,34 @@ public sealed class LspClient : IDisposable
             return Dispatcher.UIThread.InvokeAsync(() => ask(message, type, titles))
                 .ContinueWith(t => t.IsCompletedSuccessfully && t.Result is { } chosen ? (object?)new { title = chosen } : null,
                     TaskScheduler.Default);
+        }
+
+        if (method == "workspace/diagnostic/refresh")
+        {
+            Dispatcher.UIThread.Post(() => DiagnosticsOutdated?.Invoke());
+            return null;
+        }
+
+        if (method is "workspace/semanticTokens/refresh" or "workspace/inlayHint/refresh")
+        {
+            Dispatcher.UIThread.Post(() => FeaturesOutdated?.Invoke());
+            return null;
+        }
+
+        if (_definition?.Answers.TryGetValue(method, out var answer) == true)
+        {
+            bool first;
+            lock (_told)
+            {
+                first = _told.Add(method);
+            }
+
+            if (first && answer.Message is { } text)
+            {
+                Dispatcher.UIThread.Post(() => Told?.Invoke(text));
+            }
+
+            return answer.Result?.DeepClone();
         }
 
         // client/registerCapability, window/workDoneProgress/create...: null is fine.

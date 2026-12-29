@@ -277,6 +277,7 @@ public sealed partial class LanguageServerManager : ICodeCompletionProvider, ICo
         {
             client.DidOpen(document);
             entry.Opened.Add(document);
+            _ = PullDiagnosticsAsync(entry, document, TimeSpan.Zero);
         }
         // Otherwise didOpen is sent with the current text once the server is up.
     }
@@ -287,6 +288,8 @@ public sealed partial class LanguageServerManager : ICodeCompletionProvider, ICo
         {
             client.DidChange(document, change);
         }
+
+        PullDiagnostics(document, TypingPause);
     }
 
     private void OnDocumentClosed(IEditorDocument document)
@@ -319,11 +322,19 @@ public sealed partial class LanguageServerManager : ICodeCompletionProvider, ICo
             {
                 client.DidSave(path);
             }
+
+            PullDiagnostics(document, TimeSpan.Zero); // some rules run on what is saved
         }
 
-        // The project has just got a config a server waited for.
+        // The project has just got a config a server waited for, or the one in use has changed.
         if (_definitions.Any(d => d.IsConfigFile(path)))
         {
+            foreach (var entry in _servers.Values.Where(e => e.Definition.Additional && e.Definition.IsConfigFile(path)).ToList())
+            {
+                entry.Client?.WatchedFileChanged(path);
+                PullDiagnosticsOf(entry);
+            }
+
             foreach (var open in _host.Editor.OpenDocuments.ToList())
             {
                 OnDocumentOpened(open);
@@ -368,7 +379,7 @@ public sealed partial class LanguageServerManager : ICodeCompletionProvider, ICo
 
         if (ConnectForTests is { } connect)
         {
-            await RunAsync(entry, () => LspClient.ConnectAsync(definition.Name, connect(definition), entry.Root, null, _ => null, CancellationToken.None));
+            await RunAsync(entry, () => LspClient.ConnectAsync(definition.Name, connect(definition), entry.Root, null, _ => null, CancellationToken.None, definition));
             return;
         }
 
@@ -394,7 +405,8 @@ public sealed partial class LanguageServerManager : ICodeCompletionProvider, ICo
             Directory.CreateDirectory(pluginDir);
             var options = definition.InitializationOptionsFor(serverDir, pluginDir);
             return LspClient.StartAsync(definition.Name, launch.FileName, launch.Arguments, entry.Root, options,
-                section => definition.SettingsFor(section, serverDir, pluginDir, _extras.For(definition.Id)), CancellationToken.None, withCompiler?.Environment);
+                section => definition.SettingsFor(section, serverDir, pluginDir, _extras.For(definition.Id), entry.Root), CancellationToken.None,
+                withCompiler?.Environment, definition);
         });
     }
 
@@ -416,6 +428,9 @@ public sealed partial class LanguageServerManager : ICodeCompletionProvider, ICo
             entry.Client = client;
             client.Diagnostics += (uri, diagnostics) => OnDiagnostics(entry, uri, diagnostics);
             client.Exited += OnServerExited;
+            client.DiagnosticsOutdated += () => PullDiagnosticsOf(entry);
+            client.FeaturesOutdated += () => _ = FeaturesOutdatedAsync(entry);
+            client.Told += message => _host.SetStatus($"{definition.Name}: {message}");
             client.ApplyEdit = async edit => await _host.Editor.ApplyEditAsync(edit) > 0 || edit.Edits.Count == 0;
             client.AskUser = (message, _, choices) =>
                 new Atoll.Sdk.UI.ChoiceDialog(L.T("lsp.serverTitle", "Server {0}", definition.Name), message, choices).ShowDialog<string?>(_host.Window);
@@ -426,6 +441,7 @@ public sealed partial class LanguageServerManager : ICodeCompletionProvider, ICo
             }
 
             _host.SetStatus(L.T("lsp.started", "{0}: the language server is running", definition.Name));
+            PullDiagnosticsOf(entry);
             entry.Ready.TrySetResult(client);
             foreach (var document in entry.Documents.ToList())
             {
@@ -537,6 +553,88 @@ public sealed partial class LanguageServerManager : ICodeCompletionProvider, ICo
 
     // ---------- Diagnostics and completion ----------
 
+    /// <summary>A linter that is asked for the problems is asked once the user has stopped typing for this long.</summary>
+    private static readonly TimeSpan TypingPause = TimeSpan.FromMilliseconds(300);
+
+    private void PullDiagnostics(IEditorDocument document, TimeSpan delay)
+    {
+        foreach (var entry in EntriesOf(document))
+        {
+            _ = PullDiagnosticsAsync(entry, document, delay);
+        }
+    }
+
+    /// <summary>The server knows more now (it has read the project): what was asked for is asked again, once for several calls.</summary>
+    private async Task FeaturesOutdatedAsync(ServerEntry entry)
+    {
+        if (entry.FeaturesOutdated)
+        {
+            return;
+        }
+
+        entry.FeaturesOutdated = true;
+        await Task.Delay(300);
+        entry.FeaturesOutdated = false;
+        if (_disposed || !IsCurrent(entry))
+        {
+            return;
+        }
+
+        foreach (var document in entry.Opened.ToList())
+        {
+            _host.Editor.LanguageFeaturesChanged(document);
+        }
+    }
+
+    private void PullDiagnosticsOf(ServerEntry entry)
+    {
+        foreach (var document in entry.Opened)
+        {
+            _ = PullDiagnosticsAsync(entry, document, TimeSpan.Zero);
+        }
+    }
+
+    /// <summary>Asks a server that does not send its problems for them; only the last question about a document counts.</summary>
+    private async Task PullDiagnosticsAsync(ServerEntry entry, IEditorDocument document, TimeSpan delay)
+    {
+        if (!entry.Definition.PullDiagnostics)
+        {
+            return;
+        }
+
+        if (entry.Pulls.Remove(document, out var previous))
+        {
+            previous.Cancel();
+        }
+
+        var pull = entry.Pulls[document] = new CancellationTokenSource();
+        try
+        {
+            if (delay > TimeSpan.Zero)
+            {
+                await Task.Delay(delay, pull.Token);
+            }
+
+            if (entry.Client is { } client && entry.Opened.Contains(document)
+                && await client.PullDiagnosticsAsync(document, pull.Token) is { } diagnostics
+                && !pull.IsCancellationRequested && entry.Opened.Contains(document))
+            {
+                OnDiagnostics(entry, LspMapping.PathToUri(document.FilePath), diagnostics);
+            }
+        }
+        catch (Exception)
+        {
+            // Changed meanwhile (asked again), stopped, or the linter failed on this file: what it said before stays.
+        }
+        finally
+        {
+            if (entry.Pulls.TryGetValue(document, out var current) && ReferenceEquals(current, pull))
+            {
+                entry.Pulls.Remove(document);
+            }
+        }
+    }
+
     private void OnDiagnostics(ServerEntry entry, string uri, List<LspDiagnostic> diagnostics)
     {
         string path;
@@ -560,7 +658,7 @@ public sealed partial class LanguageServerManager : ICodeCompletionProvider, ICo
         var converted = diagnostics.Select(d => new EditorDiagnostic(
                 document.GetOffset(d.StartLine, d.StartCharacter),
                 document.GetOffset(d.EndLine, d.EndCharacter),
-                d.Severity, d.Message, d.Code))
+                d.Severity, d.Message, d.Code) { IsUnnecessary = d.HasTag(1), IsDeprecated = d.HasTag(2) })
             .ToList();
         _host.Editor.SetDiagnostics(document, entry.Definition.Id, converted);
     }
@@ -743,13 +841,23 @@ public sealed partial class LanguageServerManager : ICodeCompletionProvider, ICo
 
         var document = request.Document;
         var main = ClientFor(document);
+        var abbreviations = EntriesOf(document).Where(e => e.Definition.Abbreviations).Select(e => e.Client).ToHashSet();
         var answers = await AskAllAsync(document, Task.FromResult(main), async (c, token) =>
-            c == main || c.HasCompletion ? await c.CompletionAsync(document, request.Offset, request.TriggerCharacter, token) : null, TypingGrace, cancellationToken);
+            c == main || (c.HasCompletion && !(abbreviations.Contains(c) && !TakesAbbreviations(request))) ? await c.CompletionAsync(document, request.Offset, request.TriggerCharacter, token) : null, TypingGrace, cancellationToken);
         var result = new List<CodeCompletionItem>(answers.Sum(a => a.Answer.Count));
         _resolvable.Clear(); // only the latest list can be resolved
         foreach (var (client, completion) in answers.SelectMany(a => a.Answer.Select(c => (a.Client, c))))
         {
             var item = completion.Item;
+            if (abbreviations.Contains(client))
+            {
+                // In the server's order: the abbreviation as typed (".box>p") before the tags it could become ("pre").
+                item = item with
+                {
+                    Kind = CodeCompletionKind.Snippet, DependsOnTypedText = true,
+                    SortText = result.Count.ToString("D5", System.Globalization.CultureInfo.InvariantCulture),
+                };
+            }
 
             // The edit may start before the word we replace (e.g. at "$" or "@"): drop the part already typed.
             if (completion.EditStartLine is { } line && completion.EditStartCharacter is { } character)
@@ -761,6 +869,10 @@ public sealed partial class LanguageServerManager : ICodeCompletionProvider, ICo
                     if (item.InsertText.StartsWith(typed, StringComparison.Ordinal))
                     {
                         item = item with { InsertText = item.InsertText[typed.Length..] };
+                    }
+                    else if (abbreviations.Contains(client))
+                    {
+                        item = item with { ReplacesBefore = typed };
                     }
 
                     // "@media" is still shown, but matched against what comes after the typed "@".
@@ -790,6 +902,15 @@ public sealed partial class LanguageServerManager : ICodeCompletionProvider, ICo
 
         return result;
     }
+
+    /// <summary>
+    /// Where Emmet has something to do: in the markup of JSX, and in HTML and style sheets except their scripts.
+    /// Elsewhere it would take "items.map" for a tag with a class.
+    /// </summary>
+    public static bool TakesAbbreviations(CodeCompletionRequest request) =>
+        request.Document.LanguageId is "javascriptreact" or "typescriptreact"
+            ? request.Context.InJsxMarkup
+            : request.Context.Language is not ("javascript" or "typescript" or "json" or "php");
 
     /// <summary>Items of the latest list the server can fill in on completionItem/resolve (by reference).</summary>
     private readonly Dictionary<CodeCompletionItem, (LspClient Client, System.Text.Json.JsonElement Raw)> _resolvable =
@@ -1271,6 +1392,9 @@ public sealed partial class LanguageServerManager : ICodeCompletionProvider, ICo
         public string Root { get; }
         public LspClient? Client { get; set; }
 
+        /// <summary>The server asked to ask again, and it is about to happen.</summary>
+        public bool FeaturesOutdated { get; set; }
+
         /// <summary>The compiler the server was started for (servers that use one), null otherwise.</summary>
         public CompilerContext? Compiler { get; set; }
 
@@ -1279,6 +1403,9 @@ public sealed partial class LanguageServerManager : ICodeCompletionProvider, ICo
 
         /// <summary>The last diagnostics of each document as the server sent them (code actions need them back).</summary>
         public Dictionary<IEditorDocument, List<LspDiagnostic>> Diagnostics { get; } = new();
+
+        /// <summary>The questions for problems not answered yet (<see cref="ServerDefinition.PullDiagnostics"/>).</summary>
+        public Dictionary<IEditorDocument, CancellationTokenSource> Pulls { get; } = new();
 
         /// <summary>The client once the server is up (null if it failed to start).</summary>
         public TaskCompletionSource<LspClient?> Ready { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);

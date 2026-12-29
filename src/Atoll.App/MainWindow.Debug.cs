@@ -49,7 +49,7 @@ public partial class MainWindow
     private string? _debugType;
 
     /// <summary>What the session debugs, to start it again (Ctrl+Shift+F5): a file, or a configuration of .ide/launch.json.</summary>
-    private (string? File, string? Configuration, bool NoDebug) _debugStart;
+    private (string? File, string? Configuration, bool NoDebug, PackageScript? Script) _debugStart;
 
     /// <summary>A debugger's preparation (a build) is running: F5 waits for it.</summary>
     private bool _debugPreparing;
@@ -413,6 +413,22 @@ public partial class MainWindow
             return;
         }
 
+        if (await FindRunScriptAsync() is { } script && CanDebugScript(script))
+        {
+            // Asked before the start is under way: a strip left open must not keep F5 from anything else.
+            if (await TrustToRunAsync() && await PrepareScriptAsync(script) && !IsDebugging && !_debugStarting)
+            {
+                if (IsRunning && string.Equals(_runSession!.Profile.Name, "▶ " + _runTarget, StringComparison.Ordinal))
+                {
+                    CloseTerminal(_runSession); // the same script: two servers would fight for the port
+                }
+
+                await StartDebuggingAsync(null, null, noDebug: false, script);
+            }
+
+            return;
+        }
+
         if (_runTarget is not null || !CanDebug(_active?.FilePath))
         {
             if (_runTarget is null && _active?.FilePath is { } path && ExplainNoDebugger(path))
@@ -435,7 +451,7 @@ public partial class MainWindow
     /// so edits count). <paramref name="noDebug"/>: Ctrl+F5 on a configuration — the debugger runs the program
     /// without stopping anywhere.
     /// </summary>
-    private async Task StartDebuggingAsync(string? file, string? launchName, bool noDebug)
+    private async Task StartDebuggingAsync(string? file, string? launchName, bool noDebug, PackageScript? script = null)
     {
         if (_debugStarting)
         {
@@ -445,7 +461,7 @@ public partial class MainWindow
         _debugStarting = true;
         try
         {
-            await StartDebuggingCoreAsync(file, launchName, noDebug);
+            await StartDebuggingCoreAsync(file, launchName, noDebug, script);
         }
         finally
         {
@@ -453,7 +469,7 @@ public partial class MainWindow
         }
     }
 
-    private async Task StartDebuggingCoreAsync(string? file, string? launchName, bool noDebug)
+    private async Task StartDebuggingCoreAsync(string? file, string? launchName, bool noDebug, PackageScript? script)
     {
         // Debugging runs the project's code: only in a trusted folder (S3), as a run does.
         if (TrustTarget() is { } folder && !_settings.IsTrusted(folder))
@@ -499,6 +515,18 @@ public partial class MainWindow
             debugger = found;
             configuration = (JsonObject)launch.Body.DeepClone();
             name = launch.Name;
+        }
+        else if (script is not null)
+        {
+            if (_languages.DebuggerOfType("node") is not { } node || FindPackageManager(script) is not { } manager)
+            {
+                StatusText.Text = L.T("debug.notStarted.script", "Debugging not started: the Node.js debugger or {0} is not there any more", script.Manager);
+                return;
+            }
+
+            debugger = node;
+            configuration = DebugLaunch.ScriptConfiguration(node, script, manager);
+            name = $"{script.Manager}: {script.Name}";
         }
         else
         {
@@ -674,7 +702,7 @@ public partial class MainWindow
             _debugPanel?.Show(session);
             UpdateRunButton();
             StatusText.Text = L.T("debug.starting", "Debugging: starting {0} ({1})…", session.Name, debugger.DisplayName);
-            _debugStart = (file, launchName, noDebug);
+            _debugStart = (file, launchName, noDebug, script);
             _debugType = debugger.Type;
             await session.StartAsync(debugger.Type, request, configuration, TimeSpan.FromSeconds(Math.Max(5, debugger.StartTimeout)),
                 _settings.ExceptionFilters.TryGetValue(debugger.Type, out var filters) ? filters : null);
@@ -766,6 +794,7 @@ public partial class MainWindow
         terminal.Exited += OnTerminalExited;
         OpenTerminalPanel();
         TerminalHost.Children.Add(terminal.View);
+        AttachSpeech(terminal);
         _terminals.Add(terminal);
         ApplyTerminalTheme(terminal);
         ActivateTerminal(terminal);
@@ -810,7 +839,7 @@ public partial class MainWindow
             return;
         }
 
-        var (file, launchName, noDebug) = _debugStart;
+        var (file, launchName, noDebug, script) = _debugStart;
 
         await session.DisposeAsync(); // stops it and lets the adapter go
         if (_debugTerminal is { } terminal)
@@ -819,7 +848,7 @@ public partial class MainWindow
             _debugTerminal = null;
         }
 
-        await StartDebuggingAsync(file, launchName, noDebug);
+        await StartDebuggingAsync(file, launchName, noDebug, script);
     }
 
     /// <summary>

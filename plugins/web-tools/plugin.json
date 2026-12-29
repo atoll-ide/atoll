@@ -1,0 +1,116 @@
+{
+  "id": "web-tools",
+  "name": "ESLint, Prettier, Biome, Emmet",
+  "summary": "The project's linter and formatter, abbreviations",
+  "description": "Problems and fixes of ESLint and Biome, formatting with Prettier or Biome by the project's own rules, Emmet abbreviations in HTML, CSS and JSX. ESLint, Prettier and Biome start only in projects that use them and take the project's own version. The servers are installed with npm, with your consent.",
+  "icon": "ES",
+  "version": "1.0.0",
+  "apiVersion": 10,
+  "contributes": {
+    "languageServers": [
+      {
+        // The server of VS Code's ESLint extension; the same packages as for HTML, CSS and JSON, so one copy is shared.
+        // ESLint itself is always the project's: its rules and plugins are there too. It runs the project's code
+        // (eslint.config.js, plugins), therefore only in a trusted folder (docs/SECURITY.md, S3 and S17).
+        "id": "eslint",
+        "name": "ESLint",
+        "languages": [ "javascript", "javascriptreact", "typescript", "typescriptreact" ],
+        "additional": true,
+        "whenFiles": [ "eslint.config.*", ".eslintrc", ".eslintrc.*" ],
+        "whenPackages": [ "eslint", "eslintConfig" ],
+        "pullDiagnostics": true,
+        "npm": {
+          "packages": [ "vscode-langservers-extracted@4.10.0" ],
+          "binPackage": "vscode-langservers-extracted",
+          "lock": "npm-locks/vscode-langservers-extracted.json",
+          "bin": "vscode-eslint-language-server",
+          "args": [ "--stdio" ]
+        },
+        "answers": {
+          "eslint/noLibrary": {
+            "result": {},
+            "message": "the project uses it, but it is not installed: run npm install in the project"
+          },
+          "eslint/noConfig": {
+            "result": {},
+            "message": "there is no config for this file"
+          },
+          "eslint/probeFailed": { "result": {} },
+          "eslint/openDoc": { "result": {} },
+          "eslint/confirmESLintExecution": { "result": 4 }
+        },
+        // What the extension answers with its default settings; the server fails without some of them.
+        "settings": {
+          "validate": "on",
+          "packageManager": "npm",
+          "useESLintClass": true,
+          "run": "onType",
+          "quiet": false,
+          "onIgnoredFiles": "off",
+          "options": {},
+          "rulesCustomizations": [],
+          "problems": { "shortenToSingleLine": false },
+          "nodePath": null,
+          "workingDirectory": { "mode": "auto" },
+          "workspaceFolder": { "uri": "${workspaceFolderUri}", "name": "${workspaceFolderName}" },
+          "format": false,
+          "experimental": {},
+          "codeAction": {
+            "disableRuleComment": { "enable": true, "location": "separateLine" },
+            "showDocumentation": { "enable": false }
+          },
+          "codeActionOnSave": { "mode": "all" }
+        }
+      },
+      {
+        // Before Prettier: in a project with the configs of both, Biome formats what it can. When its formatter is off in
+        // biome.json, it has no answer and Prettier is asked.
+        "id": "biome",
+        "name": "Biome",
+        "languages": [ "javascript", "javascriptreact", "typescript", "typescriptreact", "json", "jsonc", "css" ],
+        "additional": true,
+        "formats": true,
+        "whenFiles": [ "biome.json", "biome.jsonc", ".biome.json", ".biome.jsonc" ],
+        "npm": {
+          "packages": [ "@biomejs/biome@2.6.12" ],
+          "binPackage": "@biomejs/biome",
+          "lock": "npm-locks/biome.json",
+          "script": "server/biome-server.js",
+          "args": [ "${serverDir}" ]
+        }
+      },
+      {
+        "id": "prettier",
+        "name": "Prettier",
+        "languages": [
+          "javascript", "javascriptreact", "typescript", "typescriptreact",
+          "html", "css", "scss", "less", "json", "jsonc", "yaml", "markdown"
+        ],
+        "additional": true,
+        "formats": true,
+        "whenFiles": [ ".prettierrc", ".prettierrc.*", "prettier.config.*" ],
+        "whenPackages": [ "prettier" ],
+        "npm": {
+          "packages": [ "prettier@3.10.3" ],
+          "binPackage": "prettier",
+          "lock": "npm-locks/prettier.json",
+          "script": "server/prettier-server.js",
+          "args": [ "${serverDir}" ]
+        }
+      },
+      {
+        "id": "emmet",
+        "name": "Emmet",
+        "languages": [ "html", "css", "scss", "less", "javascriptreact", "typescriptreact" ],
+        "additional": true,
+        "abbreviations": true,
+        "npm": {
+          "packages": [ "@olrtg/emmet-language-server@2.8.1" ],
+          "binPackage": "@olrtg/emmet-language-server",
+          "lock": "npm-locks/emmet-language-server.json",
+          "args": [ "--stdio" ]
+        }
+      }
+    ]
+  }
+}

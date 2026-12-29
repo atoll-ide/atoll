@@ -17,26 +17,71 @@ namespace Atoll.Languages.Lsp;
 /// </summary>
 public sealed partial class LanguageServerManager : ILanguageFeatures
 {
-    public async Task<IReadOnlyList<FileTextEdit>?> FormatAsync(IEditorDocument document, (int Start, int End)? range,
-        FormattingOptions options, CancellationToken cancellationToken) =>
-        (await FormatterForAsync(document, cancellationToken)) is { } client ? await client.FormatAsync(document, range, options, cancellationToken) : null;
-
     /// <summary>
-    /// One server formats: the additional one the project has a config for (waiting while it starts, so that saving
-    /// does not format in another style meanwhile), else the main one.
+    /// One server formats: the additional ones the project has a config for are asked first (waiting while they start,
+    /// so that saving does not format in another style meanwhile), then the main one.
     /// </summary>
-    private async Task<LspClient?> FormatterForAsync(IEditorDocument document, CancellationToken cancellationToken)
+    public async Task<IReadOnlyList<FileTextEdit>?> FormatAsync(IEditorDocument document, (int Start, int End)? range,
+        FormattingOptions options, CancellationToken cancellationToken)
     {
-        if (EntriesOf(document).FirstOrDefault(e => e.Definition is { Additional: true, Formats: true }) is { } entry)
+        foreach (var entry in EntriesOf(document).Where(e => e.Definition is { Additional: true, Formats: true }).ToList())
         {
             await entry.Ready.Task.WaitAsync(cancellationToken);
-            if (entry.Opened.Contains(document) && entry.Client is { } formatter)
+            if (entry.Opened.Contains(document) && entry.Client is { } formatter
+                && await formatter.FormatAsync(document, range, options, cancellationToken) is { } edits)
             {
-                return formatter;
+                return KeepLineBreaks(document.GetText(), edits);
             }
         }
 
-        return await ClientForAsync(document, cancellationToken);
+        return await ClientForAsync(document, cancellationToken) is { } client ? await client.FormatAsync(document, range, options, cancellationToken) : null;
+    }
+
+    /// <summary>
+    /// The file keeps its line breaks: a formatter of the project writes the ones of its config, "\n" without one
+    /// (Biome replaces every "\r\n"), and Windows files would change in every line.
+    /// </summary>
+    internal static IReadOnlyList<FileTextEdit> KeepLineBreaks(string text, IReadOnlyList<FileTextEdit> edits) =>
+        text.Contains("\r\n", StringComparison.Ordinal)
+            ? edits.Select(e => e with { NewText = e.NewText.Replace("\r\n", "\n").Replace("\n", "\r\n") }).ToList()
+            : edits;
+
+    /// <summary>
+    /// The additional servers' own "fix all" (source.fixAll), one after another. The main server is left out: what a
+    /// compiler takes for a fix (removing code it finds unreachable) is not what the project's rules ask for.
+    /// </summary>
+    public async Task<int?> FixAllAsync(IEditorDocument document, CancellationToken cancellationToken)
+    {
+        int? changes = null;
+        foreach (var entry in EntriesOf(document).Where(e => e.Definition.Additional).ToList())
+        {
+            await entry.Ready.Task.WaitAsync(cancellationToken);
+            if (entry.Client is not { HasCodeActions: true } client || !entry.Opened.Contains(document))
+            {
+                continue;
+            }
+
+            changes ??= 0;
+            var version = document.Version;
+            var actions = await client.CodeActionsAsync(document, 0, document.Length, [], cancellationToken, "source.fixAll");
+            if (document.Version != version)
+            {
+                break; // typed meanwhile
+            }
+
+            foreach (var action in actions?.Where(a => a.Kind?.StartsWith("source.fixAll", StringComparison.Ordinal) == true).ToList() ?? [])
+            {
+                version = document.Version;
+                if (await RunCodeActionAsync(new CodeActionInfo(action.Title, action.Kind, action.IsPreferred, new ActionToken(client, action)), cancellationToken) is { } error)
+                {
+                    throw new LanguageFeatureException(error);
+                }
+
+                changes += document.Version != version ? 1 : 0;
+            }
+        }
+
+        return changes;
     }
 
     public async Task<RenameTarget?> PrepareRenameAsync(IEditorDocument document, int offset, CancellationToken cancellationToken)
@@ -189,6 +234,12 @@ public sealed partial class LanguageServerManager : ILanguageFeatures
             .Where(h => h.EndOffset > h.StartOffset)
             .ToList();
     }
+
+    public async Task<IReadOnlyList<SemanticToken>?> GetSemanticTokensAsync(IEditorDocument document, CancellationToken cancellationToken) =>
+        (await ClientForAsync(document, cancellationToken)) is { } client ? await client.SemanticTokensAsync(document, cancellationToken) : null;
+
+    public async Task<IReadOnlyList<InlayHint>?> GetInlayHintsAsync(IEditorDocument document, int start, int end, CancellationToken cancellationToken) =>
+        (await ClientForAsync(document, cancellationToken)) is { } client ? await client.InlayHintsAsync(document, start, end, cancellationToken) : null;
 
     /// <summary>Languages whose names may contain "-" (Get-ChildItem, background-color, my-element).</summary>
     private static readonly HashSet<string> DashedNameLanguages = new(StringComparer.Ordinal)

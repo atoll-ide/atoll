@@ -21,8 +21,12 @@ public static class IdeApi
     /// 9: every plugin has its own libraries, native ones too (a separate load context); the promised part of
     /// Atoll.Core and Atoll.Languages is marked with [PluginApi] (docs/plugin-api.md). Edits for a moved file
     /// (<see cref="ILanguageFeatures.GetMoveEditsAsync"/>).
+    /// 10: linters and formatters of the project beside the main language server — <c>whenPackages</c>,
+    /// <c>pullDiagnostics</c>, <c>abbreviations</c>, <c>answers</c> of a server and <c>npm.script</c>;
+    /// <see cref="ILanguageFeatures.FixAllAsync"/>. What names are (<see cref="ILanguageFeatures.GetSemanticTokensAsync"/>),
+    /// hints inside the lines (<see cref="ILanguageFeatures.GetInlayHintsAsync"/>), unnecessary and deprecated code (<see cref="EditorDiagnostic.IsUnnecessary"/>).
     /// </summary>
-    public const int Version = 9;
+    public const int Version = 10;
 
     /// <summary>
     /// The oldest API a plugin with an assembly may be written for. Raised only when something it could use is

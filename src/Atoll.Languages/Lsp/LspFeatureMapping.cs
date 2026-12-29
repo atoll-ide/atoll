@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Text.Json;
 using Atoll.Core.Editing;
+using Atoll.Sdk;
 using static Atoll.Languages.Lsp.LspMapping;
 using Atoll.Core.Localization;
 
@@ -29,6 +30,39 @@ public sealed record LspCodeAction(string Title, string? Kind, bool IsPreferred,
 /// <summary>Results of the requests behind <c>ILanguageFeatures</c> → our types.</summary>
 public static class LspFeatureMapping
 {
+    /// <summary>The label is a text or a list of parts.</summary>
+    public static List<InlayHint> ToInlayHints(JsonElement result, IEditorDocument document)
+    {
+        var hints = new List<InlayHint>();
+        if (result.ValueKind != JsonValueKind.Array)
+        {
+            return hints;
+        }
+
+        foreach (var hint in result.EnumerateArray())
+        {
+            if (hint.ValueKind != JsonValueKind.Object || !hint.TryGetProperty("position", out var position)
+                || !hint.TryGetProperty("label", out var label))
+            {
+                continue;
+            }
+
+            var text = label.ValueKind switch
+            {
+                JsonValueKind.String => label.GetString() ?? "",
+                JsonValueKind.Array => string.Concat(label.EnumerateArray().Select(p => LspMapping.Str(p, "value"))),
+                _ => "",
+            };
+            var kind = LspMapping.IntOf(hint, "kind") switch { 1 => InlayHintKind.Type, 2 => InlayHintKind.Parameter, _ => InlayHintKind.Other };
+            hints.Add(new InlayHint(document.GetOffset(LspMapping.IntOf(position, "line") ?? 0, LspMapping.IntOf(position, "character") ?? 0),
+                text, kind, On(hint, "paddingLeft"), On(hint, "paddingRight")));
+        }
+
+        return hints;
+
+        static bool On(JsonElement hint, string name) => hint.TryGetProperty(name, out var value) && value.ValueKind == JsonValueKind.True;
+    }
+
     public static LspRange? Range(JsonElement range)
     {
         if (range.ValueKind != JsonValueKind.Object || !range.TryGetProperty("start", out var start)

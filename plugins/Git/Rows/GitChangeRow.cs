@@ -2,6 +2,7 @@ using System.IO;
 using Avalonia.Media;
 using Avalonia.Media.Immutable;
 using GitPlugin.Core;
+using GitPlugin.Views;
 using Atoll.Core.Localization;
 
 namespace GitPlugin.Rows;
@@ -10,7 +11,7 @@ namespace GitPlugin.Rows;
 /// A row in the Git tab: a group header ("ИНДЕКС · 2") or a changed file with its status letter
 /// and a button that stages (+) or unstages (−) it.
 /// </summary>
-public sealed class GitChangeRow
+public sealed class GitChangeRow : ISpokenRow
 {
     private static readonly IBrush Modified = Brush("#E2C08D");
     private static readonly IBrush Added = Brush("#73C991");
@@ -38,11 +39,10 @@ public sealed class GitChangeRow
             { IsUntracked: true } => (Added, L.T("git.row.untracked", "New file, git does not track it yet")),
             _ => letter switch
             {
-                'A' => (Added, L.T("git.row.added", "Added")),
-                'D' => (Deleted, L.T("git.row.deleted", "Deleted")),
-                'R' => (Renamed, L.T("git.row.renamed", "Renamed")),
-                'C' => (Renamed, L.T("git.row.copied", "Copied")),
-                _ => (Modified, L.T("git.row.modified", "Modified"))
+                'A' => (Added, StatusName('A')),
+                'D' => (Deleted, StatusName('D')),
+                'R' or 'C' => (Renamed, StatusName(letter)),
+                _ => (Modified, StatusName(letter))
             }
         };
 
@@ -62,9 +62,20 @@ public sealed class GitChangeRow
             StatusBrush = brush,
             StatusTip = tip,
             ActionIcon = change.IsConflict ? CheckIcon : staged ? MinusIcon : PlusIcon,
-            ActionTip = change.IsConflict ? L.T("git.row.markResolved", "Mark the conflict resolved (git add)") : staged ? L.T("git.row.unstage", "Unstage") : L.T("git.row.stage", "Stage"),
+            ActionTip = change.IsConflict ? L.T("git.row.markResolved", "Mark the conflict resolved (git add)") : staged ? L.T("git.row.unstage", "Unstage (Space)") : L.T("git.row.stage", "Stage (Space)"),
         };
     }
+
+    internal static string StatusName(char letter) => letter switch
+    {
+        'A' => L.T("git.row.added", "Added"),
+        'D' => L.T("git.row.deleted", "Deleted"),
+        'R' => L.T("git.row.renamed", "Renamed"),
+        'C' => L.T("git.row.copied", "Copied"),
+        _ => L.T("git.row.modified", "Modified"),
+    };
+
+    public string Spoken => IsHeader ? HeaderText : SpokenRows.Join(FileName, StatusTip, IsStagedRow ? L.T("git.row.staged", "staged") : "", Folder);
 
     public bool IsHeader { get; private init; }
     public string HeaderText { get; private init; } = "";

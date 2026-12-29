@@ -386,6 +386,7 @@
                             </StackPanel>
                         </Grid>
                         <Panel Grid.Row="1" x:Name="TerminalHost" Margin="12,6,6,6" />
+                        <ui:SpokenText Grid.Row="1" x:Name="TerminalSpeech" HorizontalAlignment="Left" VerticalAlignment="Bottom" />
 
                         <!-- Name completion above the cursor (files, folders, branches) -->
                         <Popup Grid.Row="1" x:Name="CompletionPopup" IsLightDismissEnabled="False">

@@ -122,7 +122,7 @@ Atoll keeps earlier versions of the files you edit, on your computer only, so a 
 ## And more
 
 - **Languages:** C#, C/C++, Python, TypeScript/JavaScript, PHP, HTML/CSS, JSON, YAML, TOML, XML, Markdown, PowerShell, shaders — highlighting, completion, hints, go to definition, errors.
-- **Run with ▶ / F5:** files and project configurations (`.ide/run.json`, CMake, solutions); C/C++ with a free compiler (llvm-mingw) or MSVC without installing Visual Studio.
+- **Run with ▶ / F5:** files and project configurations (`.ide/run.json`, `package.json` scripts, CMake, solutions); C/C++ with a free compiler (llvm-mingw) or MSVC without installing Visual Studio.
 - **Terminal:** PowerShell, cmd, Git Bash, WSL, with completion of commands, paths and branch names.
 - **AI agents:** Codex in the chat panel through the Agent Client Protocol, other agents from the ACP registry, Claude Code in a terminal tab. Every edit an agent makes can be reviewed and rolled back.
 - **WordPress:** hints for WordPress functions and hooks, the WordPress Coding Standards with fixes, WP-CLI, every hook of the folder in one tab.

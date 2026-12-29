@@ -168,6 +168,9 @@ public sealed class EditorTab : ObservableObject
         }
     }
 
+    /// <summary>Hints inside the lines, once they were asked for.</summary>
+    public InlayHintStore? InlayHints { get; set; }
+
     /// <summary>Foldable blocks last computed for the file (kept while the tab is in the background).</summary>
     public System.Collections.Generic.List<AvaloniaEdit.Folding.NewFolding>? Foldings { get; set; }
 

@@ -19,6 +19,7 @@ public class AccessibilityTests(WindowFixture fixture)
     [InlineData(null)]
     [InlineData("search.inFiles")]
     [InlineData("view.problems")]
+    [InlineData("plugin:git.showChanges")]
     [InlineData("settings.appearance")]
     [InlineData("settings.editor")]
     [InlineData("settings.keys")]
@@ -39,6 +40,8 @@ public class AccessibilityTests(WindowFixture fixture)
             .Where(c => ControlAutomationPeer.CreatePeerForElement(c).GetName() is not { Length: > 0 } name || name.StartsWith("Atoll.", StringComparison.Ordinal))
             .Select(c => $"{c.GetType().Name}#{c.Name} in {c.GetVisualAncestors().OfType<Control>().FirstOrDefault(a => a.Name is { Length: > 0 })?.Name}")
             .ToList();
+        w.RunCommandForTests("view.files"); // the window is shared with the other tests
+        w.ShowFileForTests();
         Assert.True(nameless.Count == 0, "Without a name (AutomationProperties.Name, a tooltip or a hint): " + string.Join(", ", nameless.Distinct()));
         return 0;
     });

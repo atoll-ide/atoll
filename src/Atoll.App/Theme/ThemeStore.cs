@@ -95,6 +95,8 @@ public static class ThemeStore
         file.Tag = Hex(c.TagColor);
         file.Attribute = Hex(c.AttributeColor);
         file.TokenColors = c.TokenColors?.ToList();
+        file.SemanticColors = c.SemanticColors?.ToList();
+        file.SemanticHighlighting = c.SemanticHighlighting;
         return file;
     }
 
@@ -154,6 +156,8 @@ public static class ThemeStore
             TagColor = ParseOrNull(file.Tag),
             AttributeColor = ParseOrNull(file.Attribute),
             TokenColors = file.TokenColors is { Count: > 0 } rules ? rules : null,
+            SemanticColors = file.SemanticColors is { Count: > 0 } semantic ? semantic : null,
+            SemanticHighlighting = file.SemanticHighlighting,
         };
     }
 

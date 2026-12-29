@@ -32,6 +32,16 @@ public partial class GitPanel : UserControl
 
         GitChanges.ItemsSource = _rows;
         BranchList.ItemsSource = _branchRows;
+        ListKeys.Attach<GitChangeRow>(GitChanges, enter: row => _ = OpenDiffAsync(row), space: row => _ = ToggleStagedAsync(row));
+        ListKeys.Attach<BranchRow>(BranchList, enter: row => _ = SwitchBranchAsync(row.Branch!));
+        BranchFilter.KeyDown += (_, e) =>
+        {
+            if (e.Key == Key.Down)
+            {
+                e.Handled = true;
+                ListKeys.FocusRow(BranchList);
+            }
+        };
         // Section headers ("LOCAL", "ON THE SERVER") are titles, not branches: never shown as chosen.
         BranchList.SelectionChanged += (_, _) =>
         {
@@ -77,6 +87,11 @@ public partial class GitPanel : UserControl
     internal void SetMessage(string text) => GitMessage.Text = text;
 
     internal void FocusCommitMessage() => CommitMessage.Focus();
+
+    private bool _focusChanges;
+
+    /// <summary>The panel was asked for with the keyboard: it goes to the changes once they are read.</summary>
+    internal void FocusChangesOnRefresh() => _focusChanges = true;
 
     internal void OpenBranches() => BranchFlyout.ShowAt(BranchButton);
 
@@ -192,6 +207,7 @@ public partial class GitPanel : UserControl
         TrustFolderButton.IsVisible = Git is null && Owner.IsUntrusted;
         if (Git is not { } git)
         {
+            _focusChanges = false;
             _rows.Clear();
             GitBranch.Text = "";
             GitSync.IsVisible = false;
@@ -232,6 +248,14 @@ public partial class GitPanel : UserControl
             GitSync.IsVisible = status.Upstream is not null && sync.Length > 0;
             ToolTip.SetTip(GitSync, L.T("git.sync.tip", "Commits to send: {0} · to get: {1}", status.Ahead, status.Behind));
 
+            // The rows are new after every change: the keyboard stays at the same file, or at the same place.
+            var focused = GitChanges.IsKeyboardFocusWithin || _focusChanges;
+            _focusChanges = false;
+            var chosen = GitChanges.SelectedItem as GitChangeRow;
+            var place = GitChanges.SelectedIndex;
+            // A file staged with Space leaves its group: the next one there is chosen, then the one before.
+            var candidates = chosen is null ? [] : new[] { chosen }.Concat(_rows.Skip(place + 1)).Concat(_rows.Take(Math.Max(place, 0)).Reverse())
+                .Where(r => r.Change is not null && r.IsStagedRow == chosen.IsStagedRow).ToList();
             _rows.Clear();
             var conflicts = status.Changes.Where(c => c.IsConflict).ToList();
             var staged = status.Changes.Where(c => c.HasStagedChange).ToList();
@@ -265,6 +289,18 @@ public partial class GitPanel : UserControl
                 }
             }
 
+            var now = _rows.Where(r => r.Change is not null).ToDictionary(r => (r.Change!.Path, r.IsStagedRow));
+            GitChanges.SelectedItem = candidates.Take(focused ? candidates.Count : 1)
+                .Select(r => now.GetValueOrDefault((r.Change!.Path, r.IsStagedRow))).FirstOrDefault(r => r is not null);
+            if (focused && _rows.Count > 0)
+            {
+                ListKeys.FocusRowLater(GitChanges, place);
+            }
+            else if (focused)
+            {
+                CommitMessage.Focus();
+            }
+
             if (status.Changes.Count == 0)
             {
                 GitMessage.Text = L.T("git.noChanges", "No changes");
@@ -282,9 +318,18 @@ public partial class GitPanel : UserControl
 
     // ---------- Staging ----------
 
-    private async void OnGitRowActionClick(object? sender, RoutedEventArgs e)
+    private void OnGitRowActionClick(object? sender, RoutedEventArgs e)
     {
-        if (Git is not { } git || (sender as Control)?.DataContext is not GitChangeRow { Change: { } change } row)
+        if ((sender as Control)?.DataContext is GitChangeRow row)
+        {
+            _ = ToggleStagedAsync(row);
+        }
+    }
+
+    /// <summary>The button of the row: stage, unstage or mark the conflict resolved.</summary>
+    private async Task ToggleStagedAsync(GitChangeRow row)
+    {
+        if (Git is not { } git || row.Change is not { } change)
         {
             return;
         }
@@ -402,7 +447,7 @@ public partial class GitPanel : UserControl
 
     // ---------- Diff ----------
 
-    private async void OnGitRowTapped(object? sender, TappedEventArgs e)
+    private void OnGitRowTapped(object? sender, TappedEventArgs e)
     {
         // A tap on the +/− button is not a request to open the diff.
         if (e.Source is Visual source && (source is Button || source.FindAncestorOfType<Button>() is not null))
@@ -410,7 +455,15 @@ public partial class GitPanel : UserControl
             return;
         }
 
-        if (Git is not { } git || (sender as Control)?.DataContext is not GitChangeRow { Change: { } change } row)
+        if ((sender as Control)?.DataContext is GitChangeRow row)
+        {
+            _ = OpenDiffAsync(row);
+        }
+    }
+
+    private async Task OpenDiffAsync(GitChangeRow row)
+    {
+        if (Git is not { } git || row.Change is not { } change)
         {
             return;
         }

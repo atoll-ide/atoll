@@ -22,6 +22,11 @@ public partial class MainWindow
 
     private void InitFocus()
     {
+        Command("view.files", L.T("command.view.files", "Show the Project Files"), "Ctrl+Shift+E", () =>
+        {
+            ShowSidePanel(SidePanel.Files);
+            Dispatcher.UIThread.Post(() => FocusTree(0), DispatcherPriority.Loaded);
+        });
         Command("view.nextPart", L.T("command.view.nextPart", "Go to the Next Part of the Window"), "F6", () => MoveToPart(backward: false));
         Command("view.previousPart", L.T("command.view.previousPart", "Go to the Previous Part of the Window"), "Shift+F6", () => MoveToPart(backward: true));
 

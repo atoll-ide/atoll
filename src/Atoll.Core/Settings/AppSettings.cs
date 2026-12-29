@@ -46,6 +46,9 @@ public sealed class AppSettings
     /// <summary>Format a file with its language server before saving it.</summary>
     public bool FormatOnSave { get; set; }
 
+    /// <summary>Before a file is saved, the project's linters fix what they can (ESLint, Biome).</summary>
+    public bool FixOnSave { get; set; }
+
     /// <summary>Ids of plugins the user turned off. Plugins not listed here are on.</summary>
     public List<string> DisabledPlugins { get; set; } = new();
 

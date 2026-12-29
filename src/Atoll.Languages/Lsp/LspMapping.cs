@@ -18,7 +18,12 @@ public sealed record LspResolved(string? Detail, string? Documentation, IReadOnl
 
 /// <summary>A diagnostic from a server in LSP positions (zero-based line / character).</summary>
 public sealed record LspDiagnostic(int StartLine, int StartCharacter, int EndLine, int EndCharacter,
-    DiagnosticSeverity Severity, string Message, string? Code, JsonElement Raw = default);
+    DiagnosticSeverity Severity, string Message, string? Code, JsonElement Raw = default)
+{
+    /// <summary>DiagnosticTag: 1 unnecessary, 2 deprecated.</summary>
+    public bool HasTag(int tag) => Raw.ValueKind == JsonValueKind.Object && Raw.TryGetProperty("tags", out var tags)
+        && tags.ValueKind == JsonValueKind.Array && tags.EnumerateArray().Any(t => t.ValueKind == JsonValueKind.Number && t.GetInt32() == tag);
+}
 
 /// <summary>Hover text as markdown, with the range of code it is about (LSP positions) when the server gives one.</summary>
 public sealed record LspHover(string Markdown, int? StartLine, int? StartCharacter, int? EndLine, int? EndCharacter);

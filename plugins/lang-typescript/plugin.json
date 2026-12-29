@@ -8,7 +8,7 @@
     { "file": "completion.webp", "caption": "Completion of properties" },
     { "file": "hint.webp", "caption": "A hint with the type and the comment" }
   ],
-  "version": "1.4.0",
+  "version": "1.5.0",
   "contributes": {
     "runners": [
       { "language": "javascript", "name": "Node.js", "command": "node", "args": [ "${file}" ] },
@@ -184,6 +184,29 @@
           "binPackage": "typescript-language-server",
           "lock": "npm-locks/typescript-language-server.json",
           "args": [ "--stdio" ]
+        },
+        "settings": {
+          // All hints: which of them are shown is the IDE's own setting.
+          "typescript": {
+            "inlayHints": {
+              "includeInlayParameterNameHints": "all",
+              "includeInlayVariableTypeHints": true,
+              "includeInlayFunctionParameterTypeHints": true,
+              "includeInlayPropertyDeclarationTypeHints": true,
+              "includeInlayFunctionLikeReturnTypeHints": true,
+              "includeInlayEnumMemberValueHints": true
+            }
+          },
+          "javascript": {
+            "inlayHints": {
+              "includeInlayParameterNameHints": "all",
+              "includeInlayVariableTypeHints": true,
+              "includeInlayFunctionParameterTypeHints": true,
+              "includeInlayPropertyDeclarationTypeHints": true,
+              "includeInlayFunctionLikeReturnTypeHints": true,
+              "includeInlayEnumMemberValueHints": true
+            }
+          }
         },
         "initializationOptions": {
           "tsserver": { "path": "${serverDir}/node_modules/typescript/lib" }

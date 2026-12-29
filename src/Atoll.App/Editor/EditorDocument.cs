@@ -175,10 +175,43 @@ public sealed class EditorDocument : IEditorDocument
             {
                 StartOffset = start,
                 Length = end - start,
+                IsUnnecessary = diagnostic.IsUnnecessary,
+                IsDeprecated = diagnostic.IsDeprecated,
             });
         }
 
         DiagnosticsChanged?.Invoke();
+    }
+
+    /// <summary>What the language server says the names are; follows the edits until it says it again.</summary>
+    public TextMarks<Atoll.Core.Settings.SemanticKind> SemanticTokens { get; } = new();
+
+    public event Action? SemanticTokensChanged;
+
+    public void SetSemanticTokens(IReadOnlyList<SemanticToken> tokens)
+    {
+        var marks = new List<(int, int, Atoll.Core.Settings.SemanticKind)>(tokens.Count);
+        var kinds = new Dictionary<(string, IReadOnlyList<string>), Atoll.Core.Settings.SemanticKind?>();
+        var end = 0;
+        foreach (var token in tokens)
+        {
+            // Servers give one list for each set of modifiers, so few kinds are looked up twice.
+            if (!kinds.TryGetValue((token.Type, token.Modifiers), out var kind))
+            {
+                kinds[(token.Type, token.Modifiers)] = kind = Atoll.Core.Settings.SemanticKind.Of(token.Type, token.Modifiers);
+            }
+
+            if (kind is not null && token.StartOffset >= end && token.EndOffset > token.StartOffset && token.EndOffset <= _document.TextLength)
+            {
+                marks.Add((token.StartOffset, token.EndOffset - token.StartOffset, kind));
+                end = token.EndOffset;
+            }
+        }
+
+        if (SemanticTokens.Replace(marks))
+        {
+            SemanticTokensChanged?.Invoke();
+        }
     }
 
     /// <summary>The tab was closed: stop listening to the document.</summary>
@@ -208,6 +241,8 @@ public sealed class EditorDocument : IEditorDocument
     private void OnChanged(object? sender, DocumentChangeEventArgs e)
     {
         Version++;
+        SemanticTokens.Edit(e.Offset, e.RemovalLength, e.InsertionLength,
+            joins: e.InsertedText.Text.All(c => char.IsLetterOrDigit(c) || c is '_' or '$'));
         if (Changed is not { } handler)
         {
             return;

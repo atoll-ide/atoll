@@ -58,6 +58,25 @@ public static class DebugLaunch
     }
 
     /// <summary>
+    /// The configuration that debugs a script of package.json, as VS Code writes it: the debugger starts the package
+    /// manager and follows it into the program. The rest (console, skipFiles) is as for a file.
+    /// </summary>
+    /// <param name="program">The package manager's full path: a bare name could be picked up from the project's folder (S9).</param>
+    public static JsonObject ScriptConfiguration(DebuggerContribution debugger, PackageScript script, string program)
+    {
+        var configuration = debugger.FileConfiguration() ?? new JsonObject { ["request"] = "launch" };
+        configuration.Remove("program");
+        configuration["runtimeExecutable"] = program;
+        configuration["runtimeArgs"] = new JsonArray("run", script.Name);
+        configuration["cwd"] = script.Folder;
+        // Source maps of the project only, VS Code's default: npm's own code names maps it does not ship, and the console
+        // would fill with warnings about them. Vite runs vite.config from a copy in node_modules/.vite-temp: without its
+        // map no breakpoint of the config works.
+        configuration["resolveSourceMapLocations"] ??= new JsonArray(script.InstallFolder.Replace('\\', '/').TrimEnd('/') + "/**", "!**/node_modules/**", "**/node_modules/.vite-temp/**");
+        return configuration;
+    }
+
+    /// <summary>
     /// The address of an "attach" configuration: "connect": { "host", "port" } or "host" and "port" at the top
     /// (the older form); the host defaults to localhost. Null without a port, or for "launch".
     /// </summary>

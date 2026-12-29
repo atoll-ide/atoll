@@ -553,6 +553,73 @@ public sealed class DebugSessionTests : IAsyncDisposable
         await session.Ended.WaitAsync(Wait);
     }
 
+    [Fact]
+    public async Task Of_two_processes_stopped_at_once_the_second_waits_its_turn_and_steps_go_to_the_one_shown()
+    {
+        // "npm run dev" with workers: every process is a child session of its own.
+        var (rootIn, toRoot) = TestPipe.Create();
+        var (clientIn, toClient) = TestPipe.Create();
+        using var root = new FakeAdapter(rootIn, toClient) { StopAfterConfiguration = false };
+        var adapters = new List<FakeAdapter>();
+        var connections = new Queue<DapConnection>();
+        foreach (var stops in new[] { true, true, false })
+        {
+            var (childIn, toChild) = TestPipe.Create();
+            var (childClientIn, toChildClient) = TestPipe.Create();
+            adapters.Add(new FakeAdapter(childIn, toChildClient) { StopAfterConfiguration = stops });
+            connections.Enqueue(new DapConnection(childClientIn, toChild));
+        }
+
+        var store = new BreakpointStore();
+        store.Toggle(File, 4);
+        await using var session = new DebugSession(new DapClient(new DapConnection(clientIn, toRoot)), store, "npm: dev",
+            _ => Task.FromResult(connections.Dequeue()));
+        await session.StartAsync("fake", "launch", new JsonObject(), Wait).WaitAsync(Wait);
+        Task Child() => root.RequestAsync("startDebugging", new { request = "launch", configuration = new { type = "fake", name = "p" } });
+
+        await Child();
+        await WaitUntilAsync(() => session.State == DebugState.Stopped && session.CurrentFrame is not null);
+        var first = session.Client;
+        await Child(); // stops as well
+        await Child(); // only runs
+        await WaitUntilAsync(() => adapters[2].Commands.Contains("configurationDone") && adapters[1].Commands.Contains("configurationDone"));
+        await Task.Delay(200);
+        Assert.Same(first, session.Client);
+        Assert.Equal(DebugState.Stopped, session.State);
+
+        await session.ContinueAsync();
+        await WaitUntilAsync(() => session.State == DebugState.Stopped && session.CurrentFrame is not null && !ReferenceEquals(session.Client, first));
+        Assert.Contains("continue", adapters[0].Commands);
+        Assert.DoesNotContain("continue", adapters[1].Commands);
+
+        await session.ContinueAsync();
+        await WaitUntilAsync(() => adapters[1].Commands.Contains("continue"));
+        Assert.DoesNotContain("continue", adapters[2].Commands);
+        adapters.ForEach(a => a.Dispose());
+    }
+
+    [Fact]
+    public void A_breakpoint_set_in_one_process_is_set_whatever_the_others_say()
+    {
+        object npm = new(), program = new();
+        var store = new BreakpointStore();
+        store.Toggle(File, 4);
+        store.Toggle(File, 9);
+        DapBreakpoint Said(int id, bool verified) => new() { Id = id, Verified = verified };
+
+        store.ApplyAnswer(File, [4, 9], [Said(1, true), Said(2, false)], program);
+        store.ApplyAnswer(File, [4, 9], [Said(2, false), Said(1, false)], npm); // the same ids, other breakpoints
+        Assert.Equal([BreakpointState.Verified, BreakpointState.Unverified], store.For(File).Select(b => b.State));
+
+        store.MarkHit([2], program);
+        Assert.Equal([BreakpointState.Verified, BreakpointState.Verified], store.For(File).Select(b => b.State));
+
+        store.ForgetSource(program); // the process ended
+        Assert.Equal([BreakpointState.Unverified, BreakpointState.Unverified], store.For(File).Select(b => b.State));
+        store.ForgetSource(npm);
+        Assert.Equal([BreakpointState.Unknown, BreakpointState.Unknown], store.For(File).Select(b => b.State));
+    }
+
     private static async Task WaitUntilAsync(Func<bool> condition)
     {
         var deadline = DateTime.UtcNow + Wait;

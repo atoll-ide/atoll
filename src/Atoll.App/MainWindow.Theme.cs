@@ -79,7 +79,11 @@ public partial class MainWindow
         if (syntaxKey != _appliedSyntaxKey)
         {
             _appliedSyntaxKey = syntaxKey;
-            ForEachGroup(() => _highlighter.SetTheme(colors));
+            ForEachGroup(() =>
+            {
+                _highlighter.SetTheme(colors);
+                ShowSemantics();
+            });
         }
 
         _themePanel.ShowPalette(palette, 0, highContrast: system is not null);

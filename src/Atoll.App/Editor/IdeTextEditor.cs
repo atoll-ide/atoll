@@ -14,6 +14,7 @@ public sealed class IdeTextEditor : TextEditor
     public IdeTextEditor() : base(new IdeTextArea())
     {
         Focusable = true; // TextEditor's own default does not reach a derived class, and Focus() did nothing
+        AutomationProperties.SetAccessibilityView(this, AccessibilityView.Raw); // only the text area in it has something to say
     }
 
     /// <summary>The name of the file, said before the line: another tab brings another file into the same editor.</summary>

@@ -4,12 +4,12 @@
   "summary": "The IDE and its plugins in Russian",
   "description": "The IDE and its built-in plugins in Russian. Choose the language in Settings → Appearance.",
   "icon": "RU",
-  "changes": "Texts of Atoll 0.11: files in the tree, the menu in the code, parts of the window from the keyboard.",
+  "changes": "Texts of the linters and formatters: ESLint, Prettier, Biome, Emmet; colors from the language server and hints inside the code.",
   "screenshots": [
     { "file": "window.webp", "caption": "The IDE in Russian" }
   ],
-  "version": "1.11.0",
-  "apiVersion": 9,
+  "version": "1.12.0",
+  "apiVersion": 10,
   "contributes": {
     "localizations": [
       {

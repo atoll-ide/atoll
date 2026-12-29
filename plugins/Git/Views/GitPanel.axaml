@@ -27,7 +27,7 @@
                     <Flyout Placement="BottomEdgeAlignedLeft">
                         <StackPanel Width="330" Spacing="6">
                             <TextBox x:Name="BranchFilter" Classes="sideInput" PlaceholderText="{l:T 'git.branches.find', 'Find a branch'}" />
-                            <ListBox x:Name="BranchList" Classes="tree" MaxHeight="340"
+                            <ListBox x:Name="BranchList" AutomationProperties.Name="{l:T 'git.branches.name', 'Branches'}" Classes="tree" MaxHeight="340"
                                      ScrollViewer.HorizontalScrollBarVisibility="Disabled">
                                 <ListBox.ItemTemplate>
                                     <DataTemplate x:DataType="git:BranchRow">
@@ -71,7 +71,7 @@
                                         Click="OnCreateBranchClick" />
                             </Grid>
                             <TextBlock Classes="caption" TextWrapping="Wrap"
-                                       Text="{l:T 'git.branches.hint', 'Click — switch. Right click — compare, rename or delete.'}" />
+                                       Text="{l:T 'git.branches.hint', 'Click or Enter — switch. Right click or Shift+F10 — compare, rename or delete.'}" />
                         </StackPanel>
                     </Flyout>
                 </Button.Flyout>
@@ -118,7 +118,7 @@
             <Button x:Name="TrustFolderButton" Classes="primary" Content="{l:T 'git.trust', 'Trust This Folder'}" IsVisible="False"
                     HorizontalAlignment="Left" Click="OnTrustFolderClick" />
         </StackPanel>
-        <ListBox Grid.Row="2" x:Name="GitChanges" Classes="tree"
+        <ListBox Grid.Row="2" x:Name="GitChanges" AutomationProperties.Name="{l:T 'git.changes.name', 'Changes'}" Classes="tree"
                  ScrollViewer.HorizontalScrollBarVisibility="Disabled">
             <ListBox.ItemTemplate>
                 <DataTemplate x:DataType="git:GitChangeRow">
