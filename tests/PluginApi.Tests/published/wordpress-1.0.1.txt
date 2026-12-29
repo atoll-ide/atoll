@@ -1,0 +1,74 @@
+apiVersion 6
+Atoll.Core | Atoll.Core.Editing.FileTextEdit
+Atoll.Core | Atoll.Core.Editing.FileTextEdit | .ctor(string, int32, int32, int32, int32, string) : void
+Atoll.Core | Atoll.Core.Editing.WorkspaceEdit
+Atoll.Core | Atoll.Core.Editing.WorkspaceEdit | .ctor(System.Collections.Generic.IReadOnlyList`1<Atoll.Core.Editing.FileTextEdit>) : void
+Atoll.Core | Atoll.Core.Localization.L
+Atoll.Core | Atoll.Core.Localization.L | static Plural(string, int64, string, string, object[]) : string
+Atoll.Core | Atoll.Core.Localization.L | static T(string, string) : string
+Atoll.Core | Atoll.Core.Localization.L | static T(string, string, object[]) : string
+Atoll.Core | Atoll.Core.Settings.SettingsStore
+Atoll.Core | Atoll.Core.Settings.SettingsStore | static get_Folder() : string
+Atoll.Sdk | Atoll.Sdk.DiagnosticSeverity
+Atoll.Sdk | Atoll.Sdk.EditorDiagnostic
+Atoll.Sdk | Atoll.Sdk.EditorDiagnostic | .ctor(int32, int32, Atoll.Sdk.DiagnosticSeverity, string, string) : void
+Atoll.Sdk | Atoll.Sdk.IEditorDocument
+Atoll.Sdk | Atoll.Sdk.IEditorDocument | GetOffset(int32, int32) : int32
+Atoll.Sdk | Atoll.Sdk.IEditorDocument | GetText() : string
+Atoll.Sdk | Atoll.Sdk.IEditorDocument | get_FilePath() : string
+Atoll.Sdk | Atoll.Sdk.IEditorDocument | get_Length() : int32
+Atoll.Sdk | Atoll.Sdk.IEditorDocument | get_Version() : int32
+Atoll.Sdk | Atoll.Sdk.IEditorService
+Atoll.Sdk | Atoll.Sdk.IEditorService | ApplyEditAsync(Atoll.Core.Editing.WorkspaceEdit) : System.Threading.Tasks.Task`1<int32>
+Atoll.Sdk | Atoll.Sdk.IEditorService | SetDiagnostics(Atoll.Sdk.IEditorDocument, string, System.Collections.Generic.IReadOnlyList`1<Atoll.Sdk.EditorDiagnostic>) : void
+Atoll.Sdk | Atoll.Sdk.IEditorService | add_DocumentClosed(System.Action`1<Atoll.Sdk.IEditorDocument>) : void
+Atoll.Sdk | Atoll.Sdk.IEditorService | add_DocumentOpened(System.Action`1<Atoll.Sdk.IEditorDocument>) : void
+Atoll.Sdk | Atoll.Sdk.IEditorService | get_Active() : Atoll.Sdk.IEditorDocument
+Atoll.Sdk | Atoll.Sdk.IEditorService | get_OpenDocuments() : System.Collections.Generic.IReadOnlyList`1<Atoll.Sdk.IEditorDocument>
+Atoll.Sdk | Atoll.Sdk.IEditorService | remove_DocumentClosed(System.Action`1<Atoll.Sdk.IEditorDocument>) : void
+Atoll.Sdk | Atoll.Sdk.IEditorService | remove_DocumentOpened(System.Action`1<Atoll.Sdk.IEditorDocument>) : void
+Atoll.Sdk | Atoll.Sdk.IIdeHost
+Atoll.Sdk | Atoll.Sdk.IIdeHost | AddCommand(string, string, Avalonia.Input.KeyGesture, System.Action) : System.IDisposable
+Atoll.Sdk | Atoll.Sdk.IIdeHost | AddLanguageServerSettings(string, System.Text.Json.Nodes.JsonObject) : System.IDisposable
+Atoll.Sdk | Atoll.Sdk.IIdeHost | AddSidePanel(Atoll.Sdk.SidePanelOptions) : Atoll.Sdk.ISidePanel
+Atoll.Sdk | Atoll.Sdk.IIdeHost | EnsureToolAsync(string, string) : System.Threading.Tasks.Task`1<string>
+Atoll.Sdk | Atoll.Sdk.IIdeHost | FindTool(string) : string
+Atoll.Sdk | Atoll.Sdk.IIdeHost | IsTrusted(string) : boolean
+Atoll.Sdk | Atoll.Sdk.IIdeHost | OpenFileAtAsync(string, int32, int32) : System.Threading.Tasks.Task
+Atoll.Sdk | Atoll.Sdk.IIdeHost | OpenTerminal(Atoll.Sdk.TerminalRequest) : Atoll.Sdk.ITerminalTab
+Atoll.Sdk | Atoll.Sdk.IIdeHost | SetStatus(string) : void
+Atoll.Sdk | Atoll.Sdk.IIdeHost | add_FileSaved(System.Action`1<string>) : void
+Atoll.Sdk | Atoll.Sdk.IIdeHost | add_RootFolderChanged(System.Action) : void
+Atoll.Sdk | Atoll.Sdk.IIdeHost | add_TrustChanged(System.Action) : void
+Atoll.Sdk | Atoll.Sdk.IIdeHost | get_Editor() : Atoll.Sdk.IEditorService
+Atoll.Sdk | Atoll.Sdk.IIdeHost | get_RootFolder() : string
+Atoll.Sdk | Atoll.Sdk.IIdeHost | get_Window() : Avalonia.Controls.Window
+Atoll.Sdk | Atoll.Sdk.IIdeHost | remove_FileSaved(System.Action`1<string>) : void
+Atoll.Sdk | Atoll.Sdk.IIdeHost | remove_RootFolderChanged(System.Action) : void
+Atoll.Sdk | Atoll.Sdk.IIdeHost | remove_TrustChanged(System.Action) : void
+Atoll.Sdk | Atoll.Sdk.IIdePlugin
+Atoll.Sdk | Atoll.Sdk.ISidePanel
+Atoll.Sdk | Atoll.Sdk.ISidePanel | Show() : void
+Atoll.Sdk | Atoll.Sdk.ISidePanel | get_IsVisible() : boolean
+Atoll.Sdk | Atoll.Sdk.ITerminalTab
+Atoll.Sdk | Atoll.Sdk.SidePanelOptions
+Atoll.Sdk | Atoll.Sdk.SidePanelOptions | .ctor() : void
+Atoll.Sdk | Atoll.Sdk.SidePanelOptions | set_CreateContent(System.Func`1<Avalonia.Controls.Control>) : void modreq(System.Runtime.CompilerServices.IsExternalInit)
+Atoll.Sdk | Atoll.Sdk.SidePanelOptions | set_Icon(string) : void modreq(System.Runtime.CompilerServices.IsExternalInit)
+Atoll.Sdk | Atoll.Sdk.SidePanelOptions | set_Id(string) : void modreq(System.Runtime.CompilerServices.IsExternalInit)
+Atoll.Sdk | Atoll.Sdk.SidePanelOptions | set_Shown(System.Action) : void modreq(System.Runtime.CompilerServices.IsExternalInit)
+Atoll.Sdk | Atoll.Sdk.SidePanelOptions | set_Title(string) : void modreq(System.Runtime.CompilerServices.IsExternalInit)
+Atoll.Sdk | Atoll.Sdk.SidePanelOptions | set_ToolTip(string) : void modreq(System.Runtime.CompilerServices.IsExternalInit)
+Atoll.Sdk | Atoll.Sdk.TerminalRequest
+Atoll.Sdk | Atoll.Sdk.TerminalRequest | .ctor() : void
+Atoll.Sdk | Atoll.Sdk.TerminalRequest | set_Arguments(System.Collections.Generic.IReadOnlyList`1<string>) : void modreq(System.Runtime.CompilerServices.IsExternalInit)
+Atoll.Sdk | Atoll.Sdk.TerminalRequest | set_Program(string) : void modreq(System.Runtime.CompilerServices.IsExternalInit)
+Atoll.Sdk | Atoll.Sdk.TerminalRequest | set_Title(string) : void modreq(System.Runtime.CompilerServices.IsExternalInit)
+Atoll.Sdk | Atoll.Sdk.TerminalRequest | set_WorkingDirectory(string) : void modreq(System.Runtime.CompilerServices.IsExternalInit)
+Atoll.Sdk | Atoll.Sdk.UI.ConfirmDialog
+Atoll.Sdk | Atoll.Sdk.UI.ConfirmDialog | .ctor(string, string, string, string) : void
+Atoll.Sdk | Atoll.Sdk.UI.ConfirmResult
+Atoll.Sdk | Atoll.Sdk.UI.Icons
+Atoll.Sdk | Atoll.Sdk.UI.Icons | static View(string, double) : Avalonia.Controls.Control
+Atoll.Sdk | Atoll.Sdk.UI.InputDialog
+Atoll.Sdk | Atoll.Sdk.UI.InputDialog | .ctor(string, string, string, string) : void
