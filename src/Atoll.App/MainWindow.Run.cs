@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
 using System.Linq;
@@ -29,6 +30,12 @@ public partial class MainWindow
 
     /// <summary>The configuration ▶ runs, or null for the current file.</summary>
     private string? _runTarget;
+
+    /// <summary>The script of package.json <see cref="_runTarget"/> was when chosen, for the button's tip; F5 finds it anew.</summary>
+    private PackageScript? _runScriptTarget;
+
+    /// <summary>Folders the user runs without installed dependencies: not asked again in this window.</summary>
+    private readonly HashSet<string> _runsWithoutInstall = new(StringComparer.OrdinalIgnoreCase);
 
     private TerminalSession? _runSession;
     private string? _runScript;
@@ -83,7 +90,7 @@ public partial class MainWindow
     private void UpdateRunButton()
     {
         UpdateDebugBar();
-        var debugs = _debugTarget is not null || (_runTarget is null && CanDebug(_active?.FilePath));
+        var debugs = _debugTarget is not null || (_runScriptTarget is { } script && CanDebugScript(script)) || (_runTarget is null && CanDebug(_active?.FilePath));
         RunButton.Content = IconView.Create(IsRunning ? Icons.Stop : Icons.Play, 17);
         ToolTip.SetTip(RunButton, IsRunning ? L.T("run.stop.tip", "Stop (Shift+F5)")
             : debugs ? L.T("run.debug.tip", "Debug (F5) · Ctrl+F5 — run without debugging") : L.T("run.start.tip", "Run (F5)"));
@@ -109,8 +116,16 @@ public partial class MainWindow
     }
 
     /// <summary>The list under the ▾: the current file, the project's configurations, editing them, stopping.</summary>
-    private void OnRunTargetClick(object? sender, RoutedEventArgs e)
+    private async void OnRunTargetClick(object? sender, RoutedEventArgs e)
     {
+        // Read first, off the window's thread: a monorepo with "**" is walked folder by folder.
+        var project = _tree.RootPath;
+        var (found, broken) = project is null ? ([], null) : await Task.Run(() => ReadConfigurations(project));
+        if (_tree.RootPath != project)
+        {
+            return; // another folder was opened meanwhile
+        }
+
         var menu = new MenuFlyout { Placement = Avalonia.Controls.PlacementMode.BottomEdgeAlignedRight };
         // What the list is about: the choice is what ▶ (F5) next to it runs.
         menu.Items.Add(new MenuItem { Header = L.T("run.menu.title", "▶ and F5 run:"), IsEnabled = false });
@@ -125,29 +140,58 @@ public partial class MainWindow
 
         if (_tree.RootPath is { } root)
         {
-            try
+            if (broken is not null)
             {
-                var configurations = RunPlanner.Merge(ProjectConfigurations.Detect(root, compiler: null), RunPlanner.Load(root)).Configurations;
-                if (configurations.Count > 0)
+                menu.Items.Add(new MenuItem { Header = L.T("run.jsonError", "Error in .ide/run.json:") + broken, IsEnabled = false });
+            }
+            else
+            {
+                var configurations = found;
+                MenuItem Target(RunConfiguration configuration, string header)
+                {
+                    var item = new MenuItem
+                    {
+                        Header = new TextBlock { Text = header }, // text, not a header: "_" would underline the next letter
+                        Icon = string.Equals(_runTarget, configuration.Name, StringComparison.OrdinalIgnoreCase) ? IconView.Create(Icons.Check, 14) : null,
+                    };
+                    Avalonia.Automation.AutomationProperties.SetName(item, header);
+                    item.Click += (_, _) => SelectRunTarget(configuration.Name, configuration.Script);
+                    return item;
+                }
+
+                // The project's own configurations, then the scripts of package.json, then a monorepo's packages, each
+                // with its scripts in a submenu.
+                foreach (var part in new[] { configurations.Where(c => c.Script is null), configurations.Where(c => c.Script is { Package: null }) })
+                {
+                    var items = part.Select(c => Target(c, c.Name)).ToList();
+                    if (items.Count > 0)
+                    {
+                        menu.Items.Add(new Separator());
+                        items.ForEach(i => menu.Items.Add(i));
+                    }
+                }
+
+                var packages = configurations.Where(c => c.Script?.Package is not null).GroupBy(c => c.Script!.Package!).ToList();
+                if (packages.Count > 0)
                 {
                     menu.Items.Add(new Separator());
                 }
 
-                foreach (var configuration in configurations)
+                foreach (var package in packages)
                 {
-                    var name = configuration.Name;
-                    var item = new MenuItem
+                    var parent = new MenuItem
                     {
-                        Header = name,
-                        Icon = string.Equals(_runTarget, name, StringComparison.OrdinalIgnoreCase) ? IconView.Create(Icons.Check, 14) : null,
+                        Header = new TextBlock { Text = package.Key },
+                        Icon = package.Any(c => string.Equals(_runTarget, c.Name, StringComparison.OrdinalIgnoreCase)) ? IconView.Create(Icons.Check, 14) : null,
                     };
-                    item.Click += (_, _) => SelectRunTarget(name);
-                    menu.Items.Add(item);
+                    Avalonia.Automation.AutomationProperties.SetName(parent, package.Key);
+                    foreach (var configuration in package)
+                    {
+                        parent.Items.Add(Target(configuration, configuration.Script!.Name));
+                    }
+
+                    menu.Items.Add(parent);
                 }
-            }
-            catch (RunException ex)
-            {
-                menu.Items.Add(new MenuItem { Header = L.T("run.jsonError", "Error in .ide/run.json:") + ex.Message, IsEnabled = false });
             }
 
             // Debug configurations (.ide/launch.json), only when some enabled plugin has a debugger.
@@ -209,17 +253,34 @@ public partial class MainWindow
         menu.ShowAt(RunTargetButton);
     }
 
-    private void SelectRunTarget(string? configuration)
+    /// <summary>The project's configurations, found and written, or what is wrong with run.json.</summary>
+    private static (List<RunConfiguration> Configurations, string? Error) ReadConfigurations(string root)
     {
+        try
+        {
+            return (RunPlanner.Merge(ProjectConfigurations.Detect(root, compiler: null), RunPlanner.Load(root)).Configurations, null);
+        }
+        catch (RunException ex)
+        {
+            return ([], ex.Message);
+        }
+    }
+
+    private void SelectRunTarget(string? configuration, PackageScript? script = null)
+    {
+        CloseBanner(InstallBanner, -1); // a question about the target before
         _runTarget = configuration;
+        _runScriptTarget = script;
         _debugTarget = null;
         UpdateRunButton();
     }
 
     private void SelectDebugTarget(string configuration)
     {
+        CloseBanner(InstallBanner, -1);
         _debugTarget = configuration;
         _runTarget = null;
+        _runScriptTarget = null;
         UpdateRunButton();
     }
 
@@ -245,15 +306,15 @@ public partial class MainWindow
     /// <summary>F5 / ▶: what is selected, saved first, in its own terminal tab.</summary>
     private async Task StartRunAsync()
     {
-        // A run executes the project's own configurations and build: only in a trusted folder (S3).
-        if (TrustTarget() is { } folder && !_settings.IsTrusted(folder))
+        if (!await TrustToRunAsync())
         {
-            StatusText.Text = L.T("run.restricted", "Run is off in restricted mode: trust the folder first");
-            await AskTrustAsync();
-            if (!_settings.IsTrusted(folder))
-            {
-                return;
-            }
+            return;
+        }
+
+        var script = await FindRunScriptAsync();
+        if (script is not null && !await PrepareScriptAsync(script))
+        {
+            return;
         }
 
         RunPlan plan;
@@ -272,6 +333,94 @@ public partial class MainWindow
             return;
         }
 
+        await RunInTerminalAsync(script is null ? plan : WithPackageManager(plan, script));
+    }
+
+    /// <summary>
+    /// The plan with the package manager's full path: cmd looks for a bare name in the project's folder before PATH, and a
+    /// "npm.cmd" there would run instead (S9).
+    /// </summary>
+    private static RunPlan WithPackageManager(RunPlan plan, PackageScript script) =>
+        FindPackageManager(script) is { } path
+            ? plan with { Steps = plan.Steps.Select(s => s.Program == script.Manager ? s with { Program = path } : s).ToList() }
+            : plan;
+
+    /// <summary>A run executes the project's own configurations and build: only in a trusted folder (S3).</summary>
+    private async Task<bool> TrustToRunAsync()
+    {
+        if (TrustTarget() is not { } folder || _settings.IsTrusted(folder))
+        {
+            return true;
+        }
+
+        StatusText.Text = L.T("run.restricted", "Run is off in restricted mode: trust the folder first");
+        await AskTrustAsync();
+        return _settings.IsTrusted(folder);
+    }
+
+    /// <summary>The script of package.json the chosen configuration runs, as the files say now; null for anything else.</summary>
+    private async Task<PackageScript?> FindRunScriptAsync()
+    {
+        if (_runTarget is not { } name || _tree.RootPath is not { } root)
+        {
+            return null;
+        }
+
+        var (configurations, _) = await Task.Run(() => ReadConfigurations(root)); // a broken run.json: the run says so
+        return configurations.FirstOrDefault(c => string.Equals(c.Name, name, StringComparison.OrdinalIgnoreCase))?.Script;
+    }
+
+    /// <summary>F5 on the script debugs it: an enabled plugin has the Node.js debugger ("node", as in VS Code).</summary>
+    private bool CanDebugScript(PackageScript script) => script.RunsOnNode && _languages.DebuggerOfType("node") is not null;
+
+    /// <summary>The package manager's full path (PATH, the IDE's tools first), or null.</summary>
+    private static string? FindPackageManager(PackageScript script) => ToolchainLookup.System.FindAllOnPath(script.Manager).FirstOrDefault();
+
+    /// <summary>
+    /// Whether a script can start: its package manager is there, and the dependencies are installed or the user goes on
+    /// without them. The IDE never installs them by itself: "Install" of the strip runs the command it names.
+    /// </summary>
+    private async Task<bool> PrepareScriptAsync(PackageScript script)
+    {
+        if (FindPackageManager(script) is null)
+        {
+            StatusText.Text = script.Manager == "npm"
+                ? L.T("run.script.noNpm", "Not started: npm was not found — install Node.js (nodejs.org) and restart the IDE")
+                : L.T("run.script.noManager", "Not started: this project uses {0}, which was not found — install it (npm install -g {0})", script.Manager);
+            return false;
+        }
+
+        if (_runsWithoutInstall.Contains(script.InstallFolder) || !PackageScripts.NeedsInstall(script))
+        {
+            return true;
+        }
+
+        StatusText.Text = L.T("run.script.waiting", "The answer above the editor is needed to run {0}", script.Name);
+        var answer = await ShowBanner(InstallBanner,
+            string.Equals(script.InstallFolder, _tree.RootPath?.TrimEnd('\\', '/'), StringComparison.OrdinalIgnoreCase)
+                ? L.T("run.script.install", "The project's dependencies are not installed. “{0} install” downloads them", script.Manager)
+                : L.T("run.script.installInto", "The project's dependencies are not installed. “{0} install” downloads them into {1}", script.Manager, script.InstallFolder),
+            [L.T("tools.install", "Install"), L.T("run.script.runAnyway", "Run Without Them")]);
+        CloseBanner(InstallBanner, -1);
+        switch (answer)
+        {
+            case 0:
+                await RunInTerminalAsync(WithPackageManager(PackageScripts.InstallPlan(script), script));
+                return false;
+            case 1:
+                _runsWithoutInstall.Add(script.InstallFolder);
+                return true;
+            default:
+                StatusText.Text = L.T("run.script.cancelled", "Not started: the dependencies are not installed");
+                return false;
+        }
+    }
+
+    private const string InstallBanner = "run.install";
+
+    /// <summary>The plan in its own terminal tab.</summary>
+    private async Task RunInTerminalAsync(RunPlan plan)
+    {
         await SaveAllAsync(); // the run sees what is on screen
 
         // One run at a time: a new one replaces the last tab (stopping it if it still runs).
@@ -325,6 +474,15 @@ public partial class MainWindow
             {
                 StatusText.Text = L.T("run.notStarted.noFolder", "Not started: configurations come from the project folder, and no folder is open");
                 return null;
+            }
+
+            // Without a C/C++ compiler in it there is no need to look for one (vswhere takes its time).
+            var context = new RunContext(_active?.FilePath, root);
+            var plain = await Task.Run(() =>
+                RunPlanner.ForConfiguration(RunPlanner.Merge(ProjectConfigurations.Detect(root, compiler: null), RunPlanner.Load(root)), name, context));
+            if (plain.Compiler == RunCompiler.None)
+            {
+                return plain;
             }
 
             var (projectCompiler, msvc) = await CppCompilersAsync();

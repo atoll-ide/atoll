@@ -43,15 +43,50 @@ public sealed class Breakpoint
     [JsonIgnore]
     public string? Message { get; set; }
 
-    /// <summary>The debugger's id for it in the running session (for "breakpoint" events), or null.</summary>
-    [JsonIgnore]
-    public int? AdapterId { get; set; }
+    /// <summary>
+    /// What each connection of the session said (a program of several processes has one per process): its id there for
+    /// "breakpoint" events, and whether it is set. Set in one process is set: the others may never load the file.
+    /// </summary>
+    private readonly Dictionary<object, DapBreakpoint> _answers = new();
 
     public bool HasCondition => !string.IsNullOrEmpty(Condition) || !string.IsNullOrEmpty(HitCondition);
 
     public bool IsLogpoint => !string.IsNullOrEmpty(LogMessage);
 
-    public Breakpoint Copy() => (Breakpoint)MemberwiseClone();
+    /// <summary>The breakpoint with its state, without the debugger's ids.</summary>
+    public Breakpoint Copy() => new()
+    {
+        Line = Line, Enabled = Enabled, Condition = Condition, HitCondition = HitCondition, LogMessage = LogMessage,
+        State = State, Message = Message,
+    };
+
+    internal bool HasId(object source, int id) => _answers.TryGetValue(source, out var said) && said.Id == id;
+
+    /// <summary>Records what a connection said, or (null) that it is gone.</summary>
+    internal void Answer(object source, DapBreakpoint? said)
+    {
+        if (said is null)
+        {
+            _answers.Remove(source);
+        }
+        else
+        {
+            _answers[source] = said;
+        }
+
+        var shown = _answers.Values.FirstOrDefault(a => a.Verified) ?? said ?? _answers.Values.FirstOrDefault();
+        State = shown is null ? BreakpointState.Unknown : shown.Verified ? BreakpointState.Verified : BreakpointState.Unverified;
+        Message = BreakpointStore.Readable(shown?.Message);
+    }
+
+    internal bool HasAnswer(object source) => _answers.ContainsKey(source);
+
+    internal void Forget()
+    {
+        _answers.Clear();
+        State = BreakpointState.Unknown;
+        Message = null;
+    }
 }
 
 /// <summary>
@@ -138,9 +173,7 @@ public sealed class BreakpointStore
             var list = ListFor(path);
             list.RemoveAll(b => b.Line == breakpoint.Line);
             var copy = breakpoint.Copy();
-            copy.State = BreakpointState.Unknown;
-            copy.Message = null;
-            copy.AdapterId = null;
+            copy.Forget();
             list.Add(copy);
             list.Sort((a, b) => a.Line.CompareTo(b.Line));
         }
@@ -179,9 +212,7 @@ public sealed class BreakpointStore
 
                 foreach (var breakpoint in list)
                 {
-                    breakpoint.State = BreakpointState.Unknown;
-                    breakpoint.Message = null;
-                    breakpoint.AdapterId = null;
+                    breakpoint.Forget();
                 }
 
                 _byFile[path] = list;
@@ -393,8 +424,10 @@ public sealed class BreakpointStore
     /// breakpoints by line), <paramref name="answer"/> the debugger's list in the same order. A breakpoint the
     /// debugger moved (no code on its line) goes to the line it was set on.
     /// </summary>
-    public void ApplyAnswer(string path, IReadOnlyList<int> sent, IReadOnlyList<DapBreakpoint> answer)
+    /// <param name="source">The connection that answered: ids are its own.</param>
+    public void ApplyAnswer(string path, IReadOnlyList<int> sent, IReadOnlyList<DapBreakpoint> answer, object? source = null)
     {
+        source ??= this;
         var moved = false;
         lock (_gate)
         {
@@ -413,14 +446,12 @@ public sealed class BreakpointStore
 
                 if (i >= answer.Count)
                 {
-                    breakpoint.State = BreakpointState.Unknown;
+                    breakpoint.Answer(source, null);
                     continue;
                 }
 
                 var said = answer[i];
-                breakpoint.State = said.Verified ? BreakpointState.Verified : BreakpointState.Unverified;
-                breakpoint.Message = Readable(said.Message);
-                breakpoint.AdapterId = said.Id;
+                breakpoint.Answer(source, said);
                 if (said.Verified && said.Line is { } actual && actual > 0 && actual != breakpoint.Line
                     && list.All(b => b.Line != actual))
                 {
@@ -439,8 +470,9 @@ public sealed class BreakpointStore
     }
 
     /// <summary>A "breakpoint" event: the debugger verified (or dropped) one later, e.g. when a module loaded.</summary>
-    public string? ApplyEvent(DapBreakpoint said)
+    public string? ApplyEvent(DapBreakpoint said, object? source = null)
     {
+        source ??= this;
         if (said.Id is not { } id)
         {
             return null;
@@ -451,10 +483,9 @@ public sealed class BreakpointStore
         {
             foreach (var (file, list) in _byFile)
             {
-                if (list.FirstOrDefault(b => b.AdapterId == id) is { } breakpoint)
+                if (list.FirstOrDefault(b => b.HasId(source, id)) is { } breakpoint)
                 {
-                    breakpoint.State = said.Verified ? BreakpointState.Verified : BreakpointState.Unverified;
-                    breakpoint.Message = Readable(said.Message);
+                    breakpoint.Answer(source, said);
                     if (said.Verified && said.Line is { } actual && actual > 0 && list.All(b => b.Line != actual))
                     {
                         breakpoint.Line = actual;
@@ -479,17 +510,47 @@ public sealed class BreakpointStore
     /// The program stopped on these breakpoints (the debugger's ids): they are bound, whatever was said before —
     /// js-debug, attached to a running program, answers "not bound yet" and never says otherwise.
     /// </summary>
-    public void MarkHit(IReadOnlyCollection<int> ids)
+    public void MarkHit(IReadOnlyCollection<int> ids, object? source = null)
+    {
+        source ??= this;
+        var changed = new List<string>();
+        lock (_gate)
+        {
+            foreach (var (file, list) in _byFile)
+            {
+                foreach (var id in ids)
+                {
+                    if (list.FirstOrDefault(b => b.HasId(source, id) && b.State != BreakpointState.Verified) is not { } breakpoint)
+                    {
+                        continue;
+                    }
+
+                    breakpoint.Answer(source, new DapBreakpoint { Id = id, Verified = true });
+                    if (!changed.Contains(file))
+                    {
+                        changed.Add(file);
+                    }
+                }
+            }
+        }
+
+        foreach (var file in changed)
+        {
+            StatesChanged?.Invoke(file);
+        }
+    }
+
+    /// <summary>One process of the program ended: what its connection said no longer holds.</summary>
+    public void ForgetSource(object source)
     {
         var changed = new List<string>();
         lock (_gate)
         {
             foreach (var (file, list) in _byFile)
             {
-                foreach (var breakpoint in list.Where(b => b.AdapterId is { } id && ids.Contains(id) && b.State != BreakpointState.Verified))
+                foreach (var breakpoint in list.Where(b => b.HasAnswer(source)))
                 {
-                    breakpoint.State = BreakpointState.Verified;
-                    breakpoint.Message = null;
+                    breakpoint.Answer(source, null);
                     if (!changed.Contains(file))
                     {
                         changed.Add(file);
@@ -512,9 +573,7 @@ public sealed class BreakpointStore
         {
             foreach (var breakpoint in _byFile.Values.SelectMany(l => l))
             {
-                breakpoint.State = BreakpointState.Unknown;
-                breakpoint.Message = null;
-                breakpoint.AdapterId = null;
+                breakpoint.Forget();
             }
 
             files = _byFile.Keys.ToList();

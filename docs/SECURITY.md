@@ -59,6 +59,8 @@ Plugins with code run inside the IDE process with the user's rights. This is a d
 
 - [x] **S17. ESLint, Prettier and Biome run the project's code.** The project's own copy of the tool from `node_modules`, its config (`eslint.config.js`, `prettier.config.js`) and its plugins are programs of the folder. That is the point of these tools: the result has to be the same as in the terminal and in CI. *Done:* like every language server they are not started, or even offered, in a folder the user has not trusted (S3), and only where the project uses them. Our scripts look for a copy of Prettier and Biome from the file's folder up to the opened one, never above it; the server of ESLint uses Node.js's own search, which also looks in the folders above. The IDE's copies are installed from lock files (S6). `plugins/web-tools/`.
 
+- [x] **S18. Scripts of `package.json` in Run.** A script is a command line of the project, and an install runs the scripts of its dependencies. *Done:* listing the scripts only reads files, never outside the opened folder except the monorepo it belongs to; running, debugging and installing need a trusted folder (S3). The IDE never installs by itself: the strip names the command and where it runs, and the button starts it. Only npm, pnpm, yarn and bun become a command, whatever `packageManager` says; it is started by its full path from PATH, so a program of that name in the project is not picked up (S9).
+
 ### Low
 
 - [x] **S11. `IDE_LSP_LOG` writes all traffic with servers and agents** (file contents included) to a plain file. It is only enabled by hand with an environment variable; the log starts with a warning line.

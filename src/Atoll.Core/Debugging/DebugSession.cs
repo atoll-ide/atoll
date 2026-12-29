@@ -41,6 +41,7 @@ public sealed class DebugSession : IAsyncDisposable
     private readonly HashSet<DapClient> _ready = new(); // children configured: breakpoint changes go to them
     private readonly CancellationTokenSource _closing = new();
     private DapClient? _focus; // where the program stopped last, or the newest child
+    private readonly List<(DapClient Client, DapStoppedEvent Stop)> _waiting = new(); // stops of other processes, shown one after another
     private readonly object _gate = new();
     private readonly TaskCompletionSource _ended = new(TaskCreationOptions.RunContinuationsAsynchronously);
     private bool _attached;
@@ -176,13 +177,19 @@ public sealed class DebugSession : IAsyncDisposable
         }
     }
 
-    public Task ContinueAsync() => StepAsync((c, t) => c.ContinueAsync(t));
+    public Task ContinueAsync() => StepAsync((c, t) => c.ContinueAsync(t), TimeSpan.Zero);
 
-    public Task StepOverAsync() => StepAsync((c, t) => c.NextAsync(t));
+    public Task StepOverAsync() => StepAsync((c, t) => c.NextAsync(t), StepPatience);
 
-    public Task StepInAsync() => StepAsync((c, t) => c.StepInAsync(t));
+    public Task StepInAsync() => StepAsync((c, t) => c.StepInAsync(t), StepPatience);
 
-    public Task StepOutAsync() => StepAsync((c, t) => c.StepOutAsync(t));
+    public Task StepOutAsync() => StepAsync((c, t) => c.StepOutAsync(t), StepPatience);
+
+    /// <summary>
+    /// How long a step may take before another process's waiting stop is shown instead: a step usually stops again at
+    /// once and must not jump to the other process, but one that runs on must not hide it.
+    /// </summary>
+    private static readonly TimeSpan StepPatience = TimeSpan.FromMilliseconds(700);
 
     public async Task PauseAsync()
     {
@@ -275,7 +282,8 @@ public sealed class DebugSession : IAsyncDisposable
         _client.Dispose();
     }
 
-    private async Task StepAsync(Func<DapClient, int, Task> step)
+    /// <param name="patience">How long to wait for the next stop here before a waiting one of another process is shown.</param>
+    private async Task StepAsync(Func<DapClient, int, Task> step, TimeSpan patience)
     {
         int thread;
         int version;
@@ -303,6 +311,7 @@ public sealed class DebugSession : IAsyncDisposable
         try
         {
             await step(client, thread);
+            _ = ShowWaitingStopAsync(patience);
         }
         catch (DapException ex) when (!ex.AdapterStopped)
         {
@@ -321,12 +330,35 @@ public sealed class DebugSession : IAsyncDisposable
         }
     }
 
+    /// <summary>Shows the stop of another process that came while this one was looked at, unless the program stopped again.</summary>
+    private async Task ShowWaitingStopAsync(TimeSpan patience)
+    {
+        if (patience > TimeSpan.Zero)
+        {
+            await Task.Delay(patience);
+        }
+
+        (DapClient Client, DapStoppedEvent Stop) next;
+        lock (_gate)
+        {
+            if (State != DebugState.Running || _waiting.Count == 0)
+            {
+                return;
+            }
+
+            next = _waiting[0];
+            _waiting.RemoveAt(0);
+        }
+
+        await OnStoppedAsync(next.Client, next.Stop);
+    }
+
     private void Wire(DapClient client, bool isRoot)
     {
         client.Stopped += e => _ = OnStoppedAsync(client, e);
         client.Continued += e => OnContinued(client, e);
         client.Output += e => Output?.Invoke(e);
-        client.BreakpointChanged += e => _breakpoints.ApplyEvent(e.Breakpoint);
+        client.BreakpointChanged += e => _breakpoints.ApplyEvent(e.Breakpoint, client);
         client.ProgramExited += code => ExitCode = code;
         if (isRoot)
         {
@@ -381,7 +413,10 @@ public sealed class DebugSession : IAsyncDisposable
             }
 
             _children.Add(child);
-            _focus = child; // the program runs there
+            if (State != DebugState.Stopped)
+            {
+                _focus = child; // the program runs there; one stopped elsewhere stays on screen, and steps go to it
+            }
         }
 
         Wire(child, isRoot: false);
@@ -428,6 +463,7 @@ public sealed class DebugSession : IAsyncDisposable
             }
 
             _ready.Remove(child);
+            _waiting.RemoveAll(w => ReferenceEquals(w.Client, child));
             if (ReferenceEquals(_focus, child))
             {
                 _focus = _children.LastOrDefault();
@@ -444,7 +480,9 @@ public sealed class DebugSession : IAsyncDisposable
         }
 
         child.Dispose();
+        _breakpoints.ForgetSource(child);
         Changed?.Invoke();
+        _ = ShowWaitingStopAsync(TimeSpan.Zero);
     }
 
     /// <summary>
@@ -477,6 +515,14 @@ public sealed class DebugSession : IAsyncDisposable
                 return;
             }
 
+            if (State == DebugState.Stopped && !ReferenceEquals(Client, client))
+            {
+                // Another process of the program stopped too: it waits its turn, the one on screen stays.
+                _waiting.RemoveAll(w => ReferenceEquals(w.Client, client));
+                _waiting.Add((client, e));
+                return;
+            }
+
             if (!ReferenceEquals(_focus ?? _client, client))
             {
                 ThreadId = null; // another connection's threads
@@ -494,7 +540,7 @@ public sealed class DebugSession : IAsyncDisposable
 
         if (e.Reason == "breakpoint" && e.HitBreakpointIds is { Count: > 0 } hit)
         {
-            _breakpoints.MarkHit(hit);
+            _breakpoints.MarkHit(hit, client);
         }
 
         var thread = ThreadId ?? (await SafeThreadsAsync(client)).FirstOrDefault()?.Id;
@@ -566,6 +612,7 @@ public sealed class DebugSession : IAsyncDisposable
     {
         lock (_gate)
         {
+            _waiting.RemoveAll(w => ReferenceEquals(w.Client, client));
             if (State != DebugState.Stopped || !ReferenceEquals(client, Client) || (!e.AllThreadsContinued && e.ThreadId != ThreadId))
             {
                 return;
@@ -607,7 +654,7 @@ public sealed class DebugSession : IAsyncDisposable
                 HitCondition = NullIfEmpty(b.HitCondition),
                 LogMessage = NullIfEmpty(b.LogMessage),
             }).ToList(), cancellationToken);
-            _breakpoints.ApplyAnswer(path, sent, answer);
+            _breakpoints.ApplyAnswer(path, sent, answer, client);
         }
         catch (OperationCanceledException)
         {

@@ -162,6 +162,11 @@ public partial class MainWindow
 
     private void OpenFolder(string path)
     {
+        if (!string.Equals(_tree.RootPath, path, StringComparison.OrdinalIgnoreCase))
+        {
+            SelectRunTarget(null); // the configuration chosen was of the other project
+        }
+
         _tree.Open(path);
         WatchFolder(path);
         _settings.LastFolder = path;

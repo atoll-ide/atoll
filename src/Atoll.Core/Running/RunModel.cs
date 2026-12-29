@@ -110,6 +110,10 @@ public sealed class RunConfiguration
     /// <summary>Found by the IDE in the project (CMake, a solution), not written in run.json.</summary>
     [JsonIgnore]
     public bool IsBuiltIn { get; set; }
+
+    /// <summary>The script of a package.json it runs (found by the IDE), or null.</summary>
+    [JsonIgnore]
+    public PackageScript? Script { get; set; }
 }
 
 /// <summary>What a configuration needs from the C/C++ compilers.</summary>
