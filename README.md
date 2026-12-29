@@ -18,7 +18,7 @@ A small core that starts in half a second, and only the plugins your work needs.
 
 <picture>
   <source media="(prefers-color-scheme: light)" srcset="docs/images/hero-light.png">
-  <img src="docs/images/hero-dark.png" alt="Atoll IDE: the file tree with Git status, a C# file with change marks and the minimap, and a terminal">
+  <img src="docs/images/hero-dark.png" alt="Atoll IDE: the file tree with Git status, a TypeScript file with the minimap, and a terminal">
 </picture>
 
 > **Status: preview.** Atoll is young: expect rough edges. What is done and what is left: [docs/ROADMAP.md](docs/ROADMAP.md).
@@ -33,7 +33,7 @@ A small core that starts in half a second, and only the plugins your work needs.
 
 ## Make it yours
 
-<img src="docs/images/appearance.png" alt="Appearance settings: dark and light themes, sliders for background hue, accent hue, saturation and contrast, with the WCAG contrast grade">
+<img src="docs/images/appearance.png" alt="Appearance settings: dark and light themes, sliders for background hue, accent hue, saturation and contrast, and the WCAG grade of the text">
 
 Pick a theme, then move a few sliders: background hue, accent, saturation, contrast, corner radius, gaps between islands, density. The whole palette is derived in OKLCH, so every hue looks balanced, and the text contrast is graded against WCAG as you go.
 
@@ -69,11 +69,42 @@ Language servers and other heavy tools run as separate processes, start when the
 
 On first start, pick bundles: Web, PHP and WordPress, C# and .NET, C and C++, Python, Unity, Unreal. Each one says what it brings and how much it downloads. Plugins come from a [signed catalog](https://github.com/atoll-ide/plugins) on GitHub; programs a language needs (Node.js, PHP, Python, a C++ compiler) go into the IDE's own folder and leave the system alone.
 
+<img src="docs/images/plugins.png" alt="The Plugins page: installed plugins with switches on the left, Server Sync with a screenshot and a description on the right">
+
+Every plugin has a page with a description, screenshots and what is new; a switch turns it off, and then it is not loaded.
+
 ## Git, built in
 
-<img src="docs/images/git-history.png" alt="Git: the changes list and the history with the branch graph, tags and the files of a commit">
+<table>
+  <tr>
+    <td width="50%"><img src="docs/images/git-changes.png" alt="Git: staged and changed files, and the difference of one file with added and removed lines"></td>
+    <td width="50%"><img src="docs/images/git-history.png" alt="Git: the history with the branch graph and the files of a commit"></td>
+  </tr>
+  <tr>
+    <td align="center">Changes, staging and differences</td>
+    <td align="center">The history with a graph of branches</td>
+  </tr>
+</table>
 
 Changes and staging, commit, branches, pull and push, stash, cherry-pick, blame, the history with a branch graph, branch comparison, merges and rebases with conflicts — with a clear bar that says what is going on and what to do next.
+
+## Debug
+
+<img src="docs/images/debug.png" alt="A Python program paused at a breakpoint: variables, watch, call stack and breakpoints on the left, the stepping buttons at the top">
+
+<kbd>F5</kbd> debugs Python, C#, C and C++, JavaScript and TypeScript (Node.js, Chrome and Edge), PHP and PowerShell: breakpoints with conditions, stepping, variables, watch, the call stack and a console. Debuggers come with the language plugins and speak the Debug Adapter Protocol; `.ide/launch.json` has the format of VS Code.
+
+## Your site and the server, in sync
+
+<img src="docs/images/server-sync.png" alt="The plan of a sync: a conflict, files to upload, to download and to delete, and the Run button">
+
+Edit here, send only what changed, over SFTP or FTPS. The plan comes first: what goes up, what comes down, what is in conflict. Nothing changes before you press Run, and deletions need a check box of their own.
+
+## Never lose your work
+
+<img src="docs/images/local-history.png" alt="The history of a file: its earlier versions on the left, the difference with the current text and the button that brings a version back on the right">
+
+Atoll keeps earlier versions of the files you edit, on your computer only, so a text comes back without Git: saved versions, edits you threw away, deleted files. Unsaved edits are backed up and return after a crash.
 
 ## Find anything
 
@@ -96,9 +127,12 @@ Changes and staging, commit, branches, pull and push, stash, cherry-pick, blame,
 - **AI agents:** Codex in the chat panel through the Agent Client Protocol, other agents from the ACP registry, Claude Code in a terminal tab. Every edit an agent makes can be reviewed and rolled back.
 - **WordPress:** hints for WordPress functions and hooks, the WordPress Coding Standards with fixes, WP-CLI, every hook of the folder in one tab.
 - **A proxy for the IDE (Xray plugin):** paste a subscription address or a vless, vmess, trojan or ss link and connect; the IDE's downloads, git over https, npm, agents and new terminals go through it, the rest of the computer does not. An ordinary http proxy: Settings → Tools.
-- **Server sync over SFTP/FTPS:** only changed files, both ways, with a preview before anything is sent or deleted.
 - **Editor:** multiple cursors, folding, minimap, breadcrumbs, split view, snippets, encodings and line endings, Markdown preview, CSV as a table, images.
-- **Never lose your work:** unsaved edits are backed up and come back after a crash.
+- **Files from the tree:** create, rename, move by dragging, delete into the Recycle Bin; in TypeScript and JavaScript the imports follow.
+- **Several windows,** each with a project of its own; tabs come back with the project.
+- **`.editorconfig`** is followed: indentation, line endings, encoding.
+- **From the keyboard:** <kbd>F6</kbd> goes around the parts of the window, shortcuts can be changed; names for screen readers, Windows contrast themes.
+- **Updates itself,** at your click, and only with a build signed by the project.
 - **Extensions** in any language, as separate processes over JSON-RPC: [docs/extensions.md](docs/extensions.md).
 - **English by default**, other UI languages as plugins (Russian is available).
 
