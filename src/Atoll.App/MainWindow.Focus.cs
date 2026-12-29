@@ -196,6 +196,8 @@ public partial class MainWindow
         return true;
     }
 
+    internal IEnumerable<(string Id, string Title, IReadOnlyList<string> Defaults)> CommandsForTests => _commands.Select(c => (c.Id, c.Title, (IReadOnlyList<string>)c.Defaults));
+
     internal void ShowFileForTests() => Activate(_tabs.First(t => t.HasEditor));
 
     internal bool FocusPartForTests(WindowPart part) => FocusPart(part);

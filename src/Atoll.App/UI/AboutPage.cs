@@ -16,6 +16,9 @@ namespace Atoll.App.UI;
 /// </summary>
 public sealed class AboutPage : UserControl
 {
+    /// <summary>Made by tools/Site from docs/guide, published with a release (.github/workflows/site.yml).</summary>
+    public const string GuideUrl = "https://atoll-ide.github.io/atoll/";
+
     public AboutPage(string version, string started, Func<bool> checkForUpdates, Action<bool> setCheckForUpdates,
         UpdateRow update, Action<string> openUrl, Action openLogs)
     {
@@ -39,6 +42,9 @@ public sealed class AboutPage : UserControl
             SettingsParts.Toggle(checkForUpdates(), setCheckForUpdates)));
 
         form.Children.Add(SettingsParts.Group(L.T("about.help", "HELP")));
+        form.Children.Add(SettingsParts.Row(L.T("about.guide.title", "Guide"),
+            L.T("about.guide.hint", "First steps, languages, shortcuts, common questions. In English."),
+            SettingsParts.Button(L.T("about.guide", "Open the Guide"), () => openUrl(GuideUrl))));
         form.Children.Add(SettingsParts.Row(L.T("about.report.title", "Report a problem"),
             L.T("about.report.hint", "Opens a new issue on GitHub with the version and Windows filled in; describe what you did and what happened. A screenshot and the errors.log from the logs folder help."),
             SettingsParts.Button(L.T("about.report", "Create an Issue…"), () => openUrl(IssueUrl(version)))));

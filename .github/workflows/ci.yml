@@ -25,6 +25,9 @@ jobs:
       - name: Test
         run: dotnet test Atoll.slnx -c Release --no-build
 
+      - name: Build the guide's site (checks its links)
+        run: dotnet run --project tools/Site -c Release --no-build -- artifacts/site
+
       - name: Check dependency licenses
         run: python -I tools/check_licenses.py
 
