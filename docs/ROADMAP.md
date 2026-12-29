@@ -44,7 +44,7 @@ First everything 1.0 needs, then the new features. The details of many items are
 - [ ] Documentation for users: first steps, keys, common questions; a small site.
 
 **1.4 The full set**, in this order
-- [ ] Several language servers for one file.
+- [x] Several language servers for one file: a main one and additional ones, started only in projects that have their config.
 - [ ] ESLint, formatting with Prettier or Biome by the project's rules, Emmet.
 - [ ] Scripts from `package.json` in Run and on F5.
 - [ ] Inlay type hints and semantic highlighting from the language server.
@@ -95,7 +95,7 @@ First everything 1.0 needs, then the new features. The details of many items are
 ### Full-stack Node.js
 In the suggested order. "Testing HTTP requests" and the terminal's help with commands (P1 below) belong here too.
 - [ ] Scripts from `package.json` (npm, pnpm, yarn) in Run, with debugging on F5.
-- [ ] Several language servers for one file (today it is one): needed for ESLint and Tailwind next to TypeScript, and for ruff in Python.
+- [x] Several language servers for one file: needed for ESLint and Tailwind next to TypeScript, and for ruff in Python.
 - [ ] ESLint and Biome: the project's rules, problems and fixes.
 - [ ] Formatting by the project's config: Prettier, Biome.
 - [ ] Emmet in HTML, CSS and JSX.

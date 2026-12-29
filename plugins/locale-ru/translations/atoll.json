@@ -782,6 +782,7 @@
   "plugins.server.install": "Установить сервер",
   "plugins.server.installed": "Языковой сервер: {0} — установлен",
   "plugins.server.missing": "Языковой сервер: {0} — не установлен, подсказок нет",
+  "plugins.server.onDemand": "Языковой сервер: {0} — предлагается в проектах, где есть {1}",
   "plugins.server.remove": "Удалить сервер",
   "pluginsPage.about": "Описание",
   "pluginsPage.back": "Все плагины",

@@ -47,6 +47,8 @@ public sealed class LspClient : IDisposable
 
     public bool HasHover { get; private set; }
 
+    public bool HasCompletion { get; private set; }
+
     /// <summary>The server can fill in an item's details on completionItem/resolve.</summary>
     public bool HasCompletionResolve { get; private set; }
 
@@ -106,6 +108,13 @@ public sealed class LspClient : IDisposable
     {
         var connection = RpcConnection.Start(fileName, arguments, rootPath, environment);
         connection.StoppedMessage = L.T("lsp.stopped", "the language server stopped");
+        return await ConnectAsync(name, connection, rootPath, initializationOptions, settings, cancellationToken);
+    }
+
+    /// <summary>Starts talking to a server that already runs behind the connection.</summary>
+    internal static async Task<LspClient> ConnectAsync(string name, RpcConnection connection, string rootPath, object? initializationOptions,
+        Func<string?, object?> settings, CancellationToken cancellationToken)
+    {
         var client = new LspClient(connection, name, settings);
         try
         {
@@ -249,6 +258,7 @@ public sealed class LspClient : IDisposable
 
             if (capabilities.TryGetProperty("completionProvider", out var completion) && completion.ValueKind == JsonValueKind.Object)
             {
+                HasCompletion = true;
                 if (completion.TryGetProperty("triggerCharacters", out var triggers) && triggers.ValueKind == JsonValueKind.Array)
                 {
                     TriggerCharacters = triggers.EnumerateArray()

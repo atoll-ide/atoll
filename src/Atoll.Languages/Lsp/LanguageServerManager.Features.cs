@@ -17,12 +17,27 @@ namespace Atoll.Languages.Lsp;
 /// </summary>
 public sealed partial class LanguageServerManager : ILanguageFeatures
 {
-    /// <summary>The last diagnostics of each document as the server sent them (code actions need them back).</summary>
-    private readonly Dictionary<IEditorDocument, List<LspDiagnostic>> _rawDiagnostics = new();
-
     public async Task<IReadOnlyList<FileTextEdit>?> FormatAsync(IEditorDocument document, (int Start, int End)? range,
         FormattingOptions options, CancellationToken cancellationToken) =>
-        (await ClientForAsync(document, cancellationToken)) is { } client ? await client.FormatAsync(document, range, options, cancellationToken) : null;
+        (await FormatterForAsync(document, cancellationToken)) is { } client ? await client.FormatAsync(document, range, options, cancellationToken) : null;
+
+    /// <summary>
+    /// One server formats: the additional one the project has a config for (waiting while it starts, so that saving
+    /// does not format in another style meanwhile), else the main one.
+    /// </summary>
+    private async Task<LspClient?> FormatterForAsync(IEditorDocument document, CancellationToken cancellationToken)
+    {
+        if (EntriesOf(document).FirstOrDefault(e => e.Definition is { Additional: true, Formats: true }) is { } entry)
+        {
+            await entry.Ready.Task.WaitAsync(cancellationToken);
+            if (entry.Opened.Contains(document) && entry.Client is { } formatter)
+            {
+                return formatter;
+            }
+        }
+
+        return await ClientForAsync(document, cancellationToken);
+    }
 
     public async Task<RenameTarget?> PrepareRenameAsync(IEditorDocument document, int offset, CancellationToken cancellationToken)
     {
@@ -104,23 +119,23 @@ public sealed partial class LanguageServerManager : ILanguageFeatures
     public async Task<IReadOnlyList<CodeActionInfo>?> GetCodeActionsAsync(IEditorDocument document, int start, int end,
         CancellationToken cancellationToken)
     {
-        if (await ClientForAsync(document, cancellationToken) is not { HasCodeActions: true } client)
-        {
-            return null;
-        }
-
         // The diagnostics on the lines of the range: quick fixes are offered for them.
         var (startLine, _) = document.GetPosition(start);
         var (endLine, _) = document.GetPosition(end);
-        var diagnostics = _rawDiagnostics.TryGetValue(document, out var list)
-            ? list.Where(d => d.StartLine <= endLine && d.EndLine >= startLine && d.Raw.ValueKind == JsonValueKind.Object)
-                .Select(d => d.Raw).ToList()
-            : new List<JsonElement>();
+        var answers = await AskAllAsync(document, ClientForAsync(document, cancellationToken),
+            async (c, token) => c.HasCodeActions ? await c.CodeActionsAsync(document, start, end, DiagnosticsOf(c), token) : null,
+            AskedGrace, cancellationToken);
+        return answers.Count == 0
+            ? null
+            : answers.SelectMany(a => a.Answer.Select(action =>
+                new CodeActionInfo(action.Title, action.Kind, action.IsPreferred, new ActionToken(a.Client, action), action.Disabled))).ToList();
 
-        var actions = await client.CodeActionsAsync(document, start, end, diagnostics, cancellationToken);
-        return actions?
-            .Select(a => new CodeActionInfo(a.Title, a.Kind, a.IsPreferred, new ActionToken(client, a), a.Disabled))
-            .ToList();
+        // Each server gets back only its own.
+        List<JsonElement> DiagnosticsOf(LspClient client) =>
+            EntriesOf(document).FirstOrDefault(e => e.Client == client)?.Diagnostics.TryGetValue(document, out var list) == true
+                ? list.Where(d => d.StartLine <= endLine && d.EndLine >= startLine && d.Raw.ValueKind == JsonValueKind.Object)
+                    .Select(d => d.Raw).ToList()
+                : new List<JsonElement>();
     }
 
     public async Task<string?> RunCodeActionAsync(CodeActionInfo action, CancellationToken cancellationToken)

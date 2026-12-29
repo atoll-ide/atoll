@@ -40,7 +40,7 @@ A folder `plugins/lang-<id>` with a `plugin.json`, no code. The `contributes` se
 }
 ```
 
-Language servers (`languageServers`) come from npm, NuGet or a ready archive; see the plugins we have: `lang-css` (npm), `lang-toml` (archive), `lang-csharp` (.NET tool). Servers from npm need a lock file made by `tools/lock_servers.py`, archives a SHA-256. Programs, ▶ and debuggers: [docs/extensions.md](docs/extensions.md). `tests/Atoll.Languages.Tests` checks every `lang-*` folder by itself.
+Language servers (`languageServers`) come from npm, NuGet or a ready archive; see the plugins we have: `lang-css` (npm), `lang-toml` (archive), `lang-csharp` (.NET tool). Servers from npm need a lock file made by `tools/lock_servers.py`, archives a SHA-256. A language has one main server; a linter or formatter next to it has `"additional": true`, `"whenFiles"` with the names of its config files (it starts only in projects that have one) and `"formats": true` if it formats instead of the main one. Programs, ▶ and debuggers: [docs/extensions.md](docs/extensions.md). `tests/Atoll.Languages.Tests` checks every `lang-*` folder by itself.
 
 ### An extension: a separate program
 

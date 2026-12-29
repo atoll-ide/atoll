@@ -84,7 +84,7 @@ public partial class MainWindow
             return menu;
         }
 
-        if (tab.EditorDocument is { } document && _languages.Servers.Any(s => s.Languages.Contains(document.LanguageId)))
+        if (tab.EditorDocument is { } document && _languages.Servers.Any(s => !s.Additional && s.Languages.Contains(document.LanguageId)))
         {
             menu.Items.Add(new Separator());
             Registered("nav.definition");
