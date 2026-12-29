@@ -68,7 +68,12 @@ public sealed class GitPluginEntry : IIdePlugin
         void Command(string id, string title, KeyGesture? gesture, Action action) =>
             _registrations.Add(host.AddCommand(id, title, gesture, action));
 
-        Command("git.showChanges", L.T("git.command.showChanges", "Git: Show Changes"), new KeyGesture(Key.G, KeyModifiers.Control | KeyModifiers.Shift), Show);
+        Command("git.showChanges", L.T("git.command.showChanges", "Git: Show Changes"), new KeyGesture(Key.G, KeyModifiers.Control | KeyModifiers.Shift), () =>
+        {
+            EnsurePanel().FocusChangesOnRefresh();
+            Show();
+            _ = EnsurePanel().RefreshAsync();
+        });
         Command("git.commit", L.T("git.command.commit", "Git: Commit"), null, () =>
         {
             Show();

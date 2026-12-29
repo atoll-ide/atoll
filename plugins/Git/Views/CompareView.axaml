@@ -17,7 +17,7 @@
         <Grid Grid.Row="1" ColumnDefinitions="*,4,*">
             <Grid RowDefinitions="Auto,*">
                 <TextBlock x:Name="CommitsHeader" Classes="header" Margin="0,0,0,6" />
-                <ListBox Grid.Row="1" x:Name="CommitList" Classes="tree"
+                <ListBox Grid.Row="1" x:Name="CommitList" AutomationProperties.Name="{l:T 'git.commits.name', 'Commits'}" Classes="tree"
                          ScrollViewer.HorizontalScrollBarVisibility="Disabled">
                     <ListBox.ItemTemplate>
                         <DataTemplate x:DataType="git:CommitRow">
@@ -44,7 +44,7 @@
 
             <Grid Grid.Column="2" RowDefinitions="Auto,*">
                 <TextBlock x:Name="FilesHeader" Classes="header" Margin="0,0,0,6" />
-                <ListBox Grid.Row="1" x:Name="FileList" Classes="tree"
+                <ListBox Grid.Row="1" x:Name="FileList" AutomationProperties.Name="{l:T 'git.files.name', 'Changed Files'}" Classes="tree"
                          ScrollViewer.HorizontalScrollBarVisibility="Disabled">
                     <ListBox.ItemTemplate>
                         <DataTemplate x:DataType="git:CommitFileRow">

@@ -794,6 +794,7 @@ public partial class MainWindow
         terminal.Exited += OnTerminalExited;
         OpenTerminalPanel();
         TerminalHost.Children.Add(terminal.View);
+        AttachSpeech(terminal);
         _terminals.Add(terminal);
         ApplyTerminalTheme(terminal);
         ActivateTerminal(terminal);

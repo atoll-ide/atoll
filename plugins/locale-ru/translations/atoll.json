@@ -198,6 +198,7 @@
   "command.trust.folder": "Доверять открытой папке",
   "command.trust.revoke": "Отозвать доверие к открытой папке",
   "command.view.debug": "Показать панель отладки",
+  "command.view.files": "Показать файлы проекта",
   "command.view.nextPart": "Перейти к следующей части окна",
   "command.view.previousPart": "Перейти к предыдущей части окна",
   "command.view.problems": "Показать проблемы",
@@ -1101,6 +1102,12 @@
   "terminal.noShellsMenu": "Оболочки не найдены",
   "terminal.shell": "Оболочка",
   "terminal.shell.tip": "Оболочка: выбрать и открыть",
+  "terminal.spoken.skipped": {
+    "one": "Пропущена {0} строка",
+    "few": "Пропущено {0} строки",
+    "many": "Пропущено {0} строк",
+    "other": "Пропущено {0} строки"
+  },
   "terminal.startFailed": "Не удалось запустить {0}: {1}",
   "terminal.toggle": "Терминал",
   "terminal.toggle.tip": "Терминал (Ctrl+`)",

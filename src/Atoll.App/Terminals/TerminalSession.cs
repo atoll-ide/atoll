@@ -64,6 +64,8 @@ public sealed class TerminalSession : ObservableObject, IDisposable
         Avalonia.Automation.AutomationProperties.SetIsControlElementOverride(View, true);
         Avalonia.Automation.AutomationProperties.SetControlTypeOverride(View, Avalonia.Automation.Peers.AutomationControlType.Document);
 
+        Reader = new TerminalReader(Model.Terminal.Engine);
+        Model.UserInput += (_, e) => Reader.Typed(e.Data.Span);
         Model.UserInput += OnUserInput;
         Model.SizeChanged += OnSizeChanged;
 
@@ -102,6 +104,9 @@ public sealed class TerminalSession : ObservableObject, IDisposable
     public event Action? OutputFed;
 
     public ShellProfile Profile { get; }
+
+    /// <summary>The output as text for a screen reader.</summary>
+    public TerminalReader Reader { get; }
 
     public TerminalControlModel Model { get; }
 
@@ -261,6 +266,7 @@ public sealed class TerminalSession : ObservableObject, IDisposable
         try
         {
             var bytes = Encoding.UTF8.GetBytes(text);
+            Reader.Typed(bytes);
             pty.WriterStream.Write(bytes, 0, bytes.Length);
             pty.WriterStream.Flush();
         }
@@ -271,7 +277,11 @@ public sealed class TerminalSession : ObservableObject, IDisposable
     }
 
     /// <summary>Called when the user presses Enter: the command runs, the prompt is gone until the next one.</summary>
-    public void MarkCommandSubmitted() => IsAtPrompt = false;
+    public void MarkCommandSubmitted()
+    {
+        IsAtPrompt = false;
+        Reader.Submitted();
+    }
 
     /// <summary>Writes a message from the IDE itself (not from the shell) into the terminal.</summary>
     public void WriteNotice(string text) => Model.Feed($"\r\n\x1b[2m{text}\x1b[0m\r\n");

@@ -27,6 +27,8 @@ public partial class CompareView : UserControl
         InitializeComponent();
         CommitList.ItemsSource = _commits;
         FileList.ItemsSource = _files;
+        ListKeys.Attach<CommitRow>(CommitList);
+        ListKeys.Attach<CommitFileRow>(FileList, enter: row => _ = OpenDiffAsync(row));
     }
 
     internal GitPluginEntry Owner { get; init; } = null!;
@@ -82,9 +84,17 @@ public partial class CompareView : UserControl
         }
     }
 
-    private async void OnFileTapped(object? sender, TappedEventArgs e)
+    private void OnFileTapped(object? sender, TappedEventArgs e)
     {
-        if (Owner.Git is not { } git || (sender as Control)?.DataContext is not CommitFileRow row)
+        if ((sender as Control)?.DataContext is CommitFileRow row)
+        {
+            _ = OpenDiffAsync(row);
+        }
+    }
+
+    private async Task OpenDiffAsync(CommitFileRow row)
+    {
+        if (Owner.Git is not { } git)
         {
             return;
         }

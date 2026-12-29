@@ -447,6 +447,7 @@ public partial class MainWindow
         session.Exited += OnTerminalExited;
         OpenTerminalPanel();
         TerminalHost.Children.Add(session.View);
+        AttachSpeech(session);
         _terminals.Add(session);
         ApplyTerminalTheme(session);
         ActivateTerminal(session);

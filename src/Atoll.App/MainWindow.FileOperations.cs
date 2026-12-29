@@ -783,5 +783,7 @@ public partial class MainWindow
 
     internal IReadOnlyList<string> OpenPathsForTests => _tabs.Select(PathShown).OfType<string>().ToList();
 
+    internal IReadOnlyList<string> OpenTitlesForTests => _tabs.Select(t => t.Title).ToList();
+
     internal IReadOnlyList<string> TreeForTests => _tree.Rows.Select(r => r.Name).ToList();
 }

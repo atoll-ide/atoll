@@ -185,6 +185,7 @@ public partial class MainWindow
         session.Exited += OnTerminalExited;
         AttachCompletion(session);
         TerminalHost.Children.Add(session.View);
+        AttachSpeech(session);
         _terminals.Add(session);
         ApplyTerminalTheme(session);
         ActivateTerminal(session);
@@ -208,6 +209,7 @@ public partial class MainWindow
         session.Exited += OnTerminalExited;
         OpenTerminalPanel();
         TerminalHost.Children.Add(session.View);
+        AttachSpeech(session);
         _terminals.Add(session);
         ApplyTerminalTheme(session);
         ActivateTerminal(session);
@@ -255,6 +257,11 @@ public partial class MainWindow
         {
             t.IsActive = t == session;
             t.View.IsVisible = t == session;
+        }
+
+        if (_activeTerminal != session)
+        {
+            session.Reader.SkipToEnd();
         }
 
         _activeTerminal = session;

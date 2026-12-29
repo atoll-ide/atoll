@@ -23,4 +23,13 @@
     <ProjectReference Include="..\..\src\Atoll.App\Atoll.App.csproj" />
   </ItemGroup>
 
+  <!-- The Git plugin builds into the folder of the IDE; the window of the tests looks next to the tests. -->
+  <Target Name="CopyGitPlugin" AfterTargets="Build">
+    <ItemGroup>
+      <_GitPlugin Include="..\..\src\Atoll.App\bin\$(Configuration)\net10.0\plugins\GitPlugin\**\*" />
+    </ItemGroup>
+    <Error Condition="'@(_GitPlugin)' == ''" Text="The Git plugin is not built" />
+    <Copy SourceFiles="@(_GitPlugin)" DestinationFolder="$(OutDir)plugins\GitPlugin\%(RecursiveDir)" SkipUnchangedFiles="true" />
+  </Target>
+
 </Project>

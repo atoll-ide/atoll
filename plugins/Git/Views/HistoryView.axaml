@@ -58,7 +58,7 @@
         </Grid>
 
         <Grid Grid.Row="1" ColumnDefinitions="*,4,380">
-            <ListBox x:Name="HistoryList" Classes="tree"
+            <ListBox x:Name="HistoryList" AutomationProperties.Name="{l:T 'git.commits.name', 'Commits'}" Classes="tree"
                      ScrollViewer.HorizontalScrollBarVisibility="Disabled">
                 <ListBox.ItemTemplate>
                     <DataTemplate x:DataType="git:CommitRow">
@@ -117,7 +117,7 @@
                         <TextBlock Grid.Row="4" x:Name="DetailBody" TextWrapping="Wrap" Margin="0,8,0,0" />
                         <Grid Grid.Row="5" RowDefinitions="Auto,*">
                             <TextBlock x:Name="DetailFilesHeader" Classes="header" Margin="0,12,0,6" />
-                            <ListBox Grid.Row="1" x:Name="CommitFiles" Classes="tree"
+                            <ListBox Grid.Row="1" x:Name="CommitFiles" AutomationProperties.Name="{l:T 'git.files.name', 'Changed Files'}" Classes="tree"
                                      ScrollViewer.HorizontalScrollBarVisibility="Disabled">
                                 <ListBox.ItemTemplate>
                                     <DataTemplate x:DataType="git:CommitFileRow">

@@ -34,6 +34,8 @@ public partial class HistoryView : UserControl
 
         HistoryList.ItemsSource = _rows;
         CommitFiles.ItemsSource = _commitFiles;
+        ListKeys.Attach<CommitRow>(HistoryList);
+        ListKeys.Attach<CommitFileRow>(CommitFiles, enter: row => _ = OpenDiffAsync(row));
         HistoryList.SelectionChanged += (_, _) => _ = ShowCommitDetailsAsync();
 
         _filterDebounce = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(200) };
@@ -179,10 +181,17 @@ public partial class HistoryView : UserControl
         }
     }
 
-    private async void OnCommitFileTapped(object? sender, TappedEventArgs e)
+    private void OnCommitFileTapped(object? sender, TappedEventArgs e)
     {
-        if (Owner.Git is not { } git || _selectedCommit is not { } commit
-            || (sender as Control)?.DataContext is not CommitFileRow row)
+        if ((sender as Control)?.DataContext is CommitFileRow row)
+        {
+            _ = OpenDiffAsync(row);
+        }
+    }
+
+    private async Task OpenDiffAsync(CommitFileRow row)
+    {
+        if (Owner.Git is not { } git || _selectedCommit is not { } commit)
         {
             return;
         }

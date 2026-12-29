@@ -194,6 +194,7 @@ public partial class MainWindow : Window
         InitRun();
         InitDebug();
         InitTrust();
+        InitTerminalSpeech();
         InitWindowCommands();
         Command("tree.refresh", L.T("command.tree.refresh", "Refresh File Tree"), null, RefreshTree);
         Command("tree.collapseAll", L.T("command.tree.collapseAll", "Collapse All Folders"), null, CollapseTree);
