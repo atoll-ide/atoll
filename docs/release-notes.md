@@ -4,14 +4,27 @@ A preview of Atoll IDE: a fast, light IDE for Windows in the "islands" style. A 
 
 ## Install
 
-- **Installer (recommended):** `Atoll-0.11.0-Setup-x64.exe` (`-arm64` for ARM laptops). For you only — no administrator rights — or for all users. Options: a desktop shortcut, "Open in Atoll" in the Explorer context menu for files and folders, Atoll in "Open with" for code files, and the `atoll` command in terminals (`atoll .` opens the current folder).
-- **Portable:** `Atoll-0.11.0-win-x64.zip` — unpack anywhere and run `Atoll.exe`.
+- **Installer (recommended):** `Atoll-0.12.0-Setup-x64.exe` (`-arm64` for ARM laptops). For you only — no administrator rights — or for all users. Options: a desktop shortcut, "Open in Atoll" in the Explorer context menu for files and folders, Atoll in "Open with" for code files, and the `atoll` command in terminals (`atoll .` opens the current folder).
+- **Portable:** `Atoll-0.12.0-win-x64.zip` — unpack anywhere and run `Atoll.exe`.
 
 .NET is inside; nothing else is needed. Windows SmartScreen may warn about an unrecognized app (the build is not signed yet): "More info" → "Run anyway". Check downloads against `SHA256SUMS.txt` if you like. On Windows 11 the Explorer items are under "Show more options" (Shift+right click).
 
 On the first start, "What do you work on?" offers plugin bundles (web, PHP/WordPress, C#, C/C++, Python, Unity, Unreal) — pick yours, or skip and enable plugins later in Settings → Plugins.
 
 **Language:** English by default. Russian: Settings → Plugins → install "Russian Language Pack", then Settings → Appearance → Language → Русский, restart. On a Russian Windows the IDE offers the pack by itself.
+
+## New in 0.12.0
+
+- **ESLint, Prettier, Biome and Emmet:** the new **Web Tools** plugin, by the rules of the open project and with the versions it uses. Problems as you type, fixes on Ctrl+., "Fix All Linter Problems in the File", Shift+Alt+F formats by the project's config; `ul>li*3` in HTML, `m10` in CSS and abbreviations between JSX tags. Fixing and formatting on save are off until you turn them on. ESLint and Prettier run the project's code, so only in a trusted folder.
+- **Scripts from `package.json`** in the list next to ▶, from the packages of a monorepo too: Ctrl+F5 runs the chosen one in the terminal, F5 debugs it, with breakpoints in the programs it starts (F5 needs the TypeScript and JavaScript plugin). If the dependencies are not installed, Atoll offers to install them with the project's package manager.
+- **Colors from the language server:** types, functions and constants keep their color wherever they are used (TypeScript, JavaScript, Python, C#, C and C++). Unused code is faded, deprecated names are crossed out. A VS Code theme imported earlier has to be imported again to bring its own colors for this.
+- **Hints inside the lines:** names of parameters before plain values, `resize(width: 100)`; for every argument, and types that are not written out, if you turn them on. They are not part of the file. Settings → Editor.
+- **Git from the keyboard:** in the lists of the Git tab Enter opens, Space stages and unstages, Shift+F10 opens the menu. Ctrl+Shift+G goes to the changes, Ctrl+Shift+E to the project files.
+- **Screen readers** read what a command printed in the terminal.
+- **A guide:** first steps, languages, shortcuts, common questions — [atoll-ide.github.io/atoll](https://atoll-ide.github.io/atoll/), also from Settings → About.
+- Debugging a program of several processes: "Continue" goes to the process that stopped.
+- For plugin authors: plugin API 10 — language servers for projects that name a package in `package.json`, servers that are asked for problems, abbreviations, "fix all".
+- Plugins for this version: Web Tools 1.0.0, TypeScript and JavaScript 1.5.0, C# 1.6.0, Russian Language Pack 1.12.0. Web Tools and the language pack need 0.12.0.
 
 ## New in 0.11.0
 
