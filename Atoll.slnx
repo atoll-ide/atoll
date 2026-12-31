@@ -17,6 +17,7 @@
   <Folder Name="/tools/">
     <Project Path="tools/CatalogSigner/CatalogSigner.csproj" />
     <Project Path="tools/PluginApi/PluginApi.csproj" />
+    <Project Path="tools/Site/Site.csproj" />
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/AgentsPlugin.Tests/AgentsPlugin.Tests.csproj" />

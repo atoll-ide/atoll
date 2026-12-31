@@ -47,6 +47,7 @@ public partial class MainWindow
     {
         SettingsButton.Content = IconView.Create(Icons.Settings, 17);
         Command("help.about", L.T("command.help.about", "About Atoll"), null, () => OpenSettings(AboutSection));
+        Command("help.guide", L.T("command.help.guide", "Guide (in the Browser)"), null, () => OpenInBrowser(AboutPage.GuideUrl));
         Command("help.report", L.T("command.help.report", "Report a Problem…"), null, () => OpenSettings(AboutSection));
         Command("help.updates", L.T("command.help.updates", "Check for Updates"), null, () =>
         {

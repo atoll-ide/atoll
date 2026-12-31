@@ -41,7 +41,7 @@ First everything 1.0 needs, then the new features. The details of many items are
 
 **1.3 For everyone**
 - [ ] Accessibility: the whole IDE from the keyboard, names for screen readers, high contrast. Done: F6 / Shift+F6 between the parts of the window, names (kept by a test), Windows contrast themes, the current line of code for a screen reader, tabs of the editor and the terminal, menus from the keyboard, the lists of the Git panel, the output of the terminal for a screen reader. Left: a check with a real one.
-- [ ] Documentation for users: first steps, keys, common questions; a small site.
+- [x] Documentation for users: first steps, languages, keys, common questions ([docs/guide](guide/index.md)); a small site, published with a release.
 
 **1.4 The full set**, in this order
 - [x] Several language servers for one file: a main one and additional ones, started only in projects that have their config.

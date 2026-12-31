@@ -12,7 +12,7 @@ A small core that starts in half a second, and only the plugins your work needs.
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 ![Windows x64 | ARM64](https://img.shields.io/badge/Windows-x64%20%7C%20ARM64-informational)
 
-[**Download**](https://github.com/atoll-ide/atoll/releases) · [Plugin catalog](https://github.com/atoll-ide/plugins) · [Roadmap](docs/ROADMAP.md) · [Writing extensions](docs/extensions.md)
+[**Download**](https://github.com/atoll-ide/atoll/releases) · [**Guide**](docs/guide/index.md) · [Plugin catalog](https://github.com/atoll-ide/plugins) · [Roadmap](docs/ROADMAP.md) · [Writing extensions](docs/extensions.md)
 
 </div>
 
@@ -150,6 +150,8 @@ C# + [Avalonia](https://avaloniaui.net), .NET 10.
 - Tests: `dotnet test Atoll.slnx`.
 - The user build (core + Git + Markdown preview, everything else from the catalog; .NET inside, ReadyToRun): `dotnet publish src/Atoll.App -c Release -p:IdeUserBuild=true -o <folder>`.
 - A release (x64 and ARM64 `.zip` + `SHA256SUMS.txt`): `powershell -ExecutionPolicy Bypass -File tools/release.ps1` (`-Publish` creates the GitHub release). On GitHub the same script runs in the [Release workflow](.github/workflows/release.yml).
+
+The user guide is in [docs/guide](docs/guide/index.md); `dotnet run --project tools/Site -- <folder>` makes its site and checks its links.
 
 How to help, and how to write a plugin: [CONTRIBUTING.md](CONTRIBUTING.md). How the project is built: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md). What plugins may rely on: [docs/plugin-api.md](docs/plugin-api.md). Security model and findings: [docs/SECURITY.md](docs/SECURITY.md).
 
